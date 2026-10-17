@@ -19,14 +19,17 @@ function hasCoordinates(venue: Venue): venue is Venue & { latitude: number; long
   return typeof venue.latitude === 'number' && typeof venue.longitude === 'number'
 }
 
-// Google: offizielles Schema Maps URLs (api=1, query), Suche per Text.
+// Google: offizielles Schema Maps URLs (api=1, query), Suche per Text — zeigt
+// den Ort, startet keine Navigation.
 //
-// Apple: Mit Koordinaten die Route genau zu diesem Punkt (?daddr=lat,lon).
-// Jede Adress- oder Textsuche läuft bei Apple über dessen Geocoder, der eine
-// existierende Hausnummer über die PLZ stellt: „Lindenstraße 7, 54321
-// Musterbach“ landete wechselnd in Drittbach und Nachbarbach. Deshalb auch kein
-// Name- oder q-Parameter neben den Koordinaten: Apple behandelt ihn als
-// Suche, die das Ziel ersetzen kann (ein q= führte nach München). Ohne
+// Apple: Mit Koordinaten die Karte genau auf diesen Punkt zentrieren (?ll=lat,lon)
+// und den Namen als Pin-Label dazugeben (&q=Name). Bei gesetztem ll ist q nur
+// das Label des Pins an ll, keine Suche — der Geocoder kommt nicht ins Spiel.
+// Das ist wichtig, weil jede Adress- oder reine Textsuche bei Apple über dessen
+// Geocoder läuft, der eine existierende Hausnummer über die PLZ stellt:
+// „Lindenstraße 7, 54321 Musterbach“ landete wechselnd in Drittbach oder
+// Nachbarbach, und ein q= ohne ll führte sogar nach München. Kein daddr/dirflg:
+// das öffnete früher direkt die Routenführung statt nur den Ort zu zeigen. Ohne
 // Koordinaten bleibt nur die Suche.
 export function buildMapsUrl(
   venue: Venue,
@@ -39,7 +42,8 @@ export function buildMapsUrl(
   const query = encodeURIComponent(mapsQuery(venue))
   if (!useApple) return `https://www.google.com/maps/search/?api=1&query=${query}`
   if (hasCoordinates(venue)) {
-    return `https://maps.apple.com/?daddr=${venue.latitude},${venue.longitude}&dirflg=d`
+    const label = encodeURIComponent(venue.name?.trim() || mapsQuery(venue))
+    return `https://maps.apple.com/?ll=${venue.latitude},${venue.longitude}&q=${label}`
   }
   return `https://maps.apple.com/?q=${query}`
 }

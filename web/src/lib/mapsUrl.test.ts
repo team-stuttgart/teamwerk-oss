@@ -45,14 +45,15 @@ describe('buildMapsUrl', () => {
     expect(params(url).get('query')).toBe('Schillerstraße, Musterbach')
   })
 
-  test('Apple mit Koordinaten: Route genau zum Punkt, keine Adress- oder Namenssuche', () => {
+  test('Apple mit Koordinaten: Karte auf den Punkt zentrieren, kein Routing, keine Adresssuche', () => {
     const url = buildMapsUrl({ ...HALLE, latitude: 50.0716112, longitude: 9.727532 }, 'apple', ANDROID)
     expect(url.startsWith('https://maps.apple.com/?')).toBe(true)
-    expect(params(url).get('daddr')).toBe('50.0716112,9.727532')
-    expect(params(url).get('dirflg')).toBe('d')
-    // q oder name ersetzt bei Apple das Ziel durch ein Suchergebnis.
-    expect(params(url).has('q')).toBe(false)
-    expect(params(url).has('name')).toBe(false)
+    // ll fixiert den Punkt; q ist bei gesetztem ll nur das Pin-Label, keine Suche.
+    expect(params(url).get('ll')).toBe('50.0716112,9.727532')
+    expect(params(url).get('q')).toBe('Sporthalle Bachtal')
+    // Kein daddr/dirflg: zeigt nur den Ort, startet keine Navigation.
+    expect(params(url).has('daddr')).toBe(false)
+    expect(params(url).has('dirflg')).toBe(false)
     expect(params(url).has('address')).toBe(false)
   })
 

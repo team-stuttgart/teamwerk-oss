@@ -18,7 +18,7 @@ export default function MapsLink({ venue, className = '' }: MapsLinkProps) {
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`Navigation zu ${venue.name}`}
+      aria-label={`${venue.name} auf der Karte`}
       className={`inline-flex items-center gap-1 text-brand-text-muted hover:text-brand-text transition-colors ${className}`}
     >
       <MapPin className="w-4 h-4 shrink-0" />
