@@ -257,12 +257,18 @@ beispiel-run: ## Beispielverein starten (V=<name>; ohne V alle drei parallel auf
 ##| Releases baut release.yml beim Push auf main; lokal nur bauen.
 # ════════════════════════════════════════════════════════════════════════════
 
+# Release-Version fürs Binary: der Git-Tag auf HEAD (z. B. v1.49.1), sonst
+# <letztes-Tag>-<n>-g<hash> bzw. der Hash, wenn es noch kein Tag gibt. Beim
+# Release wird zuerst getaggt, dann gebaut, damit hier genau v… steht.
+# Überschreibbar: make build VERSION=v1.49.1
+VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null)
+
 build: ## Frontend + Backend für Linux/amd64 bauen
 	@git log --format="%ad|%s" --date=format:"%d.%m.%Y" --no-merges \
 	  | grep -E "\|(feat|fix)(\([^)]*\))?:" \
 	  | python3 scripts/gen-changelog.py > web/public/CHANGELOG.md
 	cd web && pnpm build
-	GOOS=linux GOARCH=amd64 $(GO) build -ldflags "-X 'main.buildHash=$(shell git rev-parse --short HEAD)'" -o $(BUILD_DIR)/$(BINARY) ./cmd/teamwerk
+	GOOS=linux GOARCH=amd64 $(GO) build -ldflags "-X 'main.buildHash=$(shell git rev-parse --short HEAD)' -X 'main.buildVersion=$(VERSION)'" -o $(BUILD_DIR)/$(BINARY) ./cmd/teamwerk
 
 publish-encoder: ## Video-Encoder-Binaries eines Releases auf den Server laden (TAG=vX.Y.Z, Default: neuestes Release)
 	@# Das Repo ist privat: /videos verlinkt die Binaries vom eigenen Server

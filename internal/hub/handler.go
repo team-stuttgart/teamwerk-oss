@@ -8,8 +8,8 @@ import (
 )
 
 type Handler struct {
-	hub       *EventHub
-	buildHash string
+	hub          *EventHub
+	buildVersion string
 	// userIDFromCtx extracts the authenticated user's ID from the request
 	// context. It is injected by the composition root (main.go) rather than
 	// imported directly, because hub is a FOUNDATION package and auth already
@@ -21,8 +21,8 @@ type Handler struct {
 // NewHandler wires the SSE handler. userIDFromCtx maps the request context to
 // the authenticated user's ID (typically auth.UserIDFromCtx); it enables the
 // per-user subscription that makes domain events adressierbar.
-func NewHandler(h *EventHub, buildHash string, userIDFromCtx func(context.Context) int) *Handler {
-	return &Handler{hub: h, buildHash: buildHash, userIDFromCtx: userIDFromCtx}
+func NewHandler(h *EventHub, buildVersion string, userIDFromCtx func(context.Context) int) *Handler {
+	return &Handler{hub: h, buildVersion: buildVersion, userIDFromCtx: userIDFromCtx}
 }
 
 func (h *Handler) Events(w http.ResponseWriter, r *http.Request) {
@@ -49,7 +49,7 @@ func (h *Handler) Events(w http.ResponseWriter, r *http.Request) {
 	ch := h.hub.SubscribeUser(userID)
 	defer h.hub.UnsubscribeUser(userID, ch)
 
-	fmt.Fprintf(w, "data: __version:%s\n\n", h.buildHash)
+	fmt.Fprintf(w, "data: __version:%s\n\n", h.buildVersion)
 	flusher.Flush()
 
 	ticker := time.NewTicker(30 * time.Second)

@@ -453,7 +453,7 @@ export default function AppShell() {
             onClick={() => setShowChangelog(true)}
             className="text-xs text-brand-ink/40 hover:text-brand-ink/70 transition-colors"
           >
-            v {version}
+            {version}
           </button>
         </div>
       )}

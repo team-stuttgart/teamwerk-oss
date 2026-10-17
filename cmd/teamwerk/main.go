@@ -72,6 +72,12 @@ var webFS embed.FS
 
 var buildHash = "dev"
 
+// buildVersion ist die Release-Version (Git-Tag, z. B. "v1.49.1"), per
+// -ldflags eingebacken. Sie wird dem Client im SSE-Frame __version: gemeldet
+// und erscheint unten links in der App. buildHash bleibt davon unberührt und
+// speist weiter den ETag (Cache-Busting, pro Build eindeutig).
+var buildVersion = "dev"
+
 // newLogHandler baut den slog-Handler aus dem konfigurierten Format. "text"
 // (lokale DX) → menschenlesbar auf stderr; sonst JSON auf stdout (Prod-Default,
 // neutrale Schnittstelle für beliebige Log-Collector).
@@ -371,7 +377,7 @@ func serve() {
 		Settings:            settings.NewHandler(database, settingsStore, hubInstance),
 		Instance:            instance.NewHandler(database, hubInstance, cfg),
 		SettingsStore:       settingsStore,
-		Hub:                 hub.NewHandler(hubInstance, buildHash, auth.UserIDFromCtx),
+		Hub:                 hub.NewHandler(hubInstance, buildVersion, auth.UserIDFromCtx),
 		JWTSecret:           cfg.JWTSecret,
 		Database:            database,
 		BaseURL:             cfg.BaseURL,

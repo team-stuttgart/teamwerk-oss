@@ -3,9 +3,9 @@ import { useAuth } from '../contexts/AuthContext'
 
 interface VersionCheckResult {
   updateAvailable: boolean
-  /** Hash der Version, in der die App aktuell läuft (erster nach Connect gesehener Hash). */
+  /** Release-Version, in der die App aktuell läuft (erste nach Connect gesehene Version). */
   version: string | null
-  /** Zuletzt vom Server gemeldeter Hash. Nach einem Deploy weicht er von `version` ab. */
+  /** Zuletzt vom Server gemeldete Version. Nach einem Deploy weicht sie von `version` ab. */
   latestVersion: string | null
 }
 
