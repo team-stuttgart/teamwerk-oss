@@ -149,10 +149,6 @@ type Config struct {
 	// Spielberichten (pro Bericht ein Unterordner). Default
 	// ./storage/match-report-images.
 	MatchReportImageDir string
-	// GeocoderURL ist die Basis-URL eines Nominatim-Dienstes, über den der
-	// Server die Koordinaten von Spielstätten ermittelt (Apple-Karten-Link).
-	// Default: der öffentliche OpenStreetMap-Dienst; "off" schaltet ab.
-	GeocoderURL string
 }
 
 type SMTPConfig struct {
@@ -212,7 +208,6 @@ func Load() (*Config, error) {
 		TYPO3ImportURL:      os.Getenv("TYPO3_IMPORT_URL"),
 		TYPO3ImportToken:    os.Getenv("TYPO3_IMPORT_TOKEN"),
 		MatchReportImageDir: getEnv("MATCH_REPORT_IMAGE_DIR", "./storage/match-report-images"),
-		GeocoderURL:         getEnv("GEOCODER_URL", "https://nominatim.openstreetmap.org"),
 
 		ClubName:          strings.TrimSpace(getEnv("CLUB_NAME", DefaultClubName)),
 		ClubShort:         strings.TrimSpace(os.Getenv("CLUB_SHORT")),

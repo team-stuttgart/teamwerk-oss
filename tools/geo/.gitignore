@@ -1,0 +1,4 @@
+bin/
+# Ergebnisse von geo -hallen / -compare (nur lokal, werden importiert)
+*.csv
+*.txt

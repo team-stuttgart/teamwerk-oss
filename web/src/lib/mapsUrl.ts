@@ -21,11 +21,13 @@ function hasCoordinates(venue: Venue): venue is Venue & { latitude: number; long
 
 // Google: offizielles Schema Maps URLs (api=1, query), Suche per Text.
 //
-// Apple: Mit Koordinaten die Ortskarte genau an diesem Punkt (Unified Map URLs,
-// /place?coordinate=…&name=…). Jede Adress- oder Textsuche läuft bei Apple über
-// dessen Geocoder, der eine exakte Hausnummer über die PLZ stellt:
-// „Lindenstraße 7, 54321 Musterbach“ landete wechselnd in Drittbach und
-// Nachbarbach, wo es die Hausnummer gibt. Ohne Koordinaten bleibt nur die Suche.
+// Apple: Mit Koordinaten die Route genau zu diesem Punkt (?daddr=lat,lon).
+// Jede Adress- oder Textsuche läuft bei Apple über dessen Geocoder, der eine
+// existierende Hausnummer über die PLZ stellt: „Lindenstraße 7, 54321
+// Musterbach“ landete wechselnd in Drittbach und Nachbarbach. Deshalb auch kein
+// Name- oder q-Parameter neben den Koordinaten: Apple behandelt ihn als
+// Suche, die das Ziel ersetzen kann (ein q= führte nach München). Ohne
+// Koordinaten bleibt nur die Suche.
 export function buildMapsUrl(
   venue: Venue,
   provider: MapsProvider,
@@ -37,13 +39,12 @@ export function buildMapsUrl(
   const query = encodeURIComponent(mapsQuery(venue))
   if (!useApple) return `https://www.google.com/maps/search/?api=1&query=${query}`
   if (hasCoordinates(venue)) {
-    const name = encodeURIComponent(venue.name?.trim() || mapsQuery(venue))
-    return `https://maps.apple.com/place?coordinate=${venue.latitude},${venue.longitude}&name=${name}`
+    return `https://maps.apple.com/?daddr=${venue.latitude},${venue.longitude}&dirflg=d`
   }
   return `https://maps.apple.com/?q=${query}`
 }
 
-// parseCoordinates liest „48.07161, 8.72753“ (so kopiert man es aus Google
+// parseCoordinates liest „50.07161, 9.72753“ (so kopiert man es aus Google
 // Maps) und auch Leerzeichen-getrennt. Leer → null (ermitteln lassen);
 // ungültig → undefined.
 export function parseCoordinates(text: string): { latitude: number; longitude: number } | null | undefined {

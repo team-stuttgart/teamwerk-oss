@@ -45,17 +45,19 @@ describe('buildMapsUrl', () => {
     expect(params(url).get('query')).toBe('Schillerstraße, Musterbach')
   })
 
-  test('Apple mit Koordinaten: Ortskarte genau am Punkt, keine Adresssuche', () => {
-    const url = buildMapsUrl({ ...HALLE, latitude: 48.0716112, longitude: 8.727532 }, 'apple', ANDROID)
-    expect(url.startsWith('https://maps.apple.com/place?')).toBe(true)
-    expect(params(url).get('coordinate')).toBe('48.0716112,8.727532')
-    expect(params(url).get('name')).toBe('Sporthalle Bachtal')
+  test('Apple mit Koordinaten: Route genau zum Punkt, keine Adress- oder Namenssuche', () => {
+    const url = buildMapsUrl({ ...HALLE, latitude: 50.0716112, longitude: 9.727532 }, 'apple', ANDROID)
+    expect(url.startsWith('https://maps.apple.com/?')).toBe(true)
+    expect(params(url).get('daddr')).toBe('50.0716112,9.727532')
+    expect(params(url).get('dirflg')).toBe('d')
+    // q oder name ersetzt bei Apple das Ziel durch ein Suchergebnis.
     expect(params(url).has('q')).toBe(false)
+    expect(params(url).has('name')).toBe(false)
     expect(params(url).has('address')).toBe(false)
   })
 
   test('Google bleibt bei Koordinaten bei der Suche nach Halle und Adresse', () => {
-    const url = buildMapsUrl({ ...HALLE, latitude: 48.0716112, longitude: 8.727532 }, 'google', IPHONE)
+    const url = buildMapsUrl({ ...HALLE, latitude: 50.0716112, longitude: 9.727532 }, 'google', IPHONE)
     expect(params(url).get('query')).toBe('Sporthalle Bachtal, Lindenstraße 7, 54321 Musterbach')
   })
 
@@ -67,8 +69,8 @@ describe('buildMapsUrl', () => {
 
 describe('parseCoordinates', () => {
   test('liest das Format aus Google Maps', () => {
-    expect(parseCoordinates('48.0716112, 8.727532')).toEqual({ latitude: 48.0716112, longitude: 8.727532 })
-    expect(parseCoordinates(' 48.07 8.72 ')).toEqual({ latitude: 48.07, longitude: 8.72 })
+    expect(parseCoordinates('50.0716112, 9.727532')).toEqual({ latitude: 50.0716112, longitude: 9.727532 })
+    expect(parseCoordinates(' 50.07 9.72 ')).toEqual({ latitude: 50.07, longitude: 9.72 })
   })
 
   test('leer heißt ermitteln lassen', () => {
@@ -77,7 +79,7 @@ describe('parseCoordinates', () => {
 
   test('ungültig oder vertauscht außerhalb des Wertebereichs', () => {
     expect(parseCoordinates('Musterbach')).toBeUndefined()
-    expect(parseCoordinates('148.07, 8.72')).toBeUndefined()
+    expect(parseCoordinates('148.07, 9.72')).toBeUndefined()
     expect(parseCoordinates('0, 0')).toBeUndefined()
   })
 })

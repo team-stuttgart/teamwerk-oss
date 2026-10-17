@@ -103,7 +103,7 @@ NAME       ?= $(shell grep '^NAME=' .env 2>/dev/null | cut -d= -f2-)
 TS         := $(shell date +%Y-%m-%dT%H-%M-%S)
 BACKUP_DIR := $(BACKUP_ROOT)/$(TS)
 
-.PHONY: _check-base-url-new _check-branch _check-env _check-new-remote _check-prebuilt _check-prod-only _check-remote _smoke backup backup-files backup-videos beispiel-run beispiel-setup build clean coverage create-admin create-admin-remote deploy deploy-beta deploy-new deploy-rollback dev dev-remote env folien help hooks init lint local-admin local-build local-demo local-run local-setup measure metrics metrics-gate migrate-down migrate-remote-up migrate-up mirror-beta pii-denylist publish-encoder pull-db pull-files pull-videos push-test-remote restore-local restore-local-files restore-local-videos schulung seed-beta server-bootstrap server-cutover server-sync-data setup-beta setup-vps test test-e2e test-race
+.PHONY: _check-base-url-new _check-branch _check-env _check-new-remote _check-prebuilt _check-prod-only _check-remote _smoke backup backup-files backup-videos beispiel-run beispiel-setup build clean coverage create-admin create-admin-remote deploy deploy-beta deploy-new deploy-rollback dev dev-remote env folien geo geo-test hallen-koordinaten hallen-pruefen help hooks init lint local-admin local-build local-demo local-run local-setup measure metrics metrics-gate migrate-down migrate-remote-up migrate-up mirror-beta pii-denylist publish-encoder pull-db pull-files pull-videos push-test-remote restore-local restore-local-files restore-local-videos schulung seed-beta server-bootstrap server-cutover server-sync-data setup-beta setup-vps test test-e2e test-race
 
 .DEFAULT_GOAL := help
 
@@ -743,6 +743,29 @@ server-cutover: _check-prod-only _check-remote _check-new-remote _check-base-url
 	@echo "       „Zum Homescreen hinzufügen\" erneut, Push neu erlauben"
 	@echo "  3. Push-Endpoints der alten Origin sterben mit HTTP 410 → automatisches Cleanup"
 
+
+# ════════════════════════════════════════════════════════════════════════════
+##@ Hallen-Koordinaten
+##| Werkzeug tools/geo (nur macOS, Apple-Geocoder über MapKit): Koordinaten offline
+##| ermitteln, durchsehen, dann Veranstaltungsorte → Koordinaten importieren.
+# ════════════════════════════════════════════════════════════════════════════
+
+HALLEN_OUT ?= tools/geo/hallen-koordinaten.csv
+
+geo: ## Hallen-Koordinaten-Werkzeug bauen → tools/geo/bin/geo (braucht swiftc)
+	@$(MAKE) --no-print-directory -C tools/geo build GO="$(GO)"
+
+geo-test: ## Tests von tools/geo (eigenes Go-Modul, NICHT Teil von `make test`/pre-push)
+	@$(MAKE) --no-print-directory -C tools/geo test GO="$(GO)"
+
+hallen-koordinaten: geo ## Koordinaten ermitteln: HALLEN=<BWHV-Hallenliste.csv> [HALLEN_OUT=…] [LIMIT=n] — Stunden; setzt nach Abbruch fort
+	@test -n "$(HALLEN)" || { echo "HALLEN=<Pfad zur Hallenliste.csv> angeben (BWHV-Liste oder Gesamtexport)"; exit 1; }
+	tools/geo/bin/geo -hallen "$(HALLEN)" -out "$(HALLEN_OUT)" $(if $(LIMIT),-limit $(LIMIT))
+	@$(MAKE) --no-print-directory hallen-pruefen
+
+hallen-pruefen: geo ## Zeilen mit pruefen=ja aus tools/geo/hallen-koordinaten.csv (bzw. HALLEN_OUT) auflisten — vor dem Import durchsehen
+	@test -f "$(HALLEN_OUT)" || { echo "$(HALLEN_OUT) fehlt — erst make hallen-koordinaten HALLEN=…"; exit 1; }
+	@tools/geo/bin/geo -pruefen "$(HALLEN_OUT)"
 
 # ════════════════════════════════════════════════════════════════════════════
 ##@ Schulung

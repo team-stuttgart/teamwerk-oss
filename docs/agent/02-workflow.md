@@ -19,6 +19,11 @@ make schulung                # wie folien + Screenshots aus anonymisierter Kopie
 # Video-Encoder (Desktop-Tool, eigenes Go-Modul — NICHT Teil von make test/pre-push)
 cd tools/video-encoder && go test ./internal/...   # reines Go; mit ffmpeg/ffprobe im PATH laufen auch die Integrationstests
 cd tools/video-encoder && go run .                 # Fyne braucht einen C-Compiler; ohne eingebettetes ffmpeg wird das aus dem PATH genutzt
+
+# Hallen-Koordinaten (eigenes Go-Modul + Swift-Helfer, nur macOS — NICHT Teil von make test/pre-push)
+make geo / make geo-test                           # tools/geo/bin/geo + bin/apple_geocode (Apple-Geocoder über MapKit)
+make hallen-koordinaten HALLEN=<BWHV-Hallenliste.csv> [LIMIT=n]   # → tools/geo/hallen-koordinaten.csv, setzt nach Abbruch fort
+make hallen-pruefen                                # Zeilen mit pruefen=ja; danach Veranstaltungsorte → Koordinaten importieren
 ```
 
 **Branches und Releases:** Feature-Branch → PR nach `main`. Jeder grüne Push auf `main` mit release-relevantem Commit wird getaggt und einmal als Release-Asset gebaut (`ci.yml` → `release.yml`). Ausgerollt wird nicht aus diesem Repo, sondern vom Betreiber einer Instanz. **`main` ist jederzeit releasefähig:** Halbfertiges bleibt auf dem Feature-Branch oder hinter einem Schalter (Vorbild `UI_VARIANT`), Hotfixes gehen ebenfalls durch `main`.

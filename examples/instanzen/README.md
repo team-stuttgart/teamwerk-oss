@@ -20,7 +20,6 @@ Zugangsdaten des Admins stehen nach dem Einrichten in
 | Farben (`theme.css`) | Blau / Gold | Grün / Orange | Weinrot / Rosé |
 | Oberfläche (`UI_VARIANT`) | klassisch | Eckfahne | klassisch |
 | Verbandsabruf (`BWHV_ORG_ID`) | an (216) | aus | aus |
-| Hallen-Geocoding | öffentlicher Dienst | aus | aus |
 | Analytics | – | Matomo-kompatibel (fiktive Adresse, erscheint in der CSP) | – |
 | Passwortregeln | Standard (12) | Standard (12) | 16 Zeichen, Historie 5, Sperre nach 3 Fehlversuchen |
 | Datenschutzerklärung | gepflegt | ungepflegt (Vorlage mit Hinweis) | gepflegt |
@@ -28,8 +27,8 @@ Zugangsdaten des Admins stehen nach dem Einrichten in
 | Stammvereine | – | TV Nordheim 1888, SC Südhausen | – |
 | zusätzliche Vereinsfunktion | Jugendleitung (Mitglieder lesen, Training, Mitteilungen) | SG-Koordination (Kader, Spielbetrieb) | Hallenwart (Dienste verwalten) |
 
-**Musterstadt** ruft mit `BWHV_ORG_ID=216` und dem öffentlichen Geocoder Daten
-von außen ab, sobald Staffeln bzw. Hallen gepflegt sind. Die beiden anderen
+**Musterstadt** ruft mit `BWHV_ORG_ID=216` Verbandsdaten von außen ab, sobald
+Staffeln gepflegt sind. Die beiden anderen
 Instanzen bleiben vollständig lokal.
 
 ## Aufbau einer Instanz

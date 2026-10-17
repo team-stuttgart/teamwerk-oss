@@ -124,10 +124,8 @@ SMTP_FROM=
 # Push (lokal nur in Chrome/Firefox auf localhost)
 $vapid
 
-# Abrufe nach außen: BWHV-Verbandsdaten (0 = aus) und Hallen-Geocoding (off = aus).
-# Für den Verbandsabruf z. B. BWHV_ORG_ID=216 setzen.
+# Abruf der Verbandsdaten (0 = aus); für den BWHV z. B. BWHV_ORG_ID=216 setzen.
 BWHV_ORG_ID=0
-GEOCODER_URL=off
 EOF
   if [ -n "$INSTANCE" ]; then
     {

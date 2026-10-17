@@ -23,9 +23,7 @@ Instanz-Werte. Optional führt ein Verein seine Werte ohne Secrets committet in
 (≥ 32 Byte, sonst Startabbruch), `BASE_URL`, `SMTP_*`, `VAPID_*`, `CLUB_NAME`,
 `CLUB_SHORT`, `CLUB_HOMEPAGE_URL`, `SUPPORT_EMAIL`, `ANALYTICS_URL`/`_SITE_ID`,
 `INSTANCE_ASSETS_DIR`, `LOG_FORMAT`, `METRICS_TOKEN`, `HSTS_ENABLED`, Storage-Pfade,
-`AUDIT_DB_PATH` (Aktivitätsprotokoll, absolut; `AUDIT_RETENTION_DAYS`, Default 90),
-`GEOCODER_URL` (Hallen-Koordinaten über Nominatim; Default der öffentliche
-OpenStreetMap-Dienst, `off` = aus; braucht ausgehendes HTTPS).
+`AUDIT_DB_PATH` (Aktivitätsprotokoll, absolut; `AUDIT_RETENTION_DAYS`, Default 90).
 Vollständige Liste mit Erklärung: `.env.example`. **Storage-Pfade müssen absolut
 stehen** (`/var/lib/teamwerk/…`); die relativen Defaults lösen gegen
 `WorkingDirectory=/usr/local/bin` auf, wo `www-data` nicht schreiben darf.

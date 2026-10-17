@@ -593,7 +593,7 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 			r.Use(auth.RequirePermission(rights.Spielbetrieb, rights.Write))
 			r.Post("/api/venues", h.Venues.Create)
 			r.Post("/api/venues/import", h.Venues.Import)
-			r.Post("/api/venues/geocode", h.Venues.GeocodeMissing)
+			r.Post("/api/venues/coordinates/import", h.Venues.ImportCoordinates)
 			r.Delete("/api/venues", h.Venues.DeleteAll)
 			r.Put("/api/venues/{id}", h.Venues.Update)
 			r.Delete("/api/venues/{id}", h.Venues.Delete)

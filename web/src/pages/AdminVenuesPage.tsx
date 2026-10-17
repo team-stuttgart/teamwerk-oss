@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronDown, Home, MapPin, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ChevronDown, ExternalLink, Home, MapPin, Pencil, Plus, Trash2 } from 'lucide-react'
 import { api } from '../lib/api'
 import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, HEADER_PRIMARY, HEADER_SPLIT_CARET, HEADER_SPLIT_MAIN, INPUT, LABEL, MODAL } from '../lib/buttonStyles'
 import ActionMenu from '../components/ActionMenu'
 import MapsLink from '../components/MapsLink'
-import { formatCoordinates, parseCoordinates } from '../lib/mapsUrl'
+import { formatCoordinates, mapsQuery, parseCoordinates } from '../lib/mapsUrl'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import { MENU_ITEM, MENU_ITEM_DANGER, MODAL_TITLE, PAGE_TITLE } from '../lib/typography'
 
@@ -29,7 +29,7 @@ interface VenueForm {
   country: string
   note: string
   is_home_venue: boolean
-  // „Breite, Länge“ als Text; leer = beim Speichern ermitteln lassen.
+  // „Breite, Länge“ als Text; leer = Punkt aus der Hallenliste, sonst keine.
   coordinates: string
 }
 
@@ -44,7 +44,20 @@ interface ImportResult {
   hall_numbers_assigned: number
   hall_numbers_ambiguous: number
   hall_numbers_unmatched: number
+  coordinates_from_hall_list: number
 }
+
+// Ergebnis des Koordinaten-Imports (Ausgabe von `geo -hallen`, je Hallennummer).
+interface CoordinatesImportResult {
+  stored: number
+  skipped: number
+  applied: number
+  protected: number
+  review: number
+  errors: { line: number; reason: string }[]
+}
+
+type ImportKind = 'venues' | 'coordinates'
 
 const emptyForm: VenueForm = {
   name: '', street: '', city: '', postal_code: '', country: 'DE', note: '', is_home_venue: false, coordinates: '',
@@ -62,11 +75,13 @@ export default function AdminVenuesPage() {
 
   const [showActionsMenu, setShowActionsMenu] = useState(false)
   const [showImport, setShowImport] = useState(false)
+  const [importKind, setImportKind] = useState<ImportKind>('venues')
+  const [coordResult, setCoordResult] = useState<CoordinatesImportResult | null>(null)
   const [importFile, setImportFile] = useState<File | null>(null)
   const [importing, setImporting] = useState(false)
   const [importResult, setImportResult] = useState<ImportResult | null>(null)
   const [showDeleteAll, setShowDeleteAll] = useState(false)
-  const [geocodeInfo, setGeocodeInfo] = useState('')
+  const [onlyMissing, setOnlyMissing] = useState(false)
 
   const actionsMenuRef = useRef<HTMLDivElement>(null)
 
@@ -111,7 +126,7 @@ export default function AdminVenuesPage() {
     }
     const coords = parseCoordinates(form.coordinates)
     if (coords === undefined) {
-      setError('Koordinaten bitte als „Breite, Länge“ angeben, z.B. 48.07161, 8.72753.')
+      setError('Koordinaten bitte als „Breite, Länge“ angeben, z.B. 50.07161, 9.72753.')
       return
     }
     const { coordinates: _coordinates, ...fields } = form
@@ -149,8 +164,13 @@ export default function AdminVenuesPage() {
     try {
       const fd = new FormData()
       fd.append('file', importFile)
-      const res = await api.post<ImportResult>('/venues/import', fd)
-      setImportResult(res.data)
+      if (importKind === 'coordinates') {
+        const res = await api.post<CoordinatesImportResult>('/venues/coordinates/import', fd)
+        setCoordResult(res.data)
+      } else {
+        const res = await api.post<ImportResult>('/venues/import', fd)
+        setImportResult(res.data)
+      }
       load()
     } catch {
       alert('Import fehlgeschlagen. Bitte CSV-Format prüfen.')
@@ -163,17 +183,13 @@ export default function AdminVenuesPage() {
     setShowImport(false)
     setImportFile(null)
     setImportResult(null)
+    setCoordResult(null)
   }
 
-  async function handleGeocodeMissing() {
-    try {
-      const res = await api.post<{ pending: number }>('/venues/geocode')
-      setGeocodeInfo(res.data.pending === 0
-        ? 'Alle Orte haben bereits Koordinaten.'
-        : `Koordinaten werden für ${res.data.pending} Orte ermittelt (etwa ${Math.ceil(res.data.pending * 2.5 / 60)} Min.). Die Liste aktualisiert sich dabei.`)
-    } catch {
-      setGeocodeInfo('Koordinaten-Ermittlung läuft bereits oder ist nicht verfügbar.')
-    }
+  function openImport(kind: ImportKind) {
+    setShowActionsMenu(false)
+    setImportKind(kind)
+    setShowImport(true)
   }
 
   async function handleDeleteAll() {
@@ -185,6 +201,12 @@ export default function AdminVenuesPage() {
       alert('Fehler beim Löschen.')
     }
   }
+
+  // Ohne Koordinaten sucht der Apple-Link per Text und kann im Nachbarort
+  // landen; die Liste macht diese Orte zum Nachtragen sichtbar.
+  const missingCount = venues.filter(v => v.latitude === null).length
+  const shown = onlyMissing && missingCount > 0 ? venues.filter(v => v.latitude === null) : venues
+  const googleSearchUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQuery(form))}`
 
   return (
     <div className="space-y-6">
@@ -210,18 +232,18 @@ export default function AdminVenuesPage() {
           {showActionsMenu && (
             <div role="menu" className="absolute right-0 mt-1 w-44 bg-white border border-brand-border rounded-md shadow-lg z-20 overflow-hidden">
               <button
-                onClick={() => { setShowActionsMenu(false); setShowImport(true) }}
+                onClick={() => openImport('venues')}
                 role="menuitem"
                 className={MENU_ITEM}
               >
                 Import CSV
               </button>
               <button
-                onClick={() => { setShowActionsMenu(false); handleGeocodeMissing() }}
+                onClick={() => openImport('coordinates')}
                 role="menuitem"
                 className={MENU_ITEM}
               >
-                Koordinaten ermitteln
+                Koordinaten importieren
               </button>
               <button
                 onClick={() => { setShowActionsMenu(false); setShowDeleteAll(true) }}
@@ -235,8 +257,16 @@ export default function AdminVenuesPage() {
         </div>
       </div>
 
-      {geocodeInfo && (
-        <p className="p-3 bg-brand-info/10 border border-brand-info/30 rounded-lg text-sm text-brand-text">{geocodeInfo}</p>
+      {missingCount > 0 && (
+        <label className="flex items-center gap-2 text-sm text-brand-text cursor-pointer">
+          <input
+            type="checkbox"
+            checked={onlyMissing}
+            onChange={e => setOnlyMissing(e.target.checked)}
+            className="w-4 h-4 accent-brand-yellow"
+          />
+          Nur Orte ohne Koordinaten ({missingCount})
+        </label>
       )}
 
       {loading ? (
@@ -260,7 +290,7 @@ export default function AdminVenuesPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-brand-border-subtle">
-                {venues.map(v => (
+                {shown.map(v => (
                   <tr key={v.id} className="hover:bg-brand-table-select transition-colors">
                     <td className="px-4 py-3 text-sm text-brand-text">
                       <div className="flex items-center gap-2">
@@ -292,7 +322,7 @@ export default function AdminVenuesPage() {
 
           {/* Mobile cards */}
           <div className="sm:hidden space-y-3">
-            {venues.map(v => (
+            {shown.map(v => (
               <div key={v.id} className={`${CARD} p-4`}>
                 <div className="flex items-start justify-between">
                   <div className="flex-1 min-w-0">
@@ -381,12 +411,24 @@ export default function AdminVenuesPage() {
                   inputMode="decimal"
                   value={form.coordinates}
                   onChange={e => setForm(f => ({ ...f, coordinates: e.target.value }))}
-                  placeholder="leer = automatisch ermitteln"
+                  placeholder="z.B. 50.07161, 9.72753"
                   className={INPUT}
                 />
                 <p className="mt-1 text-xs text-brand-text-muted">
-                  Breite, Länge – z.B. aus Google Maps per Rechtsklick auf den Ort. Damit führt der Apple-Karten-Link genau dorthin.
+                  Breite, Länge – in Google Maps per Rechtsklick auf die Halle kopieren. Damit führt der Apple-Karten-Link genau dorthin.
+                  Leer: Punkt aus der Hallenliste, falls vorhanden.
                 </p>
+                {(form.street || form.name) && (
+                  <a
+                    href={googleSearchUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-1 inline-flex items-center gap-1 text-xs text-brand-info underline underline-offset-2 hover:text-brand-text"
+                  >
+                    <ExternalLink className="w-3 h-3" />
+                    In Google Maps suchen
+                  </a>
+                )}
               </div>
               <div>
                 <label className={LABEL}>Hinweis</label>
@@ -435,12 +477,16 @@ export default function AdminVenuesPage() {
       {showImport && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-ink/40 p-4">
           <div className={`${MODAL} p-6 w-full max-w-md`}>
-            <h2 className={`${MODAL_TITLE} mb-4`}>CSV importieren</h2>
+            <h2 className={`${MODAL_TITLE} mb-4`}>
+              {importKind === 'coordinates' ? 'Koordinaten importieren' : 'CSV importieren'}
+            </h2>
 
-            {!importResult ? (
+            {!importResult && !coordResult ? (
               <>
                 <p className="text-sm text-brand-text-muted mb-4">
-                  BWHV-Hallenliste hochladen. Bestehende Orte (gleicher Name) werden aktualisiert, neue werden angelegt.
+                  {importKind === 'coordinates'
+                    ? 'Hallen-Koordinaten (geo -hallen) hochladen. Sie gelten je Hallennummer und Adresse und ersetzen ermittelte Koordinaten; von Hand gepflegte bleiben.'
+                    : 'BWHV-Hallenliste hochladen. Bestehende Orte (gleicher Name) werden aktualisiert, neue werden angelegt.'}
                 </p>
                 <label className="block w-full border-2 border-dashed border-brand-border rounded-lg p-6 text-center cursor-pointer hover:border-brand-accent transition-colors">
                   <input
@@ -473,7 +519,43 @@ export default function AdminVenuesPage() {
                   </button>
                 </div>
               </>
-            ) : (
+            ) : coordResult ? (
+              <>
+                <div className="space-y-2 mb-5">
+                  <p className="text-sm text-brand-text">
+                    <span className="font-semibold text-brand-text">{coordResult.stored}</span> Hallen gespeichert
+                    {' · '}
+                    <span className="font-semibold text-brand-text">{coordResult.skipped}</span> übersprungen
+                  </p>
+                  <p className="text-sm text-brand-text-muted">
+                    Orte:{' '}
+                    <span className="font-semibold text-brand-text">{coordResult.applied}</span> mit neuen Koordinaten
+                    {' · '}
+                    <span className="font-semibold text-brand-text">{coordResult.protected}</span> von Hand gepflegt, beibehalten
+                  </p>
+                  {coordResult.review > 0 && (
+                    <p className="text-xs text-brand-text-muted">
+                      {coordResult.review} Hallen sind in der Datei zum Prüfen markiert (nur Straße oder abweichende Quellen).
+                    </p>
+                  )}
+                  {coordResult.errors.length > 0 && (
+                    <div className="p-3 bg-brand-danger-light border border-brand-danger/30 rounded-lg">
+                      <p className="text-xs font-medium text-brand-danger mb-1">{coordResult.errors.length} Fehler:</p>
+                      <ul className="text-xs text-brand-danger space-y-0.5 max-h-32 overflow-y-auto">
+                        {coordResult.errors.map((e, i) => (
+                          <li key={i}>Zeile {e.line}: {e.reason}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+                <div className="flex justify-end">
+                  <button type="button" onClick={resetImport} className={BTN_PRIMARY}>
+                    Schließen
+                  </button>
+                </div>
+              </>
+            ) : importResult && (
               <>
                 <div className="space-y-2 mb-5">
                   <p className="text-sm text-brand-text">
@@ -491,6 +573,11 @@ export default function AdminVenuesPage() {
                     {' · '}
                     <span className="font-semibold text-brand-text">{importResult.hall_numbers_unmatched}</span> ohne Treffer
                   </p>
+                  {importResult.coordinates_from_hall_list > 0 && (
+                    <p className="text-sm text-brand-text-muted">
+                      <span className="font-semibold text-brand-text">{importResult.coordinates_from_hall_list}</span> Orte mit Koordinaten aus der Hallenliste
+                    </p>
+                  )}
                   {(importResult.hall_numbers_ambiguous > 0 || importResult.hall_numbers_unmatched > 0) && (
                     <p className="text-xs text-brand-text-muted">
                       Ohne Hallennummer kann der H4A-Spielimport den Spielort nicht automatisch

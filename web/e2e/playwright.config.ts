@@ -49,8 +49,6 @@ export default defineConfig({
       // denselben Bucket (10/min default), und parallele Worker + Auto-Refresh von localhost
       // erschöpfen ihn sonst → 429 → Login schlägt sporadisch fehl (chat-Seiten am ehesten).
       `AUTH_RATE_LIMIT_PER_MIN=0 ` +
-      // Kein Geocoding: der Start-Nachtrag der Spielstätten fragte sonst OpenStreetMap ab.
-      `GEOCODER_URL=off ` +
       `VIDEO_STORAGE_DIR=./storage/videos ./bin/teamwerk-e2e`,
     cwd: ROOT,
     url: `${BASE}/login`,

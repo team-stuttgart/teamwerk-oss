@@ -278,10 +278,7 @@ func serve() {
 		fatal("video upload handler init failed", "error", err)
 	}
 
-	// Spielstätten ohne Koordinaten (Bestand, Import) im Hintergrund nachtragen:
-	// der Apple-Kartenlink führt nur mit Koordinaten sicher zur Halle.
-	venuesHandler := newVenuesHandler(database, hubInstance, cfg.GeocoderURL, cfg.BaseURL)
-	venuesHandler.AutoGeocode(ctx)
+	venuesHandler := venues.NewHandler(database, hubInstance)
 
 	// Serieller Transcode-Worker (genau EINE Goroutine, siehe design.md). Endet
 	// mit ctx (SIGTERM). In Tests wird der Worker nicht gestartet.
@@ -640,13 +637,4 @@ func getEnvOrDefault(key, fallback string) string {
 		return v
 	}
 	return fallback
-}
-
-// newVenuesHandler hängt den Geocoder an, außer GEOCODER_URL=off.
-func newVenuesHandler(database *sql.DB, h *hub.EventHub, geocoderURL, baseURL string) *venues.Handler {
-	vh := venues.NewHandler(database, h)
-	if geocoderURL != "" && geocoderURL != "off" {
-		vh.WithGeocoder(venues.NewNominatim(geocoderURL).WithContactURL(baseURL))
-	}
-	return vh
 }

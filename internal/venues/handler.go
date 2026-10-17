@@ -7,15 +7,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"log/slog"
 	"net/http"
 	"os"
 	"strconv"
 	"strings"
-	"sync/atomic"
-	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/background"
 	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
 	"github.com/UlrichFrank/teamwerk-oss/internal/httpcache"
 	"github.com/UlrichFrank/teamwerk-oss/internal/httpx"
@@ -25,18 +21,9 @@ import (
 type Handler struct {
 	db  *sql.DB
 	hub *hub.EventHub
-	geo Geocoder // nil = kein Geocoding (Tests, GEOCODER_URL=off)
-
-	backfillRunning atomic.Bool
 }
 
 func NewHandler(db *sql.DB, h *hub.EventHub) *Handler { return &Handler{db: db, hub: h} }
-
-// WithGeocoder schaltet das Ermitteln fehlender Koordinaten beim Speichern ein.
-func (h *Handler) WithGeocoder(g Geocoder) *Handler {
-	h.geo = g
-	return h
-}
 
 type Venue struct {
 	ID          int      `json:"id"`
@@ -49,10 +36,13 @@ type Venue struct {
 	IsHomeVenue bool     `json:"is_home_venue"`
 	Latitude    *float64 `json:"latitude"`
 	Longitude   *float64 `json:"longitude"`
+	// CoordinatesSource: manual | geocoder | hall_list | legacy | null.
+	CoordinatesSource *string `json:"coordinates_source"`
 }
 
 // venueRequest ist der Rumpf von Create und Update. Latitude/Longitude sind
-// beide gesetzt (von Hand gepflegt) oder beide null (ermitteln lassen).
+// beide gesetzt (von Hand gepflegt) oder beide null (Punkt aus der
+// Hallenliste, sonst keine Koordinaten).
 type venueRequest struct {
 	Name        string   `json:"name"`
 	Street      string   `json:"street"`
@@ -92,20 +82,16 @@ func (req venueRequest) address() Address {
 	return Address{Name: req.Name, Street: req.Street, PostalCode: req.PostalCode, City: req.City, Country: req.Country}
 }
 
-// geocode ermittelt Koordinaten, sofern ein Geocoder konfiguriert ist. Ohne
-// Treffer bleiben sie null; der Kartenlink sucht dann wie bisher per Text.
-func (h *Handler) geocode(ctx context.Context, a Address) (lat, lon sql.NullFloat64) {
-	if h.geo == nil {
-		return
-	}
-	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
-	defer cancel()
-	c, ok := h.geo.Geocode(ctx, a)
+// hallPoint liefert den Punkt aus der Hallenliste (hall_coordinates), sofern
+// er für diese Halle und Adresse bestimmt wurde; sonst bleiben die
+// Koordinaten null und der Kartenlink sucht per Text.
+func (h *Handler) hallPoint(ctx context.Context, a Address, hallNumber sql.NullInt64) (lat, lon sql.NullFloat64, source sql.NullString) {
+	c, ok := hallCoordinates(ctx, h.db, hallNumber, a)
 	if !ok {
-		slog.Info("venues: keine Koordinaten gefunden", "name", a.Name, "postal_code", a.PostalCode)
 		return
 	}
-	return sql.NullFloat64{Float64: c.Lat, Valid: true}, sql.NullFloat64{Float64: c.Lon, Valid: true}
+	return sql.NullFloat64{Float64: c.Lat, Valid: true}, sql.NullFloat64{Float64: c.Lon, Valid: true},
+		sql.NullString{String: SourceHallList, Valid: true}
 }
 
 func nullFloat(p *float64) sql.NullFloat64 {
@@ -115,10 +101,12 @@ func nullFloat(p *float64) sql.NullFloat64 {
 	return sql.NullFloat64{Float64: *p, Valid: true}
 }
 
+var manualSource = sql.NullString{String: SourceManual, Valid: true}
+
 // GET /api/admin/venues
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	rows, err := h.db.QueryContext(r.Context(),
-		`SELECT id, name, street, city, postal_code, country, note, is_home_venue, latitude, longitude
+		`SELECT id, name, street, city, postal_code, country, note, is_home_venue, latitude, longitude, coordinates_source
 		 FROM venues ORDER BY is_home_venue DESC, name`)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "venues List: %v\n", err)
@@ -131,8 +119,12 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	for rows.Next() {
 		var v Venue
 		var lat, lon sql.NullFloat64
-		rows.Scan(&v.ID, &v.Name, &v.Street, &v.City, &v.PostalCode, &v.Country, &v.Note, &v.IsHomeVenue, &lat, &lon)
+		var src sql.NullString
+		rows.Scan(&v.ID, &v.Name, &v.Street, &v.City, &v.PostalCode, &v.Country, &v.Note, &v.IsHomeVenue, &lat, &lon, &src)
 		v.Latitude, v.Longitude = appdb.FloatPtr(lat), appdb.FloatPtr(lon)
+		if src.Valid {
+			v.CoordinatesSource = &src.String
+		}
 		result = append(result, v)
 	}
 	// Referenzdaten: ETag/304-Revalidierung, kein geteilter max-age.
@@ -145,9 +137,12 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	// Ein neu angelegter Ort hat keine Hallennummer (die setzt nur der
+	// Hallenlisten-Import), also gibt es keinen Hallenpunkt.
 	lat, lon := nullFloat(req.Latitude), nullFloat(req.Longitude)
-	if !lat.Valid {
-		lat, lon = h.geocode(r.Context(), req.address())
+	var source sql.NullString
+	if lat.Valid {
+		source = manualSource
 	}
 
 	tx, err := h.db.BeginTx(r.Context(), nil)
@@ -166,9 +161,9 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	}
 
 	res, err := tx.ExecContext(r.Context(),
-		`INSERT INTO venues (name, street, city, postal_code, country, note, is_home_venue, latitude, longitude)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		req.Name, req.Street, req.City, req.PostalCode, req.Country, req.Note, req.IsHomeVenue, lat, lon)
+		`INSERT INTO venues (name, street, city, postal_code, country, note, is_home_venue, latitude, longitude, coordinates_source)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		req.Name, req.Street, req.City, req.PostalCode, req.Country, req.Note, req.IsHomeVenue, lat, lon, source)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "venues Create: %v\n", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
@@ -200,9 +195,11 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	}
 	var cur venueRequest
 	var curLat, curLon sql.NullFloat64
+	var curSource sql.NullString
+	var hallNumber sql.NullInt64
 	err = h.db.QueryRowContext(r.Context(),
-		`SELECT name, street, city, postal_code, country, latitude, longitude FROM venues WHERE id=?`, id).
-		Scan(&cur.Name, &cur.Street, &cur.City, &cur.PostalCode, &cur.Country, &curLat, &curLon)
+		`SELECT name, street, city, postal_code, country, latitude, longitude, coordinates_source, hall_number FROM venues WHERE id=?`, id).
+		Scan(&cur.Name, &cur.Street, &cur.City, &cur.PostalCode, &cur.Country, &curLat, &curLon, &curSource, &hallNumber)
 	if err == sql.ErrNoRows {
 		http.Error(w, "not found", http.StatusNotFound)
 		return
@@ -212,12 +209,18 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	lat, lon := nullFloat(req.Latitude), nullFloat(req.Longitude)
-	// Neu ermitteln, wenn das Formular die Koordinaten leer schickt oder sich
-	// die Adresse geändert hat, die Koordinaten aber noch die alten sind —
-	// die zeigten sonst auf den früheren Ort.
+	// Hallenpunkt nehmen (oder leeren), wenn das Formular die Koordinaten leer
+	// schickt oder sich die Adresse geändert hat, die Koordinaten aber noch die
+	// alten sind — die zeigten sonst auf den früheren Ort.
+	// Unverändert zurückgeschickte Koordinaten behalten ihre Herkunft; nur
+	// eine echte Änderung im Formular gilt als von Hand gepflegt.
 	addrChanged := cur.address() != req.address()
+	source := manualSource
+	if lat == curLat && lon == curLon {
+		source = curSource
+	}
 	if !lat.Valid || (addrChanged && lat == curLat && lon == curLon) {
-		lat, lon = h.geocode(r.Context(), req.address())
+		lat, lon, source = h.hallPoint(r.Context(), req.address(), hallNumber)
 	}
 
 	tx, err := h.db.BeginTx(r.Context(), nil)
@@ -236,8 +239,8 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	}
 
 	res, err := tx.ExecContext(r.Context(),
-		`UPDATE venues SET name=?, street=?, city=?, postal_code=?, country=?, note=?, is_home_venue=?, latitude=?, longitude=? WHERE id=?`,
-		req.Name, req.Street, req.City, req.PostalCode, req.Country, req.Note, req.IsHomeVenue, lat, lon, id)
+		`UPDATE venues SET name=?, street=?, city=?, postal_code=?, country=?, note=?, is_home_venue=?, latitude=?, longitude=?, coordinates_source=? WHERE id=?`,
+		req.Name, req.Street, req.City, req.PostalCode, req.Country, req.Note, req.IsHomeVenue, lat, lon, source, id)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "venues Update: %v\n", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
@@ -278,118 +281,6 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// POST /api/venues/geocode — ermittelt im Hintergrund die Koordinaten aller
-// Spielstätten, die noch keine haben (Bestand vor Migration 075, CSV-Import).
-// Nominatim erlaubt eine Anfrage pro Sekunde; bei einer vollen BWHV-Hallenliste
-// läuft das deshalb lange und meldet Zwischenstände per SSE "venues".
-func (h *Handler) GeocodeMissing(w http.ResponseWriter, r *http.Request) {
-	if h.geo == nil {
-		httpx.WriteError(w, r, http.StatusServiceUnavailable, "geocoding_disabled", nil)
-		return
-	}
-	var pending int
-	if err := h.db.QueryRowContext(r.Context(),
-		`SELECT COUNT(*) FROM venues WHERE latitude IS NULL`).Scan(&pending); err != nil {
-		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, fmt.Errorf("venues GeocodeMissing: %w", err))
-		return
-	}
-	if !h.backfillRunning.CompareAndSwap(false, true) {
-		httpx.WriteError(w, r, http.StatusConflict, "geocoding_running", nil)
-		return
-	}
-	background.Go("venues-geocode", func() {
-		defer h.backfillRunning.Store(false)
-		h.geocodeMissing(context.Background(), false, func() { h.hub.Broadcast("venues") })
-	})
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusAccepted)
-	json.NewEncoder(w).Encode(map[string]any{"pending": pending})
-}
-
-// AutoGeocode ermittelt nach dem Serverstart im Hintergrund die Koordinaten
-// aller Spielstätten, die noch keine haben und noch nie versucht wurden
-// (geocoded_at IS NULL). So braucht nach einem Deploy niemand die Aktion
-// „Koordinaten ermitteln“ auszulösen, damit der Apple-Kartenlink sicher führt.
-func (h *Handler) AutoGeocode(ctx context.Context) {
-	if h.geo == nil || !h.backfillRunning.CompareAndSwap(false, true) {
-		return
-	}
-	background.Go("venues-geocode-auto", func() {
-		defer h.backfillRunning.Store(false)
-		h.geocodeMissing(ctx, true, func() { h.hub.Broadcast("venues") })
-	})
-}
-
-// geocodeMissing arbeitet die Orte ohne Koordinaten ab; Orte mit anstehenden
-// Terminen zuerst, damit die gebrauchten Links bald stimmen. onlyUntried
-// lässt Orte aus, die schon einmal ohne Treffer versucht wurden (Start-
-// Nachtrag); die Admin-Aktion versucht alle erneut.
-func (h *Handler) geocodeMissing(ctx context.Context, onlyUntried bool, notify func()) {
-	where := `latitude IS NULL`
-	if onlyUntried {
-		where += ` AND geocoded_at IS NULL`
-	}
-	rows, err := h.db.QueryContext(ctx,
-		`SELECT id, name, street, postal_code, city, country FROM venues v WHERE `+where+`
-		 ORDER BY is_home_venue DESC,
-		   EXISTS (SELECT 1 FROM games g WHERE g.venue_id = v.id AND date(g.date) >= date('now')) DESC,
-		   EXISTS (SELECT 1 FROM training_sessions ts WHERE ts.venue_id = v.id AND date(ts.date) >= date('now')) DESC,
-		   EXISTS (SELECT 1 FROM bwhv_games b WHERE v.hall_number IS NOT NULL AND b.hall_number = CAST(v.hall_number AS TEXT)
-		                                       AND date(b.date) >= date('now')) DESC,
-		   id`)
-	if err != nil {
-		slog.Error("venues geocode: lookup", "err", err)
-		return
-	}
-	type item struct {
-		id   int
-		addr Address
-	}
-	var todo []item
-	for rows.Next() {
-		var it item
-		if err := rows.Scan(&it.id, &it.addr.Name, &it.addr.Street, &it.addr.PostalCode, &it.addr.City, &it.addr.Country); err == nil {
-			todo = append(todo, it)
-		}
-	}
-	rows.Close()
-
-	found := 0
-	for _, it := range todo {
-		if ctx.Err() != nil {
-			return
-		}
-		lat, lon := h.geocode(ctx, it.addr)
-		if !lat.Valid {
-			if ctx.Err() == nil {
-				if _, err := h.db.ExecContext(ctx,
-					`UPDATE venues SET geocoded_at = CURRENT_TIMESTAMP WHERE id = ? AND latitude IS NULL`, it.id); err != nil {
-					slog.Error("venues geocode: mark", "id", it.id, "err", err)
-				}
-			}
-			continue
-		}
-		// Nur übernehmen, wenn in der Zwischenzeit niemand Adresse oder
-		// Koordinaten geändert hat.
-		res, err := h.db.ExecContext(ctx,
-			`UPDATE venues SET latitude=?, longitude=?, geocoded_at=CURRENT_TIMESTAMP
-			 WHERE id=? AND latitude IS NULL AND name=? AND street=? AND postal_code=? AND city=?`,
-			lat, lon, it.id, it.addr.Name, it.addr.Street, it.addr.PostalCode, it.addr.City)
-		if err != nil {
-			slog.Error("venues geocode: update", "id", it.id, "err", err)
-			continue
-		}
-		if n, _ := res.RowsAffected(); n > 0 {
-			found++
-			if found%20 == 0 {
-				notify()
-			}
-		}
-	}
-	slog.Info("venues geocode: fertig", "geprueft", len(todo), "gefunden", found)
-	notify()
-}
-
 type importError struct {
 	Line   int    `json:"line"`
 	Reason string `json:"reason"`
@@ -411,6 +302,9 @@ type importResult struct {
 	HallNumbersAssigned  int `json:"hall_numbers_assigned"`
 	HallNumbersAmbiguous int `json:"hall_numbers_ambiguous"`
 	HallNumbersUnmatched int `json:"hall_numbers_unmatched"`
+
+	// Spielstätten, die Koordinaten aus hall_coordinates bekommen haben.
+	CoordinatesFromHallList int `json:"coordinates_from_hall_list"`
 }
 
 // isUniqueViolation erkennt SQLite-UNIQUE-Constraint-Verletzungen (z.B. der
@@ -605,8 +499,9 @@ func (h *Handler) Import(w http.ResponseWriter, r *http.Request) {
 				   latitude  = CASE WHEN street = ? AND postal_code = ? THEN latitude ELSE NULL END,
 				   longitude = CASE WHEN street = ? AND postal_code = ? THEN longitude ELSE NULL END,
 				   geocoded_at = CASE WHEN street = ? AND postal_code = ? THEN geocoded_at ELSE NULL END,
+				   coordinates_source = CASE WHEN street = ? AND postal_code = ? THEN coordinates_source ELSE NULL END,
 				   street=?, postal_code=?, note=? WHERE id=?`,
-				vr.street, vr.postalCode, vr.street, vr.postalCode, vr.street, vr.postalCode,
+				vr.street, vr.postalCode, vr.street, vr.postalCode, vr.street, vr.postalCode, vr.street, vr.postalCode,
 				vr.street, vr.postalCode, vr.note, existingID)
 			if err != nil {
 				fmt.Fprintf(os.Stderr, "venues Import update: %v\n", err)
@@ -643,6 +538,11 @@ func (h *Handler) Import(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// Neue oder umgezogene Hallen bekommen den Punkt aus der Hallenliste.
+	if result.CoordinatesFromHallList, _, err = applyHallCoordinates(r.Context(), tx); err != nil {
+		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
+		return
+	}
 	if err := tx.Commit(); err != nil {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return

@@ -57,8 +57,6 @@ keine Außenwirkung:
 - `MAILER_DISABLED=true`: es gehen keine Mails raus (Einladungen, Passwort-Reset).
   Zum Aktivieren `MAILER_DISABLED` leeren und `SMTP_*` eintragen.
 - `BWHV_ORG_ID=0`: kein Abruf der Verbandsdaten; für den BWHV `216` eintragen.
-- `GEOCODER_URL=off`: keine Koordinaten-Abfrage bei OpenStreetMap; leer lassen
-  für den öffentlichen Dienst.
 - `CLUB_NAME`, `CLUB_SHORT`, `SUPPORT_EMAIL`: Vereinsidentität.
 
 Alle weiteren Schlüssel mit Erklärung: `.env.example`. Nach einer Änderung

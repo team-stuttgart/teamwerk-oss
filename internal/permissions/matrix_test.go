@@ -633,7 +633,7 @@ var matrix = []endpointCase{
 	{method: "GET", path: "/api/venues", expected: exVorstandTrainer},
 	{method: "POST", path: "/api/venues", expected: exVorstandTrainer},
 	{method: "POST", path: "/api/venues/import", expected: exVorstandTrainer},
-	{method: "POST", path: "/api/venues/geocode", expected: exVorstandTrainer},
+	{method: "POST", path: "/api/venues/coordinates/import", expected: exVorstandTrainer},
 	{method: "DELETE", path: "/api/venues", expected: exVorstandTrainer},
 	{method: "PUT", path: "/api/venues/{id}", expected: exVorstandTrainer},
 	{method: "DELETE", path: "/api/venues/{id}", expected: exVorstandTrainer},
