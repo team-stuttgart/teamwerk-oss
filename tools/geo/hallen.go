@@ -198,6 +198,29 @@ func throttled(errs []string) bool {
 	return false
 }
 
+// Schwellen der Prüfmarkierung (Meter).
+const (
+	confirmRadius = 100 // eine zweite Quelle so nah am Ziel bestätigt es
+	appleNaiveMax = 300 // so weit darf Apple Maps mit der Adresse daneben liegen
+)
+
+// confirmed: liegt ein anderer Treffer im richtigen Ort (andere Abfrage als das
+// Ziel) höchstens confirmRadius vom Ziel entfernt? Ohne weiteren Treffer im
+// Ort gibt es nichts, das widerspricht – dann gilt das Ziel ebenfalls.
+func confirmed(res *Result, t *Candidate) bool {
+	others := 0
+	for _, c := range res.Candidates {
+		if c.Prec == WrongPlace || c.Source == t.Source {
+			continue
+		}
+		others++
+		if distance(c.Place, t.Place) <= confirmRadius {
+			return true
+		}
+	}
+	return others == 0
+}
+
 func hallRow(h Hall, res *Result) []string {
 	row := []string{h.Number, h.Name, h.Postcode, h.City, h.Street}
 	t := res.Target
@@ -219,8 +242,15 @@ func hallRow(h Hall, res *Result) []string {
 	if t.Prec == StreetOnly {
 		why = append(why, "nur Straße")
 	}
-	if spread > 300 {
+	// Bestätigt ist das Ziel, wenn eine andere Abfrage im richtigen Ort in der
+	// Nähe landet. Ein einzelner Ausreißer (Nachbargebäude mit ähnlichem Namen)
+	// macht die Halle dann nicht mehr verdächtig; die Streuung bleibt als
+	// Information in der Spalte.
+	if !confirmed(res, t) {
 		why = append(why, "Quellen weichen ab")
+	}
+	if naive != "" && distance(res.AppleNaive.Place, t.Place) > appleNaiveMax {
+		why = append(why, "Apple-Adresse weicht ab")
 	}
 	if len(res.Errors) > 0 && throttled(res.Errors) {
 		why = append(why, "Apple-Fehler")

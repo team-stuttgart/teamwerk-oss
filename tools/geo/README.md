@@ -55,8 +55,15 @@ Dauer: einige Sekunden je Halle (Nominatim 1 Anfrage/s, mehrere Apple-Abfragen).
 
 Ausgabe (CSV): `nummer,name,plz,ort,strasse,lat,lon,quelle,genauigkeit,streuung_m,apple_adresse_abstand_m,pruefen,grund`
 
-- `pruefen=ja`: nur Straße gefunden, Quellen > 300 m auseinander oder Apple-Fehler –
-  vor dem Import von Hand ansehen (Koordinaten in der Datei korrigieren oder Zeile löschen).
+- `pruefen=ja` mit Grund in `grund`:
+  - `nur Straße`: die Hausnummer ist keiner Quelle bekannt,
+  - `Quellen weichen ab`: keine zweite Abfrage im richtigen Ort liegt höchstens
+    100 m vom Ziel entfernt (ein einzelner Ausreißer allein markiert nicht mehr;
+    `streuung_m` zeigt weiterhin den größten Abstand),
+  - `Apple-Adresse weicht ab`: Apple Maps landet mit der Adresse über 300 m daneben,
+  - `kein Treffer im Ort`, `Apple-Fehler`.
+
+  Vor dem Import von Hand ansehen (Koordinaten in der Datei korrigieren oder Zeile löschen).
 - `apple_adresse_abstand_m`: wohin Apple Maps bei Adresseingabe führen würde.
 
 Import in TeamWERK: Veranstaltungsorte → Menü → **Koordinaten importieren**

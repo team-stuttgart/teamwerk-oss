@@ -82,3 +82,33 @@ func TestThrottled_NurEchteDrosselungWiederholen(t *testing.T) {
 		}
 	}
 }
+
+func TestHallRow_PruefMarkierung(t *testing.T) {
+	at := func(lat, lon float64) Place { return Place{Lat: lat, Lon: lon} }
+	ziel := Candidate{Source: "OSM Name", Place: at(50.1000, 9.7000), Prec: NamedPlace}
+	nah := Candidate{Source: "Apple Adresse", Place: at(50.1005, 9.7000), Prec: HouseNumber}     // ~55 m
+	ausreisser := Candidate{Source: "Apple Suche", Place: at(50.1100, 9.7000), Prec: StreetOnly} // ~1,1 km
+	fern := Candidate{Source: "Apple Adresse", Place: at(50.1100, 9.7000), Prec: HouseNumber}
+	h := Hall{Number: "1", Name: "Halle", Postcode: "12345", City: "Musterstadt", Street: "Weg 1"}
+	cases := []struct {
+		name  string
+		res   Result
+		check string
+		grund string
+	}{
+		{"bestätigt trotz Ausreißer", Result{Candidates: []Candidate{ziel, nah, ausreisser}, Target: &ziel, AppleNaive: &nah}, "nein", ""},
+		{"keine zweite Quelle in der Nähe", Result{Candidates: []Candidate{ziel, fern}, Target: &ziel}, "ja", "Quellen weichen ab"},
+		{"einziger Treffer im Ort", Result{Candidates: []Candidate{ziel}, Target: &ziel}, "nein", ""},
+		{"Apple-Adresse weit daneben", Result{Candidates: []Candidate{ziel, nah}, Target: &ziel, AppleNaive: &fern}, "ja", "Apple-Adresse weicht ab"},
+		{"nur Straße", Result{Candidates: []Candidate{ausreisser}, Target: &ausreisser}, "ja", "nur Straße"},
+	}
+	for _, c := range cases {
+		row := hallRow(h, &c.res)
+		if got := row[len(row)-2]; got != c.check {
+			t.Errorf("%s: pruefen = %q, want %q (Grund %q)", c.name, got, c.check, row[len(row)-1])
+		}
+		if got := row[len(row)-1]; got != c.grund {
+			t.Errorf("%s: grund = %q, want %q", c.name, got, c.grund)
+		}
+	}
+}
