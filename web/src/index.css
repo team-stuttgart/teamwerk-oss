@@ -131,9 +131,19 @@
 
 /* Default-Fahne = Akzent der Instanz. initial-value oben darf kein var()
    enthalten; deshalb setzt diese Regel den Wert, ohne Spezifität (:where),
-   damit jede fahne-*-Klasse sie überschreibt. */
-:where([data-ui='eckfahne'] .kachel) {
-  --eckfahne-color: var(--color-brand-accent);
+   damit jede fahne-*-Klasse sie überschreibt.
+
+   WICHTIG in @layer components (nicht ungeschichtet): ungeschichtetes CSS
+   schlägt JEDE @layer, also auch die fahne-*-Utilities (@layer utilities).
+   Stünde dieser Default ungeschichtet, gewänne er trotz :where immer gegen
+   fahne-* — das Dreieck bliebe überall der Akzent statt der Kartenfarbe
+   (Heim/Auswärts auf /termine und /dienste). components liegt unter utilities,
+   damit fahne-* greift, der Default aber die @property-initial-value (#2dd4bf)
+   schlägt und so der Instanz-Akzent bleibt, wenn keine fahne-*-Klasse gesetzt ist. */
+@layer components {
+  :where([data-ui='eckfahne'] .kachel) {
+    --eckfahne-color: var(--color-brand-accent);
+  }
 }
 
 [data-ui='eckfahne'] .kachel {
