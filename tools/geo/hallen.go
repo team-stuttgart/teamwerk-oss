@@ -181,11 +181,19 @@ func resolveWithRetry(r Resolver, a Address) (*Result, error) {
 	return res, nil // keep what we have; row gets flagged for review
 }
 
+// throttled meldet, ob ein Apple-Fehler einen neuen Versuch lohnt. „Nichts
+// gefunden" gehört nicht dazu: kCLErrorDomain 8 (Adresse ohne Treffer) und
+// MKErrorDomain 4 (Suche ohne Treffer, placemarkNotFound). Alles andere von
+// Apple – Drosselung (MKErrorDomain 3), Netzwerk, Zeitüberschreitung – schon.
 func throttled(errs []string) bool {
 	for _, e := range errs {
-		if strings.HasPrefix(e, "Apple") && !strings.Contains(e, "error 8.") { // 8 = no result
-			return true
+		if !strings.HasPrefix(e, "Apple") {
+			continue
 		}
+		if strings.Contains(e, "error 8.") || strings.Contains(e, "MKErrorDomain error 4.") {
+			continue
+		}
+		return true
 	}
 	return false
 }

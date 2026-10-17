@@ -62,3 +62,23 @@ func TestPrintReview(t *testing.T) {
 		t.Errorf("output = %q", out)
 	}
 }
+
+func TestThrottled_NurEchteDrosselungWiederholen(t *testing.T) {
+	cases := []struct {
+		errs []string
+		want bool
+	}{
+		{nil, false},
+		{[]string{"Apple Adresse: The operation couldn’t be completed. (kCLErrorDomain error 8.)"}, false},
+		{[]string{"Apple Name: The operation couldn’t be completed. (MKErrorDomain error 4.)"}, false},
+		{[]string{"Apple Suche: The operation couldn’t be completed. (MKErrorDomain error 3.)"}, true},
+		{[]string{"Apple Adresse: The operation couldn’t be completed. (kCLErrorDomain error 2.)"}, true},
+		{[]string{"Apple Name: timeout"}, true},
+		{[]string{"OSM: status 503"}, false},
+	}
+	for _, c := range cases {
+		if got := throttled(c.errs); got != c.want {
+			t.Errorf("throttled(%q) = %v, want %v", c.errs, got, c.want)
+		}
+	}
+}
