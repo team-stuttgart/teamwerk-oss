@@ -7,6 +7,10 @@
   <meta name="theme-color" content="#0F172A">
   <meta name="description" content="Anwenderhandbuch fuer TeamWERK – die interne Verwaltungsplattform für Handballvereine.">
   <title>TeamWERK – Anwenderhandbuch</title>
+  <!-- Instanz-Farben: /theme.css kommt aus INSTANCE_ASSETS_DIR und überschreibt
+       die neutralen --color-brand-* (Standard-Palette des Basis-Repos). Ohne
+       Instanz-theme.css greifen die Fallback-Hex in :root unten. -->
+  <link rel="stylesheet" href="/theme.css">
   <style>
   @font-face{
     font-family:'Hanken Grotesk';
@@ -17,8 +21,9 @@
   }
 
   :root{
-    --black:#0F172A;
-    --yellow:#2DD4BF;
+    /* Marken-Tokens der Instanz (aus /theme.css); Hex = neutraler Fallback des Basis-Repos. */
+    --black:var(--color-brand-ink,#0F172A);
+    --yellow:var(--color-brand-accent,#2DD4BF);
     --white:#FFFFFF;
     --blue:#3E4A98;
     --green:#6EB42E;
