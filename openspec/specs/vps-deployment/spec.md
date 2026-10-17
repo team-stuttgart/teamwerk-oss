@@ -1,0 +1,111 @@
+# vps-deployment Specification
+
+## Purpose
+
+Diese Spezifikation beschreibt die Capability `vps-deployment`. (Automatisch normalisiert; Purpose bei Bedarf verfeinern.)
+## Requirements
+### Requirement: Single Go binary serves frontend and API
+The system SHALL be packaged as a single Go binary that embeds the React production build via `embed.FS` and serves both the API routes and the static frontend from the same process.
+
+#### Scenario: API request routing
+- **WHEN** a request arrives at `/api/*`
+- **THEN** the Go Chi router handles it and returns JSON
+
+#### Scenario: Frontend asset serving
+- **WHEN** a request arrives at any non-API path
+- **THEN** the Go binary serves the embedded React build (index.html for SPA routes, static assets for `/assets/*`)
+
+### Requirement: Systemd service management
+The system SHALL run as a systemd service on the VPS, automatically starting on boot and restarting on crash.
+
+#### Scenario: Service starts on boot
+- **WHEN** the VPS reboots
+- **THEN** the `vereinswerk.service` systemd unit starts automatically and the app is reachable within 30 seconds
+
+#### Scenario: Service restarts on crash
+- **WHEN** the Go process exits unexpectedly
+- **THEN** systemd restarts it within 5 seconds (`Restart=on-failure`, `RestartSec=5`)
+
+### Requirement: HTTPS via Nginx reverse proxy and Let's Encrypt
+
+The system SHALL be reachable exclusively over HTTPS. Nginx terminates TLS and proxies to the Go binary on port 8080. Certificates are managed by Certbot (Let's Encrypt).
+
+The user-facing hostname SHALL be the host of `BASE_URL` (in the scenarios: `teamwerk.example.org`). Every hostname on the Let's Encrypt certificate SHALL resolve in public DNS — a SAN without a DNS record makes every renewal fail. A decommissioned alias SHALL be removed from DNS, the certificate and the Nginx `server_name` together.
+
+#### Scenario: HTTP redirected to HTTPS on primary hostname
+- **WHEN** a client accesses `http://teamwerk.example.org`
+- **THEN** Nginx returns HTTP 301 to the HTTPS URL
+
+#### Scenario: Certificate covers only resolvable hostnames
+- **WHEN** the operator runs `certbot certificates`
+- **THEN** exactly one certificate is listed, its only SAN is `teamwerk.example.org`, and its renewal timer is active
+
+#### Scenario: Certificate auto-renewal
+- **WHEN** the Let's Encrypt certificate is within 30 days of expiry
+- **THEN** Certbot's renewal Cronjob renews the certificate without downtime
+
+### Requirement: SQLite database persisted outside binary
+The system SHALL store the SQLite database file at a fixed path outside the binary directory (`/var/lib/vereinswerk/vereinswerk.db`) so that deployments do not overwrite data.
+
+#### Scenario: Data survives binary update
+- **WHEN** a new binary is deployed via `make deploy`
+- **THEN** the SQLite database file is unchanged and all data is intact after service restart
+
+#### Scenario: WAL mode enabled
+- **WHEN** the application starts and opens the database
+- **THEN** it executes `PRAGMA journal_mode=WAL` to enable concurrent reads during writes
+
+### Requirement: Deployment via Makefile
+The system SHALL provide a `Makefile` with targets for local build, remote deployment, and migration execution.
+
+#### Scenario: Build target
+- **WHEN** `make build` is executed locally
+- **THEN** a production Go binary is compiled with the React build embedded
+
+#### Scenario: Deploy target
+- **WHEN** `make deploy` is executed locally
+- **THEN** the binary is transferred to the VPS via rsync, the systemd service is restarted, and pending database migrations are applied
+
+### Requirement: Scheduled tasks via system Cronjob
+The system SHALL expose a CLI subcommand (`./vereinswerk scheduler:run`) that executes all pending scheduled tasks. This command SHALL be invoked every minute via a system Cronjob.
+
+#### Scenario: Cronjob invokes scheduler
+- **WHEN** the system Cronjob fires every minute
+- **THEN** `./vereinswerk scheduler:run` executes all due tasks (e.g., invitation expiry cleanup, reminder e-mails) and exits
+
+#### Scenario: Scheduler run is idempotent
+- **WHEN** `scheduler:run` is called while a previous run is still executing
+- **THEN** the second invocation exits immediately without duplicate processing (file lock or DB lock)
+
+### Requirement: Backend-generated deep links use the primary hostname
+
+All URLs constructed by the backend for delivery to users (e-mail bodies from mailer/notify, scheduler reminders, invitation links, password-reset links, push-notification target URLs where absolute) SHALL be built from `cfg.BaseURL`. `cfg.BaseURL` SHALL default to the neutral `http://localhost:8080` when the `BASE_URL` environment variable is unset. No handler or scheduler component SHALL construct a link from a hard-coded host.
+
+#### Scenario: Config default points at the primary hostname
+- **WHEN** the application starts without a `BASE_URL` environment variable
+- **THEN** `cfg.BaseURL` is `"http://localhost:8080"`
+
+#### Scenario: Duty reminder e-mail uses configured base URL
+- **WHEN** the scheduler emits a duty-board reminder e-mail with `cfg.BaseURL = "https://example.test"`
+- **THEN** the e-mail body contains the deep link `https://example.test/duty-board` and links to no other host
+
+#### Scenario: Notify helper uses configured base URL
+- **WHEN** `notify.Send(cfg, …, url = "/foo")` is called with `cfg.BaseURL = "https://example.test"`
+- **THEN** the outbound e-mail body's `Direktlink:` line reads `https://example.test/foo`
+
+### Requirement: Deploy verifiziert den Prozessstart und hat einen Rückweg
+
+`make deploy` MUST nach dem Neustart den Health-Endpunkt abfragen und bei Fehlschlag mit klarer Meldung abbrechen. Vor dem Austausch MUST das laufende Binary als Vorgängerversion gesichert werden; `make deploy-rollback` MUST diese Version zurückspielen, neu starten und ebenfalls den Health-Endpunkt prüfen. Der Server MUST ein tägliches, serverseitiges Backup von Datenbank und Storage-Pfaden mit 14 Tagen Aufbewahrung anlegen.
+
+#### Scenario: Prozess kommt nicht hoch
+- **WHEN** der neu gestartete Prozess innerhalb von 30 Sekunden nicht auf `/api/healthz` antwortet
+- **THEN** meldet `make deploy` einen Fehler und nennt `make deploy-rollback`
+
+#### Scenario: Rollback
+- **WHEN** `make deploy-rollback` läuft
+- **THEN** läuft danach das vorherige Binary und der Health-Endpunkt antwortet
+
+#### Scenario: Tägliches Backup
+- **WHEN** der Backup-Cron läuft
+- **THEN** liegt unter `/var/backups/teamwerk/` ein datierter Ordner mit DB-Kopie und Storage-Archiv, ältere als 14 Tage sind entfernt
+

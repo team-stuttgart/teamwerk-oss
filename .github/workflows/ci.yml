@@ -1,0 +1,289 @@
+# Pull-Request- und Push-Gate für main. Spiegelt .githooks/pre-push (go vet/test, golangci-lint, pnpm build/test/lint),
+# hier aber auf parallele Jobs verteilt.
+# Wird u.a. von Dependabot-PRs zur Validierung benutzt. Ein grüner Push-Lauf auf
+# main startet release.yml (workflow_run): Tag, Release-Asset, Beta-Deploy.
+#
+# Race-Detector läuft hier bewusst NICHT (siehe docs/agent/08-verification.md):
+# konsistent mit pre-push, separater make-Target `test-race` für gezielte
+# Auditierung heikler nebenläufiger Bereiche.
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GO_VERSION: '1.26.9'
+  NODE_VERSION: '22'
+  PNPM_VERSION: '11.17.0'
+
+jobs:
+  # Das Gate ist auf parallele Jobs verteilt (vorher ein serieller Job, 8–12 min,
+  # davon ~5 min Vitest). `gate` selbst sammelt nur die Ergebnisse: Der Job-Name
+  # bleibt, auf ihn schauen release.yml (über den Workflow-Status) und Menschen.
+
+  # Go-Tests. //go:embed all:web/dist braucht das Verzeichnis, nicht den Inhalt:
+  # ein Platzhalter genügt, der Frontend-Build läuft im Job `web`.
+  go-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+
+      - run: mkdir -p cmd/teamwerk/web/dist && touch cmd/teamwerk/web/dist/.gitkeep
+      - run: go test ./...
+
+  go-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+
+      - run: mkdir -p cmd/teamwerk/web/dist && touch cmd/teamwerk/web/dist/.gitkeep
+      - run: go vet ./...
+
+      - uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.12.2
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v5
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - run: pnpm -C web install --frozen-lockfile
+      - run: pnpm -C web build
+      - run: pnpm -C web lint
+
+  # Vitest in drei Shards (jsdom-Aufbau je Datei dominiert die Laufzeit, die
+  # Dateien verteilen sich gleichmäßig). Ein neuer Shard braucht nur einen
+  # weiteren Matrix-Eintrag und den passenden Nenner.
+  web-test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v5
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - run: pnpm -C web install --frozen-lockfile
+
+      # xmllint (libxml2-utils) fürs SEPA-XSD-Gate in sepaXml.xsd.test.ts. Meist
+      # bringt das Runner-Image es mit; nur sonst nachinstallieren (apt-get update
+      # kostet 20–45 s). Die Google-Chrome-apt-Quelle des Images liefert gelegentlich
+      # einen Hash-Mismatch, der `apt-get update` mit Exit 100 abbricht
+      # (Run 34386316055) — sie wird hier nicht gebraucht, also vorher entfernen.
+      - run: |
+          if ! command -v xmllint >/dev/null; then
+            sudo rm -f /etc/apt/sources.list.d/google-chrome*
+            sudo apt-get update && sudo apt-get install -y libxml2-utils
+          fi
+
+      # TEAMWERK_REQUIRE_XSD=1 verhindert, dass sepaXml.xsd.test.ts still
+      # skippt, wenn xmllint fehlt — hart failen, damit ein kaputtes
+      # libxml2-Runner-Image das Gate nicht zur No-Op macht.
+      - run: pnpm -C web test --shard=${{ matrix.shard }}/3
+        env:
+          TEAMWERK_REQUIRE_XSD: '1'
+
+  # Sichtbarkeits-Wächter (opensource-1-pii-cleanup): rot, wenn das Repo
+  # öffentlich ist, ohne dass docs/RELEASE_CHECKLIST.md das Gate bestanden hat.
+  visibility:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - name: Sichtbarkeit gegen Release-Checkliste prüfen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/visibility-gate.sh
+
+  # Kein Host-, Provider- oder Vereinswert im Tree, der öffentlich werden soll
+  # (Muster aus scripts/public-scan-patterns.txt; ohne Katalog übersprungen).
+  public-scan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - name: Öffentlichen Tree auf Instanz-Werte prüfen
+        run: scripts/public-scan.sh
+
+  # Gleiche Prüfung wie der pre-push-Hook: Specs und offene Changes müssen
+  # valide sein. Version wie lokal gepinnt.
+  openspec:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v5
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: OpenSpec validieren
+        run: pnpm dlx @fission-ai/openspec@1.13.2 validate --all
+
+  gate:
+    if: always()
+    needs: [go-test, go-lint, web, web-test, visibility, public-scan, openspec]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Alle Gate-Jobs grün
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Ergebnisse: $RESULTS"
+          for r in $RESULTS; do
+            [ "$r" = "success" ] || { echo "::error::Gate-Job nicht grün ($r)"; exit 1; }
+          done
+
+  # Offline-Encoding-Tool (tools/video-encoder): eigenes Go-Modul, von `go test ./...`
+  # im gate nicht erfasst. Getestet werden nur die internal/-Pakete — reines Go, ohne
+  # Fyne/CGo/Fenstersystem. ffmpeg aus apt, damit die Integrationstests (Zielformat,
+  # Keyframes, Profil/Level) hier wirklich laufen statt zu skippen.
+  video-encoder:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/video-encoder
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: tools/video-encoder/go.mod
+          cache-dependency-path: tools/video-encoder/go.sum
+
+      # Google-Chrome-apt-Quelle wie im web-test-Job vorher entfernen (Hash-Mismatch-Risiko).
+      - run: |
+          sudo rm -f /etc/apt/sources.list.d/google-chrome*
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - run: go vet ./internal/...
+      - run: go test ./internal/...
+
+  # Läuft PARALLEL zu gate (kein needs). Eigener Job statt Schritt im Gate: die Datenbanken
+  # hinter govulncheck/pnpm audit sind extern (nicht dieses Repo) und können jederzeit einen
+  # neuen Alert auf unveränderten Code ziehen — das soll sichtbar rot werden, darf aber
+  # keinen Merge blockieren, den das Gate sonst freigäbe. `e2e` hängt weiterhin nur an `gate`
+  # (kein `needs: audit`).
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+
+      - uses: pnpm/action-setup@v5
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - run: go install golang.org/x/vuln/cmd/govulncheck@latest
+      - run: govulncheck ./...
+
+      - run: pnpm -C web install --frozen-lockfile
+      - run: pnpm -C web audit --audit-level=high
+
+  # Läuft PARALLEL zu gate (kein needs). Playwright-Golden-Paths gegen die eingebettete
+  # Prod-SPA + Seed-DB. Der webServer (web/e2e/playwright.config.ts) baut die Test-Binary
+  # via go, seedet e2e.db und serviert auf :18080; alle Env-Vars sind dort inline gesetzt.
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+
+      - uses: pnpm/action-setup@v5
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - run: pnpm -C web install --frozen-lockfile
+
+      # Chromium-Binary aus dem Cache (Key an das Lockfile / die @playwright/test-Version
+      # gebunden, damit ein Upgrade den Cache invalidiert). Spart ~200 MB ab dem 2. Lauf.
+      - uses: actions/cache@v6
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('web/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-playwright-
+
+      # Wie im web-test-Job: die mitgelieferte Google-Chrome-apt-Quelle vor
+      # install-deps entfernen (das intern `apt-get update` aufruft) —
+      # Playwright bringt sein eigenes Chromium mit.
+      - run: sudo rm -f /etc/apt/sources.list.d/google-chrome*
+
+      - if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: pnpm -C web exec playwright install-deps chromium
+      - if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: pnpm -C web exec playwright install --with-deps chromium
+
+      # make test-e2e: pnpm build (vite → cmd/teamwerk/web/dist) → playwright test.
+      - run: make test-e2e
+
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            web/e2e/playwright-report/
+            web/e2e/test-results/
+          retention-days: 7
+          if-no-files-found: ignore

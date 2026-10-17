@@ -1,0 +1,3 @@
+-- Bewusster No-op: der Backfill (077.up) füllt nur leere Felder und ist nicht
+-- von späteren Eingaben zu unterscheiden. Ein Zurücksetzen würde den behobenen
+-- Datenverlust wieder einführen. Keine Schemaänderung zurückzunehmen.

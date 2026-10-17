@@ -1,0 +1,4 @@
+# Erlaubte Fundstellen des Gates scripts/public-scan.sh: <Pfad-Regex>  <Begründung>
+# Öffentliche Verbandsdaten (BWHV-Spielplan) mit realen Vereinsnamen als Testdaten.
+^internal/bwhv/testdata/	BWHV-Testdaten sind öffentliche Verbandsdaten
+^internal/bwhv/parse_test\.go$	prüft den Gastverein aus den öffentlichen BWHV-Testdaten

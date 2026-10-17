@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="TeamWERK">
+  <rect width="512" height="512" rx="96" fill="#450A0A"/>
+  <circle cx="256" cy="256" r="168" fill="#FDA4AF"/>
+  <g fill="none" stroke="#450A0A" stroke-width="16" stroke-linecap="round">
+    <ellipse cx="256" cy="256" rx="84" ry="168"/>
+    <line x1="88" y1="256" x2="424" y2="256"/>
+  </g>
+</svg>

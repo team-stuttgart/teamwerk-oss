@@ -1,0 +1,115 @@
+# Binaries
+bin/
+# Root-Binary aus `go build ./cmd/teamwerk`. Root-geankert (/teamwerk), sonst
+# würde das ungeankerte Pattern auch das Verzeichnis cmd/teamwerk/ ignorieren
+# und neue Dateien dort (z.B. Tests) bräuchten `git add -f`.
+/teamwerk
+
+# Embedded frontend build
+cmd/teamwerk/web/dist/
+
+# SQLite
+*.db
+
+# Lokale Backups und Uploads
+teamwerk-backup.db
+backup/
+backup.*/
+/storage/
+# Lokale Instanz (scripts/local.sh): Env mit Secrets, DB, Storage
+/local/
+*.db-shm
+*.db-wal
+# Alles mit Suffix hinter der Endung: .db.bak, .db.pre-medien-backup, …
+# `*.db` allein greift dafür nicht — so ist teamwerk.db.pre-medien-backup
+# (1,4 MB echte Mitgliederdaten) in 124ed257 versehentlich mitgewandert.
+*.db.*
+
+# SQL-Dumps (PII) — in jedem Ordner, nicht nur im Wurzelverzeichnis. Migrationen
+# sind ausgenommen; bereits getrackte Hilfs-SQL (overlay/<verein>/deploy/stammverein-mapping-*)
+# bleibt davon unberührt. Den Inhalt prüft zusätzlich scripts/pii-scan.sh.
+*.sql
+!internal/db/migrations/*.sql
+# Einstellungen der fiktiven Beispielinstanzen (scripts/local.sh)
+!examples/instanzen/*/seed.sql
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+
+# Environment
+.env
+web/.env
+web/.env.local
+web/.env.production
+web/.env.development
+# (web/.env.example bleibt getrackt als Dokumentation)
+
+# Frontend
+web/dist/
+web/node_modules/
+web/tsconfig.tsbuildinfo
+
+# Go test artifacts
+*.test
+coverage.out
+
+# Vitest coverage output (vom Metrics-Tool aufgerufen)
+web/coverage/
+
+# air (auto-reload tool)
+tmp/
+build-errors.log
+
+# macOS
+.DS_Store
+
+# Lokale Scratch-Artefakte (Tool-generiert im Repo-Root)
+/.abydos/
+/untitled
+
+# Claude Code
+.claude/settings.local.json
+.claude/worktrees/
+.claude/scheduled_tasks.lock
+
+# Deploy tracking
+.deployed-hash
+.deployed-beta-hash
+web/public/changes.json
+web/public/CHANGELOG.md
+
+# Code-Metrics: generierter Report (thresholds.yml und .gitkeep bleiben getrackt)
+metrics/REPORT.md
+metrics/PAYLOAD.md
+
+# Mitglieder-CSV-Exporte im Repo-Root (PII) — testdata/*.csv bleiben getrackt
+/*.csv
+
+# Affinity-Designer-Arbeitsdateien im Repo-Root (Icon-/Asset-Exporte)
+/*.af
+/*.af~lock~
+
+# Playwright E2E
+web/e2e/.playwright/
+web/e2e/test-results/
+web/e2e/playwright-report/
+web/e2e/*.db*
+e2e.db*
+bin/teamwerk-e2e
+web/test-results/
+
+# Schulungsfolien: Demo-DB/Binary und generierte Screenshots (make schulung)
+docs/schulung/.build/
+# Erzeugte Folien (make folien / make schulung): Ergebnis einer Instanz, nicht
+# Teil des Repos. Ein Verein hält seine Fassung in overlay/<verein>/schulung/.
+docs/schulung/folien/
+docs/schulung/folien.zip
+#docs/schulung/folien/img/
+.doc-screenshots/
+
+# Python-Bytecode (docs/schulung/tools, scripts/)
+__pycache__/
+
+# Aus deploy/*.conf.example gerenderte Instanz-Konfiguration (deploy/render-config.sh)
+deploy/rendered/

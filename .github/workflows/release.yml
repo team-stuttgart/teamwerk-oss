@@ -1,0 +1,327 @@
+# Nach jedem grünen ci.yml-Lauf für einen Push auf main: nächste Semver-Version
+# aus Conventional Commits ableiten, Tag auf GENAU die geprüfte SHA setzen,
+# GitHub-Release mit Changelog anlegen und die Server-Binary sowie den
+# Video-Encoder EINMAL als Release-Assets bauen (Change release-promotion).
+# Ausrollen gehört nicht hierher: Wer eine eigene Instanz betreibt, hängt sich
+# mit einem eigenen Workflow an diesen Lauf (workflow_run auf „release“).
+#
+# workflow_run statt push: das Gate läuft nur einmal (ci.yml), und getaggt wird
+# workflow_run.head_sha — nicht der aktuelle Kopf von main. Ein zweiter Push
+# während des Laufs taggt also nie ungeprüften Code.
+#
+# Push- und Dispatch-Trigger unterscheiden sich im Leerlauf-Fall: fällt kein
+# release-relevanter Commit an, überspringt der automatische Lauf das Tag
+# (Rauschen vermeiden), während der manuelle Lauf trotzdem eins erzeugt
+# (Mindest-Bump aus `bump`, Default patch) — etwa nach einem Squash-Merge, dessen
+# Titel der Branch-Name ist und den die Analyse nicht als feat erkennt. Der
+# manuelle Lauf prüft vorher, dass ci.yml für die SHA grün ist.
+name: release
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Mindest-Bump, wenn die Commits keinen größeren hergeben'
+        required: false
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+      force_version:
+        description: 'Tag hart setzen (z. B. v1.2.3). Leer = aus Commits ableiten.'
+        required: false
+        default: ''
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  GO_VERSION: '1.26.9'
+  NODE_VERSION: '22'
+  PNPM_VERSION: '11.17.0'
+
+jobs:
+  tag:
+    # Automatisch nur nach grünem ci.yml für einen Push (nicht für PRs).
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+      created: ${{ steps.next.outputs.created }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Manueller Lauf nur auf geprüfter SHA
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          if [ "$REF" != "refs/heads/main" ]; then
+            echo "::error::release läuft nur auf main (aktuell: $REF)"; exit 1
+          fi
+          concl=$(gh run list --workflow ci.yml --commit "$SHA" --event push --limit 1 --json conclusion --jq '.[0].conclusion // ""')
+          if [ "$concl" != "success" ]; then
+            echo "::error::ci.yml für $SHA ist nicht grün (Ergebnis: '${concl:-kein Lauf}')"; exit 1
+          fi
+
+      - name: Nächste Version ermitteln
+        id: next
+        env:
+          FORCE: ${{ inputs.force_version }}
+          MIN_BUMP: ${{ inputs.bump }}
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          set -euo pipefail
+          chmod +x scripts/next-version.sh
+          LAST=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n1 || true)
+          if [ -n "$FORCE" ]; then
+            if ! printf '%s' "$FORCE" | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+              echo "::error::force_version='$FORCE' ist kein gültiges vMAJOR.MINOR.PATCH"
+              exit 1
+            fi
+            NEXT="$FORCE"
+          elif [ "$MANUAL" = "true" ]; then
+            # Manueller Lauf: immer ein Tag. Die Commit-Analyse entscheidet über
+            # die Höhe des Bumps, `bump` ist nur die Untergrenze — ein `feat:`
+            # ergibt also minor, auch wenn hier patch steht.
+            NEXT=$(scripts/next-version.sh --min "${MIN_BUMP:-patch}")
+          else
+            NEXT=$(scripts/next-version.sh)
+          fi
+          echo "Letztes Tag : ${LAST:-<keins>}"
+          echo "Nächstes Tag: $NEXT"
+          # Nur ohne force_version ist "NEXT == LAST" der Leerlauf-Fall; mit
+          # force_version ist es ein Tippfehler und läuft unten in den Fehler.
+          if [ -z "$FORCE" ] && [ -n "$LAST" ] && [ "$NEXT" = "$LAST" ]; then
+            echo "Keine release-relevanten Commits (feat/fix/perf/!:) seit $LAST — übersprungen."
+            echo "created=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # force_version könnte auf ein schon vergebenes Tag zeigen; `git tag -a`
+          # liefe darauf in einen nichtssagenden Fehler mitten im Lauf.
+          if git rev-parse -q --verify "refs/tags/$NEXT" >/dev/null; then
+            echo "::error::Tag $NEXT existiert bereits (zeigt auf $(git rev-list -n1 "$NEXT"))"
+            exit 1
+          fi
+          echo "version=$NEXT" >> "$GITHUB_OUTPUT"
+          echo "last=$LAST" >> "$GITHUB_OUTPUT"
+          echo "created=true" >> "$GITHUB_OUTPUT"
+
+      - name: Changelog generieren
+        if: steps.next.outputs.created == 'true'
+        id: changelog
+        env:
+          VERSION: ${{ steps.next.outputs.version }}
+          LAST: ${{ steps.next.outputs.last }}
+        run: |
+          set -euo pipefail
+          if [ -z "$LAST" ]; then RANGE="HEAD"; else RANGE="${LAST}..HEAD"; fi
+          {
+            echo "## Änderungen seit ${LAST:-Beginn}"
+            echo
+            git log "$RANGE" --no-merges --pretty=format:'- %s' \
+              | grep -E '^- (feat|fix|perf|refactor)(\([^)]+\))?!?:' || echo "- (keine release-relevanten Commits)"
+          } > /tmp/CHANGELOG.md
+          {
+            echo 'body<<RELEASE_BODY_EOF'
+            cat /tmp/CHANGELOG.md
+            echo 'RELEASE_BODY_EOF'
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Tag erstellen + pushen
+        if: steps.next.outputs.created == 'true'
+        env:
+          VERSION: ${{ steps.next.outputs.version }}
+        run: |
+          set -euo pipefail
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$VERSION" -m "Release $VERSION"
+          git push origin "$VERSION"
+
+      - name: GitHub-Release anlegen
+        if: steps.next.outputs.created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.next.outputs.version }}
+          BODY: ${{ steps.changelog.outputs.body }}
+        run: gh release create "$VERSION" --title "$VERSION" --notes "$BODY"
+
+  # Offline-Encoding-Tool (tools/video-encoder) an JEDES Release hängen, nicht
+  # nur an solche mit Tool-Änderungen: die Download-Links auf /videos zeigen auf
+  # releases/latest/download/… (web/src/lib/videoEncoderDownloads.ts) und
+  # liefen sonst nach dem nächsten Server-Release ins Leere. Asset-Namen dort
+  # und hier gleich halten.
+  #
+  # Nativ pro Plattform statt Cross-Compile: Fyne braucht CGo gegen das
+  # jeweilige Fenstersystem (design.md, Entscheidung 3). Der macOS-Runner baut
+  # beide Architekturen (clang kann das ohne Zusatz-Toolchain) und fügt sie per
+  # lipo zu einer Universal-Binary zusammen; jede Hälfte bettet ihr eigenes
+  # ffmpeg ein.
+  video-encoder:
+    needs: tag
+    if: needs.tag.outputs.created == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows
+          - os: macos-latest
+            platform: macos
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: tools/video-encoder
+    env:
+      VERSION: ${{ needs.tag.outputs.version }}
+      FYNE_CLI: fyne.io/tools/cmd/fyne@v1.7.2
+      APP_NAME: TeamWERK Video-Encoder
+      # Instanz-Werte des Vereins (Repo-Variablen, optional): App-ID und
+      # vorbelegte Server-Adresse. Ohne sie bleibt das Tool neutral.
+      ENCODER_APP_ID: ${{ vars.ENCODER_APP_ID || 'org.teamwerk.videoencoder' }}
+      ENCODER_DEFAULT_SERVER: ${{ vars.ENCODER_DEFAULT_SERVER }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.tag.outputs.version }}
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: tools/video-encoder/go.mod
+          cache-dependency-path: tools/video-encoder/go.sum
+
+      - name: Tests (ohne GUI)
+        run: go test ./internal/...
+
+      # Als generierte Datei statt -ldflags: `fyne package` baut unter Windows
+      # selbst und reicht keine eigenen -ldflags durch.
+      - name: Instanz-Werte einsetzen
+        run: |
+          set -euo pipefail
+          # Nur Zeichen, die in einem Go-String ohne Escaping stehen dürfen.
+          # (Leer ist erlaubt: dann bleibt das Tool neutral.)
+          for v in "$ENCODER_APP_ID" "$ENCODER_DEFAULT_SERVER"; do
+            if [[ ! "$v" =~ ^[A-Za-z0-9.:/_-]*$ ]]; then
+              echo "::error::Ungültiger Instanz-Wert: $v"; exit 1
+            fi
+          done
+          printf 'package main\n\nfunc init() {\n\tappID = "%s"\n\tdefaultServer = "%s"\n}\n' \
+            "$ENCODER_APP_ID" "$ENCODER_DEFAULT_SERVER" > zz_instance.go
+          cat zz_instance.go
+
+      - name: C-Compiler für CGo sicherstellen
+        if: matrix.platform == 'windows'
+        run: |
+          if command -v gcc >/dev/null 2>&1; then gcc --version | head -n1; exit 0; fi
+          choco install mingw --no-progress -y
+          echo 'C:\ProgramData\mingw64\mingw64\bin' >> "$GITHUB_PATH"
+
+      - name: Windows bauen
+        if: matrix.platform == 'windows'
+        run: |
+          set -euo pipefail
+          scripts/fetch-ffmpeg.sh win32-x64
+          # --release: GUI-Subsystem (kein Konsolenfenster), Icon + Version aus FyneApp.toml/Flags.
+          go run "$FYNE_CLI" package --os windows --release --name "$APP_NAME" --app-id "$ENCODER_APP_ID" \
+            --app-version "${VERSION#v}" --app-build "${{ github.run_number }}"
+          mkdir -p dist/licenses
+          mv "$APP_NAME.exe" dist/teamwerk-video-encoder-windows-amd64.exe
+          cp internal/ffmpegbin/bin/ffmpeg.LICENSE internal/ffmpegbin/bin/ffmpeg.README internal/ffmpegbin/bin/ffmpeg.SOURCE dist/licenses/
+          (cd dist/licenses && 7z a -tzip ../teamwerk-video-encoder-ffmpeg-licenses-windows.zip . >/dev/null)
+          rm -rf dist/licenses
+
+      - name: macOS bauen (Universal)
+        if: matrix.platform == 'macos'
+        env:
+          MACOSX_DEPLOYMENT_TARGET: '12.0'
+        run: |
+          set -euo pipefail
+          mkdir -p build dist/licenses
+          for arch in arm64 amd64; do
+            case "$arch" in arm64) ff=darwin-arm64 ;; amd64) ff=darwin-x64 ;; esac
+            scripts/fetch-ffmpeg.sh "$ff"
+            CGO_ENABLED=1 GOOS=darwin GOARCH="$arch" go build -trimpath \
+              -ldflags "-s -w -X main.version=${VERSION#v}" -o "build/encoder-$arch" .
+            mkdir -p "dist/licenses/$ff"
+            cp internal/ffmpegbin/bin/ffmpeg.LICENSE internal/ffmpegbin/bin/ffmpeg.README internal/ffmpegbin/bin/ffmpeg.SOURCE "dist/licenses/$ff/"
+          done
+          lipo -create -output build/encoder build/encoder-arm64 build/encoder-amd64
+          go run "$FYNE_CLI" package --os darwin --exe build/encoder --name "$APP_NAME" --app-id "$ENCODER_APP_ID" \
+            --app-version "${VERSION#v}" --app-build "${{ github.run_number }}"
+          # DMG mit App + Lizenztexten; Lizenzen zusätzlich als eigenes Asset.
+          mkdir -p build/dmg
+          mv "$APP_NAME.app" build/dmg/
+          cp -R dist/licenses "build/dmg/ffmpeg-Lizenzen"
+          hdiutil create -volname "$APP_NAME" -srcfolder build/dmg -ov -format UDZO dist/teamwerk-video-encoder-macos.dmg
+          (cd dist/licenses && zip -qr ../teamwerk-video-encoder-ffmpeg-licenses-macos.zip .)
+          rm -rf dist/licenses
+
+      - name: Assets ans Release hängen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$VERSION" dist/* --clobber
+
+  # Die Server-Binary EINMAL bauen und ans Release hängen. Ein Deploy-Workflow
+  # des Betreibers lädt sie
+  # für Beta und Prod (kein zweiter Build, identische Binary auf beiden).
+  # make build schreibt Changelog und buildHash aus dem Tag-Checkout wie bisher.
+  server-binary:
+    needs: tag
+    if: needs.tag.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.tag.outputs.version }}
+          fetch-depth: 0  # make build/gen-changelog.py liest die Git-Historie
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+
+      - uses: pnpm/action-setup@v5
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - run: pnpm -C web install --frozen-lockfile
+
+      - name: Bauen (make build)
+        run: make build GO=go
+
+      - name: Asset + Prüfsumme ans Release hängen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.tag.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp bin/teamwerk dist/teamwerk-linux-amd64
+          (cd dist && sha256sum teamwerk-linux-amd64 > teamwerk-linux-amd64.sha256)
+          cat dist/teamwerk-linux-amd64.sha256
+          gh release upload "$VERSION" dist/teamwerk-linux-amd64 dist/teamwerk-linux-amd64.sha256 --clobber

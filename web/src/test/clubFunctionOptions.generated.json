@@ -1,0 +1,65 @@
+[
+  {
+    "key": "spieler",
+    "label": "Spieler",
+    "scope": "verein",
+    "is_player": true,
+    "extern_allowed": false,
+    "is_system": true,
+    "archived": false
+  },
+  {
+    "key": "trainer",
+    "label": "Trainer",
+    "scope": "mannschaft",
+    "is_player": false,
+    "extern_allowed": true,
+    "is_system": true,
+    "archived": false
+  },
+  {
+    "key": "sportliche_leitung",
+    "label": "Sportliche Leitung",
+    "scope": "verein",
+    "is_player": false,
+    "extern_allowed": false,
+    "is_system": false,
+    "archived": false
+  },
+  {
+    "key": "vorstand",
+    "label": "Vorstand",
+    "scope": "verein",
+    "is_player": false,
+    "extern_allowed": false,
+    "is_system": false,
+    "archived": false
+  },
+  {
+    "key": "vorstand_beisitzer",
+    "label": "Vorstands-Beisitzer",
+    "scope": "verein",
+    "is_player": false,
+    "extern_allowed": false,
+    "is_system": false,
+    "archived": false
+  },
+  {
+    "key": "kassierer",
+    "label": "Kassierer",
+    "scope": "verein",
+    "is_player": false,
+    "extern_allowed": false,
+    "is_system": false,
+    "archived": false
+  },
+  {
+    "key": "medien",
+    "label": "Medien",
+    "scope": "verein",
+    "is_player": false,
+    "extern_allowed": true,
+    "is_system": false,
+    "archived": false
+  }
+]

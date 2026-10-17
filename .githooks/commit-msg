@@ -1,0 +1,4 @@
+#!/bin/sh
+# TeamWERK Harness — commit-msg: keine personenbezogenen Daten/Secrets in der
+# Commit-Message (scripts/pii-scan.sh).
+exec "$(git rev-parse --show-toplevel)/scripts/pii-scan.sh" --message "$1"

@@ -1,0 +1,152 @@
+// Package prodserver provides a test HTTP server backed by the production
+// router (app.BuildRouter). It lives in a subpackage so that packages
+// referenced from the production wiring (e.g. internal/files, internal/auth)
+// can still import internal/testutil without creating an import cycle.
+package prodserver
+
+import (
+	"database/sql"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/UlrichFrank/teamwerk-oss/internal/absences"
+	"github.com/UlrichFrank/teamwerk-oss/internal/app"
+	"github.com/UlrichFrank/teamwerk-oss/internal/attendance"
+	"github.com/UlrichFrank/teamwerk-oss/internal/audit"
+	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
+	"github.com/UlrichFrank/teamwerk-oss/internal/beitragslauf"
+	"github.com/UlrichFrank/teamwerk-oss/internal/beitragssaetze"
+	"github.com/UlrichFrank/teamwerk-oss/internal/bwhv"
+	"github.com/UlrichFrank/teamwerk-oss/internal/calendar"
+	"github.com/UlrichFrank/teamwerk-oss/internal/carpooling"
+	"github.com/UlrichFrank/teamwerk-oss/internal/chat"
+	"github.com/UlrichFrank/teamwerk-oss/internal/clubfunctions"
+	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
+	"github.com/UlrichFrank/teamwerk-oss/internal/dashboard"
+	"github.com/UlrichFrank/teamwerk-oss/internal/duties"
+	"github.com/UlrichFrank/teamwerk-oss/internal/files"
+	"github.com/UlrichFrank/teamwerk-oss/internal/games"
+	"github.com/UlrichFrank/teamwerk-oss/internal/gamestats"
+	"github.com/UlrichFrank/teamwerk-oss/internal/hub"
+	"github.com/UlrichFrank/teamwerk-oss/internal/instance"
+	"github.com/UlrichFrank/teamwerk-oss/internal/kader"
+	"github.com/UlrichFrank/teamwerk-oss/internal/mailer"
+	"github.com/UlrichFrank/teamwerk-oss/internal/matchreports"
+	"github.com/UlrichFrank/teamwerk-oss/internal/media"
+	"github.com/UlrichFrank/teamwerk-oss/internal/members"
+	"github.com/UlrichFrank/teamwerk-oss/internal/notifications"
+	"github.com/UlrichFrank/teamwerk-oss/internal/practicegroups"
+	"github.com/UlrichFrank/teamwerk-oss/internal/settings"
+	"github.com/UlrichFrank/teamwerk-oss/internal/stammvereine"
+	"github.com/UlrichFrank/teamwerk-oss/internal/teams"
+	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/UlrichFrank/teamwerk-oss/internal/trainingdiary"
+	"github.com/UlrichFrank/teamwerk-oss/internal/trainings"
+	"github.com/UlrichFrank/teamwerk-oss/internal/upload"
+	"github.com/UlrichFrank/teamwerk-oss/internal/venues"
+	"github.com/UlrichFrank/teamwerk-oss/internal/videos"
+)
+
+func buildHandlers(t *testing.T, database *sql.DB) (*app.Handlers, *hub.EventHub) {
+	t.Helper()
+	cfg := testutil.TestConfig()
+	hubInstance := hub.NewHub()
+	m := mailer.New(appconfig.SMTPConfig{}, "http://localhost", appconfig.DefaultClubName, true)
+	// SettingsStore ohne Poll-Loop (Tests stoßen den Poll bei Bedarf selbst an).
+	settingsStore := settings.NewStoreForTest(database, 0)
+	// t.TempDir() ist immer anlegbar — ein Fehler wäre ein kaputtes Test-Setup.
+	// Aktivitätsprotokoll wie in Prod verdrahtet, eigene Datei je Test.
+	auditLog := audit.Open(filepath.Join(t.TempDir(), "audit.db"), database, 90)
+	t.Cleanup(func() { auditLog.Close(2 * time.Second) })
+	diaryHandler, err := trainingdiary.NewHandler(database, hubInstance, t.TempDir())
+	if err != nil {
+		t.Fatalf("trainingdiary.NewHandler: %v", err)
+	}
+	return &app.Handlers{
+		Auth:           auth.NewHandler(database, cfg, testutil.TestJWTSecret, m, "http://localhost", hubInstance),
+		Config:         appconfig.NewHandler(database, hubInstance),
+		Members:        members.NewHandler(database, hubInstance),
+		WelcomeEmail:   members.NewWelcomeEmailHandler(database, m, cfg),
+		Duties:         duties.NewHandler(database, cfg, hubInstance),
+		Dashboard:      dashboard.NewHandler(database),
+		Games:          games.NewHandler(database, cfg, hubInstance),
+		Kader:          kader.NewHandler(database, hubInstance),
+		PracticeGroups: practicegroups.NewHandler(database, hubInstance),
+		Upload:         upload.NewHandler(database, t.TempDir(), testutil.TestJWTSecret, hubInstance),
+		Files:          files.NewHandler(database, t.TempDir(), testutil.TestJWTSecret).WithHub(hubInstance),
+		Carpool:        carpooling.NewHandler(database, cfg, hubInstance),
+		Chat:           chat.NewHandler(database, hubInstance, cfg),
+		Notif:          notifications.NewHandler(database, cfg),
+		Training:       trainings.NewHandler(database, cfg, hubInstance),
+		Absences:       absences.NewHandler(database, hubInstance),
+		Attendance:     attendance.NewHandler(database, hubInstance),
+		TrainingDiary:  diaryHandler,
+		Teams:          teams.NewHandler(database, hubInstance),
+		Venues:         venues.NewHandler(database, hubInstance),
+		Beitragssaetze: beitragssaetze.NewHandler(database, hubInstance),
+		Beitragslauf:   beitragslauf.NewHandler(database, hubInstance, t.TempDir()),
+		Calendar:       calendar.NewHandler(database),
+		Videos:         videos.NewHandler(database, hubInstance, cfg),
+		MatchReports:   matchreports.NewHandler(database, hubInstance, cfg),
+		GameStats: gamestats.NewHandler(database, hubInstance, bwhv.NewClient(),
+			gamestats.NewReportStore(cfg.BwhvReportDir), cfg.BwhvOrgID),
+		// Media fehlte hier bis zur Objekt-Matrix: GET /api/media/{id} lief mit
+		// nil-Receiver in einen Panic (500) statt in das Objekt-Gate des Handlers.
+		Media:         media.NewHandler(database, t.TempDir()),
+		Settings:      settings.NewHandler(database, settingsStore, hubInstance),
+		Instance:      instance.NewHandler(database, hubInstance, cfg),
+		SettingsStore: settingsStore,
+		Stammvereine:  stammvereine.NewHandler(database, hubInstance),
+		ClubFunctions: clubfunctions.NewHandler(database, hubInstance),
+		Hub:           hub.NewHandler(hubInstance, "test", auth.UserIDFromCtx),
+		JWTSecret:     testutil.TestJWTSecret,
+		Database:      database,
+		BaseURL:       "",
+		Audit:         auditLog,
+	}, hubInstance
+}
+
+// BuildRouter returns the full production HTTP handler for use in tests that
+// need direct access to the chi router (e.g. chi.Walk for drift checks).
+func BuildRouter(t *testing.T, database *sql.DB) http.Handler {
+	t.Helper()
+	handlers, _ := buildHandlers(t, database)
+	return app.BuildRouter(handlers, nil)
+}
+
+// New starts a test HTTP server backed by the same router definition used
+// in production (app.BuildRouter). All routes, middleware groups, and
+// authorization checks are wired exactly as in main.go.
+//
+// The server is closed automatically when the test ends.
+func New(t *testing.T, database *sql.DB) *httptest.Server {
+	t.Helper()
+	srv, _ := NewWithHub(t, database)
+	return srv
+}
+
+// NewWithHub is like New but also returns the EventHub wired into the server,
+// so tests can subscribe and assert that mutation routes broadcast as required
+// by the SSE hard-rule.
+func NewWithHub(t *testing.T, database *sql.DB) (*httptest.Server, *hub.EventHub) {
+	t.Helper()
+	handlers, hubInstance := buildHandlers(t, database)
+	srv := httptest.NewServer(app.BuildRouter(handlers, nil))
+	t.Cleanup(srv.Close)
+	return srv, hubInstance
+}
+
+// NewWithAuthRateLimit is like New but enables the IP-based auth rate limiter
+// (httprate) with the given per-minute limit, so tests can assert throttling of
+// the unauthenticated auth routes.
+func NewWithAuthRateLimit(t *testing.T, database *sql.DB, perMin int) *httptest.Server {
+	t.Helper()
+	handlers, _ := buildHandlers(t, database)
+	handlers.AuthRateLimitPerMin = perMin
+	srv := httptest.NewServer(app.BuildRouter(handlers, nil))
+	t.Cleanup(srv.Close)
+	return srv
+}
