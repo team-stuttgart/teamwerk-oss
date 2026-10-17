@@ -104,8 +104,10 @@ var hallColumns = []string{"nummer", "name", "plz", "ort", "strasse", "lat", "lo
 	"streuung_m", "apple_adresse_abstand_m", "pruefen", "grund"}
 
 // RunHalls resolves every hall and appends one CSV row per hall to outPath.
-// Halls already present in outPath are skipped, so an interrupted run resumes.
-func RunHalls(r Resolver, inPath, outPath, district string, limit int) error {
+// Halls already present in outPath are skipped, so an interrupted run resumes
+// (see loadDone). fresh=true starts over: an existing outPath is kept as
+// <outPath>.<zeit>.bak and a new file is written.
+func RunHalls(r Resolver, inPath, outPath, district string, limit int, fresh bool) error {
 	in, err := os.Open(inPath)
 	if err != nil {
 		return err
@@ -116,13 +118,18 @@ func RunHalls(r Resolver, inPath, outPath, district string, limit int) error {
 		return err
 	}
 
-	done := map[string]bool{}
-	if f, err := os.Open(outPath); err == nil {
-		rows, _ := csv.NewReader(f).ReadAll()
-		f.Close()
-		for _, row := range rows {
-			done[row[0]] = true
+	if fresh {
+		if _, err := os.Stat(outPath); err == nil {
+			bak := outPath + "." + time.Now().Format("20060102-150405") + ".bak"
+			if err := os.Rename(outPath, bak); err != nil {
+				return err
+			}
+			fmt.Fprintf(os.Stderr, "Neustart: bisherige Ergebnisse gesichert als %s\n", bak)
 		}
+	}
+	done, err := loadDone(outPath)
+	if err != nil {
+		return err
 	}
 	out, err := os.OpenFile(outPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
 	if err != nil {
@@ -131,7 +138,9 @@ func RunHalls(r Resolver, inPath, outPath, district string, limit int) error {
 	defer out.Close()
 	w := csv.NewWriter(out)
 	if len(done) == 0 {
-		w.Write(hallColumns)
+		if info, err := out.Stat(); err == nil && info.Size() == 0 {
+			w.Write(hallColumns)
+		}
 	}
 
 	var todo []Hall
@@ -144,6 +153,9 @@ func RunHalls(r Resolver, inPath, outPath, district string, limit int) error {
 		todo = todo[:limit]
 	}
 	fmt.Fprintf(os.Stderr, "%d Hallen gelesen, %d erledigt, %d offen\n", len(halls), len(done), len(todo))
+	if len(done) > 0 {
+		fmt.Fprintf(os.Stderr, "Setze fort in %s (von vorn: -neu bzw. NEU=1)\n", outPath)
+	}
 
 	start := time.Now()
 	for i, h := range todo {
@@ -161,6 +173,76 @@ func RunHalls(r Resolver, inPath, outPath, district string, limit int) error {
 		}
 	}
 	return w.Error()
+}
+
+// loadDone liest die Hallennummern, die in outPath schon fertig stehen.
+//
+// Fortsetzen soll nie still von vorn beginnen oder die Datei beschädigen:
+//   - nur vollständige Zeilen zählen; eine beim Abbruch abgeschnittene letzte
+//     Zeile (ohne Zeilenende oder mit falscher Spaltenzahl) wird entfernt,
+//   - Zeilen mit vorübergehendem Fehler („Apple-Fehler“) werden entfernt und
+//     beim nächsten Lauf neu ermittelt.
+//
+// Wird etwas entfernt, schreibt loadDone die Datei ohne diese Zeilen neu
+// (über eine temporäre Datei, damit ein Abbruch hier nichts verliert).
+func loadDone(outPath string) (map[string]bool, error) {
+	done := map[string]bool{}
+	data, err := os.ReadFile(outPath)
+	if os.IsNotExist(err) {
+		return done, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var kept []string
+	changed := false
+	lines := strings.SplitAfter(string(data), "\n")
+	for i, line := range lines {
+		if line == "" {
+			continue
+		}
+		if !strings.HasSuffix(line, "\n") { // letzte Zeile ohne Zeilenende: abgeschnitten
+			changed = true
+			continue
+		}
+		if i == 0 && strings.HasPrefix(line, hallColumns[0]+",") {
+			kept = append(kept, line)
+			continue
+		}
+		rec, err := csv.NewReader(strings.NewReader(line)).Read()
+		if err != nil || len(rec) != len(hallColumns) {
+			changed = true
+			continue
+		}
+		if strings.Contains(rec[len(rec)-1], "Apple-Fehler") || done[rec[0]] {
+			changed = true
+			continue
+		}
+		done[rec[0]] = true
+		kept = append(kept, line)
+	}
+	if changed {
+		tmp := outPath + ".tmp"
+		if err := os.WriteFile(tmp, []byte(strings.Join(kept, "")), 0o644); err != nil {
+			return nil, err
+		}
+		if err := os.Rename(tmp, outPath); err != nil {
+			return nil, err
+		}
+		fmt.Fprintf(os.Stderr, "%s bereinigt: %d unvollständige oder neu zu ermittelnde Zeilen entfernt\n",
+			outPath, len(lines)-len(kept)-countEmpty(lines))
+	}
+	return done, nil
+}
+
+func countEmpty(lines []string) int {
+	n := 0
+	for _, l := range lines {
+		if l == "" {
+			n++
+		}
+	}
+	return n
 }
 
 // resolveWithRetry backs off when Apple throttles (network / GEO errors).

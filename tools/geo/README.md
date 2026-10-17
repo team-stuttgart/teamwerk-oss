@@ -49,8 +49,12 @@ Direkt: `bin/geo -hallen <datei> -out <csv> [-bezirk "Baden-Württemberg"] [-lim
 Gelesen werden die BWHV-Liste (UTF-8, „,“, Kopfzeile `Name,Nummer,…`) und der Gesamtexport
 `hallenliste.csv` (ISO-8859-1, „;“) – das Format wird erkannt.
 
-Der Lauf hängt an `-out` an und überspringt dort schon enthaltene Hallennummern –
-nach einem Abbruch einfach erneut starten. Drosselt Apple, wartet er (30 s, verdoppelnd).
+Der Lauf **setzt immer fort**: er hängt an `-out` an und überspringt dort schon
+enthaltene Hallennummern – nach einem Abbruch (auch Strg+C) einfach erneut starten.
+Eine beim Abbruch abgeschnittene letzte Zeile wird verworfen, Hallen mit
+„Apple-Fehler“ (Drosselung bis zuletzt) werden beim nächsten Lauf neu ermittelt.
+Von vorn nur ausdrücklich: `make hallen-koordinaten HALLEN=… NEU=1` bzw. `-neu`;
+die bisherige Datei bleibt als `<datei>.<zeit>.bak` erhalten. Drosselt Apple, wartet er (30 s, verdoppelnd).
 Dauer: einige Sekunden je Halle (Nominatim 1 Anfrage/s, mehrere Apple-Abfragen).
 
 Ausgabe (CSV): `nummer,name,plz,ort,strasse,lat,lon,quelle,genauigkeit,streuung_m,apple_adresse_abstand_m,pruefen,grund`

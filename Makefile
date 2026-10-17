@@ -758,9 +758,9 @@ geo: ## Hallen-Koordinaten-Werkzeug bauen → tools/geo/bin/geo (braucht swiftc)
 geo-test: ## Tests von tools/geo (eigenes Go-Modul, NICHT Teil von `make test`/pre-push)
 	@$(MAKE) --no-print-directory -C tools/geo test GO="$(GO)"
 
-hallen-koordinaten: geo ## Koordinaten ermitteln: HALLEN=<BWHV-Hallenliste.csv> [HALLEN_OUT=…] [LIMIT=n] — Stunden; setzt nach Abbruch fort
+hallen-koordinaten: geo ## Koordinaten ermitteln: HALLEN=<BWHV-Hallenliste.csv> [HALLEN_OUT=…] [LIMIT=n] [NEU=1] — Stunden; setzt fort, von vorn nur mit NEU=1
 	@test -n "$(HALLEN)" || { echo "HALLEN=<Pfad zur Hallenliste.csv> angeben (BWHV-Liste oder Gesamtexport)"; exit 1; }
-	tools/geo/bin/geo -hallen "$(HALLEN)" -out "$(HALLEN_OUT)" $(if $(LIMIT),-limit $(LIMIT))
+	tools/geo/bin/geo -hallen "$(HALLEN)" -out "$(HALLEN_OUT)" $(if $(LIMIT),-limit $(LIMIT)) $(if $(NEU),-neu)
 	@$(MAKE) --no-print-directory hallen-pruefen
 
 hallen-pruefen: geo ## Zeilen mit pruefen=ja aus tools/geo/hallen-koordinaten.csv (bzw. HALLEN_OUT) auflisten — vor dem Import durchsehen

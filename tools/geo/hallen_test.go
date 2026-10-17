@@ -112,3 +112,54 @@ func TestHallRow_PruefMarkierung(t *testing.T) {
 		}
 	}
 }
+
+func TestLoadDone_Fortsetzen(t *testing.T) {
+	header := strings.Join(hallColumns, ",") + "\n"
+	row := func(nr, grund string) string {
+		check := "nein"
+		if grund != "" {
+			check = "ja"
+		}
+		return nr + ",Halle,12345,Musterstadt,Weg 1,50.1,9.7,OSM Name,Ort/POI,10,5," + check + "," + grund + "\n"
+	}
+	cases := []struct {
+		name     string
+		content  string
+		wantDone []string
+		wantFile string
+	}{
+		{"keine Datei", "", nil, ""},
+		{"nur Kopfzeile", header, nil, header},
+		{"vollständig", header + row("1", "") + row("2", "nur Straße"), []string{"1", "2"}, header + row("1", "") + row("2", "nur Straße")},
+		{"abgeschnittene letzte Zeile", header + row("1", "") + "2,Halle,12345,Muster", []string{"1"}, header + row("1", "")},
+		{"Apple-Fehler wird neu ermittelt", header + row("1", "") + row("2", "Apple-Fehler"), []string{"1"}, header + row("1", "")},
+		{"doppelte Hallennummer", header + row("1", "") + row("1", ""), []string{"1"}, header + row("1", "")},
+	}
+	for _, c := range cases {
+		path := filepath.Join(t.TempDir(), "out.csv")
+		if c.name != "keine Datei" {
+			if err := os.WriteFile(path, []byte(c.content), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		done, err := loadDone(path)
+		if err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		if len(done) != len(c.wantDone) {
+			t.Errorf("%s: %d erledigt, want %v", c.name, len(done), c.wantDone)
+		}
+		for _, nr := range c.wantDone {
+			if !done[nr] {
+				t.Errorf("%s: %s fehlt in done", c.name, nr)
+			}
+		}
+		if c.name == "keine Datei" {
+			continue
+		}
+		got, _ := os.ReadFile(path)
+		if string(got) != c.wantFile {
+			t.Errorf("%s: Datei =\n%q\nwant\n%q", c.name, got, c.wantFile)
+		}
+	}
+}

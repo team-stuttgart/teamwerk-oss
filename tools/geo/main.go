@@ -28,6 +28,7 @@ func main() {
 	outPath := flag.String("out", "hallen-koordinaten.csv", "output CSV for -hallen (appends, resumes)")
 	district := flag.String("bezirk", "", "only halls whose district contains this text")
 	limit := flag.Int("limit", 0, "-hallen: process at most n halls")
+	fresh := flag.Bool("neu", false, "-hallen: start over (keeps the previous -out file as .bak) instead of resuming")
 	review := flag.String("pruefen", "", "list rows marked pruefen=ja in a -hallen result CSV")
 	helper := flag.String("apple-helper", defaultHelper(), "path to the apple_geocode binary")
 	flag.Parse()
@@ -41,7 +42,7 @@ func main() {
 	}
 	if *hallen != "" {
 		r := Resolver{Apple: AppleHelper{Path: *helper}, GoogleKey: os.Getenv("GOOGLE_MAPS_API_KEY"), centers: map[string][2]float64{}}
-		if err := RunHalls(r, *hallen, *outPath, *district, *limit); err != nil {
+		if err := RunHalls(r, *hallen, *outPath, *district, *limit, *fresh); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
