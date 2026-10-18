@@ -236,7 +236,8 @@ ifeq ($(ENV),prod)
 	@# Nur Prod: die Beta ist Wegwerf-Zustand und hat bewusst kein Backup.
 	ssh $(REMOTE) "sudo mkdir -p /var/backups/teamwerk && \
 		sudo mv $(STAGE)/teamwerk-backup.sh /usr/local/bin/teamwerk-backup.sh && \
-		sudo chmod +x /usr/local/bin/teamwerk-backup.sh && \
+		sudo chown root:root /usr/local/bin/teamwerk-backup.sh && \
+		sudo chmod 755 /usr/local/bin/teamwerk-backup.sh && \
 		if ! sudo crontab -l 2>/dev/null | grep -qF '/usr/local/bin/teamwerk-backup.sh'; then \
 			( sudo crontab -l 2>/dev/null; echo '30 3 * * * /usr/local/bin/teamwerk-backup.sh >> /var/log/teamwerk-backup.log 2>&1' ) | sudo crontab -; \
 			echo '  Backup-Cron ergaenzt'; \
@@ -245,6 +246,8 @@ ifeq ($(ENV),prod)
 	ssh $(REMOTE) "sudo mkdir -p $(dir $(DB_PATH)) && \
 		if ! [ -f /etc/systemd/system/teamwerk.service ]; then \
 			sudo mv $(STAGE)/teamwerk.service /etc/systemd/system/teamwerk.service && \
+			sudo chown root:root /etc/systemd/system/teamwerk.service && \
+			sudo chmod 644 /etc/systemd/system/teamwerk.service && \
 			sudo systemctl daemon-reload && sudo systemctl enable teamwerk; \
 		fi"
 endif
@@ -252,9 +255,12 @@ endif
 	@# `make deploy-rollback`, falls der Smoke-Test unten fehlschlägt). Auf dem
 	@# allerersten Deploy existiert noch kein Binary am Zielpfad — die
 	@# `|| true` macht das harmlos statt den Deploy abzubrechen. chmod 755:
-	@# ein Release-Asset (PREBUILT) kommt ohne Ausführungsrecht an.
+	@# ein Release-Asset (PREBUILT) kommt ohne Ausführungsrecht an. chown:
+	@# rsync -a überträgt die UID des Entwicklerrechners (z. B. 501); ein
+	@# späterer Server-Nutzer mit dieser UID könnte das Binary sonst ersetzen.
 	ssh $(REMOTE) "sudo cp $(REMOTE_BIN) $(REMOTE_BIN).prev 2>/dev/null || true; \
 		sudo mv $(STAGE)/$(REMOTE_SERVICE).new $(REMOTE_BIN) && \
+		sudo chown root:root $(REMOTE_BIN) && \
 		sudo chmod 755 $(REMOTE_BIN) && \
 		$(AS_SERVICE_USER) $(REMOTE_BIN) migrate up --db $(DB_PATH) && \
 		sudo chown www-data:www-data $(DB_PATH) $(DB_PATH)-shm $(DB_PATH)-wal 2>/dev/null; \
@@ -763,7 +769,8 @@ server-sync-data: _check-prod-only _check-remote _check-new-remote _check-base-u
 	@echo ">>> A2) Aktuelles Binary auf Ziel installieren (sonst kennt migrate in Schritt E neuere Schema-Versionen aus dem Snapshot nicht)"
 	ssh $(NEW_REMOTE_RESOLVED) "install -d -m 700 $(STAGE)"
 	rsync -az $(BUILD_DIR)/$(BINARY) $(NEW_REMOTE_RESOLVED):$(STAGE)/$(BINARY).new
-	ssh $(NEW_REMOTE_RESOLVED) "sudo mv $(STAGE)/$(BINARY).new $(NEW_REMOTE_DIR_RESOLVED)/$(BINARY)"
+	ssh $(NEW_REMOTE_RESOLVED) "sudo mv $(STAGE)/$(BINARY).new $(NEW_REMOTE_DIR_RESOLVED)/$(BINARY) && \
+		sudo chown root:root $(NEW_REMOTE_DIR_RESOLVED)/$(BINARY) && sudo chmod 755 $(NEW_REMOTE_DIR_RESOLVED)/$(BINARY)"
 	@echo ">>> B) DB-Snapshot Quelle → Ziel"
 	ssh $(REMOTE) "sudo sqlite3 $(DB_PATH) '.backup /tmp/teamwerk-migration.db' && sudo chmod 600 /tmp/teamwerk-migration.db"
 	ssh $(REMOTE) "sudo cat /tmp/teamwerk-migration.db" \
