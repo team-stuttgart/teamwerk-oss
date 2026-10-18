@@ -96,6 +96,8 @@ zeigen ins Arbeitsverzeichnis `/usr/local/bin`, wo der Dienst nicht schreiben da
 | `DB_PATH` | `./teamwerk.db` | SQLite-Datei |
 | `UPLOAD_DIR` | `./storage/uploads` | Fotos, SEPA-Mandate (verschlüsselt) |
 | `FILES_DIR` | `./storage/files` | Dokumente |
+| `FILES_USER_QUOTA_MB` | `2048` | Kontingent für Dokumente je hochladender Person (0 = ohne Grenze) |
+| `TRUSTED_PROXIES` | Loopback | Peers, deren `X-Real-IP` für das Login-Rate-Limit gilt |
 | `MEDIA_DIR` | `./storage/media` | Chat-Bilder |
 | `BEITRAGSLAUF_DIR` | `./storage/beitragslauf-protokolle` | Protokolle des Beitragslaufs (Backup!) |
 | `TRAINING_DIARY_DIR` | `./storage/training-diary` | Trainingsnachweise (Backup!) |
