@@ -599,12 +599,25 @@ const gameRsvpCountCols = `
 	COALESCE((SELECT COUNT(*) FROM game_responses gr_m WHERE gr_m.game_id=g.id AND gr_m.status='maybe'
 	           AND gr_m.member_id NOT IN (SELECT kt.member_id FROM ` + appdb.AllStaff + ` kt JOIN kader k ON k.id=kt.kader_id AND k.season_id=g.season_id WHERE k.team_id IN (SELECT team_id FROM game_teams WHERE game_id=g.id))),0)`
 
-// GET /api/games?season_id=&limit=&offset=
+// GET /api/games?season_id=&limit=&offset=  bzw.  ?from=YYYY-MM-DD&to=YYYY-MM-DD
+//
+// Mit from/to (Kalender-Wochensicht) liefert die Route alle sichtbaren Spiele,
+// deren Zeitraum das Fenster berührt — unabhängig von der Saison und ohne die
+// 200er-Kappung von httpx.Paging, die sonst späte Spiele verschluckte.
 func (h *Handler) ListGames(w http.ResponseWriter, r *http.Request) {
 	seasonID := r.URL.Query().Get("season_id")
 	claims := auth.ClaimsFromCtx(r.Context())
 
+	from, to, windowed, ok := queryDateWindow(r)
+	if !ok {
+		httpx.WriteError(w, r, http.StatusBadRequest, "invalid_date", nil)
+		return
+	}
+
 	limit, offset := httpx.Paging(r, 50, 200)
+	if windowed {
+		limit, offset = maxWindowGames, 0
+	}
 
 	// Event-Sichtbarkeitsregel (Funktionsträger sehen alles, sonst nur Team-
 	// Zugehörigkeit). Ersetzt das alte policy.ScopeGamesQuery, das Trainer auf
@@ -640,7 +653,10 @@ func (h *Handler) ListGames(w http.ResponseWriter, r *http.Request) {
 	// where/whereArgs: identisch für COUNT(*) und Items (Sichtbarkeit invariant).
 	var where string
 	var whereArgs []any
-	if seasonID != "" {
+	if windowed {
+		where = ` WHERE DATE(g.date) <= ? AND DATE(COALESCE(g.end_date, g.date)) >= ?` + andScope
+		whereArgs = append([]any{to, from}, scopeArgs...)
+	} else if seasonID != "" {
 		where = ` WHERE g.season_id=?` + andScope
 		whereArgs = append([]any{seasonID}, scopeArgs...)
 	} else {

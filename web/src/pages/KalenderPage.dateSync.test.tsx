@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import KalenderPage from './KalenderPage'
 
 const mockGet = vi.fn()
@@ -41,13 +41,17 @@ function renderKalender(initialEntry: string = '/kalender') {
   )
 }
 
-// Der Kalender startet ohne ?date im aktuellen Monat — die Erwartungen unten
-// ("August 2026") sind damit an die Wanduhr gebunden und kippten beim
-// Monatswechsel. Nur `Date` wird gefälscht, damit Timer, waitFor und userEvent
-// weiter auf echten Timern laufen.
-const NOW = new Date(2026, 7, 15, 10, 0, 0) // 15.08.2026, lokale Zeit
+// Der Kalender startet ohne ?date in der aktuellen Woche — die Erwartungen
+// unten sind damit an die Wanduhr gebunden. Nur `Date` wird gefälscht, damit
+// Timer, waitFor und userEvent weiter auf echten Timern laufen.
+const NOW = new Date(2026, 7, 15, 10, 0, 0) // Sa 15.08.2026 → KW 33 (10.–16.08.)
 
-describe('KalenderPage — date sync to URL', () => {
+function LocationProbe() {
+  const loc = useLocation()
+  return <div data-testid="loc">{loc.search}</div>
+}
+
+describe('KalenderPage — Woche und URL (kalender-date-param)', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(NOW)
@@ -59,131 +63,69 @@ describe('KalenderPage — date sync to URL', () => {
     vi.useRealTimers()
   })
 
-  test('renders calendar with current month on first mount', async () => {
+  test('zeigt beim ersten Öffnen die aktuelle Woche', async () => {
     renderKalender()
-    await waitFor(() => {
-      const heading = screen.getByText(/August 2026/)
-      expect(heading).toBeTruthy()
-    })
+    await waitFor(() => expect(screen.getByText(/KW 33 · 10\.–16\. Aug/)).toBeTruthy())
   })
 
-  test('clicking next month displays new month', async () => {
+  test('nächste Woche', async () => {
     renderKalender('/kalender')
-    await waitFor(() => screen.getByText(/August 2026/))
-
-    const nextButton = screen.getByLabelText('Nächster Monat')
-    await userEvent.click(nextButton)
-
-    // September is month 8 (0-indexed)
-    await waitFor(() => {
-      expect(screen.getByText(/September 2026/)).toBeTruthy()
-    })
+    await waitFor(() => screen.getByText(/KW 33/))
+    await userEvent.click(screen.getByLabelText('Nächste Woche'))
+    await waitFor(() => expect(screen.getByText(/KW 34 · 17\.–23\. Aug/)).toBeTruthy())
   })
 
-  test('clicking prev month displays new month', async () => {
+  test('vorige Woche', async () => {
     renderKalender('/kalender')
-    await waitFor(() => screen.getByText(/August 2026/))
-
-    const prevButton = screen.getByLabelText('Vorheriger Monat')
-    await userEvent.click(prevButton)
-
-    // July is month 6 (0-indexed)
-    await waitFor(() => {
-      expect(screen.getByText(/Juli 2026/)).toBeTruthy()
-    })
+    await waitFor(() => screen.getByText(/KW 33/))
+    await userEvent.click(screen.getByLabelText('Vorherige Woche'))
+    await waitFor(() => expect(screen.getByText(/KW 32 · 3\.–9\. Aug/)).toBeTruthy())
   })
 
-  test('clicking prev month from January goes to December of previous year', async () => {
-    renderKalender('/kalender?date=2026-01-15')
-    await waitFor(() => screen.getByText(/Januar 2026/))
-
-    const prevButton = screen.getByLabelText('Vorheriger Monat')
-    await userEvent.click(prevButton)
-
-    await waitFor(() => {
-      expect(screen.getByText(/Dezember 2025/)).toBeTruthy()
-    })
+  test('über den Jahreswechsel zurück', async () => {
+    renderKalender('/kalender?date=2026-01-07')
+    await waitFor(() => screen.getByText(/KW 2 · 5\.–11\. Jan/))
+    await userEvent.click(screen.getByLabelText('Vorherige Woche'))
+    await waitFor(() => expect(screen.getByText(/KW 1 · 29\. Dez/)).toBeTruthy())
   })
 
-  test('clicking next month from December goes to January of next year', async () => {
-    renderKalender('/kalender?date=2026-12-15')
-    await waitFor(() => screen.getByText(/Dezember 2026/))
-
-    const nextButton = screen.getByLabelText('Nächster Monat')
-    await userEvent.click(nextButton)
-
-    await waitFor(() => {
-      expect(screen.getByText(/Januar 2027/)).toBeTruthy()
-    })
+  test('über den Jahreswechsel vor', async () => {
+    renderKalender('/kalender?date=2026-12-30')
+    await waitFor(() => screen.getByText(/KW 53 · 28\. Dez/))
+    await userEvent.click(screen.getByLabelText('Nächste Woche'))
+    await waitFor(() => expect(screen.getByText(/KW 1 · 4\.–10\. Jan/)).toBeTruthy())
   })
 
-  test('clicking "heute" returns to current month', async () => {
-    // Start from a different month
+  test('„Heute“ springt in die aktuelle Woche', async () => {
     renderKalender('/kalender?date=2025-06-01')
-    await waitFor(() => screen.getByText(/Juni 2025/))
-
-    const todayButton = screen.getByRole('button', { name: /Heute/ })
-    await userEvent.click(todayButton)
-
-    // Current month is August 2026
-    await waitFor(() => {
-      expect(screen.getByText(/August 2026/)).toBeTruthy()
-    })
+    await waitFor(() => screen.getByText(/KW 22/))
+    await userEvent.click(screen.getByRole('button', { name: /Heute/ }))
+    await waitFor(() => expect(screen.getByText(/KW 33/)).toBeTruthy())
   })
 
-  test('mounting with ?date=YYYY-MM-DD shows that month', async () => {
-    renderKalender('/kalender?date=2026-05-15')
-    await waitFor(() => {
-      expect(screen.getByText(/Mai 2026/)).toBeTruthy()
-    })
+  test('?date= wählt die Woche, die das Datum enthält', async () => {
+    renderKalender('/kalender?date=2026-10-21')
+    await waitFor(() => expect(screen.getByText(/KW 43 · 19\.–25\. Okt/)).toBeTruthy())
   })
 
-  test('mounting with ?date=2025-03-20 shows March 2025', async () => {
-    renderKalender('/kalender?date=2025-03-20')
-    await waitFor(() => {
-      expect(screen.getByText(/März 2025/)).toBeTruthy()
-    })
+  test('ungültiges ?date= fällt auf die aktuelle Woche zurück', async () => {
+    renderKalender('/kalender?date=foobar')
+    await waitFor(() => expect(screen.getByText(/KW 33/)).toBeTruthy())
   })
 
-  test('multiple month clicks update the display correctly', async () => {
-    renderKalender('/kalender')
-    await waitFor(() => screen.getByText(/August 2026/))
-
-    const nextButton = screen.getByLabelText('Nächster Monat')
-    await userEvent.click(nextButton)
-    await userEvent.click(nextButton)
-
-    // Verify we're in October 2026
-    await waitFor(() => {
-      expect(screen.getByText(/Oktober 2026/)).toBeTruthy()
-    })
-  })
-
-  test('navigating away and back via browser history restores the month', async () => {
-    const { rerender } = render(
-      <MemoryRouter initialEntries={['/kalender?date=2026-05-01']}>
+  test('Wochenwechsel schreibt den Montag in die URL und lädt die Woche', async () => {
+    render(
+      <MemoryRouter initialEntries={['/kalender?date=2026-10-21']}>
         <KalenderPage />
+        <LocationProbe />
       </MemoryRouter>,
     )
-    await waitFor(() => screen.getByText(/Mai 2026/))
-
-    // Navigate to a different route
-    rerender(
-      <MemoryRouter initialEntries={['/kalender?date=2026-05-01', '/other']}>
-        <KalenderPage />
-      </MemoryRouter>,
-    )
-
-    // Navigate back
-    rerender(
-      <MemoryRouter initialEntries={['/kalender?date=2026-05-01']}>
-        <KalenderPage />
-      </MemoryRouter>,
-    )
-
-    // Should still show May 2026
-    await waitFor(() => {
-      expect(screen.getByText(/Mai 2026/)).toBeTruthy()
-    })
+    await waitFor(() => screen.getByText(/KW 43/))
+    expect(mockGet).toHaveBeenCalledWith('/games?from=2026-10-19&to=2026-10-25')
+    await userEvent.click(screen.getByLabelText('Nächste Woche'))
+    await userEvent.click(screen.getByLabelText('Nächste Woche'))
+    await waitFor(() => expect(screen.getByText(/KW 45/)).toBeTruthy())
+    expect(screen.getByTestId('loc').textContent).toContain('date=2026-11-02')
+    expect(mockGet).toHaveBeenCalledWith('/games?from=2026-11-02&to=2026-11-08')
   })
 })

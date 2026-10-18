@@ -75,29 +75,29 @@ describe('KalenderPage — Übungsgruppen-Training', () => {
     vi.useRealTimers()
   })
 
-  // Der Kachel-Text steht zusätzlich im title-Attribut ("<Label> · <Uhrzeit>") —
+  // Der Kachel-Text steht zusätzlich im title-Attribut ("<Label> · <Zeitraum>") —
   // darüber wird geprüft, weil "Training" als Wort auch im Typ-Filter der
   // Kopfzeile vorkommt und getByText es dort fände.
   const tileTitle = (container: HTMLElement) =>
-    container.querySelector('[title$="· 17:00"]')?.getAttribute('title')
+    container.querySelector('#kalender-training-1')?.getAttribute('title')
 
   test('Kachel zeigt den Namen der Übungsgruppe statt "Training"', async () => {
     seed([training()])
     const { container } = renderKalender()
-    await waitFor(() => expect(screen.getByText('Frühtraining')).toBeTruthy())
-    expect(tileTitle(container)).toBe('Frühtraining · 17:00')
+    await waitFor(() => expect(screen.getAllByText('Frühtraining').length).toBeGreaterThan(0))
+    expect(tileTitle(container)).toBe('Frühtraining · 17:00–18:30')
   })
 
   test('Mannschafts-Training behält den Kurznamen aus /teams/names', async () => {
     seed([training({ team_id: 7, team_name: 'mA' })])
     const { container } = renderKalender()
-    await waitFor(() => expect(screen.getByText('mA')).toBeTruthy())
-    expect(tileTitle(container)).toBe('mA · 17:00')
+    await waitFor(() => expect(screen.getAllByText('mA').length).toBeGreaterThan(0))
+    expect(tileTitle(container)).toBe('mA · 17:00–18:30')
   })
 
   test('ohne team_name und ohne Titel bleibt der Fallback "Training"', async () => {
     seed([training({ team_name: '' })])
     const { container } = renderKalender()
-    await waitFor(() => expect(tileTitle(container)).toBe('Training · 17:00'))
+    await waitFor(() => expect(tileTitle(container)).toBe('Training · 17:00–18:30'))
   })
 })

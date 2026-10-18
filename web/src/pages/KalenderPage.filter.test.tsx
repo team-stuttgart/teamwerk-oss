@@ -91,21 +91,21 @@ describe('KalenderPage — Textfilter (?q=)', () => {
   })
 
   test('ohne q sind beide Termine im Gitter', async () => {
-    seed({ games: [game(), game({ id: 2, date: `${MONTH}-20`, opponent: 'Ölbach' })] })
+    seed({ games: [game(), game({ id: 2, date: `${MONTH}-13`, opponent: 'Ölbach' })] })
     renderKalender()
     await waitFor(() => expect(screen.getByText(/Königsstadt/)).toBeTruthy())
     expect(screen.getByText(/Ölbach/)).toBeTruthy()
   })
 
   test('q leert die nicht passenden Zellen', async () => {
-    seed({ games: [game(), game({ id: 2, date: `${MONTH}-20`, opponent: 'Ölbach' })] })
+    seed({ games: [game(), game({ id: 2, date: `${MONTH}-13`, opponent: 'Ölbach' })] })
     renderKalender('/kalender?q=königsstadt')
     await waitFor(() => expect(screen.getByText(/Königsstadt/)).toBeTruthy())
     expect(screen.queryByText(/Ölbach/)).toBeNull()
   })
 
   test('filtert über den Ort', async () => {
-    seed({ games: [game(), game({ id: 2, date: `${MONTH}-20`, opponent: 'Ölbach', venue: null })] })
+    seed({ games: [game(), game({ id: 2, date: `${MONTH}-13`, opponent: 'Ölbach', venue: null })] })
     renderKalender('/kalender?q=scharnhauser')
     await waitFor(() => expect(screen.getByText(/Königsstadt/)).toBeTruthy())
     expect(screen.queryByText(/Ölbach/)).toBeNull()
@@ -113,7 +113,7 @@ describe('KalenderPage — Textfilter (?q=)', () => {
 
   // Invariante 9
   test('leeres q ändert nichts', async () => {
-    seed({ games: [game(), game({ id: 2, date: `${MONTH}-20`, opponent: 'Ölbach' })] })
+    seed({ games: [game(), game({ id: 2, date: `${MONTH}-13`, opponent: 'Ölbach' })] })
     renderKalender('/kalender?q=%20%20')
     await waitFor(() => expect(screen.getByText(/Königsstadt/)).toBeTruthy())
     expect(screen.getByText(/Ölbach/)).toBeTruthy()
