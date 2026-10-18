@@ -840,8 +840,13 @@ func (h *Handler) ForgotPassword(w http.ResponseWriter, r *http.Request) {
 	if lastName != "" {
 		fullName += " " + lastName
 	}
-	h.mailer.Send(dest, "Passwort zurücksetzen – TeamWERK", //nolint:errcheck // best-effort; token is stored regardless
-		fmt.Sprintf("Hallo %s,\n\nPasswort zurücksetzen:\n%s\n\nDer Link ist 1 Stunde gültig.", fullName, link))
+	// Versand nach der Antwort: synchron dauerte der Request bei einem
+	// existierenden Konto um die SMTP-Laufzeit länger — ein Timing-Orakel für
+	// die Konto-Existenz trotz gleichem 204.
+	body := fmt.Sprintf("Hallo %s,\n\nPasswort zurücksetzen:\n%s\n\nDer Link ist 1 Stunde gültig.", fullName, link)
+	background.Go("auth.forgotPasswordMail", func() {
+		h.mailer.Send(dest, "Passwort zurücksetzen – TeamWERK", body) //nolint:errcheck // best-effort; token is stored regardless
+	})
 }
 
 func (h *Handler) ResetPassword(w http.ResponseWriter, r *http.Request) {
