@@ -11,6 +11,7 @@ package health
 import (
 	"bufio"
 	"context"
+	"crypto/subtle"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -78,7 +79,7 @@ func (h *Handler) Metrics(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	if r.Header.Get("Authorization") != "Bearer "+h.metricsToken {
+	if subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+h.metricsToken)) != 1 {
 		w.WriteHeader(http.StatusUnauthorized)
 		return
 	}

@@ -61,6 +61,9 @@ type Config struct {
 	// ListenHost begrenzt die Schnittstelle, an die der Server bindet (z. B.
 	// 127.0.0.1); leer = alle Schnittstellen.
 	ListenHost string
+	// TrustedProxies: Komma-getrennte CIDRs/IPs, deren X-Real-IP der Server
+	// übernimmt (leer = Loopback, passend zu nginx auf demselben Host).
+	TrustedProxies string
 
 	// AuditDBPath ist die eigene SQLite-Datei des Aktivitätsprotokolls
 	// (internal/audit). Getrennt von DBPath, damit sie weder ins Backup noch in
@@ -164,6 +167,7 @@ func Load() (*Config, error) {
 	c := &Config{
 		Port:               getEnv("PORT", "8080"),
 		ListenHost:         strings.TrimSpace(os.Getenv("LISTEN_HOST")),
+		TrustedProxies:     os.Getenv("TRUSTED_PROXIES"),
 		DBPath:             getEnv("DB_PATH", "./teamwerk.db"),
 		JWTSecret:          os.Getenv("JWT_SECRET"),
 		BaseURL:            getEnv("BASE_URL", DefaultBaseURL),

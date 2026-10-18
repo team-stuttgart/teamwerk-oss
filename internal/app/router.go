@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"net"
 	"net/http"
+	"net/netip"
 	"regexp"
 	"time"
 
@@ -109,6 +110,9 @@ type Handlers struct {
 	// routes (login/refresh/forgot-password/reset-password). 0 disables the limiter
 	// (e.g. in tests).
 	AuthRateLimitPerMin int
+	// TrustedProxies: nur von diesen Peers wird X-Real-IP übernommen (nil =
+	// Loopback). Siehe clientIPFromTrustedProxy.
+	TrustedProxies []netip.Prefix
 	// HSTSEnabled adds the Strict-Transport-Security header (only after TLS is live).
 	HSTSEnabled bool
 	// UIVariant ist die Oberflächen-Variante dieser Instanz (UI_VARIANT, z. B.
@@ -168,24 +172,32 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 	r.Get("/api/files/{id}/download", h.Files.DownloadFile)
 	r.Get("/api/members/{id}/sepa-mandat/download", h.Upload.SepaDownload)
 	r.Post("/api/auth/logout", h.Auth.Logout)
-	r.Post("/api/auth/request-membership", h.Auth.RequestMembership)
-	r.Post("/api/auth/register", h.Auth.Register)
-	r.Get("/api/auth/token-info", h.Auth.GetTokenInfo)
 	// Unauthenticated, bruteforce-/DoS-exponierte Auth-Routen: IP-Rate-Limiting vor
 	// der teuren Verarbeitung (bcrypt, Mailversand). 0 ⇒ deaktiviert (Tests).
 	// nginx setzt X-Real-IP unbedingt auf $remote_addr (den echten TCP-Peer) und
 	// überschreibt jeden vom Client gesendeten Wert — anders als das deprecatete,
-	// spoofbare httprate.LimitByRealIP (GHSA-9g5q-2w5x-hmxf). ClientIPFromHeader
-	// legt die aufgelöste IP in den Context, der Limiter keyt darüber.
+	// spoofbare httprate.LimitByRealIP (GHSA-9g5q-2w5x-hmxf). Der Header gilt nur,
+	// wenn der Peer ein vertrauenswürdiger Proxy ist (TRUSTED_PROXIES, Default
+	// Loopback); die aufgelöste IP liegt im Context, der Limiter keyt darüber.
 	r.Group(func(r chi.Router) {
 		if h.AuthRateLimitPerMin > 0 {
-			r.Use(middleware.ClientIPFromHeader("X-Real-IP"))
+			trusted := h.TrustedProxies
+			if trusted == nil {
+				trusted = defaultTrustedProxies
+			}
+			r.Use(clientIPFromTrustedProxy(trusted))
 			r.Use(httprate.LimitBy(h.AuthRateLimitPerMin, time.Minute, rateLimitKeyByClientIP))
 		}
 		r.Post("/api/auth/login", h.Auth.Login)
 		r.Post("/api/auth/refresh", h.Auth.Refresh)
 		r.Post("/api/auth/forgot-password", h.Auth.ForgotPassword)
 		r.Post("/api/auth/reset-password", h.Auth.ResetPassword)
+		// Öffentliche Schreib- und Token-Routen gehören ebenfalls hinter das
+		// Limit: request-membership schickt je Aufruf einen Push mit
+		// Fremdtext an die Admins, token-info ist ein Token-Orakel.
+		r.Post("/api/auth/request-membership", h.Auth.RequestMembership)
+		r.Post("/api/auth/register", h.Auth.Register)
+		r.Get("/api/auth/token-info", h.Auth.GetTokenInfo)
 	})
 	r.Get("/api/profile/email/confirm", h.Auth.ConfirmEmailChange)
 	r.Get("/api/profile/recovery-email/confirm", h.Auth.ConfirmRecoveryEmailChange)

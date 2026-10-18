@@ -22,7 +22,6 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/go-chi/chi/v5/middleware"
 	"github.com/joho/godotenv"
 
 	"github.com/UlrichFrank/teamwerk-oss/internal/absences"
@@ -383,6 +382,7 @@ func serve() {
 		BaseURL:             cfg.BaseURL,
 		BuildHash:           buildHash,
 		AuthRateLimitPerMin: cfg.AuthRateLimitPerMin,
+		TrustedProxies:      app.ParseTrustedProxies(cfg.TrustedProxies),
 		HSTSEnabled:         cfg.HSTSEnabled,
 		UIVariant:           cfg.UIVariant,
 		AnalyticsOrigin:     cfg.AnalyticsOrigin(),
@@ -396,7 +396,8 @@ func serve() {
 	}
 
 	root := chi.NewRouter()
-	root.Use(middleware.Logger)
+	// Wie middleware.Logger, aber ohne Tokens und Suchbegriffe in der URI.
+	root.Use(app.RedactedLogger)
 	root.Mount("/", app.BuildRouter(handlers, distFS))
 
 	// Graceful Shutdown: SIGTERM cancelt ctx → srv.Shutdown drains laufende
@@ -404,7 +405,14 @@ func serve() {
 	// ErrServerClosed. Ohne das ignoriert ListenAndServe SIGTERM, weil
 	// signal.NotifyContext den Default-Exit-Handler ersetzt — systemd wartet
 	// dann bis SIGKILL (90 s TimeoutStopSec) bei jedem Restart.
-	srv := &http.Server{Addr: cfg.ListenHost + ":" + cfg.Port, Handler: root}
+	// ReadHeaderTimeout/IdleTimeout gegen Slowloris und hängende Keep-Alives.
+	// Kein globales Read-/WriteTimeout: SSE, HLS und der tus-Upload laufen lang.
+	srv := &http.Server{
+		Addr:              cfg.ListenHost + ":" + cfg.Port,
+		Handler:           root,
+		ReadHeaderTimeout: 10 * time.Second,
+		IdleTimeout:       120 * time.Second,
+	}
 	shutdownDone := make(chan struct{})
 	go func() {
 		defer close(shutdownDone)
