@@ -186,9 +186,27 @@ func (h *Handler) CreateUpload(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// Disk-Guard (Ebene 1): free ≥ size × 2.5 + RESERVED. Faktor 2.5 deckt
-	// raw + processed-Peak (vor raw-Delete) + Sicherheit ab (siehe design.md).
-	needed := uint64(float64(req.SizeBytes) * 2.5)
+	// Kontingent: je Nutzer höchstens maxOpenUploadsPerUser offene Sessions.
+	// Ohne Grenze bestanden beliebig viele parallele Sessions den Disk-Guard
+	// einzeln und füllten gemeinsam die Platte.
+	var open int
+	var pending int64
+	if err := h.db.QueryRow(
+		`SELECT (SELECT COUNT(*) FROM videos WHERE status = 'uploading' AND created_by = ?),
+		        (SELECT COALESCE(SUM(size_bytes), 0) FROM videos WHERE status = 'uploading')`,
+		claims.UserID).Scan(&open, &pending); err != nil {
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	if open >= maxOpenUploadsPerUser {
+		httpx.WriteError(w, r, http.StatusTooManyRequests, "too_many_open_uploads", nil)
+		return
+	}
+
+	// Disk-Guard (Ebene 1): free ≥ (size + offene Sessions) × 2.5 + RESERVED.
+	// Faktor 2.5 deckt raw + processed-Peak (vor raw-Delete) + Sicherheit ab
+	// (siehe design.md); die offenen Sessions aller Nutzer zählen mit.
+	needed := uint64(float64(req.SizeBytes+pending) * 2.5)
 	if err := RequireFreeBytes(h.cfg.VideoStorageDir, needed, h.cfg.VideoReservedBytes); err != nil {
 		if errors.Is(err, ErrInsufficientDiskSpace) {
 			http.Error(w, "insufficient storage", http.StatusInsufficientStorage)
@@ -271,6 +289,9 @@ func (h *Handler) NewTusHandler(ctx context.Context) (http.Handler, error) {
 
 	return th, nil
 }
+
+// maxOpenUploadsPerUser: gleichzeitig offene Upload-Sessions je Nutzer.
+const maxOpenUploadsPerUser = 2
 
 // preUploadCreate ist der tusd PreUploadCreateCallback. Er läuft bei der
 // Erzeugung der tus-Session (POST an /api/videos/upload/) — nachdem die
