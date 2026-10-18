@@ -53,6 +53,9 @@ legt deshalb vor jedem Schreiben den bisherigen Stand (`group_public_key`,
 `group_private_key_enc`, Salt, Key-Check; alles nicht geheim) in `vault_history` ab. Hat
 eine Rotation den Tresor unbrauchbar gemacht, spielt man den letzten guten Stand per SQL
 zurück (`UPDATE clubs SET … = (SELECT … FROM vault_history WHERE id = ?)`); wer rotiert
-hat, zeigt das Aktivitätsprotokoll. Eine Keypair-Rotation (`group_public_key` + `wraps`)
+hat, zeigt das Aktivitätsprotokoll. Der Scheduler löscht Einträge nach **30 Tagen**
+(`purgeVaultHistory`): erst dann sperrt eine Passphrase-Rotation eine ausgeschiedene Person
+vollständig aus — bis dahin entschlüsselt ihre alte Passphrase den Eintrag in der Historie.
+Bei einem Verdacht auf Missbrauch die Zeilen nach der Rotation sofort von Hand löschen. Eine Keypair-Rotation (`group_public_key` + `wraps`)
 muss **jede** Zeile in `member_sensitive` genau einmal neu verpacken und wird abgelehnt
 (409), solange SEPA-Mandate oder offene Bankdaten-Anträge am Gruppenschlüssel hängen.

@@ -83,6 +83,7 @@ func (s *Scheduler) Run() {
 	s.sendAttendanceReminders()
 	s.sendMatchReportReviewReminders()
 	s.purgeEventLog()
+	s.purgeVaultHistory()
 	s.walCheckpoint()
 	for _, job := range s.extraJobs {
 		job()
