@@ -259,9 +259,9 @@ func (h *Handler) assemblePublishRequest(reportID int) (*PublishRequest, error) 
 	if title == "" {
 		title = BuildTitle(opponent)
 	}
-	// Nur der title-slug — die Extension setzt den Pfad-Präfix
+	// Nur das letzte Segment — die Extension setzt den Pfad-Präfix
 	// /spielberichte/{season}/ selbst zusammen.
-	slug := TitleSlug(title)
+	slug := ReportSlug(matchDate, nullString(teamShortName), title)
 	matchTeams := fmt.Sprintf("%s – %s", nullStringOr(teamName, clubName), opponent)
 
 	// Body sanitisieren (Markdown → allowlist-HTML).

@@ -15,6 +15,29 @@ func TestTitleSlug_MatchesNachbarContract(t *testing.T) {
 	}
 }
 
+// Zwei Mannschaften gegen denselben Gegner in einer Saison (Default-Titel =
+// Gegnername) und Hin-/Rückspiel derselben Mannschaft bekommen verschiedene
+// Slugs — sonst löst TYPO3 die URL auf den älteren Bericht auf.
+func TestReportSlug_DistinctPerTeamAndDate(t *testing.T) {
+	cases := []struct {
+		date, short, title, want string
+	}{
+		{"2026-10-18", "wC", "HC Winnenden", "2026-10-18-wc-hc-winnenden"},
+		{"2026-09-20T00:00:00Z", "gD", "HC Winnenden", "2026-09-20-gd-hc-winnenden"},
+		{"2027-02-14", "wC", "HC Winnenden", "2027-02-14-wc-hc-winnenden"},
+		{"2026-10-11", "gD", "Souveräner Heimsieg der D-Jugend", "2026-10-11-gd-souveraener-heimsieg-der-d-jugend"},
+		// Kein Kader in der aktiven Saison → Kürzel entfällt.
+		{"2026-10-18", "", "HC Winnenden", "2026-10-18-hc-winnenden"},
+		// Titel beginnt schon mit dem Kürzel → nicht verdoppeln.
+		{"2026-10-18", "mC1", "mC1 holt Punkt gegen Schnaith", "2026-10-18-mc1-holt-punkt-gegen-schnaith"},
+	}
+	for _, c := range cases {
+		if got := ReportSlug(c.date, c.short, c.title); got != c.want {
+			t.Errorf("ReportSlug(%q, %q, %q) = %q, want %q", c.date, c.short, c.title, got, c.want)
+		}
+	}
+}
+
 func TestSlugify_UmlautsAndSpaces(t *testing.T) {
 	cases := map[string]string{
 		"Über die Alb":             "ueber-die-alb",

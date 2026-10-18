@@ -92,6 +92,32 @@ func TitleSlug(title string) string {
 	return slugify(title)
 }
 
+// ReportSlug ist das Pfad-Segment, das TeamWERK an TYPO3 schickt:
+// „{YYYY-MM-DD}-{kürzel}-{title-slug}", z. B. "2026-10-18-wc-hc-winnenden".
+// Der Titel allein ist nicht eindeutig: der Default-Titel ist der Gegnername,
+// und mehrere Mannschaften (oder Hin- und Rückspiel) treffen in einer Saison
+// auf denselben Gegner. TYPO3 löst eine doppelte Seiten-URL auf die ältere
+// Seite auf — der neue Bericht wäre über seinen Link nicht erreichbar.
+// Datum und Mannschaftskürzel machen den Slug praktisch eindeutig; die
+// Import-Middleware hängt bei Restkollisionen zusätzlich "-2", "-3" an.
+//
+// matchDate ist ein SQLite-DATE ("2026-10-18" oder ISO-Timestamp). Ein leeres
+// Kürzel entfällt; beginnt der Titel schon mit dem Kürzel, wird es nicht
+// verdoppelt.
+func ReportSlug(matchDate, teamShort, title string) string {
+	parts := make([]string, 0, 3)
+	if len(matchDate) >= 10 {
+		parts = append(parts, matchDate[:10])
+	}
+	titleSlug := TitleSlug(title)
+	if short := slugify(teamShort); teamShort != "" && short != "bericht" &&
+		titleSlug != short && !strings.HasPrefix(titleSlug, short+"-") {
+		parts = append(parts, short)
+	}
+	parts = append(parts, titleSlug)
+	return strings.Join(parts, "-")
+}
+
 // BuildTitle erzeugt einen Default-Titel aus dem Gegnernamen, falls der Autor
 // keinen expliziten Titel angegeben hat. Ohne Datums-Präfix — das Datum
 // steht sowieso im Meta-Bereich des Berichts und würde im Titel doppelt und

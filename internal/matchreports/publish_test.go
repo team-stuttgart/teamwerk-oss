@@ -117,8 +117,8 @@ func TestPublish_PayloadUsesUserTitleFromDB(t *testing.T) {
 	if got, want := fp.Last.Meta.Title, "Sieg vs. Muster"; got != want {
 		t.Errorf("Title = %q, want %q", got, want)
 	}
-	// Slug wird aus Titel abgeleitet.
-	if got, want := fp.Last.Meta.Slug, "sieg-vs-muster"; got != want {
+	// Slug = Spieldatum + Titel (Team ohne Kader → kein Kürzel).
+	if got, want := fp.Last.Meta.Slug, "2026-05-15-sieg-vs-muster"; got != want {
 		t.Errorf("Slug = %q, want %q", got, want)
 	}
 }
