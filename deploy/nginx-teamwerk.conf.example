@@ -46,7 +46,7 @@ server {
     add_header X-Frame-Options DENY always;
     add_header X-Content-Type-Options nosniff always;
     add_header Referrer-Policy strict-origin-when-cross-origin always;
-    add_header Content-Security-Policy "default-src 'self'; script-src 'self'${ANALYTICS_SRC} https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:${ANALYTICS_SRC}; media-src 'self' blob:; connect-src 'self'${ANALYTICS_SRC}; frame-ancestors 'none'; object-src 'none'; base-uri 'self'" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'${ANALYTICS_SRC} https://www.gstatic.com/cv/js/sender/ https://www.gstatic.com/cast/sdk/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:${ANALYTICS_SRC}; media-src 'self' blob:; connect-src 'self'${ANALYTICS_SRC}; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" always;
     # add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
 
     # Globaler Body-Size-Default: deckt Dokumente-Upload (50 MB Backend-Cap) +
