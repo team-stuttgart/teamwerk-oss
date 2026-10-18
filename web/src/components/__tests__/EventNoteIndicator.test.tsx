@@ -16,6 +16,12 @@ describe('EventNoteIndicator', () => {
     expect(screen.queryByText('Halle gesperrt')).toBeNull()
   })
 
+  test('Hinweis ist ein Notizzettel, kein Warndreieck (event-notes)', () => {
+    const { container } = render(<EventNoteIndicator variant="icon" note="Halle gesperrt" />)
+    expect(container.querySelector('svg.lucide-sticky-note')).not.toBeNull()
+    expect(container.querySelector('svg.lucide-triangle-alert, svg.lucide-alert-triangle')).toBeNull()
+  })
+
   test('inline-Variante zeigt vollen Hinweistext', () => {
     render(<EventNoteIndicator variant="inline" note="Bringt Hallenschuhe mit" />, { wrapper: MemoryRouter })
     expect(screen.getByText('Bringt Hallenschuhe mit')).toBeInTheDocument()

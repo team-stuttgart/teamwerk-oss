@@ -10,6 +10,10 @@ import { errorStatus } from '../lib/errors'
 import { useAuth } from '../contexts/AuthContext'
 import { useEscapeKey } from '../lib/useEscapeKey'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
+import { useMediaQuery } from '../lib/useMediaQuery'
+import { addDays, formatDay, formatWeekLabel, weekDays, weekFromParam, weekStartOf } from '../lib/week'
+import { meetingIsPreviousDay } from '../lib/meeting'
+import KalenderWochenRaster, { type WeekAllDayItem, type WeekDay, type WeekEvent, type WeekEventKind } from '../components/KalenderWochenRaster'
 import { useCompactHeader } from '../hooks/useCompactHeader'
 import { useDebouncedQueryParam } from '../hooks/useDebouncedQueryParam'
 import EventSearchInput from '../components/EventSearchInput'
@@ -105,6 +109,10 @@ interface Game {
   rsvp_default_extended?: RsvpDefault
   rsvp_require_reason?: number
   note?: string
+  // Treffzeit (spiel-treffpunkt): vom Server aus dem Abstand zum Anwurf berechnet
+  meet_time?: string | null
+  meet_date?: string | null
+  meet_place?: string
 }
 
 // Adapter für den Textfilter (openspec/changes/termin-textfilter/design.md §6).
@@ -159,14 +167,6 @@ interface FilterPracticeGroup {
   name: string
 }
 
-const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
-const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
-  'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember']
-
-function padDate(year: number, month: number, day: number): string {
-  return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
-}
-
 
 export default function KalenderPage() {
   const { user, hasCapability } = useAuth()
@@ -188,17 +188,11 @@ export default function KalenderPage() {
   const canManageTrainings = hasCapability('manage_trainings')
   const [searchParams, setSearchParams] = useSearchParams()
   const now = new Date()
-  const initDate = () => {
-    const param = searchParams.get('date')
-    if (param) {
-      const d = new Date(param + 'T12:00:00')
-      if (!isNaN(d.getTime())) return d
-    }
-    return now
-  }
-  const startDate = initDate()
-  const [year, setYear] = useState(startDate.getFullYear())
-  const [month, setMonth] = useState(startDate.getMonth())
+  const isMobile = useMediaQuery('(max-width: 639px)')
+  // Angezeigte Woche als ihr Montag (YYYY-MM-DD); `?date=` wählt die Woche,
+  // die das Datum enthält (kalender-date-param).
+  const [weekStart, setWeekStart] = useState(() => weekFromParam(searchParams.get('date')))
+  const weekEnd = addDays(weekStart, 6)
   const [games, setGames] = useState<Game[]>([])
   const [trainings, setTrainings] = useState<Training[]>([])
   const [absences, setAbsences] = useState<Absence[]>([])
@@ -321,9 +315,9 @@ export default function KalenderPage() {
 
   const loadGames = async () => {
     try {
-      // Kalender zeigt einen ganzen Monat → großzügiges Limit, damit keine
-      // Spiele fehlen. Antwort ist {items,total}.
-      const r = await api.get('/games?limit=500')
+      // Nur die angezeigte Woche. Mit from/to kappt der Server nicht bei 200
+      // (früher fehlten in vollen Saisons die späten Spiele). Antwort ist {items,total}.
+      const r = await api.get(`/games?from=${weekStart}&to=${weekEnd}`)
       const data = r.data
       const payload = Array.isArray(data?.items) ? data.items : (Array.isArray(data) ? data : [])
       setGames(payload)
@@ -336,11 +330,8 @@ export default function KalenderPage() {
 
   const loadTrainings = async () => {
     try {
-      const from = `${year}-${String(month + 1).padStart(2, '0')}-01`
-      const lastDay = new Date(year, month + 1, 0).getDate()
-      const to = `${year}-${String(month + 1).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`
-      const r = await api.get(`/training-sessions?from=${from}&to=${to}&limit=500`)
-      // Antwort ist {items,total}; Kalender braucht alle Termine des Monats.
+      const r = await api.get(`/training-sessions?from=${weekStart}&to=${weekEnd}&limit=500`)
+      // Antwort ist {items,total}; Kalender braucht alle Termine der Woche.
       const items = Array.isArray(r.data?.items) ? r.data.items : (Array.isArray(r.data) ? r.data : [])
       setTrainings(items)
     } catch {
@@ -350,9 +341,8 @@ export default function KalenderPage() {
 
   const loadAbsences = async (overrideShowTeam?: boolean, overrideTeamParam?: string | null) => {
     try {
-      const from = `${year}-${String(month + 1).padStart(2, '0')}-01`
-      const lastDay = new Date(year, month + 1, 0).getDate()
-      const to = `${year}-${String(month + 1).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`
+      const from = weekStart
+      const to = weekEnd
       const show = overrideShowTeam !== undefined ? overrideShowTeam : showTeamAbsences
       // Abwesenheiten sind die einzige Datenquelle des Kalenders, die der Server
       // filtert — die Route nimmt dafür dieselbe ID-Liste wie die URL-Parameter
@@ -415,12 +405,17 @@ export default function KalenderPage() {
       setInitialLoaded(true)
     }
     loadInitialData()
-    // Initial-Load nur beim Mount; load*-Funktionen kapseln year/month/Filter, soll nicht erneut feuern
+    // Initial-Load nur beim Mount; load*-Funktionen kapseln Woche/Filter, soll nicht erneut feuern
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- bewusster Zustand-Sync im Effekt (Prop-/Abhängigkeits-getrieben), kein Ableitungs-Bug
-  useEffect(() => { loadTrainings(); loadAbsences() }, [year, month]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Wochenwechsel lädt die neue Woche; den ersten Lauf übernimmt der Initial-Load.
+  const loadedWeekRef = useRef(weekStart)
+  useEffect(() => {
+    if (loadedWeekRef.current === weekStart) return
+    loadedWeekRef.current = weekStart
+    loadGames(); loadTrainings(); loadAbsences()
+  }, [weekStart]) // eslint-disable-line react-hooks/exhaustive-deps
   // eslint-disable-next-line react-hooks/set-state-in-effect -- bewusster Zustand-Sync im Effekt (Prop-/Abhängigkeits-getrieben), kein Ableitungs-Bug
   useEffect(() => { loadAbsences() }, [teamFilterParam, showTeamAbsences]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -462,54 +457,20 @@ export default function KalenderPage() {
     if (event === 'event-note') { loadGames(); loadTrainings() }
   })
 
-  const prevMonth = () => {
-    let newMonth = month
-    let newYear = year
-    if (month === 0) {
-      newMonth = 11
-      newYear = year - 1
-    } else {
-      newMonth = month - 1
-    }
-    setMonth(newMonth)
-    setYear(newYear)
+  // Wochenwechsel schreibt `date` (Montag) per Replace, damit Reload und
+  // Zurück in derselben Woche bleiben.
+  const showWeek = (start: string) => {
+    setWeekStart(start)
     setSearchParams(prev => {
       const next = new URLSearchParams(prev)
-      next.set('date', padDate(newYear, newMonth, 1))
+      next.set('date', start)
       return next
     }, { replace: true })
   }
-
-  const nextMonth = () => {
-    let newMonth = month
-    let newYear = year
-    if (month === 11) {
-      newMonth = 0
-      newYear = year + 1
-    } else {
-      newMonth = month + 1
-    }
-    setMonth(newMonth)
-    setYear(newYear)
-    setSearchParams(prev => {
-      const next = new URLSearchParams(prev)
-      next.set('date', padDate(newYear, newMonth, 1))
-      return next
-    }, { replace: true })
-  }
-
-  const goToToday = () => {
-    const today = new Date()
-    const newYear = today.getFullYear()
-    const newMonth = today.getMonth()
-    setYear(newYear)
-    setMonth(newMonth)
-    setSearchParams(prev => {
-      const next = new URLSearchParams(prev)
-      next.set('date', padDate(newYear, newMonth, 1))
-      return next
-    }, { replace: true })
-  }
+  const prevWeek = () => showWeek(addDays(weekStart, -7))
+  const nextWeek = () => showWeek(addDays(weekStart, 7))
+  const currentWeekStart = weekStartOf(formatDay(now))
+  const goToToday = () => showWeek(currentWeekStart)
 
   const calendarRef = useRef<HTMLDivElement>(null)
   const eventMenuRef = useRef<HTMLDivElement>(null)
@@ -550,7 +511,7 @@ export default function KalenderPage() {
     setCalendarTransform(isNext ? -width : width, true)
     setTimeout(() => {
       setCalendarTransform(isNext ? width : -width, false)
-      if (isNext) nextMonth(); else prevMonth()
+      if (isNext) nextWeek(); else prevWeek()
       requestAnimationFrame(() => requestAnimationFrame(() => setCalendarTransform(0, true)))
     }, 220)
   }
@@ -642,13 +603,10 @@ export default function KalenderPage() {
   }, [focusParam, initialLoaded])
 
   const safeGames = Array.isArray(games) ? games : []
-  const monthStart = `${year}-${String(month + 1).padStart(2, '0')}-01`
-  const lastDay = new Date(year, month + 1, 0).getDate()
-  const monthEnd = `${year}-${String(month + 1).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`
-  const monthGames = safeGames.filter(g => {
+  const weekGames = safeGames.filter(g => {
     const effectiveEnd = g.end_date ? g.end_date.slice(0, 10) : g.date.slice(0, 10)
     const start = g.date.slice(0, 10)
-    if (start > monthEnd || effectiveEnd < monthStart) return false
+    if (start > weekEnd || effectiveEnd < weekStart) return false
     if (!filterTypes.has(g.event_type)) return false
     if (!matchesTeamFilter(filterTeamIds, g.teams.map(t => t.id))) return false
     if (!matchesQuery(queryTokens, gameFilterFields(g), [g.date])) return false
@@ -656,14 +614,14 @@ export default function KalenderPage() {
   })
 
   const gamesByDate: Record<string, Game[]> = {}
-  for (const g of monthGames) {
+  for (const g of weekGames) {
     const start = g.date.slice(0, 10)
     const end = g.end_date ? g.end_date.slice(0, 10) : start
     const cur = new Date(start + 'T12:00:00')
     const endDate = new Date(end + 'T12:00:00')
     while (cur <= endDate) {
       const key = cur.toISOString().slice(0, 10)
-      if (key >= monthStart && key <= monthEnd) {
+      if (key >= weekStart && key <= weekEnd) {
         if (!gamesByDate[key]) gamesByDate[key] = []
         gamesByDate[key].push(g)
       }
@@ -685,9 +643,10 @@ export default function KalenderPage() {
     trainingsByDate[key].push(t)
   }
 
-  const firstDayOfWeek = (new Date(year, month, 1).getDay() + 6) % 7
-  const daysInMonth = new Date(year, month + 1, 0).getDate()
-  const todayStr = padDate(now.getFullYear(), now.getMonth(), now.getDate())
+  const todayStr = formatDay(now)
+  // Dienst-Export: vorbelegt mit dem Monat der angezeigten Woche (Export bleibt monatsweise üblich).
+  const exportMonthStart = `${weekStart.slice(0, 7)}-01`
+  const exportMonthEnd = formatDay(new Date(Number(weekStart.slice(0, 4)), Number(weekStart.slice(5, 7)), 0, 12))
 
   // Compute which absences cover each day, and whether they start/end on that day or continue
   const absencesForDay = (dateStr: string): Array<{ absence: Absence; isFirst: boolean; isLast: boolean }> => {
@@ -709,6 +668,108 @@ export default function KalenderPage() {
         }
       })
   }
+
+  // Woche fürs Zeitraster (kalender-wochensicht): eintägige Termine ins Raster,
+  // mehrtägige Events und Abwesenheiten ins Ganztagsband. Abwesenheiten zeigen
+  // auf der Fläche keinen Namen — der steht nur im Tooltip und im Dialog
+  // (Personendetails nur per Tooltip und Klick, kalender-agenda-view).
+  const weekData: WeekDay[] = weekDays(weekStart).map(date => {
+    const events: WeekEvent[] = []
+    const allDay: WeekAllDayItem[] = []
+    for (const g of gamesByDate[date] ?? []) {
+      const teamsForRender = g.teams.map(t => ({
+        id: t.id,
+        name: t.name,
+        display_short: t.display_short ?? shortNames.get(t.id),
+        display_long: t.display_long ?? t.name,
+      }))
+      const label = formatTeamList(teamsForRender, 'kalender') || '?'
+      const tooltipLabel = g.teams.length > 1 ? 'Mehrere Teams' : label
+      const opponent = g.opponent || ''
+      const onClick = () => setInfoItem({ type: 'game', game: gameInfo(g) })
+      const multiDay = !!g.end_date && g.end_date.slice(0, 10) !== g.date.slice(0, 10)
+      if (multiDay) {
+        allDay.push({
+          key: `game-${g.id}`,
+          label: opponent ? `${label} · ${opponent}` : label,
+          title: `${tooltipLabel} · ${opponent || '–'} · ${g.date.slice(0, 10)}–${g.end_date!.slice(0, 10)}`,
+          className: `${getEventColors(g.event_type).pill} text-brand-text`,
+          onClick,
+        })
+        continue
+      }
+      const openSlots = g.slot_count > 0 && g.filled_count < g.total_count ? g.total_count - g.filled_count : 0
+      const note = (g.note ?? '').trim()
+      const meetPrevDay = meetingIsPreviousDay(g.date, g.meet_date)
+      const title = [
+        tooltipLabel,
+        opponent || '–',
+        g.end_time ? `${g.time}–${g.end_time}` : g.time,
+        g.meet_time && `Treff ${g.meet_time}${meetPrevDay ? ' (Vortag)' : ''}${g.meet_place ? ` · ${g.meet_place}` : ''}`,
+        openSlots > 0 && `${openSlots} offene Dienst-Slots`,
+        note && `Hinweis: ${note}`,
+      ].filter(Boolean).join(' · ')
+      events.push({
+        key: `game-${g.id}`,
+        domId: `kalender-game-${g.id}`,
+        kind: (['heim', 'auswärts', 'generisch'].includes(g.event_type) ? g.event_type : 'generisch') as WeekEventKind,
+        label,
+        opponent,
+        start: g.time,
+        end: g.end_time ?? null,
+        meetTime: g.meet_time ?? null,
+        meetPrevDay,
+        openSlots,
+        slotsFilled: g.slot_count > 0 && openSlots === 0,
+        note,
+        confirmed: g.confirmed_count,
+        declined: g.declined_count,
+        title,
+        onClick,
+      })
+    }
+    for (const t of trainingsByDate[date] ?? []) {
+      const label = trainingLabel(t)
+      const note = (t.note ?? '').trim()
+      events.push({
+        key: `training-${t.id}`,
+        domId: `kalender-training-${t.id}`,
+        kind: 'training',
+        label,
+        opponent: t.title && t.title !== label ? t.title : undefined,
+        start: t.start_time,
+        end: t.end_time,
+        note,
+        confirmed: t.confirmed_count,
+        declined: t.declined_count,
+        rsvpLocked: t.my_rsvp_locked,
+        cancelled: t.status === 'cancelled',
+        title: [label, `${t.start_time}–${t.end_time}`, t.status === 'cancelled' && `Abgesagt${t.cancel_reason ? `: ${t.cancel_reason}` : ''}`, note && `Hinweis: ${note}`]
+          .filter(Boolean).join(' · '),
+        onClick: () => setInfoItem({ type: 'training', training: { ...t, team_name: label } }),
+      })
+    }
+    for (const { absence } of absencesForDay(date)) {
+      allDay.push({
+        key: `abs-${absence.id}`,
+        label: ABSENCE_TYPE_LABELS[absence.type] ?? 'Abwesend',
+        title: `${absence.member_name}: ${ABSENCE_TYPE_LABELS[absence.type] ?? ''} ${absence.start_date}–${absence.end_date}`,
+        className: !absence.is_own
+          ? 'bg-brand-blue/20 border-brand-blue/60 text-brand-blue'
+          : absence.type === 'injury'
+            ? 'bg-brand-danger/20 border-brand-danger/60 text-brand-danger'
+            : 'bg-brand-accent/20 border-brand-accent/60 text-brand-ink',
+        onClick: () => setInfoItem({ type: 'absence', absence }),
+      })
+    }
+    return { date, isToday: date === todayStr, events, allDay }
+  })
+
+  // Kalender-Sprung: die fokussierte Kachel in Sicht holen (unter die fixierte Kopfzeile).
+  useEffect(() => {
+    if (!highlightKey) return
+    document.getElementById(`kalender-${highlightKey}`)?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+  }, [highlightKey])
 
   // Abweichender Tages-Ausrichter im Wizard: erst die Vorschau (Decision 9), dann
   // schreiben, dann den Termin anlegen. Die Reihenfolge ist wesentlich — der
@@ -1225,19 +1286,19 @@ export default function KalenderPage() {
         </div>
       </div>
 
-      {/* Month navigation */}
+      {/* Wochen-Navigation */}
       <div className="flex items-center gap-4">
-        <button onClick={prevMonth} aria-label="Vorheriger Monat" className="p-2 hover:bg-brand-border-subtle rounded-lg transition-colors text-brand-text">
+        <button onClick={prevWeek} aria-label="Vorherige Woche" className="p-2 hover:bg-brand-border-subtle rounded-lg transition-colors text-brand-text">
           <ChevronLeft className="w-5 h-5" />
         </button>
-        <span className="text-lg font-semibold w-44 text-center">{MONTHS[month]} {year}</span>
-        <button onClick={nextMonth} aria-label="Nächster Monat" className="p-2 hover:bg-brand-border-subtle rounded-lg transition-colors text-brand-text">
+        <span className="text-lg font-semibold text-center whitespace-nowrap sm:min-w-64">{formatWeekLabel(weekStart, isMobile)}</span>
+        <button onClick={nextWeek} aria-label="Nächste Woche" className="p-2 hover:bg-brand-border-subtle rounded-lg transition-colors text-brand-text">
           <ChevronRight className="w-5 h-5" />
         </button>
         <button
           onClick={goToToday}
-          disabled={year === now.getFullYear() && month === now.getMonth()}
-          title="Zum aktuellen Monat springen"
+          disabled={weekStart === currentWeekStart}
+          title="Zur aktuellen Woche springen"
           className={`${BTN_PRIMARY} flex items-center gap-1.5`}
         >
           <CalendarClock className="w-4 h-4" />
@@ -1247,10 +1308,9 @@ export default function KalenderPage() {
       </div>
       </div>
 
-      {/* Calendar — `isolate` kapselt die z-Indizes der Zellen (Abwesenheits-
-          Balken z-20, Inhalt z-10) in einem eigenen Stacking-Context. Ohne ihn
-          konkurrieren sie auf Seitenebene mit den Kopfzeilen-Dropdowns (auch
-          z-20) und malen als spätere DOM-Geschwister darüber. */}
+      {/* Woche als Zeitraster (kalender-wochensicht) — `isolate` kapselt die
+          z-Indizes der Kacheln, damit sie nicht über die Kopfzeilen-Dropdowns
+          (ebenfalls z-20) malen. */}
       <div className={`isolate ${CARD_FRAME} shadow-sm border-brand-accent overflow-hidden`}>
       <div
         ref={calendarRef}
@@ -1261,167 +1321,15 @@ export default function KalenderPage() {
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerCancel}
       >
-        <div className="grid grid-cols-7 bg-brand-surface-card border-b border-brand-border-subtle">
-          {WEEKDAYS.map(d => (
-            <div key={d} className="text-center text-xs font-semibold py-2 text-brand-text-muted uppercase tracking-wide">{d}</div>
-          ))}
-        </div>
-        <div className="grid grid-cols-7">
-          {Array.from({ length: firstDayOfWeek }).map((_, i) => (
-            <div key={`pad-${i}`} className="min-h-[90px] border-r border-b border-brand-border-subtle" />
-          ))}
-          {Array.from({ length: daysInMonth }).map((_, i) => {
-            const day = i + 1
-            const dateStr = padDate(year, month, day)
-            const dayGames = gamesByDate[dateStr] ?? []
-            const dayTrainings = trainingsByDate[dateStr] ?? []
-            const dayAbsences = absencesForDay(dateStr)
-            const isToday = dateStr === todayStr
-            return (
-              <div key={day} className="relative @container group min-h-[90px] p-1 sm:p-1.5 border-r border-b border-brand-border-subtle">
-                {dayAbsences.map(({ absence, isFirst, isLast }) => (
-                  <div
-                    key={`abs-${absence.id}`}
-                    className={`absolute top-[4px] left-[4px] right-[4px] h-5 border cursor-pointer z-20 ${
-                      !absence.is_own
-                        ? 'bg-brand-blue/20 border-brand-blue/60'
-                        : absence.type === 'injury'
-                          ? 'bg-brand-danger/20 border-brand-danger/60'
-                          : 'bg-brand-accent/20 border-brand-accent/60'
-                    } ${isFirst && isLast ? 'rounded-full' : isFirst ? 'rounded-l-full' : isLast ? 'rounded-r-full' : ''}`}
-                    title={`${absence.member_name}: ${absence.type === 'vacation' ? 'Urlaub' : 'Verletzung'} ${absence.start_date}–${absence.end_date}`}
-                    onPointerDown={e => e.stopPropagation()}
-                    onClick={() => setInfoItem({ type: 'absence', absence })}
-                  />
-                ))}
-                <div className="relative z-10">
-                <div className="flex items-center justify-between mb-1">
-                  <span className={`text-xs leading-none flex items-center justify-center relative z-20 ${isToday ? 'font-bold w-5 h-5 rounded-full bg-brand-accent text-brand-ink' : 'text-brand-text-subtle'}`}>{day}</span>
-                  {(canEdit || canCreateAbsence) && (
-                    <button
-                      onPointerDown={e => e.stopPropagation()}
-                      onClick={e => { e.stopPropagation(); openWizardWithDate(dateStr) }}
-                      className="opacity-0 group-hover:opacity-100 transition-opacity p-0.5 rounded-sm text-brand-text-subtle hover:text-brand-text hover:bg-brand-border-subtle"
-                      title={canEdit ? 'Event anlegen' : 'Abwesenheit eintragen'}
-                    >
-                      <Plus className="w-3 h-3" />
-                    </button>
-                  )}
-                </div>
-                {dayGames.map(g => {
-                  const teamsForRender = g.teams.map(t => ({
-                    id: t.id,
-                    name: t.name,
-                    display_short: t.display_short ?? shortNames.get(t.id),
-                    display_long: t.display_long ?? t.name,
-                  }))
-                  const tileLabel = formatTeamList(teamsForRender, 'kalender')
-                  const tooltipLabel = g.teams.length > 1 ? 'Mehrere Teams' : tileLabel
-                  const noteText = (g.note ?? '').trim()
-                  const openSlots = g.slot_count > 0 && g.filled_count < g.total_count
-                    ? g.total_count - g.filled_count
-                    : 0
-                  const showWarning = noteText !== '' || openSlots > 0
-                  const warningParts: string[] = []
-                  if (noteText !== '') warningParts.push(`Hinweis: ${noteText}`)
-                  if (openSlots > 0) warningParts.push(`${openSlots} offene Dienst-Slots`)
-                  const warningTitle = warningParts.join('\n')
-                  return (
-                  <button
-                    key={g.id}
-                    id={`kalender-game-${g.id}`}
-                    onPointerDown={e => e.stopPropagation()}
-                    onClick={() => setInfoItem({ type: 'game', game: gameInfo(g) })}
-                    title={`${tooltipLabel} · ${g.opponent || '–'} · ${g.time}`}
-                    className={`w-full text-left mb-1 p-1 sm:p-1.5 rounded-md text-xs overflow-hidden transition-colors border ${getEventColors(g.event_type).pill} ${highlightKey === `game-${g.id}` ? 'ring-2 ring-brand-accent' : ''}`}
-                  >
-                    <div className="flex items-center gap-1 mb-0.5">
-                      {g.event_type === 'heim'
-                        ? <Home className="w-3 h-3 text-brand-text-muted shrink-0" />
-                        : g.event_type === 'auswärts'
-                        ? <Plane className="w-3 h-3 text-brand-text-muted shrink-0" />
-                        : <Calendar className="w-3 h-3 text-brand-text-muted shrink-0" />}
-                      <span className="hidden @tile-sm:inline font-semibold truncate text-brand-text flex-1">
-                        {tileLabel || '?'}
-                      </span>
-                      {showWarning && (
-                        <span
-                          className="ml-auto inline-flex items-center shrink-0"
-                          aria-label={warningTitle}
-                          title={warningTitle}
-                        >
-                          <AlertTriangle className="w-3 h-3 text-brand-danger" />
-                        </span>
-                      )}
-                    </div>
-                    <div className="hidden @tile-md:block truncate text-brand-text-muted leading-tight">
-                      {g.opponent || '–'}
-                    </div>
-                    <div className="flex items-center gap-1 text-brand-text-subtle leading-tight">
-                      <span>{g.time}</span>
-                      <span className="hidden @tile-sm:inline-flex items-center gap-0.5 text-brand-green">
-                        <Check className="w-2.5 h-2.5" />{g.confirmed_count}
-                      </span>
-                      <span className="hidden @tile-sm:inline-flex items-center gap-0.5 text-brand-danger">
-                        <X className="w-2.5 h-2.5" />{g.declined_count}
-                      </span>
-                    </div>
-                  </button>
-                  )
-                })}
-                {dayTrainings.map(t => (
-                  <button
-                    key={`t-${t.id}`}
-                    id={`kalender-training-${t.id}`}
-                    onPointerDown={e => e.stopPropagation()}
-                    title={`${trainingLabel(t)} · ${t.start_time}`}
-                    onClick={() => setInfoItem({ type: 'training', training: { ...t, team_name: trainingLabel(t) } })}
-                    className={`w-full text-left mb-1 p-1 sm:p-1.5 rounded-md text-xs overflow-hidden border ${
-                      t.status === 'cancelled'
-                        ? 'bg-white/50 border-brand-border-subtle opacity-50 line-through'
-                        : `${getEventColors('training').pill} transition-colors`
-                    } ${highlightKey === `training-${t.id}` ? 'ring-2 ring-brand-accent' : ''}`}
-                  >
-                    <div className="flex items-center gap-1 mb-0.5">
-                      <Dumbbell className={`w-3 h-3 shrink-0 ${getEventColors('training').pillIcon}`} />
-                      <span className="hidden @tile-sm:inline font-semibold truncate text-brand-text flex-1">
-                        {trainingLabel(t)}
-                      </span>
-                      {(t.note ?? '').trim() !== '' && (
-                        <span
-                          className="ml-auto inline-flex items-center shrink-0"
-                          aria-label={`Hinweis: ${t.note}`}
-                          title={`Hinweis: ${t.note}`}
-                        >
-                          <AlertTriangle className="w-3 h-3 text-brand-danger" />
-                        </span>
-                      )}
-                    </div>
-                    <div className="hidden @tile-md:block leading-tight">&nbsp;</div>
-                    <div className="flex items-center gap-1.5 text-brand-text-subtle leading-tight">
-                      <span>{t.start_time}</span>
-                      {t.my_rsvp_locked ? (
-                        <span className="hidden @tile-sm:inline-flex items-center gap-0.5 text-brand-danger" title="Durch Abwesenheit gesetzt">
-                          <X className="w-2.5 h-2.5" />
-                        </span>
-                      ) : (
-                        <>
-                          <span className="hidden @tile-sm:inline-flex items-center gap-0.5 text-brand-green">
-                            <Check className="w-2.5 h-2.5" />{t.confirmed_count}
-                          </span>
-                          <span className="hidden @tile-sm:inline-flex items-center gap-0.5 text-brand-danger">
-                            <X className="w-2.5 h-2.5" />{t.declined_count}
-                          </span>
-                        </>
-                      )}
-                    </div>
-                  </button>
-                ))}
-                </div>
-              </div>
-            )
-          })}
-        </div>
+        <KalenderWochenRaster
+          key={weekStart}
+          days={weekData}
+          cascade={isMobile}
+          hourPx={isMobile ? 52 : 56}
+          minHeightPx={isMobile ? 52 : 56}
+          highlightKey={highlightKey}
+          onAddDay={(canEdit || canCreateAbsence) ? openWizardWithDate : undefined}
+        />
       </div>
       </div>
 
@@ -2092,8 +2000,8 @@ export default function KalenderPage() {
       {showDutyExport && (
       <DutyExportModal
         isOpen
-        monthStart={monthStart}
-        monthEnd={monthEnd}
+        monthStart={exportMonthStart}
+        monthEnd={exportMonthEnd}
         onClose={() => setShowDutyExport(false)}
       />
       )}
