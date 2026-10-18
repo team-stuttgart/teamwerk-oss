@@ -37,6 +37,9 @@ RestrictSUIDSGID=yes
 LockPersonality=yes
 CapabilityBoundingSet=
 SystemCallArchitectures=native
+# Neue Dateien ohne Rechte für „andere“; die Gruppe www-data liest weiter
+# (Pull-Backup über Gruppenmitgliedschaft).
+UMask=0027
 
 [Install]
 WantedBy=multi-user.target

@@ -188,10 +188,9 @@ systemd-analyze security teamwerk   # auf dem Server: Bewertung prüfen
 ```
 
 Liegt die Video-Ablage nicht unter `/storage/videos`, den Pfad in `ReadWritePaths`
-ergänzen. Zusätzlich empfohlen, aber erst nach Prüfung des Backup-Zugriffs:
-`chmod 750 /var/lib/teamwerk` und `UMask=0027` in der Unit. Ein externes
-Pull-Backup, das die Dateien über „andere“ statt über die Gruppe `www-data` liest,
-bricht sonst ab.
+ergänzen. Die Unit setzt `UMask=0027`, `make deploy` setzt `/var/lib/teamwerk` auf
+`750` und entzieht „anderen“ die Rechte. Ein externes Pull-Backup muss deshalb über
+die Gruppe `www-data` lesen (Backup-User in diese Gruppe aufnehmen).
 
 `LISTEN_HOST=127.0.0.1` ergänzt `make deploy` in bestehenden Env-Dateien. Läuft der
 Reverse-Proxy nicht auf demselben Host, `LISTEN_HOST` und `TRUSTED_PROXIES`

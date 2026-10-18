@@ -27,6 +27,10 @@ apt-get install -y nginx openssl curl ca-certificates gnupg logrotate ffmpeg cro
 # ---------------------------------------------------------------------------
 mkdir -p /var/lib/teamwerk/{uploads,files,media,match-report-images,beitragslauf-protokolle,training-diary,video-encoder}
 chown -R www-data:www-data /var/lib/teamwerk
+# Nicht weltlesbar: DB, Uploads, Dokumente. Die Gruppe www-data behält Lesezugriff
+# (ein Pull-Backup-User liest über diese Gruppe).
+chmod 750 /var/lib/teamwerk
+chmod -R o-rwx /var/lib/teamwerk
 
 # Spielvideo-Ablage (separater Storage, vor produktiver Nutzung manuell
 # erweitern — eigener Datenträger unter /storage). Disk-Guard prüft free(/storage).
