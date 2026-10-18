@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -1139,5 +1140,25 @@ func TestServeProof_NeverHadOne(t *testing.T) {
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusNotFound {
 		t.Fatalf("status = %d, want 404", resp.StatusCode)
+	}
+}
+
+// Ein PDF-Nachweis geht als Attachment raus (Projektregel: nur Bilder inline).
+func TestServeProof_PDFAlsAttachment(t *testing.T) {
+	db := testutil.NewDB(t)
+	seasonID := testutil.CreateSeason(t, db, "25/26")
+	srv, _ := newDiaryServer(t, db)
+	_, memberID, token := player(t, db)
+	id := testutil.CreateTrainingDiaryEntry(t, db, memberID, seasonID, "2026-05-01", 30, 5)
+	up := uploadProof(t, srv, id, token, "nachweis.pdf", []byte("%PDF-1.7\n%test\n"))
+	up.Body.Close()
+	if up.StatusCode >= 300 {
+		t.Fatalf("upload: status %d", up.StatusCode)
+	}
+
+	resp := testutil.Do(t, srv, http.MethodGet, fmt.Sprintf("/api/training-diary/%d/proof", id), token, nil)
+	defer resp.Body.Close()
+	if cd := resp.Header.Get("Content-Disposition"); !strings.HasPrefix(cd, "attachment") {
+		t.Errorf("Content-Disposition = %q, want attachment", cd)
 	}
 }

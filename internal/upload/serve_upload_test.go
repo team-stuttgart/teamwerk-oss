@@ -18,7 +18,8 @@ import (
 func TestServeUpload_RequiresCookieAuth(t *testing.T) {
 	db := testutil.NewDB(t)
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "photo.jpg"), []byte("imgdata"), 0o644); err != nil {
+	os.MkdirAll(filepath.Join(dir, "member-photos"), 0o755)
+	if err := os.WriteFile(filepath.Join(dir, "member-photos", "photo.jpg"), []byte("imgdata"), 0o644); err != nil {
 		t.Fatalf("write file: %v", err)
 	}
 	h := upload.NewHandler(db, dir, testutil.TestJWTSecret, hub.NewHub())
@@ -31,7 +32,7 @@ func TestServeUpload_RequiresCookieAuth(t *testing.T) {
 	t.Cleanup(srv.Close)
 
 	// Ohne Cookie → 401, keine Datei.
-	res, err := http.Get(srv.URL + "/api/uploads/photo.jpg")
+	res, err := http.Get(srv.URL + "/api/uploads/member-photos/photo.jpg")
 	if err != nil {
 		t.Fatalf("GET: %v", err)
 	}
@@ -43,7 +44,7 @@ func TestServeUpload_RequiresCookieAuth(t *testing.T) {
 	// Mit gültigem Refresh-Cookie → 200 + Härtungs-Header.
 	userID := testutil.CreateUser(t, db, "standard")
 	plain := testutil.CreateRefreshToken(t, db, userID)
-	req, _ := http.NewRequest(http.MethodGet, srv.URL+"/api/uploads/photo.jpg", nil)
+	req, _ := http.NewRequest(http.MethodGet, srv.URL+"/api/uploads/member-photos/photo.jpg", nil)
 	req.AddCookie(&http.Cookie{Name: "refresh_token", Value: plain})
 	res2, err := http.DefaultClient.Do(req)
 	if err != nil {

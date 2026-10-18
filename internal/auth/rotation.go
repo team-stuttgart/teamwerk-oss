@@ -264,11 +264,32 @@ func (h *Handler) TriggerPasswordRotation(w http.ResponseWriter, r *http.Request
 	if claims != nil {
 		triggeredBy = claims.UserID
 	}
-	if _, err := h.db.ExecContext(r.Context(), `
+	tx, err := h.db.BeginTx(r.Context(), nil)
+	if err != nil {
+		writeInternal(w, r, err)
+		return
+	}
+	defer tx.Rollback() //nolint:errcheck
+	if _, err := tx.ExecContext(r.Context(), `
 		INSERT INTO password_rotations (triggered_by, comment, mode, due_at, created_at)
 		VALUES (?, ?, ?, ?, ?)`,
 		triggeredBy, req.Comment, req.Mode, sqlTime(due), sqlTime(now),
 	); err != nil {
+		writeInternal(w, r, err)
+		return
+	}
+	// „Sofort sperren“ ist die Reaktion auf einen Vorfall: bestehende Sitzungen
+	// enden sofort, nicht erst beim nächsten /refresh. Sonst behielte ein
+	// gestohlenes Refresh-Cookie bis zu seinem Ablauf Zugriff auf die
+	// Cookie-Routen (Fotos, SSE). Access-Tokens laufen nach ≤ 15 min aus.
+	if req.Mode == rotationModeLock {
+		if _, err := tx.ExecContext(r.Context(),
+			`DELETE FROM refresh_tokens WHERE user_id IN (SELECT id FROM users WHERE password <> '')`); err != nil {
+			writeInternal(w, r, err)
+			return
+		}
+	}
+	if err := tx.Commit(); err != nil {
 		writeInternal(w, r, err)
 		return
 	}

@@ -140,9 +140,9 @@ func (h *Handler) Upload(w http.ResponseWriter, r *http.Request) {
 // messages.media_id/broadcasts.media_id: zwei Quellen für dieselbe Frage wären
 // genau die Drift, die der Unique-Index auf media_id verhindern soll.
 //
-// Die Konversations-Bedingung fragt bewusst OHNE `left_at IS NULL` — analog
-// chat.isMember: wer die Gruppe verlassen hat, behält den Verlauf und damit
-// auch dessen Bilder. Ein Rollen-Bypass (admin/vorstand) fehlt bewusst: der
+// Die Konversations-Bedingung fragt bewusst OHNE `left_at IS NULL`: wer die
+// Gruppe verlassen hat, behält den Verlauf seiner Zeit und damit dessen
+// Bilder — aber nur bis left_at, nicht was danach gepostet wird. Ein Rollen-Bypass (admin/vorstand) fehlt bewusst: der
 // Store liegt hinter privaten Unterhaltungen, eine Vereinsfunktion verschafft
 // dort keinen Zugang.
 func (h *Handler) canSee(ctx context.Context, mediaID, userID int) (bool, error) {
@@ -152,7 +152,8 @@ func (h *Handler) canSee(ctx context.Context, mediaID, userID int) (bool, error)
 		    OR EXISTS(SELECT 1 FROM message_media mm
 		              JOIN messages m ON m.id = mm.message_id
 		              JOIN conversation_members cm ON cm.conversation_id = m.conversation_id
-		              WHERE mm.media_id = ? AND cm.user_id = ?)
+		              WHERE mm.media_id = ? AND cm.user_id = ?
+		                AND (cm.left_at IS NULL OR m.sent_at <= cm.left_at))
 		    OR EXISTS(SELECT 1 FROM broadcast_media bm
 		              JOIN broadcast_reads br ON br.broadcast_id = bm.broadcast_id
 		              WHERE bm.media_id = ? AND br.user_id = ?)`,

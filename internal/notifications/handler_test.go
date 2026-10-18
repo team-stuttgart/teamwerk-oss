@@ -156,7 +156,7 @@ func TestSubscribe_CreatesAndUpserts(t *testing.T) {
 	uid := testutil.CreateUser(t, database, "standard")
 	tok := testutil.Token(t, uid, "standard", nil)
 
-	body := map[string]string{"endpoint": "https://push.test/abc", "p256dh": "k1", "auth": "a1"}
+	body := map[string]string{"endpoint": "https://fcm.googleapis.com/fcm/send/abc", "p256dh": "k1", "auth": "a1"}
 	res := testutil.Do(t, srv, http.MethodPost, "/api/push/subscribe", tok, body)
 	res.Body.Close()
 	if res.StatusCode != http.StatusNoContent {
@@ -164,17 +164,17 @@ func TestSubscribe_CreatesAndUpserts(t *testing.T) {
 	}
 
 	// Zweiter POST, gleicher Endpoint, neue Keys → Upsert, kein Duplikat.
-	body2 := map[string]string{"endpoint": "https://push.test/abc", "p256dh": "k2", "auth": "a2"}
+	body2 := map[string]string{"endpoint": "https://fcm.googleapis.com/fcm/send/abc", "p256dh": "k2", "auth": "a2"}
 	res2 := testutil.Do(t, srv, http.MethodPost, "/api/push/subscribe", tok, body2)
 	res2.Body.Close()
 
 	var n int
-	database.QueryRow(`SELECT COUNT(*) FROM push_subscriptions WHERE endpoint = ?`, "https://push.test/abc").Scan(&n)
+	database.QueryRow(`SELECT COUNT(*) FROM push_subscriptions WHERE endpoint = ?`, "https://fcm.googleapis.com/fcm/send/abc").Scan(&n)
 	if n != 1 {
 		t.Fatalf("Abo-Zeilen = %d, want 1 (Upsert)", n)
 	}
 	var p256 string
-	database.QueryRow(`SELECT p256dh FROM push_subscriptions WHERE endpoint = ?`, "https://push.test/abc").Scan(&p256)
+	database.QueryRow(`SELECT p256dh FROM push_subscriptions WHERE endpoint = ?`, "https://fcm.googleapis.com/fcm/send/abc").Scan(&p256)
 	if p256 != "k2" {
 		t.Errorf("p256dh = %q, want k2 (aktualisiert)", p256)
 	}
@@ -201,15 +201,15 @@ func TestUnsubscribe_CrossUserProtected(t *testing.T) {
 	srv := subServer(t, database)
 	a := testutil.CreateUser(t, database, "standard")
 	b := testutil.CreateUser(t, database, "standard")
-	database.Exec(`INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth) VALUES (?, 'https://push.test/a', 'k', 'x')`, a)
+	database.Exec(`INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth) VALUES (?, 'https://fcm.googleapis.com/fcm/send/a', 'k', 'x')`, a)
 	tokB := testutil.Token(t, b, "standard", nil)
 
-	body := map[string]string{"endpoint": "https://push.test/a"}
+	body := map[string]string{"endpoint": "https://fcm.googleapis.com/fcm/send/a"}
 	res := testutil.Do(t, srv, http.MethodDelete, "/api/push/subscribe", tokB, body)
 	res.Body.Close()
 
 	var n int
-	database.QueryRow(`SELECT COUNT(*) FROM push_subscriptions WHERE endpoint = 'https://push.test/a'`).Scan(&n)
+	database.QueryRow(`SELECT COUNT(*) FROM push_subscriptions WHERE endpoint = 'https://fcm.googleapis.com/fcm/send/a'`).Scan(&n)
 	if n != 1 {
 		t.Fatalf("A's Abo wurde von B gelöscht (n=%d)", n)
 	}
@@ -246,5 +246,24 @@ func TestGetPreferences_Unauthenticated(t *testing.T) {
 	res.Body.Close()
 	if res.StatusCode != http.StatusUnauthorized {
 		t.Errorf("status %d, want 401", res.StatusCode)
+	}
+}
+
+// Ein Abo auf eine interne Adresse wäre eine blinde SSRF bei jedem Versand.
+func TestSubscribe_FremderEndpoint_400(t *testing.T) {
+	database := testutil.NewDB(t)
+	uid := testutil.CreateUser(t, database, "standard")
+	h := notifications.NewHandler(database, testutil.TestConfig())
+	srv := testutil.NewServer(t, func(r chi.Router) { r.Post("/api/push/subscribe", h.Subscribe) })
+	res := testutil.Post(t, srv, "/api/push/subscribe", testutil.Token(t, uid, "standard", nil),
+		map[string]string{"endpoint": "http://127.0.0.1:8080/api/members", "p256dh": "k", "auth": "a"})
+	res.Body.Close()
+	if res.StatusCode != http.StatusBadRequest {
+		t.Errorf("expected 400, got %d", res.StatusCode)
+	}
+	var n int
+	database.QueryRow(`SELECT COUNT(*) FROM push_subscriptions`).Scan(&n)
+	if n != 0 {
+		t.Errorf("kein Abo darf gespeichert sein, gefunden %d", n)
 	}
 }

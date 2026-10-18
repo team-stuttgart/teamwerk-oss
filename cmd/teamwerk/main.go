@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"database/sql"
 	"embed"
@@ -22,7 +23,6 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/go-chi/chi/v5/middleware"
 	"github.com/joho/godotenv"
 
 	"github.com/UlrichFrank/teamwerk-oss/internal/absences"
@@ -55,7 +55,9 @@ import (
 	"github.com/UlrichFrank/teamwerk-oss/internal/members"
 	"github.com/UlrichFrank/teamwerk-oss/internal/metrics"
 	"github.com/UlrichFrank/teamwerk-oss/internal/notifications"
+	"github.com/UlrichFrank/teamwerk-oss/internal/notify"
 	"github.com/UlrichFrank/teamwerk-oss/internal/practicegroups"
+	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
 	"github.com/UlrichFrank/teamwerk-oss/internal/scheduler"
 	"github.com/UlrichFrank/teamwerk-oss/internal/settings"
 	"github.com/UlrichFrank/teamwerk-oss/internal/stammvereine"
@@ -340,9 +342,19 @@ func serve() {
 		slog.Error("training diary storage unavailable — Uploads werden fehlschlagen", "error", err)
 	}
 
+	configHandler := appconfig.NewHandler(database, hubInstance)
+	configHandler.SetVaultHooks(
+		func(r *http.Request) bool {
+			c := auth.ClaimsFromCtx(r.Context())
+			return c != nil && c.Role == "admin"
+		},
+		func(ctx context.Context, keypair bool) {
+			notifyVaultRotation(ctx, database, cfg, keypair)
+		},
+	)
 	handlers := &app.Handlers{
 		Auth:           auth.NewHandler(database, cfg, cfg.JWTSecret, m, cfg.BaseURL, hubInstance),
-		Config:         appconfig.NewHandler(database, hubInstance),
+		Config:         configHandler,
 		Members:        members.NewHandler(database, hubInstance),
 		WelcomeEmail:   members.NewWelcomeEmailHandler(database, m, cfg),
 		Duties:         duties.NewHandler(database, cfg, hubInstance),
@@ -352,7 +364,7 @@ func serve() {
 		Kader:          kader.NewHandler(database, hubInstance),
 		PracticeGroups: practicegroups.NewHandler(database, hubInstance),
 		Upload:         upload.NewHandler(database, cfg.UploadDir, cfg.JWTSecret, hubInstance),
-		Files:          files.NewHandler(database, cfg.FilesDir, cfg.JWTSecret).WithHub(hubInstance),
+		Files:          files.NewHandler(database, cfg.FilesDir, cfg.JWTSecret).WithHub(hubInstance).WithQuota(int64(cfg.FilesUserQuotaMB) << 20),
 		Media:          media.NewHandler(database, cfg.MediaDir),
 		Carpool:        carpooling.NewHandler(database, cfg, hubInstance),
 		Chat:           chat.NewHandler(database, hubInstance, cfg),
@@ -383,6 +395,7 @@ func serve() {
 		BaseURL:             cfg.BaseURL,
 		BuildHash:           buildHash,
 		AuthRateLimitPerMin: cfg.AuthRateLimitPerMin,
+		TrustedProxies:      app.ParseTrustedProxies(cfg.TrustedProxies),
 		HSTSEnabled:         cfg.HSTSEnabled,
 		UIVariant:           cfg.UIVariant,
 		AnalyticsOrigin:     cfg.AnalyticsOrigin(),
@@ -396,7 +409,8 @@ func serve() {
 	}
 
 	root := chi.NewRouter()
-	root.Use(middleware.Logger)
+	// Wie middleware.Logger, aber ohne Tokens und Suchbegriffe in der URI.
+	root.Use(app.RedactedLogger)
 	root.Mount("/", app.BuildRouter(handlers, distFS))
 
 	// Graceful Shutdown: SIGTERM cancelt ctx → srv.Shutdown drains laufende
@@ -404,7 +418,14 @@ func serve() {
 	// ErrServerClosed. Ohne das ignoriert ListenAndServe SIGTERM, weil
 	// signal.NotifyContext den Default-Exit-Handler ersetzt — systemd wartet
 	// dann bis SIGKILL (90 s TimeoutStopSec) bei jedem Restart.
-	srv := &http.Server{Addr: cfg.ListenHost + ":" + cfg.Port, Handler: root}
+	// ReadHeaderTimeout/IdleTimeout gegen Slowloris und hängende Keep-Alives.
+	// Kein globales Read-/WriteTimeout: SSE, HLS und der tus-Upload laufen lang.
+	srv := &http.Server{
+		Addr:              cfg.ListenHost + ":" + cfg.Port,
+		Handler:           root,
+		ReadHeaderTimeout: 10 * time.Second,
+		IdleTimeout:       120 * time.Second,
+	}
 	shutdownDone := make(chan struct{})
 	go func() {
 		defer close(shutdownDone)
@@ -530,7 +551,15 @@ func runCreateAdmin() {
 	name := fs.String("name", "Admin", "Anzeigename")
 	password := fs.String("password", "", "Passwort (Pflicht; alternativ Env CREATE_ADMIN_PASSWORD, dann nicht in der Prozessliste sichtbar)")
 	dbPath := fs.String("db", getEnvOrDefault("DB_PATH", "./vereinswerk.db"), "Pfad zur SQLite-Datenbank")
+	passwordStdin := fs.Bool("password-stdin", false, "Passwort aus der ersten Zeile von stdin lesen (nicht in der Prozessliste sichtbar)")
 	_ = fs.Parse(os.Args[2:])
+	if *passwordStdin {
+		line, err := bufio.NewReader(os.Stdin).ReadString('\n')
+		if err != nil && line == "" {
+			fatal("create-admin: kein Passwort auf stdin", "error", err)
+		}
+		*password = strings.TrimRight(line, "\r\n")
+	}
 	if *password == "" {
 		*password = os.Getenv("CREATE_ADMIN_PASSWORD")
 	}
@@ -643,4 +672,39 @@ func getEnvOrDefault(key, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+// notifyVaultRotation meldet eine Tresor-Rotation an alle mit finanzen: write
+// und an die Admins (Kategorie admin, Event-Log + Push).
+func notifyVaultRotation(ctx context.Context, database *sql.DB, cfg *appconfig.Config, keypair bool) {
+	ids, err := rights.UsersWith(ctx, database, rights.Finanzen, rights.Write, rights.AnyScope)
+	if err != nil {
+		slog.Error("vault rotation: recipients failed", "error", err)
+		return
+	}
+	rows, err := database.QueryContext(ctx, `SELECT id FROM users WHERE role = 'admin'`)
+	if err == nil {
+		for rows.Next() {
+			var id int
+			if rows.Scan(&id) == nil {
+				ids = append(ids, id)
+			}
+		}
+		rows.Close()
+	}
+	seen := map[int]bool{}
+	uniq := ids[:0]
+	for _, id := range ids {
+		if !seen[id] {
+			seen[id] = true
+			uniq = append(uniq, id)
+		}
+	}
+	ids = uniq
+	title := "Tresor-Passphrase geändert"
+	if keypair {
+		title = "Tresor-Schlüssel ausgetauscht"
+	}
+	notify.SendAsync(database, cfg, ids, "admin", title,
+		"Nicht abgesprochen? Admin informieren: der vorherige Stand lässt sich 30 Tage lang wiederherstellen.", "/tresor")
 }

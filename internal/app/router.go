@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"net"
 	"net/http"
+	"net/netip"
 	"regexp"
 	"time"
 
@@ -109,6 +110,9 @@ type Handlers struct {
 	// routes (login/refresh/forgot-password/reset-password). 0 disables the limiter
 	// (e.g. in tests).
 	AuthRateLimitPerMin int
+	// TrustedProxies: nur von diesen Peers wird X-Real-IP übernommen (nil =
+	// Loopback). Siehe clientIPFromTrustedProxy.
+	TrustedProxies []netip.Prefix
 	// HSTSEnabled adds the Strict-Transport-Security header (only after TLS is live).
 	HSTSEnabled bool
 	// UIVariant ist die Oberflächen-Variante dieser Instanz (UI_VARIANT, z. B.
@@ -127,6 +131,9 @@ type Handlers struct {
 // CORS middleware is only added when BaseURL is non-empty.
 func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 	r := chi.NewRouter()
+	// Zuerst: nur kanonische Pfade, damit Präfix-Prüfungen der folgenden
+	// Middlewares und das Routing denselben Pfad sehen.
+	r.Use(rejectNonCanonicalPath)
 	// health.InFlightMiddleware muss VOR der Recover-Middleware laufen, damit der
 	// defer-Dekrement auch bei Panic ausgeführt wird.
 	r.Use(health.InFlightMiddleware)
@@ -165,24 +172,32 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 	r.Get("/api/files/{id}/download", h.Files.DownloadFile)
 	r.Get("/api/members/{id}/sepa-mandat/download", h.Upload.SepaDownload)
 	r.Post("/api/auth/logout", h.Auth.Logout)
-	r.Post("/api/auth/request-membership", h.Auth.RequestMembership)
-	r.Post("/api/auth/register", h.Auth.Register)
-	r.Get("/api/auth/token-info", h.Auth.GetTokenInfo)
 	// Unauthenticated, bruteforce-/DoS-exponierte Auth-Routen: IP-Rate-Limiting vor
 	// der teuren Verarbeitung (bcrypt, Mailversand). 0 ⇒ deaktiviert (Tests).
 	// nginx setzt X-Real-IP unbedingt auf $remote_addr (den echten TCP-Peer) und
 	// überschreibt jeden vom Client gesendeten Wert — anders als das deprecatete,
-	// spoofbare httprate.LimitByRealIP (GHSA-9g5q-2w5x-hmxf). ClientIPFromHeader
-	// legt die aufgelöste IP in den Context, der Limiter keyt darüber.
+	// spoofbare httprate.LimitByRealIP (GHSA-9g5q-2w5x-hmxf). Der Header gilt nur,
+	// wenn der Peer ein vertrauenswürdiger Proxy ist (TRUSTED_PROXIES, Default
+	// Loopback); die aufgelöste IP liegt im Context, der Limiter keyt darüber.
 	r.Group(func(r chi.Router) {
 		if h.AuthRateLimitPerMin > 0 {
-			r.Use(middleware.ClientIPFromHeader("X-Real-IP"))
+			trusted := h.TrustedProxies
+			if trusted == nil {
+				trusted = defaultTrustedProxies
+			}
+			r.Use(clientIPFromTrustedProxy(trusted))
 			r.Use(httprate.LimitBy(h.AuthRateLimitPerMin, time.Minute, rateLimitKeyByClientIP))
 		}
 		r.Post("/api/auth/login", h.Auth.Login)
 		r.Post("/api/auth/refresh", h.Auth.Refresh)
 		r.Post("/api/auth/forgot-password", h.Auth.ForgotPassword)
 		r.Post("/api/auth/reset-password", h.Auth.ResetPassword)
+		// Öffentliche Schreib- und Token-Routen gehören ebenfalls hinter das
+		// Limit: request-membership schickt je Aufruf einen Push mit
+		// Fremdtext an die Admins, token-info ist ein Token-Orakel.
+		r.Post("/api/auth/request-membership", h.Auth.RequestMembership)
+		r.Post("/api/auth/register", h.Auth.Register)
+		r.Get("/api/auth/token-info", h.Auth.GetTokenInfo)
 	})
 	r.Get("/api/profile/email/confirm", h.Auth.ConfirmEmailChange)
 	r.Get("/api/profile/recovery-email/confirm", h.Auth.ConfirmRecoveryEmailChange)
@@ -594,7 +609,6 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 			r.Post("/api/venues", h.Venues.Create)
 			r.Post("/api/venues/import", h.Venues.Import)
 			r.Post("/api/venues/coordinates/import", h.Venues.ImportCoordinates)
-			r.Delete("/api/venues", h.Venues.DeleteAll)
 			r.Put("/api/venues/{id}", h.Venues.Update)
 			r.Delete("/api/venues/{id}", h.Venues.Delete)
 			r.Post("/api/games", h.Games.CreateGame)
@@ -602,6 +616,22 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 			r.Put("/api/games/{id}/note", h.Games.UpdateGameNote)
 			r.Put("/api/games/{id}/meeting", h.Games.UpdateGameMeeting)
 			r.Delete("/api/games/{id}", h.Games.DeleteGame)
+		})
+
+		// Vereinsweite Massenoperationen: das CanAny-Gate (RequirePermission)
+		// ließe jeden Mannschafts-Stab durch, die Wirkung trifft aber alle
+		// Mannschaften — deshalb das vereinsweite Recht.
+		r.Group(func(r chi.Router) {
+			r.Use(auth.RequireClubPermission(rights.Spielbetrieb, rights.Write))
+			r.Delete("/api/venues", h.Venues.DeleteAll)
+		})
+		r.Group(func(r chi.Router) {
+			r.Use(auth.RequireClubPermission(rights.Dienste, rights.Write))
+			r.Post("/api/games/regenerate-day", h.Games.RegenerateDaySlots)
+		})
+		r.Group(func(r chi.Router) {
+			r.Use(auth.RequireClubPermission(rights.Kader, rights.Write))
+			r.Post("/api/kader/copy-from-season", h.Kader.CopyFromSeason)
 		})
 
 		// dienste: write — Dienst-Slots, Regen, Ausrichter-Tag, Abhaken
@@ -617,7 +647,6 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 			// die Slot-Pflege, also Capability manage_duties.
 			r.Get("/api/duty-slots/export", h.Duties.ExportSlots)
 			r.Post("/api/games/{id}/regenerate", h.Games.RegenerateSlots)
-			r.Post("/api/games/regenerate-day", h.Games.RegenerateDaySlots)
 			// Tages-Ausrichter ändern — beide Wege derselbe Codepfad, preview
 			// endet mit Rollback (steht deshalb in der broadcastAllowlist).
 			r.Post("/api/game-days/host/preview", h.Games.PreviewGameDayHost)
@@ -921,7 +950,6 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 			r.Put("/api/kader/{id}", h.Kader.UpdateKader)
 			r.Delete("/api/kader/{id}", h.Kader.DeleteKader)
 			r.Patch("/api/kader/{id}/games-per-season", h.Kader.PatchGamesPerSeason)
-			r.Post("/api/kader/copy-from-season", h.Kader.CopyFromSeason)
 			r.Post("/api/kader/auto-assign", h.Kader.AutoAssign)
 			// Übungsgruppen: benannte Kader ohne teams-Zwilling. Seit
 			// uebungsgruppen-trainer-zugriff im selben Tier wie /api/kader —

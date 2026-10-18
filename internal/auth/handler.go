@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
@@ -37,6 +38,45 @@ type Handler struct {
 	// Mailversand je Konto-Name, geschützt durch fpMu. Resettet bei Neustart.
 	fpMu   sync.Mutex
 	fpLast map[string]time.Time
+
+	// Schein-Sperre für unbekannte Login-Namen (in-process): sie „sperren“
+	// nach derselben Zahl Fehlversuche wie echte Konten. Sonst verriete die
+	// 429 eines gesperrten Kontos, dass es existiert.
+	ghostMu sync.Mutex
+	ghost   map[string]ghostLock
+}
+
+type ghostLock struct {
+	failures int
+	until    time.Time
+}
+
+// maxGhostEntries begrenzt den Speicher der Schein-Sperre.
+const maxGhostEntries = 10000
+
+func (h *Handler) ghostLocked(name string) bool {
+	h.ghostMu.Lock()
+	defer h.ghostMu.Unlock()
+	g, ok := h.ghost[strings.ToLower(name)]
+	return ok && time.Now().Before(g.until)
+}
+
+func (h *Handler) ghostFailure(name string) {
+	if h.cfg == nil || h.cfg.LoginMaxFailures <= 0 {
+		return
+	}
+	key := strings.ToLower(name)
+	h.ghostMu.Lock()
+	defer h.ghostMu.Unlock()
+	if h.ghost == nil || len(h.ghost) >= maxGhostEntries {
+		h.ghost = make(map[string]ghostLock)
+	}
+	g := h.ghost[key]
+	g.failures++
+	if g.failures >= h.cfg.LoginMaxFailures {
+		g = ghostLock{until: time.Now().Add(time.Duration(h.cfg.LoginLockMinutes) * time.Minute)}
+	}
+	h.ghost[key] = g
 }
 
 func NewHandler(db *sql.DB, cfg *appconfig.Config, jwtSecret string, m *mailer.Mailer, baseURL string, h *hub.EventHub) *Handler {
@@ -162,7 +202,12 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		req.Email, req.Email,
 	).Scan(&id, &hash, &role, &ident, &failedCount, &lockedUntil)
 	if err == sql.ErrNoRows {
+		if h.ghostLocked(req.Email) {
+			http.Error(w, "too many attempts", http.StatusTooManyRequests)
+			return
+		}
 		bcrypt.CompareHashAndPassword(dummyHash(), []byte(req.Password)) //nolint:errcheck
+		h.ghostFailure(req.Email)
 		http.Error(w, "invalid credentials", http.StatusUnauthorized)
 		return
 	} else if err != nil {
@@ -274,15 +319,21 @@ func (h *Handler) registerFailedLogin(ctx context.Context, userID, currentFailur
 	if h.cfg == nil || h.cfg.LoginMaxFailures <= 0 {
 		return
 	}
+	// Atomar hochzählen: ein gelesener Wert plus 1 verlor bei parallelen
+	// Versuchen Inkremente (k gleichzeitige Fehlversuche zählten als einer),
+	// womit sich die Sperre per Nebenläufigkeit umgehen ließ.
 	next := currentFailures + 1
+	if err := h.db.QueryRowContext(ctx,
+		`UPDATE users SET failed_login_count = failed_login_count + 1 WHERE id = ? RETURNING failed_login_count`,
+		userID).Scan(&next); err != nil {
+		slog.Error("login failure counter update failed", "error", err)
+	}
 	if next >= h.cfg.LoginMaxFailures {
 		until := time.Now().Add(time.Duration(h.cfg.LoginLockMinutes) * time.Minute).Format(lockTimeFormat)
 		h.db.ExecContext(ctx,
 			`UPDATE users SET failed_login_count = 0, locked_until = ? WHERE id = ?`, until, userID)
 		return
 	}
-	h.db.ExecContext(ctx,
-		`UPDATE users SET failed_login_count = ? WHERE id = ?`, next, userID)
 }
 
 // resetLoginFailures clears the failure counter and any lock after a successful login.
@@ -325,6 +376,9 @@ func (h *Handler) Refresh(w http.ResponseWriter, r *http.Request) {
 		 FROM refresh_tokens rt JOIN users u ON u.id = rt.user_id
 		 WHERE rt.token_hash = ?`, tokenHash,
 	).Scan(&id, &email, &role, &expiresAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		h.detectRefreshReuse(r.Context(), tokenHash)
+	}
 	if err != nil || time.Now().After(expiresAt) {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
@@ -368,8 +422,21 @@ func (h *Handler) Refresh(w http.ResponseWriter, r *http.Request) {
 	}
 	defer tx.Rollback()
 
-	if _, err := tx.ExecContext(r.Context(), `DELETE FROM refresh_tokens WHERE token_hash = ?`, tokenHash); err != nil {
+	res, err := tx.ExecContext(r.Context(), `DELETE FROM refresh_tokens WHERE token_hash = ?`, tokenHash)
+	if err != nil {
 		slog.Error("refresh delete failed", "error", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	// Zwei gleichzeitige Refreshes mit demselben Token: nur einer gewinnt.
+	// Ohne diese Prüfung bekamen beide ein neues Token, die Sitzung verzweigte.
+	if n, _ := res.RowsAffected(); n != 1 {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+	if _, err := tx.ExecContext(r.Context(),
+		`INSERT OR IGNORE INTO refresh_token_reuse (token_hash, user_id) VALUES (?, ?)`, tokenHash, id); err != nil {
+		slog.Error("refresh reuse record failed", "error", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
@@ -398,6 +465,28 @@ func (h *Handler) Refresh(w http.ResponseWriter, r *http.Request) {
 	})
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"access_token": accessToken})
+}
+
+// reuseGrace: so lange nach der Rotation gilt ein erneut vorgelegtes Token
+// noch als harmlos (zwei Tabs refreshen fast gleichzeitig).
+const reuseGrace = "-60 seconds"
+
+// detectRefreshReuse: taucht ein bereits rotiertes Refresh-Token später wieder
+// auf, hat es jemand kopiert (Cookie-Diebstahl). Dann enden alle Sitzungen des
+// Kontos, auch die des Angreifers, der schneller refresht hat.
+func (h *Handler) detectRefreshReuse(ctx context.Context, tokenHash string) {
+	var userID int
+	err := h.db.QueryRowContext(ctx,
+		`SELECT user_id FROM refresh_token_reuse WHERE token_hash = ? AND used_at < datetime('now', ?)`,
+		tokenHash, reuseGrace).Scan(&userID)
+	if err != nil {
+		return
+	}
+	if _, err := h.db.ExecContext(ctx, `DELETE FROM refresh_tokens WHERE user_id = ?`, userID); err != nil {
+		slog.Error("refresh reuse revoke failed", "error", err)
+		return
+	}
+	slog.Warn("refresh token reuse detected, all sessions revoked", "user_id", userID)
 }
 
 func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) {
@@ -834,8 +923,13 @@ func (h *Handler) ForgotPassword(w http.ResponseWriter, r *http.Request) {
 	if lastName != "" {
 		fullName += " " + lastName
 	}
-	h.mailer.Send(dest, "Passwort zurücksetzen – TeamWERK", //nolint:errcheck // best-effort; token is stored regardless
-		fmt.Sprintf("Hallo %s,\n\nPasswort zurücksetzen:\n%s\n\nDer Link ist 1 Stunde gültig.", fullName, link))
+	// Versand nach der Antwort: synchron dauerte der Request bei einem
+	// existierenden Konto um die SMTP-Laufzeit länger — ein Timing-Orakel für
+	// die Konto-Existenz trotz gleichem 204.
+	body := fmt.Sprintf("Hallo %s,\n\nPasswort zurücksetzen:\n%s\n\nDer Link ist 1 Stunde gültig.", fullName, link)
+	background.Go("auth.forgotPasswordMail", func() {
+		h.mailer.Send(dest, "Passwort zurücksetzen – TeamWERK", body) //nolint:errcheck // best-effort; token is stored regardless
+	})
 }
 
 func (h *Handler) ResetPassword(w http.ResponseWriter, r *http.Request) {

@@ -623,7 +623,13 @@ func (h *Handler) InitializeKader(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Bulk initialization: standard set of 7 kader with team_number=1
+	// Bulk initialization: standard set of 7 kader with team_number=1.
+	// Legt Kader aller Altersklassen an — nur mit vereinsweitem Recht, das
+	// Router-Gate (CanAny) ließe jeden Mannschafts-Stab durch.
+	if c := auth.ClaimsFromCtx(r.Context()); c == nil || !c.Can(rights.Kader, rights.Write) {
+		httpx.WriteError(w, r, http.StatusForbidden, httpx.CodeForbidden, nil)
+		return
+	}
 	type kaderSpec struct{ ageClass, gender string }
 	specs := []kaderSpec{
 		{"A-Jugend", "m"}, {"A-Jugend", "f"},
@@ -901,6 +907,16 @@ func (h *Handler) AutoAssign(w http.ResponseWriter, r *http.Request) {
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || len(req.KaderIDs) == 0 {
 		httpx.WriteError(w, r, http.StatusBadRequest, "kader_ids_required", nil)
 		return
+	}
+
+	// Jeder Ziel-Kader muss im Recht des Aufrufers liegen: sonst ordnete ein
+	// Trainer Mitglieder in fremde Kader ein (Termine, Push, Sichtbarkeit).
+	claims := auth.ClaimsFromCtx(r.Context())
+	for _, kaderID := range req.KaderIDs {
+		if claims == nil || !claims.CanInKader(rights.Kader, rights.Write, kaderID) {
+			httpx.WriteError(w, r, http.StatusForbidden, httpx.CodeForbidden, nil)
+			return
+		}
 	}
 
 	tx, err := h.db.BeginTx(r.Context(), nil)

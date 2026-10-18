@@ -186,11 +186,12 @@ func TestServeUpload_NichtBildTraegtAttachment(t *testing.T) {
 	srv, dir := hardeningServer(t, db)
 
 	pdf := []byte("%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n")
-	if err := os.WriteFile(filepath.Join(dir, "mandat.pdf"), pdf, 0o644); err != nil {
+	os.MkdirAll(filepath.Join(dir, "member-photos"), 0o755)
+	if err := os.WriteFile(filepath.Join(dir, "member-photos", "mandat.pdf"), pdf, 0o644); err != nil {
 		t.Fatalf("write pdf: %v", err)
 	}
 
-	req, _ := http.NewRequest(http.MethodGet, srv.URL+"/api/uploads/mandat.pdf", nil)
+	req, _ := http.NewRequest(http.MethodGet, srv.URL+"/api/uploads/member-photos/mandat.pdf", nil)
 	req.Header.Set("Authorization", tok)
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -216,12 +217,13 @@ func TestServeUpload_BestandsHTMLNiemalsTextHTML(t *testing.T) {
 	tok := testutil.Token(t, userID, "standard", nil)
 	srv, dir := hardeningServer(t, db)
 
-	if err := os.WriteFile(filepath.Join(dir, "alt.html"),
+	os.MkdirAll(filepath.Join(dir, "member-photos"), 0o755)
+	if err := os.WriteFile(filepath.Join(dir, "member-photos", "alt.html"),
 		[]byte("<html><script>alert(1)</script></html>"), 0o644); err != nil {
 		t.Fatalf("write html: %v", err)
 	}
 
-	req, _ := http.NewRequest(http.MethodGet, srv.URL+"/api/uploads/alt.html", nil)
+	req, _ := http.NewRequest(http.MethodGet, srv.URL+"/api/uploads/member-photos/alt.html", nil)
 	req.Header.Set("Authorization", tok)
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -233,5 +235,30 @@ func TestServeUpload_BestandsHTMLNiemalsTextHTML(t *testing.T) {
 	}
 	if cd := res.Header.Get("Content-Disposition"); !strings.HasPrefix(cd, "attachment") {
 		t.Errorf("Nicht-Bild muss attachment tragen, bekam %q", cd)
+	}
+}
+
+// Unter UPLOAD_DIR liegen auch SEPA-Mandate; /api/uploads/* liefert nur die
+// Fotoverzeichnisse aus, alles andere ist 404.
+func TestServeUpload_NurFotoverzeichnisse(t *testing.T) {
+	db := testutil.NewDB(t)
+	userID := testutil.CreateUser(t, db, "standard")
+	tok := testutil.Token(t, userID, "standard", nil)
+	srv, dir := hardeningServer(t, db)
+	os.MkdirAll(filepath.Join(dir, "sepa-mandats"), 0o755)
+	os.WriteFile(filepath.Join(dir, "sepa-mandats", "x.pdf"), []byte("%PDF-1.4\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "root.jpg"), []byte("x"), 0o644)
+
+	for _, p := range []string{"sepa-mandats/x.pdf", "root.jpg", "member-photos/sub/x.jpg"} {
+		req, _ := http.NewRequest(http.MethodGet, srv.URL+"/api/uploads/"+p, nil)
+		req.Header.Set("Authorization", tok)
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatalf("GET: %v", err)
+		}
+		res.Body.Close()
+		if res.StatusCode != http.StatusNotFound {
+			t.Errorf("%s: erwartet 404, bekam %d", p, res.StatusCode)
+		}
 	}
 }

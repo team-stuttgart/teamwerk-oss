@@ -39,14 +39,17 @@ type Config struct {
 	// Mitgliedern und Abruf-Partnern (BWHV-User-Agent). Optional.
 	SupportEmail string
 
-	Port            string
-	DBPath          string
-	JWTSecret       string
-	BaseURL         string
-	UploadDir       string
-	FilesDir        string
-	MediaDir        string
-	BeitragslaufDir string
+	Port      string
+	DBPath    string
+	JWTSecret string
+	BaseURL   string
+	UploadDir string
+	FilesDir  string
+	// FilesUserQuotaMB: Kontingent für Dokumente je hochladender Person in MB
+	// (FILES_USER_QUOTA_MB, Default 2048, 0 = ohne Grenze).
+	FilesUserQuotaMB int
+	MediaDir         string
+	BeitragslaufDir  string
 	// TrainingDiaryDir hält die Nachweis-Dateien des Trainingstagebuchs.
 	// Bewusst getrennt von MediaDir: /api/media/{id} liefert an jeden
 	// Eingeloggten aus, Trainingsnachweise brauchen eine Prüfung pro Objekt.
@@ -61,6 +64,9 @@ type Config struct {
 	// ListenHost begrenzt die Schnittstelle, an die der Server bindet (z. B.
 	// 127.0.0.1); leer = alle Schnittstellen.
 	ListenHost string
+	// TrustedProxies: Komma-getrennte CIDRs/IPs, deren X-Real-IP der Server
+	// übernimmt (leer = Loopback, passend zu nginx auf demselben Host).
+	TrustedProxies string
 
 	// AuditDBPath ist die eigene SQLite-Datei des Aktivitätsprotokolls
 	// (internal/audit). Getrennt von DBPath, damit sie weder ins Backup noch in
@@ -164,6 +170,7 @@ func Load() (*Config, error) {
 	c := &Config{
 		Port:               getEnv("PORT", "8080"),
 		ListenHost:         strings.TrimSpace(os.Getenv("LISTEN_HOST")),
+		TrustedProxies:     os.Getenv("TRUSTED_PROXIES"),
 		DBPath:             getEnv("DB_PATH", "./teamwerk.db"),
 		JWTSecret:          os.Getenv("JWT_SECRET"),
 		BaseURL:            getEnv("BASE_URL", DefaultBaseURL),
@@ -192,6 +199,7 @@ func Load() (*Config, error) {
 		LogFormat:       getEnv("LOG_FORMAT", "json"),
 
 		AuthRateLimitPerMin:       getEnvInt("AUTH_RATE_LIMIT_PER_MIN", 10),
+		FilesUserQuotaMB:          getEnvInt("FILES_USER_QUOTA_MB", 2048),
 		LoginMaxFailures:          getEnvInt("LOGIN_MAX_FAILURES", 5),
 		LoginLockMinutes:          getEnvInt("LOGIN_LOCK_MINUTES", 15),
 		ForgotPasswordCooldownSec: getEnvInt("FORGOT_PASSWORD_COOLDOWN_SEC", 60),

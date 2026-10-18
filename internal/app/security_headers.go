@@ -22,13 +22,19 @@ import "net/http"
 //     Matomo-Tracker-Beacons (matomo.php) extern.
 //   - frame-ancestors 'none' + object-src 'none' + base-uri 'self': Clickjacking-
 //     und Injection-Härtung.
+//   - form-action 'self': eine eingeschleuste <form> kann Eingaben (z. B. ein
+//     nachgebautes Login) nicht an einen fremden Host schicken.
+//
+// www.gstatic.com ist nur mit den Pfaden des Cast-SDK freigegeben: der Host
+// liefert zahlreiche Google-Skripte, eine Host-Freigabe wäre ein bekannter
+// Weg um die CSP herum.
 func contentSecurityPolicy(analyticsOrigin string) string {
 	extra := ""
 	if analyticsOrigin != "" {
 		extra = " " + analyticsOrigin
 	}
 	return "default-src 'self'; " +
-		"script-src 'self'" + extra + " https://www.gstatic.com; " +
+		"script-src 'self'" + extra + " " + castScriptSources + "; " +
 		"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
 		"font-src 'self' https://fonts.gstatic.com; " +
 		"img-src 'self' data: blob:" + extra + "; " +
@@ -36,8 +42,13 @@ func contentSecurityPolicy(analyticsOrigin string) string {
 		"connect-src 'self'" + extra + "; " +
 		"frame-ancestors 'none'; " +
 		"object-src 'none'; " +
-		"base-uri 'self'"
+		"base-uri 'self'; " +
+		"form-action 'self'"
 }
+
+// castScriptSources: cast_sender.js (web/src/lib/cast.ts) und die von ihm
+// nachgeladenen cast_framework.js und eureka/clank/… (domains/video.md).
+const castScriptSources = "https://www.gstatic.com/cv/js/sender/ https://www.gstatic.com/cast/sdk/ https://www.gstatic.com/eureka/clank/"
 
 // securityHeaders setzt Browser-Härtungsheader auf allen Antworten. Die Header
 // werden in der Go-Kette gesetzt, damit sie unabhängig vom Reverse-Proxy wirken.

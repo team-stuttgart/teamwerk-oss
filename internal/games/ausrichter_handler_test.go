@@ -514,3 +514,33 @@ func assertHostError(t *testing.T, res *http.Response, wantStatus int, wantCode 
 		t.Errorf("expected error %q, got %q", wantCode, body.Error)
 	}
 }
+
+// Der Ausrichter-Wechsel regeneriert alle Termine des Tages. Ein Trainer darf
+// ihn nur, wenn er Stab aller Mannschaften mit Termin an dem Tag ist.
+func TestGameDayHost_TrainerNurFuerEigeneMannschaften(t *testing.T) {
+	f := newHostFixture(t)
+	srv := prodserver.New(t, f.db)
+	ausrichterA := insertAusrichter(t, f.db, "TV Ausrichter A")
+
+	fremdesTeam := testutil.CreateTeam(t, f.db, "Team B")
+	fremderTrainer := makeTrainer(t, f.db, fremdesTeam, f.seasonID)
+	eigenerTrainer := makeTrainer(t, f.db, f.teamID, f.seasonID)
+
+	before := dbFingerprint(t, f.db)
+	res := testutil.Post(t, srv, "/api/game-days/host/apply", testutil.Token(t, fremderTrainer, "standard", []string{"trainer"}),
+		map[string]any{"date": f.date, "ausrichter_id": ausrichterA})
+	res.Body.Close()
+	if res.StatusCode != http.StatusForbidden {
+		t.Fatalf("Trainer fremder Mannschaft: expected 403, got %d", res.StatusCode)
+	}
+	if dbFingerprint(t, f.db) != before {
+		t.Errorf("ein abgewiesener Request darf nichts schreiben")
+	}
+
+	res = testutil.Post(t, srv, "/api/game-days/host/apply", testutil.Token(t, eigenerTrainer, "standard", []string{"trainer"}),
+		map[string]any{"date": f.date, "ausrichter_id": ausrichterA})
+	res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("Trainer der einzigen Mannschaft des Tages: expected 200, got %d", res.StatusCode)
+	}
+}

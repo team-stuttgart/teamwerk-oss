@@ -8,9 +8,9 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
+	"github.com/google/uuid"
 )
 
 // maxImageBytes ist das Upload-Limit pro Bild — 8 MB matcht typische
@@ -61,7 +61,7 @@ func (h *Handler) UploadImage(w http.ResponseWriter, r *http.Request) {
 
 	r.Body = http.MaxBytesReader(w, r.Body, maxImageBytes+1<<20)
 	if err := r.ParseMultipartForm(maxImageBytes + 1<<20); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad_multipart", err.Error())
+		writeErr(w, http.StatusBadRequest, "bad_multipart")
 		return
 	}
 
@@ -77,9 +77,17 @@ func (h *Handler) UploadImage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ext, ok := allowedImageExt(header.Filename, header.Header.Get("Content-Type"))
+	// Typ aus dem Inhalt, nicht aus Content-Type/Endung des Clients: die Datei
+	// geht über den Publisher auf die öffentliche Vereinsseite.
+	head := make([]byte, 512)
+	n, _ := io.ReadFull(file, head)
+	ext, ok := sniffedImageExt(head[:n])
 	if !ok {
 		writeErr(w, http.StatusBadRequest, "unsupported_mime")
+		return
+	}
+	if _, err := file.Seek(0, io.SeekStart); err != nil {
+		writeErr(w, http.StatusInternalServerError, "internal")
 		return
 	}
 
@@ -105,8 +113,13 @@ func (h *Handler) UploadImage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	position := count + 1
-	filename := fmt.Sprintf("%d.%s", position, ext)
+	// Position hinter dem bisherigen Maximum, Dateiname zufällig: count+1 als
+	// Name überschrieb nach dem Löschen eines früheren Bildes eine bestehende
+	// Datei, auf die dann zwei Zeilen zeigten.
+	var maxPos int
+	h.db.QueryRow(`SELECT COALESCE(MAX(position), 0) FROM match_report_images WHERE report_id=?`, reportID).Scan(&maxPos)
+	position := maxPos + 1
+	filename := fmt.Sprintf("%s.%s", uuid.New().String(), ext)
 	storagePath := filepath.Join(dir, filename)
 
 	dst, err := os.Create(storagePath)
@@ -291,22 +304,13 @@ func (h *Handler) listImages(reportID int) ([]Image, error) {
 	return out, rows.Err()
 }
 
-// allowedImageExt validiert den Upload gegen erlaubte Mime/Extension-Kombis
-// und liefert die kanonische Extension zurück.
-func allowedImageExt(filename, contentType string) (string, bool) {
-	ct := strings.ToLower(strings.TrimSpace(strings.SplitN(contentType, ";", 2)[0]))
-	switch ct {
-	case "image/jpeg", "image/jpg":
+// sniffedImageExt erkennt JPEG/PNG am Inhalt (nicht an Content-Type oder
+// Endung des Clients).
+func sniffedImageExt(head []byte) (string, bool) {
+	switch http.DetectContentType(head) {
+	case "image/jpeg":
 		return "jpg", true
 	case "image/png":
-		return "png", true
-	}
-	// Manche Clients senden keinen ordentlichen Content-Type — Fallback auf Extension.
-	ext := strings.ToLower(filepath.Ext(filename))
-	switch ext {
-	case ".jpg", ".jpeg":
-		return "jpg", true
-	case ".png":
 		return "png", true
 	}
 	return "", false

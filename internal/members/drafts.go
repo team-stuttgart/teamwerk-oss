@@ -1,9 +1,11 @@
 package members
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"time"
 )
 
@@ -175,6 +177,23 @@ func (h *Handler) getMember(memberID int) (*Member, error) {
 	return &m, nil
 }
 
+// ErrPlaintextBankDraft: ein bankdaten-Antrag ist kein reiner Envelope.
+var ErrPlaintextBankDraft = errors.New("bankdaten draft must be an envelope")
+
+// isBankEnvelope: genau {bank_ciphertext, bank_dek_enc}, beide nicht leer.
+func isBankEnvelope(raw json.RawMessage) bool {
+	var env struct {
+		BankCiphertext string `json:"bank_ciphertext"`
+		BankDekEnc     string `json:"bank_dek_enc"`
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&env); err != nil {
+		return false
+	}
+	return env.BankCiphertext != "" && env.BankDekEnc != ""
+}
+
 // CreateOrUpdateDraft creates or updates a change draft (UPSERT)
 func (h *Handler) CreateOrUpdateDraft(memberID, userID int, req ChangeRequest) (*ChangeDraft, error) {
 	// Get current member data to store as old_value
@@ -195,6 +214,12 @@ func (h *Handler) CreateOrUpdateDraft(memberID, userID int, req ChangeRequest) (
 	newValue := req.NewValue
 	if req.FieldName == "bankdaten" {
 		oldValue = json.RawMessage("null")
+		// Nur der Envelope, nichts sonst: ein eigener Client könnte sonst
+		// {"iban": …} schicken, das als Klartext in member_change_drafts und
+		// damit in jedem Backup läge (Zero-Knowledge-Invariante).
+		if !isBankEnvelope(newValue) {
+			return nil, ErrPlaintextBankDraft
+		}
 	}
 
 	// UPSERT: Create or replace draft for this field

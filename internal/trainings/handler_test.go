@@ -1987,3 +1987,32 @@ func TestUpdateSession_ForeignTeam_Forbidden(t *testing.T) {
 		t.Fatalf("expected 403, got %d", res.StatusCode)
 	}
 }
+
+// TestCreateSeries_ZeitraumBegrenzt: ein Zeitraum über Jahrtausende erzeugte
+// rund 520.000 Termine in einer Transaktion (DoS); jetzt 400, nichts geschrieben.
+func TestCreateSeries_ZeitraumBegrenzt(t *testing.T) {
+	db := testutil.NewDB(t)
+	seasonID := testutil.CreateSeason(t, db, "2025/26")
+	teamID := testutil.CreateTeam(t, db, "Team A")
+	testutil.CreateKader(t, db, teamID, seasonID)
+	adminUserID := testutil.CreateUser(t, db, "admin")
+	srv := testServer(t, trainings.NewHandler(db, testutil.TestConfig(), hub.NewHub()))
+	token := testutil.Token(t, adminUserID, "admin", nil)
+
+	for _, period := range [][2]string{{"0001-01-01", "9999-12-31"}, {"2026-02-01", "2026-01-01"}} {
+		res := testutil.Post(t, srv, "/api/training-series", token, map[string]any{
+			"team_id": teamID, "season_id": seasonID, "name": "Dauertraining",
+			"day_of_week": 1, "start_time": "18:00", "end_time": "20:00",
+			"valid_from": period[0], "valid_until": period[1],
+		})
+		res.Body.Close()
+		if res.StatusCode != http.StatusBadRequest {
+			t.Errorf("%v: expected 400, got %d", period, res.StatusCode)
+		}
+	}
+	var n int
+	db.QueryRow(`SELECT COUNT(*) FROM training_series`).Scan(&n)
+	if n != 0 {
+		t.Errorf("abgewiesene Serie darf nicht gespeichert werden, gefunden %d", n)
+	}
+}

@@ -213,9 +213,12 @@ func IssueImpersonationToken(secret string, targetID int, ident, role string, gr
 }
 
 func ParseAccessToken(secret, tokenStr string) (*Claims, error) {
+	// Algorithmus fest auf HS256 und exp Pflicht: ohne beides hinge die
+	// Sicherheit allein daran, dass jwt-go andere Verfahren am []byte-Key
+	// scheitern lässt.
 	token, err := jwt.ParseWithClaims(tokenStr, &Claims{}, func(t *jwt.Token) (any, error) {
 		return []byte(secret), nil
-	})
+	}, jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}), jwt.WithExpirationRequired())
 	if err != nil {
 		return nil, err
 	}

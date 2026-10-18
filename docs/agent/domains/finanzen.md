@@ -46,3 +46,21 @@ Tresor-Passphrase verloren (alle Inhaber), sind **alle Bank-/SEPA-Daten unwieder
 verloren** (`group_private_key_enc` ist dann nicht mehr entschlüsselbar). Passphrase
 mindestens zwei verantwortlichen Personen bekannt machen + sicher hinterlegen
 (Passwort-Manager des Vorstands). **DB-Backup vor dem Migrationslauf** ziehen.
+
+**Rotation rückgängig machen (`vault_history`, Migration 084):** Der Server kann nicht
+prüfen, ob jemand mit `finanzen: write` die Passphrase kennt. `PUT /api/admin/rotate-encryption`
+legt deshalb vor jedem Schreiben den bisherigen Stand (`group_public_key`,
+`group_private_key_enc`, Salt, Key-Check; alles nicht geheim) in `vault_history` ab. Hat
+eine Rotation den Tresor unbrauchbar gemacht, spielt man den letzten guten Stand per SQL
+zurück (`UPDATE clubs SET … = (SELECT … FROM vault_history WHERE id = ?)`); wer rotiert
+hat, zeigt das Aktivitätsprotokoll. Der Scheduler löscht Einträge nach **30 Tagen**
+(`purgeVaultHistory`): erst dann sperrt eine Passphrase-Rotation eine ausgeschiedene Person
+vollständig aus — bis dahin entschlüsselt ihre alte Passphrase den Eintrag in der Historie.
+Bei einem Verdacht auf Missbrauch die Zeilen nach der Rotation sofort von Hand löschen. Jede Rotation meldet sich per Push und Event-Log (Kategorie `admin`) bei allen mit
+`finanzen: write` und allen Admins (`notifyVaultRotation` in `cmd/teamwerk/main.go`, verdrahtet
+über `config.Handler.SetVaultHooks`). Das ersetzt das Vier-Augen-Prinzip, das der Server im
+Zero-Knowledge-Modell nicht prüfen kann. **Jede Rotation** (Passphrase wie Keypair) darf nur
+die System-Rolle `admin` (403 `rotation_admin_only`, Produktentscheidung 10/2026); die
+Tresor-Seite zeigt „Passphrase ändern“ nur Admins. Eine Keypair-Rotation (`group_public_key` + `wraps`)
+muss **jede** Zeile in `member_sensitive` genau einmal neu verpacken und wird abgelehnt
+(409), solange SEPA-Mandate oder offene Bankdaten-Anträge am Gruppenschlüssel hängen.

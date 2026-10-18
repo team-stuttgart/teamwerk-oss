@@ -166,7 +166,8 @@ func TestRegenerateDaySlots_BroadcastsDuties(t *testing.T) {
 	season := testutil.CreateSeason(t, db, "2025/26")
 	teamA := testutil.CreateTeam(t, db, "Team A")
 
-	// A trainer of team A may hit the regen route (vorstand/trainer/sL tier).
+	// Der Tages-Regen trifft alle Mannschaften und braucht deshalb vereinsweites
+	// dienste:write (Vorstand/sL); ein Mannschaftstrainer bekommt 403.
 	trainerU := makeTrainer(t, db, teamA, season)
 
 	srv, sharedHub := prodserver.NewWithHub(t, db)
@@ -175,7 +176,16 @@ func TestRegenerateDaySlots_BroadcastsDuties(t *testing.T) {
 	ch := sharedHub.Subscribe()
 	defer sharedHub.Unsubscribe(ch)
 
-	token := testutil.Token(t, trainerU, "standard", []string{"trainer"})
+	trainerRes := testutil.Post(t, srv,
+		fmt.Sprintf("/api/games/regenerate-day?date=2026-06-14&season_id=%d", season),
+		testutil.Token(t, trainerU, "standard", []string{"trainer"}), nil)
+	trainerRes.Body.Close()
+	if trainerRes.StatusCode != http.StatusForbidden {
+		t.Fatalf("RegenerateDaySlots als Mannschaftstrainer: expected 403, got %d", trainerRes.StatusCode)
+	}
+
+	vorstandU := testutil.CreateUser(t, db, "standard")
+	token := testutil.Token(t, vorstandU, "standard", []string{"vorstand"})
 	res := testutil.Post(t, srv,
 		fmt.Sprintf("/api/games/regenerate-day?date=2026-06-14&season_id=%d", season),
 		token, nil)

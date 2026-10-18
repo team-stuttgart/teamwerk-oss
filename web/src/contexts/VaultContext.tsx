@@ -3,10 +3,12 @@ import { api } from '../lib/api'
 import {
   deriveKEK,
   decryptPrivateKey,
+  keypairMatches,
   rewrapPrivateKeyForRotation,
   verifyVaultPassphrase,
 } from '../lib/crypto'
 import * as vaultKeyStore from '../lib/vaultKeyStore'
+import { useOptionalAuth } from './AuthContext'
 
 // Zero-Knowledge-Tresor (Modell B): hält den entschlüsselten privaten Gruppen-Schlüssel
 // (RSA-OAEP) flüchtig im Browser, um Mitglieds-DEKs zu entwrappen (Lesen). Das Schreiben
@@ -51,6 +53,9 @@ interface VaultContextValue {
   // sie entschlüsselt den Privatschlüssel einmalig und exportierbar, nur für diesen Aufruf.
   rotate: (currentPassphrase: string, newPassphrase: string) => Promise<RotationPayload | null>
   lock: () => void
+  // true, wenn der öffentliche Schlüssel des Servers nicht zum entsperrten
+  // privaten passt (Tresor-Seite warnt; Schreiben ginge an einen fremden Schlüssel).
+  publicKeyMismatch: boolean
 }
 
 const VaultContext = createContext<VaultContextValue>({
@@ -59,6 +64,7 @@ const VaultContext = createContext<VaultContextValue>({
   unlock: async () => false,
   rotate: async () => null,
   lock: () => {},
+  publicKeyMismatch: false,
 })
 
 // Context-Datei exportiert bewusst Provider + Hook zusammen (idiomatisches
@@ -77,6 +83,7 @@ function readDeadline(): number | null {
 
 export function VaultProvider({ children }: { children: React.ReactNode }) {
   const [privateKey, setPrivateKey] = useState<CryptoKey | null>(null)
+  const [publicKeyMismatch, setPublicKeyMismatch] = useState(false)
   const inactivityTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   // Spiegel des Schlüssel-Zustands für Event-Handler: der Klick auf „Sperren" läuft
   // nach lock() weiter zum window-Listener (resetInactivityTimer, Bubbling) — der darf
@@ -102,6 +109,23 @@ export function VaultProvider({ children }: { children: React.ReactNode }) {
     }
     inactivityTimer.current = setTimeout(lock, INACTIVITY_MS)
   }, [lock])
+
+  // Abmelden oder Identitätswechsel (anderer Login, Impersonation) sperrt den
+  // Tresor. Der Provider bleibt über Logout und Login hinweg gemountet; ohne
+  // diese Sperre übernähme der nächste Nutzer im selben Tab einen entsperrten
+  // Tresor samt Schlüssel in IndexedDB.
+  const auth = useOptionalAuth()
+  const authLoading = auth?.loading ?? true
+  const authUserId = auth?.user?.id ?? null
+  const lastUserId = useRef<number | null | undefined>(undefined)
+  useEffect(() => {
+    if (authLoading) return
+    const id = authUserId
+    if (id === null || (lastUserId.current !== undefined && lastUserId.current !== id)) {
+      lock()
+    }
+    lastUserId.current = id
+  }, [authUserId, authLoading, lock])
 
   // Schlüssel beim Mount aus IndexedDB wiederherstellen (Navigation/Reload) — aber nur,
   // solange der Zeitstempel dieser Sitzung noch gilt. Fehlt er (neuer Tab) oder ist er
@@ -147,6 +171,7 @@ export function VaultProvider({ children }: { children: React.ReactNode }) {
         const kek = await deriveKEK(passphrase, data.vorstand_kdf_salt)
         // extractable=false (Default): der gecachte Schlüssel ist nicht auslesbar.
         const priv = await decryptPrivateKey(data.group_private_key_enc, kek)
+        setPublicKeyMismatch(!(await keypairMatches(data.group_public_key, priv)))
         // Ohne IndexedDB (Private Mode) ein No-op: der Schlüssel lebt dann nur im
         // React-State, ein Reload sperrt den Tresor. Kein Sicherheitsverlust.
         await vaultKeyStore.put(priv)
@@ -186,7 +211,7 @@ export function VaultProvider({ children }: { children: React.ReactNode }) {
   )
 
   return (
-    <VaultContext.Provider value={{ isUnlocked: !!privateKey, privateKey, unlock, rotate, lock }}>
+    <VaultContext.Provider value={{ isUnlocked: !!privateKey, privateKey, unlock, rotate, lock, publicKeyMismatch }}>
       {children}
     </VaultContext.Provider>
   )

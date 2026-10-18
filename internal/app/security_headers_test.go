@@ -67,11 +67,11 @@ func TestSecurityHeaders_CSPErlaubtCastSDK(t *testing.T) {
 		fields := strings.Fields(directive)
 		if len(fields) > 0 && fields[0] == "script-src" {
 			for _, src := range fields[1:] {
-				if src == "https://www.gstatic.com" {
+				if src == "https://www.gstatic.com/cv/js/sender/" {
 					return
 				}
 			}
-			t.Fatalf("script-src ohne https://www.gstatic.com: %q", directive)
+			t.Fatalf("script-src ohne Cast-SDK-Pfad: %q", directive)
 		}
 	}
 	t.Fatalf("CSP ohne script-src: %q", csp)
@@ -112,7 +112,7 @@ func TestSecurityHeaders_NginxCSPDeckungsgleich(t *testing.T) {
 func TestSecurityHeaders_OhneAnalyticsKeinFremdhost(t *testing.T) {
 	csp := serveWithAnalytics(t, false, "").Get("Content-Security-Policy")
 	allowed := map[string]bool{
-		"https://www.gstatic.com": true, "https://fonts.googleapis.com": true, "https://fonts.gstatic.com": true,
+		"https://www.gstatic.com/cv/js/sender/": true, "https://www.gstatic.com/cast/sdk/": true, "https://www.gstatic.com/eureka/clank/": true, "https://fonts.googleapis.com": true, "https://fonts.gstatic.com": true,
 	}
 	for _, f := range strings.Fields(strings.ReplaceAll(csp, ";", " ")) {
 		if strings.HasPrefix(f, "https://") && !allowed[f] {

@@ -96,6 +96,8 @@ zeigen ins Arbeitsverzeichnis `/usr/local/bin`, wo der Dienst nicht schreiben da
 | `DB_PATH` | `./teamwerk.db` | SQLite-Datei |
 | `UPLOAD_DIR` | `./storage/uploads` | Fotos, SEPA-Mandate (verschlüsselt) |
 | `FILES_DIR` | `./storage/files` | Dokumente |
+| `FILES_USER_QUOTA_MB` | `2048` | Kontingent für Dokumente je hochladender Person (0 = ohne Grenze) |
+| `TRUSTED_PROXIES` | Loopback | Peers, deren `X-Real-IP` für das Login-Rate-Limit gilt |
 | `MEDIA_DIR` | `./storage/media` | Chat-Bilder |
 | `BEITRAGSLAUF_DIR` | `./storage/beitragslauf-protokolle` | Protokolle des Beitragslaufs (Backup!) |
 | `TRAINING_DIARY_DIR` | `./storage/training-diary` | Trainingsnachweise (Backup!) |
@@ -176,3 +178,22 @@ Releases stehen als Tags `vX.Y.Z` mit fertiger Linux-Binary bereit; mit
 `make deploy PREBUILT=<pfad>` lässt sich ein Release-Asset statt eines eigenen
 Builds ausrollen. Weitere Betriebsthemen (Wartungsmodus, zweite Instanz,
 Server-Umzug, Release-Pipeline per GitHub Actions): `docs/agent/10-deployment.md`.
+
+**Nach dem Update auf die gehärtete Unit (Oktober 2026):** `make deploy` installiert
+`deploy/teamwerk.service` nur auf einem frischen Server. Bestandsserver ziehen die
+Härtung (`ProtectSystem=strict`, `ReadWritePaths`, `NoNewPrivileges` …) von Hand nach:
+
+```bash
+ssh <server> 'install -d -m 700 .teamwerk-stage' && scp deploy/teamwerk.service <server>:.teamwerk-stage/ && ssh <server> \
+  'sudo install -o root -g root -m 644 .teamwerk-stage/teamwerk.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl restart teamwerk'
+systemd-analyze security teamwerk   # auf dem Server: Bewertung prüfen
+```
+
+Liegt die Video-Ablage nicht unter `/storage/videos`, den Pfad in `ReadWritePaths`
+ergänzen. Die Unit setzt `UMask=0027`, `make deploy` setzt `/var/lib/teamwerk` auf
+`750` und entzieht „anderen“ die Rechte. Ein externes Pull-Backup muss deshalb über
+die Gruppe `www-data` lesen (Backup-User in diese Gruppe aufnehmen).
+
+`LISTEN_HOST=127.0.0.1` ergänzt `make deploy` in bestehenden Env-Dateien. Läuft der
+Reverse-Proxy nicht auf demselben Host, `LISTEN_HOST` und `TRUSTED_PROXIES`
+passend setzen; sonst gilt für das Login-Rate-Limit die IP des Proxys.

@@ -45,6 +45,15 @@ else
 	echo "⚠ pre-push: golangci-lint nicht gefunden — übersprungen."
 fi
 
+# govulncheck prüft gegen die LOKALE Go-Toolchain: ein Release-Build mit einer
+# verwundbaren Go-Version (z. B. 1.27.1 vor 1.27.2) fiele sonst erst in der CI auf.
+if command -v govulncheck >/dev/null 2>&1; then
+	echo "▸ pre-push: govulncheck ./..."
+	govulncheck ./...
+else
+	echo "⚠ pre-push: govulncheck nicht gefunden — übersprungen (go install golang.org/x/vuln/cmd/govulncheck@latest)."
+fi
+
 echo "▸ pre-push: Frontend build (tsc + vite)"
 pnpm -C web build
 

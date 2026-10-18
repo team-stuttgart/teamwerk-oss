@@ -142,6 +142,21 @@ export async function unwrapDEK(wrappedB64: string, groupPriv: CryptoKey): Promi
   )
 }
 
+// Prüft, ob der öffentliche Gruppen-Schlüssel (vom Server, nicht geheim) zum
+// entschlüsselten privaten passt: ein frischer DEK wird mit dem öffentlichen
+// verpackt und mit dem privaten entpackt. Der Server kann den öffentlichen
+// Schlüssel austauschen; neue Bankdaten liefen dann an einen fremden Schlüssel.
+export async function keypairMatches(groupPubB64: string, groupPriv: CryptoKey): Promise<boolean> {
+  try {
+    const pub = await importPublicKey(groupPubB64)
+    const wrapped = await wrapDEK(await generateDEK(), pub)
+    await unwrapDEK(wrapped, groupPriv)
+    return true
+  } catch {
+    return false
+  }
+}
+
 // --- Daten verschlüsseln/entschlüsseln (AES-GCM, IV prepended) ---
 
 export async function encrypt(payload: object, dek: CryptoKey): Promise<string> {

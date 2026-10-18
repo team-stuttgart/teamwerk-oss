@@ -26,8 +26,11 @@ registerRoute(
 // the precache anymore; the 'app-shell' cache keeps the last good shell for
 // offline / slow-network cold starts. Must be registered FIRST (first match
 // wins) so it beats the /api/* and font routes below.
+// /api/-Navigationen (Dokument per ?token= im Tab öffnen) gehören nicht in den
+// Shell-Cache: sonst lag das letzte geöffnete Dokument nach dem Logout in Cache
+// Storage, und ein Offline-Kaltstart fand statt der App das PDF.
 registerRoute(
-  ({ request }) => request.mode === 'navigate',
+  ({ request, url }) => request.mode === 'navigate' && !url.pathname.startsWith('/api/'),
   new NetworkFirst({
     cacheName: 'app-shell',
     networkTimeoutSeconds: 3,
@@ -62,6 +65,11 @@ registerRoute(
 )
 
 // Auth routes: never cache
+// Datei-, Medien- und Video-Pfade (Downloads, HLS, Chat-Bilder, Fotos,
+// Nachweise, SEPA-Mandate): nie gecacht, siehe Route weiter unten.
+export const PRIVATE_FILE_PATH =
+  /^\/api\/(files\/\d+\/download|videos\/\d+\/(download|hls\/)|media\/|uploads\/|training-diary\/\d+\/proof|members\/\d+\/sepa-mandat)/
+
 registerRoute(
   ({ url }) => url.pathname.startsWith('/api/auth/'),
   new NetworkOnly()
@@ -72,6 +80,13 @@ registerRoute(
 // These rules must come BEFORE the /api/* NetworkFirst rule below (first match wins).
 registerRoute(
   ({ url }) => url.pathname === '/api/events' || url.pathname === '/api/chat/events',
+  new NetworkOnly()
+)
+
+// Dateien, Medien und Videos nie in den api-cache: personenbezogene Inhalte
+// blieben sonst auf geteilten Geräten über den Logout hinaus liegen.
+registerRoute(
+  ({ url }) => PRIVATE_FILE_PATH.test(url.pathname),
   new NetworkOnly()
 )
 

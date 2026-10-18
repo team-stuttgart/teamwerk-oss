@@ -614,3 +614,31 @@ func TestCreateUpload_RolePathMayPickForeignTeamForGame(t *testing.T) {
 		t.Fatalf("status = %d, want 201", res.StatusCode)
 	}
 }
+
+// Je Nutzer höchstens zwei offene Upload-Sessions; die dritte bekommt 429 und
+// legt keine Zeile an. Parallele Sessions bestanden den Disk-Guard sonst einzeln.
+func TestCreateUpload_OffeneSessionsBegrenzt(t *testing.T) {
+	db := testutil.NewDB(t)
+	h, _ := uploadHandler(t, db, 1024)
+	srv := newUploadServer(t, h)
+	season := testutil.CreateSeason(t, db, "2025/26")
+	team := testutil.CreateTeam(t, db, "Team A")
+	kader := testutil.CreateKader(t, db, team, season)
+	trainerUser := testutil.CreateUser(t, db, "standard")
+	testutil.AddKaderTrainer(t, db, kader, testutil.CreateMember(t, db, trainerUser))
+	tok := testutil.Token(t, trainerUser, "standard", []string{"trainer"})
+
+	body := map[string]any{"title": "Spiel", "team_id": team, "season_id": season, "size_bytes": 1024}
+	for i, want := range []int{http.StatusCreated, http.StatusCreated, http.StatusTooManyRequests} {
+		res := testutil.Post(t, srv, "/api/videos", tok, body)
+		res.Body.Close()
+		if res.StatusCode != want {
+			t.Errorf("Session %d: status %d, want %d", i+1, res.StatusCode, want)
+		}
+	}
+	var n int
+	db.QueryRow(`SELECT COUNT(*) FROM videos WHERE created_by = ?`, trainerUser).Scan(&n)
+	if n != maxOpenUploadsPerUser {
+		t.Errorf("angelegte Sessions = %d, want %d", n, maxOpenUploadsPerUser)
+	}
+}

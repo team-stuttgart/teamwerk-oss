@@ -306,20 +306,16 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	if clubFuncFilter != "" {
 		whereExtra += ` AND EXISTS(SELECT 1 FROM member_club_functions WHERE member_id=m.id AND function=?)`
 	}
+	// Suchspalten: wer Mitglieder nicht vereinsweit lesen darf (Trainer im
+	// Kader- oder Trainer-Suchmodus), sucht nur in Feldern, die er in der
+	// Antwort auch sieht — sonst wäre die Treffermenge ein Orakel für Adresse,
+	// E-Mail, Mitglieds- und Passnummer.
+	searchCols := memberSearchColsFull
+	if claims == nil || !claims.Can(rights.Mitglieder, rights.Read) {
+		searchCols = memberSearchColsScoped
+	}
 	if search != "" {
-		whereExtra += ` AND (
-			m.first_name LIKE ? OR m.last_name LIKE ? OR
-			COALESCE(m.position,'') LIKE ? OR
-			COALESCE(m.member_number,'') LIKE ? OR
-			COALESCE(m.pass_number,'') LIKE ? OR
-			COALESCE(CAST(m.jersey_number AS TEXT),'') LIKE ? OR
-			COALESCE(m.street,'') LIKE ? OR
-			COALESCE(m.zip,'') LIKE ? OR
-			COALESCE(m.city,'') LIKE ? OR
-			COALESCE(m.home_club,'') LIKE ? OR
-			m.status LIKE ? OR
-			EXISTS(SELECT 1 FROM users u WHERE u.id = m.user_id AND u.email LIKE ?)
-		)`
+		whereExtra += ` AND (` + strings.Join(searchCols, " OR ") + `)`
 	}
 	if statusFilter != "" {
 		whereExtra += ` AND m.status = ?`
@@ -356,7 +352,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 
 	if wideSearch {
 		countQuery := `SELECT COUNT(*) FROM members m WHERE ` + ausgetretenExclusion + `1=1` + whereExtra
-		args := buildListArgs(nil, clubFuncFilter, search, statusFilter, nil, nil)
+		args := buildListArgs(nil, clubFuncFilter, search, len(searchCols), statusFilter, nil, nil)
 		err = h.db.QueryRowContext(r.Context(), countQuery, args...).Scan(&total)
 	} else {
 		countQuery := `SELECT COUNT(*) FROM members m WHERE ` + ausgetretenExclusion + scopeWhere + whereExtra
@@ -364,7 +360,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 		if scopeNeedsUserID {
 			prefix = []any{p.UserID}
 		}
-		args := buildListArgs(prefix, clubFuncFilter, search, statusFilter, nil, nil)
+		args := buildListArgs(prefix, clubFuncFilter, search, len(searchCols), statusFilter, nil, nil)
 		err = h.db.QueryRowContext(r.Context(), countQuery, args...).Scan(&total)
 	}
 	if err != nil {
@@ -377,7 +373,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 		query := `SELECT m.id, m.first_name, m.last_name, COALESCE(m.date_of_birth,''), COALESCE(m.member_number,''), COALESCE(m.pass_number,''),
 		        m.jersey_number, COALESCE(m.position,''), COALESCE(m.gender,'u'), m.status, m.user_id, ` + clubFuncSubquery + `
 		 FROM members m WHERE ` + ausgetretenExclusion + `1=1` + whereExtra + ` ORDER BY m.last_name, m.first_name LIMIT ? OFFSET ?`
-		args := buildListArgs(nil, clubFuncFilter, search, statusFilter, &limit, &offset)
+		args := buildListArgs(nil, clubFuncFilter, search, len(searchCols), statusFilter, &limit, &offset)
 		rows, err = h.db.QueryContext(r.Context(), query, args...)
 	} else {
 		query := `SELECT m.id, m.first_name, m.last_name, COALESCE(m.date_of_birth,''), COALESCE(m.member_number,''), COALESCE(m.pass_number,''),
@@ -387,7 +383,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 		if scopeNeedsUserID {
 			prefix = []any{p.UserID}
 		}
-		args := buildListArgs(prefix, clubFuncFilter, search, statusFilter, &limit, &offset)
+		args := buildListArgs(prefix, clubFuncFilter, search, len(searchCols), statusFilter, &limit, &offset)
 		rows, err = h.db.QueryContext(r.Context(), query, args...)
 	}
 	if err != nil {
@@ -492,14 +488,36 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 
 // buildListArgs constructs the args slice for list queries in order:
 // prefix args, club_function, search x12, limit, offset
-func buildListArgs(prefix []any, clubFunc, search, status string, limit, offset *int) []any {
+// memberSearchColsFull/Scoped: je Spalte ein LIKE-Platzhalter.
+var memberSearchColsFull = []string{
+	"m.first_name LIKE ?", "m.last_name LIKE ?",
+	"COALESCE(m.position,'') LIKE ?",
+	"COALESCE(m.member_number,'') LIKE ?",
+	"COALESCE(m.pass_number,'') LIKE ?",
+	"COALESCE(CAST(m.jersey_number AS TEXT),'') LIKE ?",
+	"COALESCE(m.street,'') LIKE ?",
+	"COALESCE(m.zip,'') LIKE ?",
+	"COALESCE(m.city,'') LIKE ?",
+	"COALESCE(m.home_club,'') LIKE ?",
+	"m.status LIKE ?",
+	"EXISTS(SELECT 1 FROM users u WHERE u.id = m.user_id AND u.email LIKE ?)",
+}
+
+var memberSearchColsScoped = []string{
+	"m.first_name LIKE ?", "m.last_name LIKE ?",
+	"COALESCE(m.position,'') LIKE ?",
+	"COALESCE(CAST(m.jersey_number AS TEXT),'') LIKE ?",
+	"m.status LIKE ?",
+}
+
+func buildListArgs(prefix []any, clubFunc, search string, searchCols int, status string, limit, offset *int) []any {
 	args := append([]any{}, prefix...)
 	if clubFunc != "" {
 		args = append(args, clubFunc)
 	}
 	if search != "" {
 		s := "%" + search + "%"
-		for range 12 {
+		for range searchCols {
 			args = append(args, s)
 		}
 	}

@@ -542,14 +542,24 @@ func runFFmpegRendition(ctx context.Context, rawPath, dir string, rd rendition) 
 // HEVC: fMP4-Segmente (Apple verlangt für HEVC in HLS CMAF statt MPEG-TS) und
 // `-tag:v hvc1` — ohne den Tag (ffmpeg-Default wäre hev1) spielen Apple-Geräte
 // nur den Ton.
+// rawInputGuard steht vor jedem -i auf einer hochgeladenen Rohdatei: nur das
+// lokale Dateiprotokoll und nur der MP4/MOV-Demuxer. Ohne das rät ffmpeg das
+// Format aus dem Inhalt; ein Uploader könnte eine HLS-Playlist oder eine
+// ffconcat-Liste unterschieben, die fremde Dateien (z. B. andere Rohvideos)
+// oder URLs einliest. Das Desktop-Tool liefert immer MP4 (raw/{id}.mp4).
+var rawInputGuard = []string{"-protocol_whitelist", "file", "-format_whitelist", "mov,mp4,m4a,3gp,3g2,mj2"}
+
 func buildFFmpegRenditionArgs(rawPath, dir string, rd rendition) []string {
 	args := []string{
 		"-n", "19", "ffmpeg",
 		"-y",
+	}
+	args = append(args, rawInputGuard...)
+	args = append(args,
 		"-i", rawPath,
 		"-c:v", "copy",
 		"-c:a", "copy",
-	}
+	)
 	if rd.fmp4 {
 		args = append(args,
 			"-tag:v", "hvc1",
@@ -576,12 +586,13 @@ func buildFFmpegRenditionArgs(rawPath, dir string, rd rendition) []string {
 // eine leere inputInfo und keinen Fehler — der Aufrufer wertet das als nicht
 // unterstütztes Format.
 func probeInputFormat(ctx context.Context, rawPath string) (inputInfo, error) {
-	cmd := exec.CommandContext(ctx, "ffprobe",
-		"-v", "error",
+	args := append([]string{"-v", "error"}, rawInputGuard...)
+	args = append(args,
 		"-select_streams", "v:0",
 		"-show_entries", "stream=codec_name,pix_fmt,width,height",
 		"-of", "default=noprint_wrappers=1",
 		rawPath)
+	cmd := exec.CommandContext(ctx, "ffprobe", args...)
 	out, err := cmd.Output()
 	if err != nil {
 		return inputInfo{}, err

@@ -8,7 +8,7 @@ import (
 	"fmt"
 	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
 	"io"
-	"mime"
+	"math"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -31,6 +31,16 @@ type Handler struct {
 	filesDir string
 	secret   string
 	hub      *hub.EventHub
+	// quotaBytes begrenzt die Summe der Dokumente je hochladender Person
+	// (0 = ohne Grenze). Ohne Kontingent füllte jeder mit Schreibrecht auf
+	// irgendeinen Ordner die Platte mit 50-MB-Dateien.
+	quotaBytes int64
+}
+
+// WithQuota setzt das Kontingent je hochladender Person in Byte (0 = aus).
+func (h *Handler) WithQuota(bytes int64) *Handler {
+	h.quotaBytes = bytes
+	return h
 }
 
 func NewHandler(db *sql.DB, filesDir, secret string) *Handler {
@@ -599,8 +609,28 @@ func (h *Handler) UploadFile(w http.ResponseWriter, r *http.Request) {
 	}
 	defer file.Close()
 
-	ext := filepath.Ext(header.Filename)
-	diskName := uuid.New().String() + ext
+	if h.quotaBytes > 0 {
+		var used int64
+		if err := h.db.QueryRowContext(r.Context(),
+			`SELECT COALESCE(SUM(size), 0) FROM files WHERE uploaded_by = ?`, claims.UserID).Scan(&used); err != nil {
+			httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
+			return
+		}
+		if used+header.Size > h.quotaBytes {
+			httpx.WriteError(w, r, http.StatusRequestEntityTooLarge, "files_quota_exceeded", nil)
+			return
+		}
+	}
+
+	// Typ und Endung nie vom Client übernehmen (siehe contenttype.go).
+	head := make([]byte, 512)
+	n, _ := io.ReadFull(file, head)
+	mimeType := detectStoredType(head[:n], safeExt(header.Filename))
+	if _, err := file.Seek(0, io.SeekStart); err != nil {
+		http.Error(w, "storage error", http.StatusInternalServerError)
+		return
+	}
+	diskName := uuid.New().String() + safeExt(header.Filename)
 	dst := filepath.Join(h.filesDir, diskName)
 
 	out, err := os.Create(dst)
@@ -617,18 +647,26 @@ func (h *Handler) UploadFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	mimeType := header.Header.Get("Content-Type")
-	if mimeType == "" {
-		mimeType = mime.TypeByExtension(ext)
+	// Kontingent atomar: Prüfung und Eintrag in einer Anweisung, sonst
+	// bestünden parallele Uploads die Vorprüfung oben gemeinsam.
+	limit := h.quotaBytes
+	if limit <= 0 {
+		limit = math.MaxInt64
 	}
-
 	res, err := h.db.ExecContext(r.Context(),
 		`INSERT INTO files (folder_id, original_name, disk_name, size, mime_type, uploaded_by)
-		 VALUES (?, ?, ?, ?, ?, ?)`,
-		folderID, header.Filename, diskName, written, mimeType, claims.UserID)
+		 SELECT ?, ?, ?, ?, ?, ?
+		 WHERE (SELECT COALESCE(SUM(size), 0) FROM files WHERE uploaded_by = ?) <= ? - ?`,
+		folderID, header.Filename, diskName, written, mimeType, claims.UserID,
+		claims.UserID, limit, written)
 	if err != nil {
 		os.Remove(dst)
 		http.Error(w, "db error", http.StatusInternalServerError)
+		return
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		os.Remove(dst)
+		httpx.WriteError(w, r, http.StatusRequestEntityTooLarge, "files_quota_exceeded", nil)
 		return
 	}
 	id, _ := res.LastInsertId()
@@ -731,12 +769,16 @@ func (h *Handler) DownloadFile(w http.ResponseWriter, r *http.Request) {
 	}
 	defer f.Close()
 
-	if mimeType != "" {
-		w.Header().Set("Content-Type", mimeType)
-	}
+	contentType, inlineOK := servedType(mimeType)
+	w.Header().Set("Content-Type", contentType)
 	disposition := "attachment"
-	if inline {
+	if inline && inlineOK {
 		disposition = "inline"
+	}
+	if contentType != "application/pdf" {
+		// Ein Dokument läuft nie als Teil der App: ohne Skripte, ohne Formulare,
+		// eigener Origin. (Chromes PDF-Viewer verweigert unter sandbox die Anzeige.)
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox")
 	}
 	w.Header().Set("Content-Disposition", disposition+`; filename="`+sanitizeFilename(originalName)+`"`)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -930,10 +972,7 @@ func WelcomeAttachments(ctx context.Context, db *sql.DB, filesDir string) ([]mai
 		if err != nil {
 			return nil, fmt.Errorf("welcome attachment %q: %w", f.name, err)
 		}
-		mt := f.mime
-		if mt == "" {
-			mt = "application/octet-stream"
-		}
+		mt, _ := servedType(f.mime)
 		// Steuerzeichen raus: der Name landet in einem Mail-Header.
 		name := strings.Map(func(r rune) rune {
 			if r < 0x20 || r == 0x7f {

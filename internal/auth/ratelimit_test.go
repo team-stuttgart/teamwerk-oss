@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
 	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
@@ -162,5 +163,134 @@ func TestForgotPassword_PerAccountThrottle(t *testing.T) {
 	}
 	if n := resetTokenCount(t, db, userID); n != 1 {
 		t.Errorf("im Cooldown: erwartet weiterhin 1 Reset-Token, bekam %d", n)
+	}
+}
+
+// Parallele Fehlversuche müssen alle zählen. Vorher las jeder Request den
+// Zähler, rechnete +1 und schrieb den Absolutwert zurück: k gleichzeitige
+// Versuche zählten als einer, die Sperre ließ sich so umgehen.
+func TestLogin_ParalleleFehlversucheZaehlenAlle(t *testing.T) {
+	db := testutil.NewDB(t)
+	userID := testutil.CreateUser(t, db, "standard")
+	email := emailSuffix(t, db, userID)
+	cfg := &appconfig.Config{JWTSecret: testutil.TestJWTSecret, LoginMaxFailures: 1000, LoginLockMinutes: 15}
+	srv := authServerWithConfig(t, db, cfg)
+
+	const n = 12
+	done := make(chan struct{}, n)
+	for i := 0; i < n; i++ {
+		go func() {
+			defer func() { done <- struct{}{} }()
+			res := testutil.Post(t, srv, "/api/auth/login", "", map[string]string{"email": email, "password": "wrong"})
+			res.Body.Close()
+		}()
+	}
+	for i := 0; i < n; i++ {
+		<-done
+	}
+	var count int
+	db.QueryRow(`SELECT failed_login_count FROM users WHERE id=?`, userID).Scan(&count)
+	if count != n {
+		t.Errorf("failed_login_count = %d, want %d", count, n)
+	}
+}
+
+// Ein neu gesetztes Passwort (Reset) hebt die Login-Sperre auf.
+func TestResetPassword_HebtSperreAuf(t *testing.T) {
+	db := testutil.NewDB(t)
+	userID := testutil.CreateUser(t, db, "standard")
+	if _, err := db.Exec(`UPDATE users SET failed_login_count = 3, locked_until = datetime('now', '+1 hour') WHERE id = ?`, userID); err != nil {
+		t.Fatal(err)
+	}
+	token := testutil.CreatePasswordResetToken(t, db, userID, time.Now().Add(time.Hour))
+	m := mailer.New(appconfig.SMTPConfig{}, "http://localhost", appconfig.DefaultClubName, true)
+	h := auth.NewHandler(db, &appconfig.Config{JWTSecret: testutil.TestJWTSecret}, testutil.TestJWTSecret, m, "http://localhost", hub.NewHub())
+	r := chi.NewRouter()
+	r.Post("/api/auth/reset-password", h.ResetPassword)
+	srv := httptest.NewServer(r)
+	t.Cleanup(srv.Close)
+
+	res := testutil.Post(t, srv, "/api/auth/reset-password", "", map[string]string{"token": token, "password": "Ein-neues-langes-Passwort-42"})
+	res.Body.Close()
+	if res.StatusCode != http.StatusNoContent {
+		t.Fatalf("reset: expected 204, got %d", res.StatusCode)
+	}
+	var locked sql.NullString
+	var count int
+	db.QueryRow(`SELECT locked_until, failed_login_count FROM users WHERE id=?`, userID).Scan(&locked, &count)
+	if locked.Valid || count != 0 {
+		t.Errorf("Sperre nach Reset nicht aufgehoben: locked_until=%v count=%d", locked, count)
+	}
+}
+
+// Ein schon rotiertes Refresh-Token taucht nach der Karenz wieder auf: jemand hat
+// es kopiert. Alle Sitzungen des Kontos enden, auch die mit dem neuen Token.
+func TestRefresh_ReuseBeendetAlleSitzungen(t *testing.T) {
+	db := testutil.NewDB(t)
+	userID := testutil.CreateUser(t, db, "standard")
+	stolen := testutil.CreateRefreshToken(t, db, userID)
+	m := mailer.New(appconfig.SMTPConfig{}, "http://localhost", appconfig.DefaultClubName, true)
+	h := auth.NewHandler(db, &appconfig.Config{JWTSecret: testutil.TestJWTSecret}, testutil.TestJWTSecret, m, "http://localhost", hub.NewHub())
+	r := chi.NewRouter()
+	r.Post("/api/auth/refresh", h.Refresh)
+	srv := httptest.NewServer(r)
+	t.Cleanup(srv.Close)
+
+	refresh := func(tok string) *http.Response {
+		req, _ := http.NewRequest(http.MethodPost, srv.URL+"/api/auth/refresh", nil)
+		req.AddCookie(&http.Cookie{Name: "refresh_token", Value: tok})
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		return res
+	}
+	// Angreifer rotiert zuerst.
+	if res := refresh(stolen); res.StatusCode != http.StatusOK {
+		t.Fatalf("erster Refresh: status %d", res.StatusCode)
+	}
+	var n int
+	db.QueryRow(`SELECT COUNT(*) FROM refresh_tokens WHERE user_id = ?`, userID).Scan(&n)
+	if n != 1 {
+		t.Fatalf("nach Rotation erwartet 1 Token, gefunden %d", n)
+	}
+	// Karenz ablaufen lassen, dann legt das Opfer das alte Token vor.
+	db.Exec(`UPDATE refresh_token_reuse SET used_at = datetime('now', '-5 minutes')`)
+	if res := refresh(stolen); res.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("Reuse: status %d, want 401", res.StatusCode)
+	}
+	db.QueryRow(`SELECT COUNT(*) FROM refresh_tokens WHERE user_id = ?`, userID).Scan(&n)
+	if n != 0 {
+		t.Errorf("nach Reuse müssen alle Sitzungen enden, übrig: %d", n)
+	}
+}
+
+// Ein unbekannter Login-Name „sperrt“ nach derselben Zahl Fehlversuche wie ein
+// echtes Konto: die 429 verrät nicht mehr, ob es das Konto gibt.
+func TestLogin_UnbekanntesKontoSperrtGenauso(t *testing.T) {
+	db := testutil.NewDB(t)
+	userID := testutil.CreateUser(t, db, "standard")
+	email := emailSuffix(t, db, userID)
+	cfg := &appconfig.Config{JWTSecret: testutil.TestJWTSecret, LoginMaxFailures: 3, LoginLockMinutes: 15}
+	srv := authServerWithConfig(t, db, cfg)
+
+	statuses := func(name string) []int {
+		var out []int
+		for i := 0; i < 4; i++ {
+			res := testutil.Post(t, srv, "/api/auth/login", "", map[string]string{"email": name, "password": "falsch"})
+			res.Body.Close()
+			out = append(out, res.StatusCode)
+		}
+		return out
+	}
+	real, ghost := statuses(email), statuses("niemand@example.org")
+	for i := range real {
+		if real[i] != ghost[i] {
+			t.Fatalf("Antworten unterscheiden sich: echt %v, unbekannt %v", real, ghost)
+		}
+	}
+	if real[3] != http.StatusTooManyRequests {
+		t.Errorf("vierter Versuch: %d, want 429", real[3])
 	}
 }

@@ -213,7 +213,7 @@ func TestHLS_FMP4_ServesInitSegmentAndPlaylist(t *testing.T) {
 	h, vid, _ := setupStreamFixture(t)
 	writeFakeFMP4HLS(t, h.cfg.VideoStorageDir, vid)
 	srv := newStreamServer(t, h)
-	tok := signFor(t, h, vid, 7)
+	tok := signFor(t, h, vid, viewerUID(t, h))
 	base := srv.URL + "/api/videos/" + strconv.Itoa(vid) + "/hls/1080p/"
 
 	res, err := http.Get(base + "index.m3u8?st=" + tok)

@@ -83,6 +83,8 @@ func (s *Scheduler) Run() {
 	s.sendAttendanceReminders()
 	s.sendMatchReportReviewReminders()
 	s.purgeEventLog()
+	s.purgeVaultHistory()
+	s.purgeOrphanMedia()
 	s.walCheckpoint()
 	for _, job := range s.extraJobs {
 		job()
@@ -498,7 +500,8 @@ func (s *Scheduler) cleanExpiredTokens() {
 	res, err := s.db.Exec(
 		`DELETE FROM invitation_tokens WHERE expires_at < CURRENT_TIMESTAMP AND used_at IS NULL;
 		 DELETE FROM password_reset_tokens WHERE expires_at < CURRENT_TIMESTAMP AND used_at IS NULL;
-		 DELETE FROM refresh_tokens WHERE expires_at < CURRENT_TIMESTAMP;`)
+		 DELETE FROM refresh_tokens WHERE expires_at < CURRENT_TIMESTAMP;
+		 DELETE FROM refresh_token_reuse WHERE used_at < datetime('now', '-8 days');`)
 	if err != nil {
 		logIfBusy(err, "cleanExpiredTokens")
 		slog.Error("scheduler cleanup failed", "error", err)

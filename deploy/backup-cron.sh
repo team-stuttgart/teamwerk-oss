@@ -33,6 +33,10 @@
 # =============================================================================
 
 set -euo pipefail
+# Backups enthalten die vollständige DB: von Anfang an nur für root lesbar.
+# Vorher entstanden DB-Kopie und tar mit 0644 und wurden erst am Ende auf 700
+# gesetzt — brach der Lauf ab (Platte voll), lag die Kopie 14 Tage offen.
+umask 077
 
 ENV_FILE=/etc/teamwerk/env
 BACKUP_ROOT=/var/backups/teamwerk
@@ -58,7 +62,7 @@ set +a
 
 DATE="$(date +%Y-%m-%d)"
 DEST="$BACKUP_ROOT/$DATE"
-mkdir -p "$DEST"
+install -d -m 700 "$BACKUP_ROOT" "$DEST"
 
 # ---------------------------------------------------------------------------
 # 1. Konsistenter DB-Snapshot (`sqlite3 .backup` — WAL-safe, anders als `cp`)

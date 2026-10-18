@@ -287,7 +287,7 @@ func signFor(t *testing.T, h *Handler, vid, uid int) string {
 func TestMaster_ValidToken_RewritesRenditionURLs(t *testing.T) {
 	h, vid, _ := setupStreamFixture(t)
 	srv := newStreamServer(t, h)
-	tok := signFor(t, h, vid, 7)
+	tok := signFor(t, h, vid, viewerUID(t, h))
 
 	res, err := http.Get(srv.URL + "/api/videos/" + strconv.Itoa(vid) + "/hls/master.m3u8?st=" + tok)
 	if err != nil {
@@ -319,7 +319,7 @@ func TestMaster_ValidToken_RewritesRenditionURLs(t *testing.T) {
 func TestHLS_MasterCORSHeader(t *testing.T) {
 	h, vid, _ := setupStreamFixture(t)
 	srv := newStreamServer(t, h)
-	tok := signFor(t, h, vid, 7)
+	tok := signFor(t, h, vid, viewerUID(t, h))
 
 	res, err := http.Get(srv.URL + "/api/videos/" + strconv.Itoa(vid) + "/hls/master.m3u8?st=" + tok)
 	if err != nil {
@@ -364,7 +364,7 @@ func TestHLS_MasterCORSPreflight(t *testing.T) {
 func TestHLS_SegmentCORSHeader(t *testing.T) {
 	h, vid, _ := setupStreamFixture(t)
 	srv := newStreamServer(t, h)
-	tok := signFor(t, h, vid, 7)
+	tok := signFor(t, h, vid, viewerUID(t, h))
 
 	res, err := http.Get(srv.URL + "/api/videos/" + strconv.Itoa(vid) + "/hls/720p/seg_001.ts?st=" + tok)
 	if err != nil {
@@ -397,7 +397,7 @@ func TestHLS_WrongVidToken_403(t *testing.T) {
 	h, vid, _ := setupStreamFixture(t)
 	srv := newStreamServer(t, h)
 	// Token minted for a different video id.
-	tok := signFor(t, h, vid+1000, 7)
+	tok := signFor(t, h, vid+1000, viewerUID(t, h))
 
 	res, err := http.Get(srv.URL + "/api/videos/" + strconv.Itoa(vid) + "/hls/master.m3u8?st=" + tok)
 	if err != nil {
@@ -412,7 +412,7 @@ func TestHLS_WrongVidToken_403(t *testing.T) {
 func TestSegment_ValidToken_200(t *testing.T) {
 	h, vid, _ := setupStreamFixture(t)
 	srv := newStreamServer(t, h)
-	tok := signFor(t, h, vid, 7)
+	tok := signFor(t, h, vid, viewerUID(t, h))
 
 	res, err := http.Get(srv.URL + "/api/videos/" + strconv.Itoa(vid) + "/hls/720p/seg_001.ts?st=" + tok)
 	if err != nil {
@@ -430,7 +430,7 @@ func TestSegment_ValidToken_200(t *testing.T) {
 func TestSegment_RangeRequest_206(t *testing.T) {
 	h, vid, _ := setupStreamFixture(t)
 	srv := newStreamServer(t, h)
-	tok := signFor(t, h, vid, 7)
+	tok := signFor(t, h, vid, viewerUID(t, h))
 
 	req, _ := http.NewRequest(http.MethodGet, srv.URL+"/api/videos/"+strconv.Itoa(vid)+"/hls/720p/seg_001.ts?st="+tok, nil)
 	req.Header.Set("Range", "bytes=0-99")
@@ -451,7 +451,7 @@ func TestSegment_RangeRequest_206(t *testing.T) {
 func TestRenditionIndex_ValidToken_200(t *testing.T) {
 	h, vid, _ := setupStreamFixture(t)
 	srv := newStreamServer(t, h)
-	tok := signFor(t, h, vid, 7)
+	tok := signFor(t, h, vid, viewerUID(t, h))
 
 	res, err := http.Get(srv.URL + "/api/videos/" + strconv.Itoa(vid) + "/hls/720p/index.m3u8?st=" + tok)
 	if err != nil {
@@ -476,7 +476,7 @@ func TestRenditionIndex_ValidToken_200(t *testing.T) {
 func TestSegment_PathTraversal_Rejected(t *testing.T) {
 	h, vid, _ := setupStreamFixture(t)
 	srv := newStreamServer(t, h)
-	tok := signFor(t, h, vid, 7)
+	tok := signFor(t, h, vid, viewerUID(t, h))
 
 	// Disallowed rendition and segment names must 404 (no traversal).
 	bad := []string{
@@ -490,5 +490,45 @@ func TestSegment_PathTraversal_Rejected(t *testing.T) {
 			t.Errorf("traversal %q returned 200, want non-200", u)
 		}
 		res.Body.Close()
+	}
+}
+
+// viewerUID liefert den Spieler aus setupStreamFixture: Playlists prüfen das
+// Recht des Token-Inhabers bei jedem Abruf, ein erfundener uid bekäme 403.
+func viewerUID(t *testing.T, h *Handler) int {
+	t.Helper()
+	var uid int
+	if err := h.db.QueryRow(`SELECT m.user_id FROM kader_members km JOIN members m ON m.id = km.member_id WHERE m.user_id IS NOT NULL LIMIT 1`).Scan(&uid); err != nil {
+		t.Fatalf("viewerUID: %v", err)
+	}
+	return uid
+}
+
+// Ein noch gültiger Stream-Token nützt nichts mehr, sobald das Recht weg ist:
+// die Playlists prüfen es bei jedem Abruf (Segmente nicht).
+func TestHLS_PlaylistPrueftRechtErneut(t *testing.T) {
+	h, vid, _ := setupStreamFixture(t)
+	srv := newStreamServer(t, h)
+	uid := viewerUID(t, h)
+	tok := signFor(t, h, vid, uid)
+	get := func(path string) int {
+		res, err := http.Get(srv.URL + "/api/videos/" + strconv.Itoa(vid) + "/hls/" + path + "?st=" + tok)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		return res.StatusCode
+	}
+	if st := get("master.m3u8"); st != http.StatusOK {
+		t.Fatalf("vor dem Austritt: status %d, want 200", st)
+	}
+	if _, err := h.db.Exec(`DELETE FROM kader_members WHERE member_id IN (SELECT id FROM members WHERE user_id = ?)`, uid); err != nil {
+		t.Fatal(err)
+	}
+	if st := get("master.m3u8"); st != http.StatusForbidden {
+		t.Errorf("master nach Austritt: status %d, want 403", st)
+	}
+	if st := get("720p/index.m3u8"); st != http.StatusForbidden {
+		t.Errorf("Rendition-Playlist nach Austritt: status %d, want 403", st)
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"database/sql"
@@ -227,5 +228,10 @@ func (h *Handler) ServeProof(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", mimeType.String)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
+	// Projektregel (06-gotchas „Uploads vertrauen nur dem Inhalt“): alles außer
+	// Bildern als Attachment, also auch der PDF-Nachweis.
+	if !strings.HasPrefix(mimeType.String, "image/") {
+		w.Header().Set("Content-Disposition", `attachment; filename="`+diskName.String+`"`)
+	}
 	http.ServeContent(w, r, diskName.String, time.Time{}, f)
 }

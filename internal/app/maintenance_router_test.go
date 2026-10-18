@@ -85,3 +85,40 @@ func TestRouter_MaintenanceModeOn_BlocksNonAdminMutation(t *testing.T) {
 		t.Errorf("Admin-Response darf X-Maintenance-Mode nicht setzen, bekam %q", rr3.Header().Get("X-Maintenance-Mode"))
 	}
 }
+
+// Regressionstest: ein Dot-Segment hinter /api/auth/ darf den Wartungsmodus
+// nicht umgehen (die Middleware prüfte den rohen Pfad, chi routete den
+// bereinigten).
+func TestRouter_DotSegmentPfadWirdAbgewiesen(t *testing.T) {
+	db := testutil.NewDB(t)
+	adminID := testutil.CreateUser(t, db, "admin")
+	standardID := testutil.CreateUser(t, db, "standard")
+	settingsStore := settings.NewStoreForTest(db, 0)
+	if err := settingsStore.SetMaintenanceMode(context.Background(), true, adminID); err != nil {
+		t.Fatalf("preset on: %v", err)
+	}
+	handlers := &app.Handlers{
+		Games:         games.NewHandler(db, nil, hub.NewHub()),
+		Health:        health.NewHandler(db, "", ""),
+		Hub:           hub.NewHandler(hub.NewHub(), "test", auth.UserIDFromCtx),
+		Settings:      settings.NewHandler(db, settingsStore, hub.NewHub()),
+		SettingsStore: settingsStore,
+		JWTSecret:     testutil.TestJWTSecret,
+		Database:      db,
+	}
+	router := app.BuildRouter(handlers, nil)
+
+	for _, p := range []string{"/api/auth/../games", "/api/auth/%2e%2e/games", "/x/../api/games", "/api//games", "/api/./games"} {
+		req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{}`))
+		req.URL.Path = strings.ReplaceAll(p, "%2e", ".")
+		if strings.Contains(p, "%2e") {
+			req.URL.RawPath = p
+		}
+		req.Header.Set("Authorization", testutil.Token(t, standardID, "standard", []string{"vorstand"}))
+		rr := httptest.NewRecorder()
+		router.ServeHTTP(rr, req)
+		if rr.Code != http.StatusBadRequest {
+			t.Errorf("POST %s: erwartet 400, bekam %d", p, rr.Code)
+		}
+	}
+}

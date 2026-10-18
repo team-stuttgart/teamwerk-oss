@@ -27,6 +27,10 @@ apt-get install -y nginx openssl curl ca-certificates gnupg logrotate ffmpeg cro
 # ---------------------------------------------------------------------------
 mkdir -p /var/lib/teamwerk/{uploads,files,media,match-report-images,beitragslauf-protokolle,training-diary,video-encoder}
 chown -R www-data:www-data /var/lib/teamwerk
+# Nicht weltlesbar: DB, Uploads, Dokumente. Die Gruppe www-data behält Lesezugriff
+# (ein Pull-Backup-User liest über diese Gruppe).
+chmod 750 /var/lib/teamwerk
+chmod -R o-rwx /var/lib/teamwerk
 
 # Spielvideo-Ablage (separater Storage, vor produktiver Nutzung manuell
 # erweitern — eigener Datenträger unter /storage). Disk-Guard prüft free(/storage).
@@ -40,10 +44,16 @@ if [ ! -f /etc/teamwerk/env ]; then
     mkdir -p /etc/teamwerk
     JWT_SECRET=$(openssl rand -hex 32)
     METRICS_TOKEN=$(openssl rand -hex 32)
+    # Pflicht in Prod (config.Load bricht sonst ab): signiert die HLS-Stream-Tokens.
+    VIDEO_STREAM_SECRET=$(openssl rand -hex 32)
     # Zero-Knowledge (Modell B): Bank-/SEPA-PII wird ausschließlich clientseitig ver-/
     # entschlüsselt. Der Server hält KEINEN Entschlüsselungsschlüssel (kein FIELD_ENCRYPTION_KEY).
     cat > /etc/teamwerk/env <<EOF
 PORT=8080
+# Nur Loopback: nginx auf demselben Host ist der einzige Zugang. Offen auf
+# allen Schnittstellen umginge ein Direktzugriff auf den Port nginx samt
+# Rate-Limit und TLS.
+LISTEN_HOST=127.0.0.1
 BASE_URL=https://REPLACE_WITH_DOMAIN
 DB_PATH=/var/lib/teamwerk/teamwerk.db
 # Strict-Transport-Security-Header. Bleibt false, solange nur das selbstsignierte
@@ -71,6 +81,7 @@ CLUB_SHORT=
 CLUB_HOMEPAGE_URL=
 SUPPORT_EMAIL=REPLACE_WITH_SUPPORT_EMAIL
 JWT_SECRET=$JWT_SECRET
+VIDEO_STREAM_SECRET=$VIDEO_STREAM_SECRET
 SMTP_HOST=REPLACE_WITH_SMTP_HOST
 SMTP_PORT=587
 SMTP_USER=REPLACE_WITH_SMTP_USER
@@ -189,7 +200,7 @@ EOF
 # Ergänzt ein externes Pull-Backup (`make backup`/`make backup-files` oder ein
 # eigenes Offsite-Skript) um einen lokalen Snapshot direkt auf dem VPS. Kein
 # Ersatz für Offsite-Backups. Skript-Quelle: deploy/backup-cron.sh (liegt per rsync neben
-# diesem Setup-Skript unter /tmp/teamwerk-deploy/, siehe Makefile `setup-vps`).
+# diesem Setup-Skript unter ~/.teamwerk-stage/teamwerk-deploy/, siehe Makefile `setup-vps`).
 mkdir -p /var/backups/teamwerk
 cp backup-cron.sh /usr/local/bin/teamwerk-backup.sh
 chmod +x /usr/local/bin/teamwerk-backup.sh

@@ -153,7 +153,9 @@ func (p *HTTPPublisher) Publish(ctx context.Context, req *PublishRequest) (*Publ
 	}
 	defer resp.Body.Close()
 
-	body, _ := io.ReadAll(resp.Body)
+	// Antwort begrenzen: ein fehlerhafter oder fremder Endpoint soll den
+	// Prozess nicht mit einer riesigen Antwort füllen.
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return nil, &PublisherError{

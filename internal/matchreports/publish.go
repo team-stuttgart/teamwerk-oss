@@ -161,11 +161,13 @@ func (h *Handler) Publish(w http.ResponseWriter, r *http.Request) {
 		}
 		// PublisherError vom TYPO3-Endpoint → 502 (Bad Gateway).
 		var pe *PublisherError
+		// Nach außen nur der Upstream-Status: Antworttext und Fehlermeldung
+		// tragen die interne TYPO3-URL und gehen nur ins Log (httpx-Regel).
 		if errors.As(err, &pe) {
-			writeErr(w, http.StatusBadGateway, "publisher_failed", pe.Error())
+			writeErr(w, http.StatusBadGateway, "publisher_failed", fmt.Sprintf("HTTP %d", pe.Status))
 			return
 		}
-		writeErr(w, http.StatusBadGateway, "publisher_failed", msg)
+		writeErr(w, http.StatusBadGateway, "publisher_failed")
 		return
 	}
 

@@ -716,6 +716,18 @@ func (h *Handler) isParentOf(r *http.Request, parentUserID, memberID int) bool {
 	return count > 0
 }
 
+// servableUploadDirs dürfen über GET /api/uploads/* ausgeliefert werden.
+var servableUploadDirs = []string{"member-photos/", "user-photos/"}
+
+func servableUploadDir(rawPath string) bool {
+	for _, d := range servableUploadDirs {
+		if strings.HasPrefix(rawPath, d) && !strings.Contains(strings.TrimPrefix(rawPath, d), "/") {
+			return true
+		}
+	}
+	return false
+}
+
 // GET /api/uploads/* — erfordert Authentifizierung. Die Route ist unter
 // auth.CookieMiddleware gemountet (Router), weil <img>-Requests kein Bearer-Token
 // senden können — analog zu den SSE-Routen. Damit ist die Auslieferung nicht mehr
@@ -725,6 +737,13 @@ func (h *Handler) ServeUpload(w http.ResponseWriter, r *http.Request) {
 	rawPath := strings.TrimPrefix(r.URL.Path, "/api/uploads/")
 	if strings.Contains(rawPath, "..") || rawPath == "" {
 		http.Error(w, "forbidden", http.StatusForbidden)
+		return
+	}
+	// Nur die Fotoverzeichnisse: unter UPLOAD_DIR liegen auch SEPA-Mandate
+	// (sepa-mandats/, beim Bulk-Import als Klartext-PDF). Die laufen über die
+	// Token-Route mit Mitglieds-Bindung; hier schützte sie nur der UUID-Name.
+	if !servableUploadDir(rawPath) {
+		http.Error(w, "not found", http.StatusNotFound)
 		return
 	}
 	w.Header().Set("Referrer-Policy", "no-referrer")

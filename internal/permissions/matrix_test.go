@@ -69,6 +69,17 @@ var exVorstandTrainer = map[string]int{
 	"medien": 403,
 }
 
+// Personenkreis (Seed): vorstand, sportliche_leitung — vereinsweites Recht
+// (RequireClubPermission) für Massenoperationen, die alle Mannschaften treffen;
+// der mannschaftsgebundene Trainer ist ausgeschlossen.
+var exVorstandSL = map[string]int{
+	"admin": httpAllowed, "vorstand": httpAllowed, "vorstand_elternteil": httpAllowed,
+	"sportliche_leitung": httpAllowed, "sportliche_leitung_elternteil": httpAllowed,
+	"trainer": 403, "trainer_elternteil": 403,
+	"vorstand_beisitzer": 403, "kassierer": 403, "spieler": 403, "elternteil": 403,
+	"medien": 403,
+}
+
 // Personenkreis (Seed): vorstand, trainer, sportliche_leitung, kassierer
 // Saisons lesen: Kader (Vorstand/Trainer/sL) + Beitragslauf (Kassierer).
 var exSeasonsRead = map[string]int{
@@ -634,7 +645,7 @@ var matrix = []endpointCase{
 	{method: "POST", path: "/api/venues", expected: exVorstandTrainer},
 	{method: "POST", path: "/api/venues/import", expected: exVorstandTrainer},
 	{method: "POST", path: "/api/venues/coordinates/import", expected: exVorstandTrainer},
-	{method: "DELETE", path: "/api/venues", expected: exVorstandTrainer},
+	{method: "DELETE", path: "/api/venues", expected: exVorstandSL},
 	{method: "PUT", path: "/api/venues/{id}", expected: exVorstandTrainer},
 	{method: "DELETE", path: "/api/venues/{id}", expected: exVorstandTrainer},
 	{method: "POST", path: "/api/games", expected: exVorstandTrainer},
@@ -651,7 +662,7 @@ var matrix = []endpointCase{
 	// Slot-Pflege statt beim Vorstand allein (anders als der Massenlauf oben).
 	{method: "GET", path: "/api/duty-slots/export", expected: exVorstandTrainer},
 	{method: "POST", path: "/api/games/{id}/regenerate", expected: exVorstandTrainer},
-	{method: "POST", path: "/api/games/regenerate-day", expected: exVorstandTrainer},
+	{method: "POST", path: "/api/games/regenerate-day", expected: exVorstandSL},
 	// Tages-Ausrichter ändern (Capability manage_games); Lesen ist exAuth (oben).
 	{method: "POST", path: "/api/game-days/host/preview", expected: exVorstandTrainer},
 	{method: "POST", path: "/api/game-days/host/apply", expected: exVorstandTrainer},
@@ -673,7 +684,7 @@ var matrix = []endpointCase{
 	{method: "GET", path: "/api/kader/{id}/member-suggestions", expected: exVorstandTrainer},
 	{method: "GET", path: "/api/kader/{id}/extended-member-suggestions", expected: exVorstandTrainer},
 	{method: "PATCH", path: "/api/kader/{id}/games-per-season", expected: exVorstandTrainer},
-	{method: "POST", path: "/api/kader/copy-from-season", expected: exVorstandTrainer},
+	{method: "POST", path: "/api/kader/copy-from-season", expected: exVorstandSL},
 	{method: "POST", path: "/api/kader/auto-assign", expected: exVorstandTrainer},
 	// Übungsgruppen (kader kind='practice', ohne teams-Zwilling) — seit
 	// uebungsgruppen-trainer-zugriff im selben Tier wie /api/kader: Trainer und

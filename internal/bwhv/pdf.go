@@ -58,12 +58,20 @@ const yTolerance = 1.0
 
 // extract liest die Textebene eines PDF mit Koordinaten und verdichtet sie zu
 // Zeilen aus Textläufen.
-func extract(raw []byte) (*document, error) {
+func extract(raw []byte) (doc *document, err error) {
+	// ledongthuc/pdf panict bei kaputten Dateien. Ohne recover beendete ein
+	// fehlerhafter Bericht den Scheduler-Lauf vor MarkFailed — derselbe Bericht
+	// wurde jede Minute neu geladen und stürzte erneut ab.
+	defer func() {
+		if rec := recover(); rec != nil {
+			doc, err = nil, fmt.Errorf("PDF nicht lesbar: %v", rec)
+		}
+	}()
 	r, err := pdf.NewReader(bytes.NewReader(raw), int64(len(raw)))
 	if err != nil {
 		return nil, fmt.Errorf("PDF nicht lesbar: %w", err)
 	}
-	doc := &document{}
+	doc = &document{}
 	for p := 1; p <= r.NumPage(); p++ {
 		page := r.Page(p)
 		if page.V.IsNull() {
