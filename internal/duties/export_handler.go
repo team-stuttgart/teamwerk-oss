@@ -192,7 +192,7 @@ func (h *Handler) ExportSlots(w http.ResponseWriter, r *http.Request) {
 			dayCache[key] = ctxDay
 		}
 
-		cw.Write([]string{
+		cw.Write(csvSafeRow([]string{
 			formatGermanDate(date),
 			weekdayOf(date),
 			ctxDay.ausrichter,
@@ -219,9 +219,23 @@ func (h *Handler) ExportSlots(w http.ResponseWriter, r *http.Request) {
 			formatAudiences(audiences, audienceLabels),
 			behaviorLabel(sameDay, sameDayVariant),
 			behaviorLabel(adjDay, adjDayVariant),
-		})
+		}))
 	}
 	cw.Flush()
+}
+
+// csvSafeRow entschärft Formel-Injection: Zellen, die Excel/LibreOffice als
+// Formel lesen (= + - @, Tab, CR), bekommen ein führendes Apostroph.
+// Terminnamen, Gegner (aus dem H4A-Import) und Rollentexte setzen Trainer
+// bzw. Fremde; ein =HYPERLINK(…) liefe sonst beim Öffnen durch den Vorstand.
+// Gleiche Regel wie der Mitglieder-Export im Frontend (lib/memberExport.ts).
+func csvSafeRow(row []string) []string {
+	for i, c := range row {
+		if c != "" && strings.ContainsRune("=+-@\t\r", rune(c[0])) {
+			row[i] = "'" + c
+		}
+	}
+	return row
 }
 
 // loadAusrichterNames liest die Ausrichter-Namen (inkl. deaktivierter — ein
