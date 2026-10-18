@@ -6,7 +6,7 @@ import { api } from '../lib/api'
 import PersonChip from '../components/PersonChip'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import { useAuth } from '../contexts/AuthContext'
-import { BTN_PRIMARY, BTN_SECONDARY, BTN_SMALL, CARD, INPUT, MODAL } from '../lib/buttonStyles'
+import { BTN_PRIMARY, BTN_SECONDARY, BTN_SMALL, CARD, INPUT, MODAL, PAGE_HEADER } from '../lib/buttonStyles'
 import { MODAL_TITLE, PAGE_TITLE, SECTION_TITLE } from '../lib/typography'
 
 interface TrainerEntry { userId: number; memberId: number; name: string }
@@ -1002,14 +1002,17 @@ export default function MeinTeamPage() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto">
-      <div className="mb-6">
-        <h1 className={PAGE_TITLE}>Mein Team</h1>
-        {myTeams.length > 1 && (
-          <p className="text-sm text-brand-text-muted mt-0.5">{myTeams.length} Teams</p>
-        )}
+    <div>
+      <div className={`${PAGE_HEADER} mb-4`}>
+        <div className="max-w-3xl mx-auto">
+          <h1 className={PAGE_TITLE}>Mein Team</h1>
+          {myTeams.length > 1 && (
+            <p className="text-sm text-brand-text-muted mt-0.5">{myTeams.length} Teams</p>
+          )}
+        </div>
       </div>
 
+      <div className="max-w-3xl mx-auto">
       {myTeams.length === 0 ? (
         <p className="text-sm text-brand-text-muted">Kein Team zugeordnet.</p>
       ) : (
@@ -1059,6 +1062,7 @@ export default function MeinTeamPage() {
           })}
         </div>
       )}
+      </div>
     </div>
   )
 }

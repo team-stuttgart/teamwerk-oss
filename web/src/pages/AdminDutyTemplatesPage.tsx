@@ -11,7 +11,7 @@ import HoursInput from '../components/HoursInput'
 import { errorData } from '../lib/errors'
 import { toggleTeamID, refreshItemsFromDutyTypes } from '../lib/dutyTemplateItems'
 import { dynamicSpanImpossible, IMPOSSIBLE_SPAN_MESSAGE } from '../lib/duration'
-import { CARD, HEADER_CTRL, HEADER_PRIMARY, HEADER_SPLIT_CARET, HEADER_SPLIT_MAIN, INPUT, LABEL } from '../lib/buttonStyles'
+import { CARD, HEADER_CTRL, HEADER_PRIMARY, HEADER_SPLIT_CARET, HEADER_SPLIT_MAIN, INPUT, LABEL, PAGE_HEADER } from '../lib/buttonStyles'
 import { ChevronDown, RefreshCw, Plus } from 'lucide-react'
 import { MENU_ITEM, PAGE_TITLE, SUBSECTION_TITLE } from '../lib/typography'
 import { useClubFunctions } from '../hooks/useClubFunctions'
@@ -628,8 +628,9 @@ export default function AdminDutyTemplatesPage() {
   if (loading) return <div className="text-brand-text-muted text-sm">Laden…</div>
 
   return (
-    <div className="max-w-4xl">
-      <div className="mb-4 sm:mb-6">
+    <div>
+      <div className={`${PAGE_HEADER} mb-4`}>
+        <div className="max-w-4xl">
         <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3">
           <h1 className={PAGE_TITLE}>Dienstplan-Vorlagen</h1>
           <button
@@ -639,8 +640,10 @@ export default function AdminDutyTemplatesPage() {
             <Plus className="w-3.5 h-3.5" />Vorlage
           </button>
         </div>
+        </div>
       </div>
 
+      <div className="max-w-4xl">
       <div className={`${CARD} overflow-hidden mb-6`}>
         {templates.length === 0 ? (
           <p className="text-sm text-brand-text-subtle text-center py-10 italic">
@@ -721,6 +724,7 @@ export default function AdminDutyTemplatesPage() {
           <div className="text-brand-text-muted text-sm">Lade Vorlage…</div>
         )}
       </EditModal>
+      </div>
     </div>
   )
 }

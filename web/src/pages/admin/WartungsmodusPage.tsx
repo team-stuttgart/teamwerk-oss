@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AlertTriangle, CheckCircle2 } from 'lucide-react'
 import { api } from '../../lib/api'
-import { BTN_DANGER, BTN_PRIMARY, CARD } from '../../lib/buttonStyles'
+import { BTN_DANGER, BTN_PRIMARY, CARD, PAGE_HEADER } from '../../lib/buttonStyles'
 import { PAGE_TITLE } from '../../lib/typography'
 import PasswordRotationCard from '../../components/admin/PasswordRotationCard'
 
@@ -45,7 +45,7 @@ export default function WartungsmodusPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-2">
+      <div className={`${PAGE_HEADER} flex items-center gap-2 mb-4`}>
         <h1 className={PAGE_TITLE}>Wartungsmodus</h1>
       </div>
 

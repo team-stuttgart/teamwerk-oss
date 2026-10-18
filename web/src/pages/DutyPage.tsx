@@ -13,7 +13,7 @@ import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import { useCompactHeader } from '../hooks/useCompactHeader'
 import { getEventColors } from '../lib/eventColors'
 import { buildTeamOptions, effectiveTeamIds, matchesTeamFilter, parseTeamIds, serializeTeamIds, toggleTeamId } from '../lib/teamFilter'
-import { CARD_FRAME, HEADER_CTRL, HEADER_CTRL_ICON, HEADER_GROUP, HEADER_NEUTRAL, HEADER_PRIMARY } from '../lib/buttonStyles'
+import { CARD_FRAME, HEADER_CTRL, HEADER_CTRL_ICON, HEADER_GROUP, HEADER_NEUTRAL, HEADER_PRIMARY, PAGE_HEADER } from '../lib/buttonStyles'
 import DutySlotList, { BoardSlot } from '../components/DutySlotList'
 import AushilfeBadge from '../components/AushilfeBadge'
 import { PAGE_TITLE } from '../lib/typography'
@@ -313,7 +313,7 @@ export default function DutyPage() {
 
   return (
     <div>
-      <div className="flex items-center gap-2 mb-6 flex-wrap">
+      <div className={`${PAGE_HEADER} flex items-center gap-2 mb-4 flex-wrap`}>
         <h1 className={`${PAGE_TITLE} shrink-0`}>Dienste</h1>
         <div className={HEADER_GROUP}>
           {/* Nur ab zwei Mannschaften — bei einer einzigen filtert der Knopf nichts.

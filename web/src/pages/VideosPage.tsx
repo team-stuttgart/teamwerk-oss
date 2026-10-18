@@ -11,7 +11,7 @@ import MobileCard from '../components/MobileCard'
 import VideoStatusPill from '../components/VideoStatusPill'
 import { fmtBytes, fmtDuration, fmtVideoDate } from '../lib/videoFormat'
 import { buildTeamShortNames } from '../lib/teamName'
-import { BTN_PRIMARY, CARD, HEADER_CTRL, HEADER_FIELD, HEADER_PRIMARY } from '../lib/buttonStyles'
+import { BTN_PRIMARY, CARD, HEADER_CTRL, HEADER_FIELD, HEADER_PRIMARY, PAGE_HEADER } from '../lib/buttonStyles'
 import { MENU_ITEM, PAGE_TITLE } from '../lib/typography'
 
 interface VideoItem {
@@ -215,7 +215,7 @@ export default function VideosPage() {
 
   return (
     <div>
-      <div className="mb-4 sm:mb-6">
+      <div className={`${PAGE_HEADER} mb-4`}>
         <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3">
           <h1 className={PAGE_TITLE}>Videos</h1>
           <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-end gap-2">

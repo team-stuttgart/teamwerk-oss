@@ -7,7 +7,7 @@ import {
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import { useAuth } from '../contexts/AuthContext'
 import { api } from '../lib/api'
-import { CARD, CARD_FRAME, HEADER_CTRL, HEADER_FIELD, HEADER_NEUTRAL, TAB, TAB_ACTIVE, TAB_BAR, TAB_INACTIVE } from '../lib/buttonStyles'
+import { CARD, CARD_FRAME, HEADER_CTRL, HEADER_FIELD, HEADER_NEUTRAL, PAGE_HEADER, PAGE_HEADER_TABS, TAB, TAB_ACTIVE, TAB_BAR, TAB_INACTIVE } from '../lib/buttonStyles'
 import {
   Staffel, TableRow, ScheduleGame, PlayerStat,
   CrossTable as CrossTableData, ProgressionDay, TeamStats, RefereeStat, Affiliation, TeamMatrix,
@@ -188,7 +188,9 @@ export default function StaffelnPage() {
   if (staffeln.length === 0) {
     return (
       <div>
-        <h1 className={`${PAGE_TITLE} mb-4`}>Staffeln</h1>
+        <div className={`${PAGE_HEADER} mb-4`}>
+          <h1 className={PAGE_TITLE}>Staffeln</h1>
+        </div>
           <div className="p-3 bg-brand-info/10 border border-brand-info/30 rounded-lg text-sm text-brand-text">
             Für diese Saison ist noch keiner Mannschaft eine Staffel zugeordnet. Der Vorstand
             pflegt sie unter Verwaltung → Kader, direkt an der Mannschaft.
@@ -199,9 +201,11 @@ export default function StaffelnPage() {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+      {/* Kopfzeile samt Auswahl, Suche und Tabs bleibt stehen, nur der Inhalt scrollt. */}
+      <div className={`${PAGE_HEADER_TABS} mb-4`}>
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <h1 className={PAGE_TITLE}>Staffeln</h1>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <select
             className={HEADER_FIELD}
             value={selected?.id ?? ''}
@@ -239,25 +243,14 @@ export default function StaffelnPage() {
       </div>
 
       {selected && (
-        <p className="text-sm text-brand-text-muted mb-4">
+        <p className="text-sm text-brand-text-muted mb-3">
           {selected.name || selected.code}{' '}
           <span className="text-brand-text-subtle">({selected.code})</span>
         </p>
       )}
 
-      {pollHinweis && (
-        <div className="p-3 bg-brand-info/10 border border-brand-info/30 rounded-lg text-sm text-brand-text mb-4">
-          {pollHinweis}
-        </div>
-      )}
-
-      {error && (
-        <div className="p-3 bg-brand-danger-light border border-brand-danger/30 rounded-lg text-sm text-brand-danger mb-4">
-          {error}
-        </div>
-      )}
-
-      <div className={`${TAB_BAR} mb-6`}>
+      {/* Der Unterstrich der Tab-Leiste ist die Trennlinie der Kopfzeile. */}
+      <div className={TAB_BAR}>
         {TABS.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
@@ -270,6 +263,19 @@ export default function StaffelnPage() {
           </button>
         ))}
       </div>
+      </div>
+
+      {pollHinweis && (
+        <div className="p-3 bg-brand-info/10 border border-brand-info/30 rounded-lg text-sm text-brand-text mb-4">
+          {pollHinweis}
+        </div>
+      )}
+
+      {error && (
+        <div className="p-3 bg-brand-danger-light border border-brand-danger/30 rounded-lg text-sm text-brand-danger mb-4">
+          {error}
+        </div>
+      )}
 
       {selected && !selected.polled ? (
         <Empty

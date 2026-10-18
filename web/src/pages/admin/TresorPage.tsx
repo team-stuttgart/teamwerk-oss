@@ -5,7 +5,7 @@ import { useVault } from '../../contexts/VaultContext'
 import { useAuth } from '../../contexts/AuthContext'
 import { useLiveUpdates } from '../../hooks/useLiveUpdates'
 import { generateVaultSetup } from '../../lib/crypto'
-import { BTN_PRIMARY, BTN_SECONDARY, CARD, INPUT } from '../../lib/buttonStyles'
+import { BTN_PRIMARY, BTN_SECONDARY, CARD, INPUT, PAGE_HEADER } from '../../lib/buttonStyles'
 import { PAGE_TITLE } from '../../lib/typography'
 const TILE = `${CARD} p-6`
 const ALERT_ERR = 'p-3 bg-brand-danger-light border border-brand-danger/30 rounded-lg text-sm text-brand-danger'
@@ -119,11 +119,13 @@ export default function TresorPage() {
   }
 
   return (
-    <div className="max-w-xl space-y-6">
-      <div className="flex items-center gap-2">
+    <div>
+      <div className={`${PAGE_HEADER} flex items-center gap-2 mb-4`}>
         <ShieldCheck className="w-6 h-6 text-brand-text" />
         <h1 className={PAGE_TITLE}>Bankdaten-Tresor</h1>
       </div>
+
+      <div className="max-w-xl space-y-6">
 
       {configured === null && <p className="text-sm text-brand-text-muted">Lädt…</p>}
 
@@ -286,6 +288,7 @@ export default function TresorPage() {
           </form>
         </div>
       )}
+      </div>
     </div>
   )
 }

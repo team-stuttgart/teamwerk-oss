@@ -24,7 +24,7 @@ import { useDebouncedQueryParam } from '../hooks/useDebouncedQueryParam'
 import EventSearchInput from '../components/EventSearchInput'
 import FilterEmptyState from '../components/FilterEmptyState'
 import { parseQuery, matchesQuery } from '../lib/eventFilter'
-import { BTN_SECONDARY, CARD, CARD_FRAME, HEADER_CTRL, HEADER_CTRL_ICON, HEADER_FIELD, HEADER_GROUP, HEADER_NEUTRAL, HEADER_PRIMARY, INPUT, MODAL } from '../lib/buttonStyles'
+import { BTN_SECONDARY, CARD, CARD_FRAME, HEADER_CTRL, HEADER_CTRL_ICON, HEADER_FIELD, HEADER_GROUP, HEADER_NEUTRAL, HEADER_PRIMARY, INPUT, MODAL, PAGE_HEADER } from '../lib/buttonStyles'
 import { MODAL_TITLE, PAGE_TITLE } from '../lib/typography'
 
 
@@ -615,7 +615,8 @@ export default function TerminePage() {
 
   return (
     <div>
-      <div className="flex items-center gap-2 mb-6 flex-wrap">
+      {/* Kopfzeile mit Filtern bleibt stehen, nur die Termine scrollen. */}
+      <div className={`${PAGE_HEADER} flex items-center gap-2 mb-4 flex-wrap`}>
         <h1 className={`${PAGE_TITLE} shrink-0`}>Termine</h1>
         <div className={HEADER_GROUP}>
           {/* Auch auf Mobile bedienbar: als Icon-Button mit Zähler braucht der

@@ -11,7 +11,7 @@ import ProfileKalenderTab from '../components/profile/ProfileKalenderTab'
 import ProfileDatenschutzTab from '../components/profile/ProfileDatenschutzTab'
 import { ProfilAnwesenheitContent } from './ProfilAnwesenheitPage'
 import { ProfilTrainingstagebuchContent } from './ProfilTrainingstagebuchPage'
-import { TAB, TAB_ACTIVE, TAB_BAR, TAB_INACTIVE } from '../lib/buttonStyles'
+import { PAGE_HEADER_TABS, TAB, TAB_ACTIVE, TAB_BAR, TAB_INACTIVE } from '../lib/buttonStyles'
 import { PAGE_TITLE } from '../lib/typography'
 import { useClubFunctions } from '../hooks/useClubFunctions'
 
@@ -130,22 +130,28 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="max-w-4xl">
-      <h1 className={`${PAGE_TITLE} mb-6`}>Mein Profil</h1>
+    <div>
+      {/* Kopfzeile samt Tab-Leiste bleibt stehen, nur der Tab-Inhalt scrollt. */}
+      <div className={`${PAGE_HEADER_TABS} mb-4`}>
+        <div className="max-w-4xl">
+          <h1 className={`${PAGE_TITLE} mb-3`}>Mein Profil</h1>
 
-      {/* Tab Navigation */}
-      <div className={`${TAB_BAR} mb-6`}>
-        {tabs.map(tab => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            className={`${TAB} ${activeTab === tab ? TAB_ACTIVE : TAB_INACTIVE}`}
-          >
-            {labels[tab]}
-          </button>
-        ))}
+          {/* Tab Navigation; ihr Unterstrich ist die Trennlinie der Kopfzeile. */}
+          <div className={TAB_BAR}>
+            {tabs.map(tab => (
+              <button
+                key={tab}
+                onClick={() => setActiveTab(tab)}
+                className={`${TAB} ${activeTab === tab ? TAB_ACTIVE : TAB_INACTIVE}`}
+              >
+                {labels[tab]}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
+      <div className="max-w-4xl">
       {/* Tab Content */}
       {activeTab === 'account' && <ProfileAccountTab user={user} logout={logout} recoveryEmail={recoveryEmail} />}
       {activeTab === 'profile' && (
@@ -173,6 +179,7 @@ export default function ProfilePage() {
         <ProfileDatenschutzTab ownMember={ownMember} onUpdated={loadProfile} />
       )}
       {activeTab === 'misc' && <ProfileMiscTab />}
+      </div>
     </div>
   )
 }

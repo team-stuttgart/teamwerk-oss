@@ -14,7 +14,7 @@ import { errorMessage, errorStatus } from '../lib/errors'
 import { useMediaQuery } from '../lib/useMediaQuery'
 import { openBlobNatively } from '../lib/openFileNatively'
 import { buildTeamShortNames, type TeamForName } from '../lib/teamName'
-import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, HEADER_CTRL, HEADER_PRIMARY, INPUT, MODAL } from '../lib/buttonStyles'
+import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, HEADER_CTRL, HEADER_PRIMARY, INPUT, MODAL, PAGE_HEADER } from '../lib/buttonStyles'
 import { MODAL_TITLE, PAGE_TITLE } from '../lib/typography'
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -762,8 +762,8 @@ export default function DocumentsPage() {
 
   return (
     <div>
-      {/* Header — same sticky pattern as MembersPage */}
-      <div className="mb-4 sm:mb-6">
+      {/* Kopfzeile samt Breadcrumb bleibt stehen, nur der Inhalt scrollt. */}
+      <div className={`${PAGE_HEADER} mb-4`}>
         <div className="flex items-center justify-between gap-3">
           <div>
             <h1 className={PAGE_TITLE}>Dokumente</h1>

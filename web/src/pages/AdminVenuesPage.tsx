@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, ExternalLink, Home, MapPin, Pencil, Plus, Trash2 } from 'lucide-react'
 import { api } from '../lib/api'
-import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, HEADER_PRIMARY, HEADER_SPLIT_CARET, HEADER_SPLIT_MAIN, INPUT, LABEL, MODAL } from '../lib/buttonStyles'
+import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, HEADER_PRIMARY, HEADER_SPLIT_CARET, HEADER_SPLIT_MAIN, INPUT, LABEL, MODAL, PAGE_HEADER } from '../lib/buttonStyles'
 import ActionMenu from '../components/ActionMenu'
 import MapsLink from '../components/MapsLink'
 import { formatCoordinates, mapsQuery, parseCoordinates } from '../lib/mapsUrl'
@@ -210,7 +210,9 @@ export default function AdminVenuesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Kopfzeile samt Koordinaten-Filter bleibt stehen, nur die Liste scrollt. */}
+      <div className={PAGE_HEADER}>
+      <div className={`flex flex-wrap items-center justify-between gap-3 ${missingCount > 0 ? 'mb-3' : ''}`}>
         <h1 className={PAGE_TITLE}>Veranstaltungsorte</h1>
         <div ref={actionsMenuRef} className="relative">
           <div className="flex">
@@ -268,6 +270,7 @@ export default function AdminVenuesPage() {
           Nur Orte ohne Koordinaten ({missingCount})
         </label>
       )}
+      </div>
 
       {loading ? (
         <p className="text-brand-text-muted text-sm">Lade...</p>

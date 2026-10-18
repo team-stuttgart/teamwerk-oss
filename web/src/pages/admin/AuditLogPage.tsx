@@ -4,7 +4,7 @@ import { api } from '../../lib/api'
 import { errorMessage } from '../../lib/errors'
 import { parseServerTime } from '../../lib/relativeTime'
 import MobileCard from '../../components/MobileCard'
-import { BTN_SECONDARY, CARD, HEADER_CTRL_ICON, HEADER_FIELD, HEADER_GROUP, HEADER_NEUTRAL } from '../../lib/buttonStyles'
+import { BTN_SECONDARY, CARD, HEADER_CTRL_ICON, HEADER_FIELD, HEADER_GROUP, HEADER_NEUTRAL, PAGE_HEADER } from '../../lib/buttonStyles'
 import { PAGE_TITLE } from '../../lib/typography'
 import { buildAuditQuery, METHODS, STATUS_CLASSES, type AuditEntry, type AuditFilters } from '../../lib/auditLog'
 
@@ -63,7 +63,8 @@ export default function AuditLogPage() {
 
   return (
     <div>
-      <div className="mb-4 sm:mb-6">
+      {/* Kopfzeile samt Filtern bleibt stehen; der Erklärtext scrollt mit der Liste. */}
+      <div className={`${PAGE_HEADER} mb-4`}>
         <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3">
           <h1 className={PAGE_TITLE}>Aktivitätsprotokoll</h1>
           <div className="flex flex-wrap items-center gap-2">
@@ -98,10 +99,10 @@ export default function AuditLogPage() {
             </button>
           </div>
         </div>
-        <p className="mt-2 text-sm text-brand-text-muted">
-          Verändernde Zugriffe und fehlgeschlagene Abrufe der letzten 90 Tage. Ohne Inhalte, IP-Adressen oder Suchbegriffe.
-        </p>
       </div>
+      <p className="mb-4 text-sm text-brand-text-muted">
+        Verändernde Zugriffe und fehlgeschlagene Abrufe der letzten 90 Tage. Ohne Inhalte, IP-Adressen oder Suchbegriffe.
+      </p>
 
       {error && (
         <div className="mb-4 p-3 bg-brand-danger-light border border-brand-danger/30 rounded-lg text-sm text-brand-danger">{error}</div>

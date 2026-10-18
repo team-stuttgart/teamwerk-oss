@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import { FileText, Plus, ExternalLink } from 'lucide-react'
-import { BTN_PRIMARY, BTN_SMALL, CARD } from '../lib/buttonStyles'
+import { BTN_PRIMARY, BTN_SMALL, CARD, PAGE_HEADER } from '../lib/buttonStyles'
 import { MATCH_REPORT_STATE_LABEL, type MatchReportState } from '../lib/matchReportState'
 import { OVERLINE, PAGE_TITLE } from '../lib/typography'
 
@@ -70,7 +70,7 @@ export default function MatchReportListPage() {
 
     return (
         <div>
-            <div className="mb-4 sm:mb-6">
+            <div className={`${PAGE_HEADER} mb-4`}>
                 <h1 className={PAGE_TITLE}>Spielberichte</h1>
             </div>
 
