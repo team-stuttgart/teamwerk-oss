@@ -11,7 +11,7 @@ const ALERT_ERR = 'p-3 bg-brand-danger-light border border-brand-danger/30 round
 const ALERT_INFO = 'p-3 bg-brand-info/10 border border-brand-info/30 rounded-lg text-sm text-brand-text'
 
 export default function TresorPage() {
-  const { isUnlocked, unlock, rotate, lock } = useVault()
+  const { isUnlocked, unlock, rotate, lock, publicKeyMismatch } = useVault()
   const [configured, setConfigured] = useState<boolean | null>(null)
   const [pass, setPass] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -132,6 +132,16 @@ export default function TresorPage() {
                 <LockOpen className="w-5 h-5" />
                 <span className="text-sm font-medium">Tresor entsperrt</span>
               </div>
+              {publicKeyMismatch && (
+                <div className={`${ALERT_ERR} flex items-start gap-2`} role="alert">
+                  <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
+                  <span>
+                    Der öffentliche Schlüssel auf dem Server passt nicht zu diesem Tresor. Neu erfasste
+                    Bankdaten wären für euch nicht lesbar. Bitte keine Bankdaten erfassen und den
+                    Administrator informieren (Tresor-Historie, Aktivitätsprotokoll).
+                  </span>
+                </div>
+              )}
               <p className="text-sm text-brand-text-muted">
                 Bankdaten können in dieser Sitzung gelesen und geschrieben werden. Der Schlüssel wird nach
                 30 Minuten Inaktivität automatisch gesperrt.
@@ -159,7 +169,8 @@ export default function TresorPage() {
                 <form onSubmit={handleRotate} className="space-y-3 border-t border-brand-border-subtle pt-4">
                   <p className="text-sm text-brand-text-muted">
                     Neue gemeinsame Passphrase festlegen (z. B. nach Personalwechsel). Die Bankdaten bleiben
-                    erhalten; die alte Passphrase wird anschließend wertlos.
+                    erhalten; die alte Passphrase öffnet den Tresor nicht mehr. Der alte Stand bleibt 30 Tage
+                    zur Wiederherstellung gespeichert.
                   </p>
                   <input
                     type="password"

@@ -4,6 +4,7 @@ import {
   b64ToBuf,
   generateDEK,
   generateGroupKeypair,
+  keypairMatches,
   exportPublicKey,
   importPublicKey,
   wrapDEK,
@@ -165,4 +166,16 @@ describe('Binäre Blobs (Mandat-PDFs)', () => {
     expect(isEncryptedBytes(plain)).toBe(false)
     await expect(decryptBytes(plain, dek)).rejects.toBeDefined()
   })
+})
+
+// Der Server liefert den öffentlichen Schlüssel; ein ausgetauschter Schlüssel
+// muss beim Entsperren auffallen.
+describe('keypairMatches', () => {
+  it('eigenes Paar passt, fremder öffentlicher Schlüssel nicht', async () => {
+    const own = await generateGroupKeypair()
+    const foreign = await generateGroupKeypair()
+    expect(await keypairMatches(await exportPublicKey(own.publicKey), own.privateKey)).toBe(true)
+    expect(await keypairMatches(await exportPublicKey(foreign.publicKey), own.privateKey)).toBe(false)
+    expect(await keypairMatches('kein-schluessel', own.privateKey)).toBe(false)
+  }, 30_000)
 })

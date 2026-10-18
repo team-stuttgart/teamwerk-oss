@@ -3,6 +3,7 @@ import { api } from '../lib/api'
 import {
   deriveKEK,
   decryptPrivateKey,
+  keypairMatches,
   rewrapPrivateKeyForRotation,
   verifyVaultPassphrase,
 } from '../lib/crypto'
@@ -52,6 +53,9 @@ interface VaultContextValue {
   // sie entschlüsselt den Privatschlüssel einmalig und exportierbar, nur für diesen Aufruf.
   rotate: (currentPassphrase: string, newPassphrase: string) => Promise<RotationPayload | null>
   lock: () => void
+  // true, wenn der öffentliche Schlüssel des Servers nicht zum entsperrten
+  // privaten passt (Tresor-Seite warnt; Schreiben ginge an einen fremden Schlüssel).
+  publicKeyMismatch: boolean
 }
 
 const VaultContext = createContext<VaultContextValue>({
@@ -60,6 +64,7 @@ const VaultContext = createContext<VaultContextValue>({
   unlock: async () => false,
   rotate: async () => null,
   lock: () => {},
+  publicKeyMismatch: false,
 })
 
 // Context-Datei exportiert bewusst Provider + Hook zusammen (idiomatisches
@@ -78,6 +83,7 @@ function readDeadline(): number | null {
 
 export function VaultProvider({ children }: { children: React.ReactNode }) {
   const [privateKey, setPrivateKey] = useState<CryptoKey | null>(null)
+  const [publicKeyMismatch, setPublicKeyMismatch] = useState(false)
   const inactivityTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   // Spiegel des Schlüssel-Zustands für Event-Handler: der Klick auf „Sperren" läuft
   // nach lock() weiter zum window-Listener (resetInactivityTimer, Bubbling) — der darf
@@ -165,6 +171,7 @@ export function VaultProvider({ children }: { children: React.ReactNode }) {
         const kek = await deriveKEK(passphrase, data.vorstand_kdf_salt)
         // extractable=false (Default): der gecachte Schlüssel ist nicht auslesbar.
         const priv = await decryptPrivateKey(data.group_private_key_enc, kek)
+        setPublicKeyMismatch(!(await keypairMatches(data.group_public_key, priv)))
         // Ohne IndexedDB (Private Mode) ein No-op: der Schlüssel lebt dann nur im
         // React-State, ein Reload sperrt den Tresor. Kein Sicherheitsverlust.
         await vaultKeyStore.put(priv)
@@ -204,7 +211,7 @@ export function VaultProvider({ children }: { children: React.ReactNode }) {
   )
 
   return (
-    <VaultContext.Provider value={{ isUnlocked: !!privateKey, privateKey, unlock, rotate, lock }}>
+    <VaultContext.Provider value={{ isUnlocked: !!privateKey, privateKey, unlock, rotate, lock, publicKeyMismatch }}>
       {children}
     </VaultContext.Provider>
   )
