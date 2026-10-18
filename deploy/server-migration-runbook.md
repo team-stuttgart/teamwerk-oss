@@ -215,6 +215,23 @@ curl -sI https://alt.example.org/api/healthz
     Monitor.
   - Log-/Metrik-Versand: **nichts ändern**, wenn die Tokens in `/etc/teamwerk`
     liegen — sie wurden mitkopiert.
+- **Externes Offsite-/Pull-Backup** (falls eingerichtet — ein Skript, das von
+  außen per SSH **vom** VPS zieht): ein neuer Ziel-Host hat eine neue
+  SSH-Host-Identität und eine frisch geschriebene Config; `setup-vps.sh` kennt
+  das instanz-spezifische Backup **nicht**. Es läuft nach dem Cutover sonst
+  stumm ins Leere — auffällig erst, wenn das Archiv gebraucht wird. Deshalb aktiv
+  prüfen:
+  - Backup-User + dessen `authorized_keys` auf dem **Ziel** wieder angelegt
+    (least-privilege, derselbe Key wie auf der Quelle).
+  - Lese-Berechtigung des Backup-Users auf Config/DB wiederhergestellt: eine frisch
+    geschriebene `/etc/teamwerk/env` steht auf `600 root` und schließt jede
+    zusätzliche Lese-ACL aus, bis sie erneut gesetzt wird (`setfacl -m u:<user>:r …`).
+  - SSH-Ziel/Alias des Backup-Jobs auf den neuen Host umgestellt **und** die
+    `known_hosts` des Backup-Hosts um den neuen Host-Key ergänzt — sonst bricht
+    der erste Pull an der Host-Key-Prüfung ab.
+  - **Erst-Lauf aktiv verifizieren** statt abwarten: einen Backup-Lauf von Hand
+    anstoßen und den Erfolgs-Heartbeat (bzw. die Log-Zeile und das frische Archiv
+    am Ziel des Backups) kontrollieren.
 - **User-Kommunikation** (via bevorzugtem Kanal — Vorstandsansage oder
   Push-Broadcast von der neuen Domain aus):
   - „TeamWERK ist umgezogen: neue URL ist **teamwerk.example.org**."
@@ -265,6 +282,9 @@ menschenspezifisch:
 - **DNS-A-Record-Wechsel** — Provider-Panel.
 - **Certbot-Erstlauf** auf Ziel — braucht bereits gesetzten DNS.
 - **Externe Monitor-URLs umhängen** — Handarbeit im Panel des Anbieters.
+- **Externes Offsite-/Pull-Backup neu verdrahten** — Backup-User, dessen Key, die
+  Config-Lese-ACL und das SSH-Ziel sind instanz-spezifisch; `setup-vps.sh` kennt
+  sie nicht (Prüfschritte in §5).
 - **User-Kommunikation** (Push-Broadcast, E-Mail, Vorstandsansage).
 - **PWA-Neuinstallation** durch die Nutzer — Origin-gebunden im Browser, kein
   Server-Trick.
