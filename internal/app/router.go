@@ -127,6 +127,9 @@ type Handlers struct {
 // CORS middleware is only added when BaseURL is non-empty.
 func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 	r := chi.NewRouter()
+	// Zuerst: nur kanonische Pfade, damit Präfix-Prüfungen der folgenden
+	// Middlewares und das Routing denselben Pfad sehen.
+	r.Use(rejectNonCanonicalPath)
 	// health.InFlightMiddleware muss VOR der Recover-Middleware laufen, damit der
 	// defer-Dekrement auch bei Panic ausgeführt wird.
 	r.Use(health.InFlightMiddleware)
