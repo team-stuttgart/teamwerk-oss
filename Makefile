@@ -63,9 +63,6 @@ VIDEO_STORAGE_DIR_REMOTE := /storage/videos
 DEPLOY_BRANCH    := prod
 DEPLOYED_HASH    := .deployed-hash
 BACKUP_ROOT      := $(REPO_ROOT)/backup
-# Prod läuft historisch als SSH-Nutzer (root) und chownt danach; das trägt auch
-# den allerersten Deploy auf einen frischen Server (server-bootstrap).
-AS_SERVICE_USER  :=
 else ifeq ($(ENV),beta)
 REMOTE_DATA      := /var/lib/teamwerk-beta
 REMOTE_ENV_FILE  := /etc/teamwerk-beta/env
@@ -78,11 +75,12 @@ DEPLOYED_HASH    := .deployed-beta-hash
 # Eigener Unterordner: restore-local sucht backup/20*/ und darf nie einen
 # Beta-Stand für einen Prod-Stand halten.
 BACKUP_ROOT      := $(REPO_ROOT)/backup/beta
-# Auf der Beta entsteht nichts root-eigenes im Datenverzeichnis.
-AS_SERVICE_USER  := sudo -u www-data
 else
 $(error ENV=$(ENV) unbekannt — erlaubt: prod, beta)
 endif
+# Befehle gegen die DB laufen als Dienst-Nutzer, damit im Datenverzeichnis
+# nichts root-eigenes entsteht (setup-vps.sh legt es www-data-eigen an).
+AS_SERVICE_USER  := sudo -u www-data
 DB_PATH    := $(REMOTE_DATA)/teamwerk.db
 # Storage-Verzeichnisse auf dem VPS (unter REMOTE_DATA der gewählten Umgebung).
 # UPLOAD_DIR enthält Profilfotos + SEPA-Mandat-PDFs (Tresor-Blobs) und gehört
@@ -478,9 +476,10 @@ create-admin-remote: _check-env ## Admin auf dem Server anlegen (EMAIL= PASSWORD
 	@# ps bzw. /proc/*/cmdline und unquotiert im Remote-Shell-String.
 	@printf '%s\n' "$$CREATE_ADMIN_PW" | ssh $(REMOTE) "$(AS_SERVICE_USER) $(REMOTE_BIN) create-admin --db $(DB_PATH) --email=$(EMAIL) --password-stdin --name='$(NAME)'"
 
-# Die Beta hat keine VAPID-Schlüssel und sendet nicht.
+# Die Beta hat keine VAPID-Schlüssel und sendet nicht. Läuft als root, weil
+# nur root die Env-Datei (VAPID-Schlüssel) lesen darf.
 push-test-remote: _check-env ## Test-Push senden (USER=<id> TITLE= BODY= URL=)
-	ssh $(REMOTE) "$(AS_SERVICE_USER) $(REMOTE_BIN) push-test --env=$(REMOTE_ENV_FILE) --db=$(DB_PATH) --user=$(USER) --title='$(TITLE)' --body='$(BODY)' --url='$(or $(URL),/)'"
+	ssh $(REMOTE) "sudo $(REMOTE_BIN) push-test --env=$(REMOTE_ENV_FILE) --db=$(DB_PATH) --user=$(USER) --title='$(TITLE)' --body='$(BODY)' --url='$(or $(URL),/)'"
 
 
 

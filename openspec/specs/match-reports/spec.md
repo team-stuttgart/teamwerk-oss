@@ -136,8 +136,8 @@ HTTP 502 mit `{"error":"publisher_failed","detail":"..."}`.
 - **THEN** wird der Publish-Versuch wiederholt, Bilder werden nicht doppelt gesendet (dieselben Dateien wie beim ersten Versuch)
 
 #### Scenario: Publish mit korrekter Payload-Form
-- **WHEN** ein Bericht mit `title="Sieg vs. HB Königsstadt"` in einer aktiven Saison `"2026/27"` publiziert wird und das Team-Kürzel `"mC2"` ist
-- **THEN** enthält die Publisher-Payload alle Felder: `title="Sieg vs. HB Königsstadt"`, `slug="sieg-vs-hb-königsstadt"`, `season="2026-2027"`, `team_category_name="mC2"`
+- **WHEN** ein Bericht mit `title="Sieg vs. HB Königsstadt"` zu einem Spiel am 18.10.2026 in einer aktiven Saison `"2026/27"` publiziert wird und das Team-Kürzel `"mC2"` ist
+- **THEN** enthält die Publisher-Payload alle Felder: `title="Sieg vs. HB Königsstadt"`, `slug="2026-10-18-mc2-sieg-vs-hb-koenigsstadt"`, `season="2026-2027"`, `team_category_name="mC2"`
 
 ### Requirement: Read-Only nach Publish
 Das System SHALL nach dem State-Wechsel auf `published` alle mutierenden Routen für diesen Bericht mit HTTP 409 (`already_published`) beantworten. Löschung, Update, Bild-Änderungen sind nicht mehr möglich. Der Bericht bleibt in TeamWERK sichtbar als Referenz mit Link zur TYPO3-URL.
@@ -174,7 +174,7 @@ Das System SHALL beim Publish `body_md` durch Markdown-Renderer + Allowlist-Sani
 ### Requirement: Season-Segment aus aktiver Saison (ohne Fallback)
 Das System SHALL das Feld `season` (Format `"YYYY-YYYY"`) aus dem Namen der **aktiven**
 Saison (`SELECT name FROM seasons WHERE is_active = 1 LIMIT 1`) via
-`ParseSeasonName()` ableiten und zusammen mit `slug` (nur title-Segment) an die
+`ParseSeasonName()` ableiten und zusammen mit `slug` (nur letztes Pfad-Segment) an die
 TYPO3-Extension senden. Der Saisonname folgt dem Format `YYYY/YY` (z.B. `"2026/27"`)
 und wird zu `YYYY-YYYY` expandiert (z.B. `"2026-2027"`); Jahrhundert-Wechsel wird
 korrekt behandelt (`"99/00"` → `"1999-2000"`). Die Saisonzuordnung erfolgt zum
@@ -199,9 +199,13 @@ Es gibt keinen heuristischen Fallback aus dem Spieldatum mehr.
 - **WHEN** `POST /api/match-reports/{id}/publish` erfolgt und in `seasons` kein Eintrag mit `is_active=1` existiert
 - **THEN** liefert das System HTTP 500 mit `{"error":"no_active_season"}` und der State bleibt unverändert (nicht `publishing`, nicht `publish_failed`)
 
-#### Scenario: Slug enthält nur das title-Segment
-- **WHEN** der Bericht-Titel „Furiose Aufholjagd gegen HB Königsstadt" ist
-- **THEN** ist `slug="furiose-aufholjagd-gegen-hb-königsstadt"` (kein `/spielberichte/…`-Präfix)
+#### Scenario: Slug enthält nur das letzte Pfad-Segment
+- **WHEN** der Bericht-Titel „Furiose Aufholjagd gegen HB Königsstadt" ist, das Spiel am 18.10.2026 stattfand und das Team-Kürzel `"mC2"` ist
+- **THEN** ist `slug="2026-10-18-mc2-furiose-aufholjagd-gegen-hb-koenigsstadt"` (kein `/spielberichte/…`-Präfix)
+
+#### Scenario: Gleicher Gegner, verschiedene Mannschaften
+- **WHEN** die D-Jugend (`gD`) am 20.09.2026 und die wC (`wC`) am 18.10.2026 je einen Bericht mit dem Default-Titel „HC Winnenden" publizieren
+- **THEN** sind die Slugs `2026-09-20-gd-hc-winnenden` und `2026-10-18-wc-hc-winnenden`, und jeder Link führt zu seinem eigenen Bericht
 
 ### Requirement: Editierbarer Berichts-Titel
 Das System SHALL beim Anlegen eines Drafts (`POST /api/match-reports`) das Feld
@@ -209,8 +213,12 @@ Das System SHALL beim Anlegen eines Drafts (`POST /api/match-reports`) das Feld
 `"DD.MM.YYYY — <Gegner>"`) befüllen. Autor:in kann den Titel danach via
 `PUT /api/match-reports/{id}` überschreiben (Feld `title`, max. 200 Zeichen).
 Der Publisher SHALL beim Publish den aus der DB gelesenen Titel verwenden — kein
-frisches Regenerieren. Der TYPO3-Slug wird aus `title` per `TitleSlug()`
-(kebab-case, Umlaut-Normalisierung) abgeleitet.
+frisches Regenerieren. Der TYPO3-Slug wird per `ReportSlug()` als
+`{YYYY-MM-DD}-{kürzel}-{title-slug}` gebildet (Spieldatum, Team-Kürzel, Titel in
+kebab-case mit Umlaut-Normalisierung). Der Titel allein ist nicht eindeutig,
+weil mehrere Mannschaften und Hin-/Rückspiel denselben Gegner haben; ohne Kürzel
+(kein Kader in der aktiven Saison) entfällt es, ein Titel, der schon mit dem
+Kürzel beginnt, verdoppelt es nicht.
 
 #### Scenario: Draft-Anlage setzt Default-Titel
 - **WHEN** ein Presseteam-User `POST /api/match-reports` mit `{game_id: X, duty_slot_id: Y}` aufruft und das Spiel am 29.06.2026 gegen „HB Königsstadt" ist
@@ -222,7 +230,7 @@ frisches Regenerieren. Der TYPO3-Slug wird aus `title` per `TitleSlug()`
 
 #### Scenario: Publish nutzt gespeicherten Titel
 - **WHEN** der Titel in der DB `"Furiose Aufholjagd"` ist und `POST /api/match-reports/{id}/publish` erfolgt
-- **THEN** enthält die Publisher-Payload `title="Furiose Aufholjagd"` und `slug="furiose-aufholjagd"`
+- **THEN** enthält die Publisher-Payload `title="Furiose Aufholjagd"` und einen `slug`, der auf `-furiose-aufholjagd` endet
 
 #### Scenario: Titel-Feld zu lang
 - **WHEN** `PUT /api/match-reports/{id}` mit einem `title`-Wert von 201 Zeichen erfolgt
