@@ -855,7 +855,7 @@
             <li><strong>Dienstplan-Vorlagen:</strong> Menü → <strong>Verwaltung → Dienstplan-Vorlagen</strong> – legt fest, welche Diensttypen bei welchen Spiel-/Trainingskonstellationen automatisch Slots erzeugen.</li>
           </ol></div></details>
         </li>
-        <li><strong>Vereinseinstellungen:</strong> Vereinsstammdaten, Alters­klassen-Regeln, Tresor-Passphrase-Rotation.
+        <li><strong>Vereinseinstellungen:</strong> Vereinsstammdaten, Alters­klassen-Regeln, Tresor-Passphrase-Rotation (nur Admins).
           <details class="howto"><summary>So geht's</summary><div class="howto-body"><ol>
             <li><strong>Vereinsstammdaten &amp; SEPA:</strong> Menü → <strong>Verwaltung → Einstellungen</strong>, Tab <strong>Verein</strong> – Name, Adresse und (bei entsperrtem Tresor) Gläubiger-ID/IBAN/BIC/Kontoinhaber pflegen und speichern.</li>
             <li><strong>Altersklassen-Regeln:</strong> im selben Bereich Tab <strong>Altersklassen</strong> – Halbzeit- und Pausenzeiten je Klasse anpassen und pro Zeile mit <strong>Speichern</strong> übernehmen (steuert die Spieldauer-Berechnung für Slots).</li>
@@ -917,14 +917,14 @@
             <li>Erst <strong>nachdem</strong> die Bank den Einzug ausgeführt (oder abgelehnt) hat: <strong>„Lauf bestätigen"</strong> klicken, im Dialog einzelne Mitglieder mit fehlgeschlagenem Einzug als „nicht eingezogen" markieren, dann <strong>„Bestätigen (N)"</strong> — schreibt das Ergebnis unwiderruflich ins Saison-Protokoll. Über <strong>„Protokoll ansehen"</strong> lässt sich das append-only Protokoll jederzeit einsehen.</li>
           </ol></div></details>
         </li>
-        <li><strong>Tresor</strong> entsperren (Voraussetzung für Bankdaten &amp; Beitragslauf); Passphrase-Rotation.
+        <li><strong>Tresor</strong> entsperren (Voraussetzung für Bankdaten &amp; Beitragslauf); die Passphrase ändert ein Admin.
           <details class="howto"><summary>So geht's</summary><div class="howto-body"><ol>
             <li>Menü → <strong>Verwaltung → Tresor</strong> öffnen.</li>
             <li>Beim allerersten Mal (Tresor noch nicht eingerichtet): eine neue gemeinsame Passphrase (mind. 12 Zeichen) zweimal eingeben und <strong>„Tresor einrichten"</strong> klicken. Der Warnhinweis ist ernst gemeint: es gibt <strong>kein Zurücksetzen</strong>.</li>
             <li>Ist der Tresor bereits eingerichtet, aber gesperrt: Passphrase eingeben, <strong>„Entsperren"</strong> klicken. Bei falscher Eingabe erscheint „Falsche Passphrase.".</li>
             <li>Nach dem Entsperren zeigt die Seite „Tresor entsperrt"; die Sitzung sperrt sich automatisch nach <strong>30 Minuten Inaktivität</strong> oder sofort über „Jetzt sperren".</li>
-            <li>Für die Passphrase-Rotation (z.&nbsp;B. nach einem Personalwechsel): bei entsperrtem Tresor <strong>„Passphrase ändern"</strong> klicken, neue Passphrase zweimal eingeben, <strong>„Passphrase rotieren"</strong> — die bereits hinterlegten Bankdaten bleiben erhalten, nur die Passphrase ändert sich; die alte wird danach wertlos.</li>
-            <li>Die neue Passphrase umgehend an alle übrigen Berechtigten weitergeben und sicher hinterlegen — sie sollte mindestens zwei Personen bekannt sein.</li>
+            <li>Für die Passphrase-Rotation (z.&nbsp;B. nach einem Personalwechsel, nur Admins): bei entsperrtem Tresor <strong>„Passphrase ändern"</strong> klicken, neue Passphrase zweimal eingeben, <strong>„Passphrase rotieren"</strong> — die bereits hinterlegten Bankdaten bleiben erhalten, nur die Passphrase ändert sich; die alte wird danach wertlos.</li>
+            <li>Alle Tresor-Berechtigten bekommen eine Benachrichtigung über die Rotation. Die neue Passphrase umgehend an sie weitergeben und sicher hinterlegen — sie sollte mindestens zwei Personen bekannt sein.</li>
           </ol></div></details>
         </li>
       </ul>
