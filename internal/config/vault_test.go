@@ -245,3 +245,61 @@ func TestRotateEncryption_Keypair(t *testing.T) {
 		t.Errorf("Keypair-Rotation unvollständig: pub=%q wrap=%q", pub, wrap)
 	}
 }
+
+// Jede Rotation legt den Vorgängerstand ab: der Server kann die Passphrase
+// nicht prüfen, eine Rotation durch jemanden ohne Passphrase muss umkehrbar sein.
+func TestRotateEncryption_SchreibtHistorie(t *testing.T) {
+	database := testutil.NewDB(t)
+	database.Exec(`INSERT INTO clubs (name, group_public_key, group_private_key_enc, vorstand_kdf_salt, vorstand_key_check)
+		 VALUES ('Beispielverein', 'PUB', 'oldPrivEnc', 'b2xkU2FsdA==', 'b2xkQ2hlY2s=')`)
+	h := config.NewHandler(database, hub.NewHub())
+	srv := testutil.NewServer(t, func(r chi.Router) { r.Put("/api/admin/rotate-encryption", h.RotateEncryption) })
+	tok := testutil.Token(t, 1, "admin", []string{"kassierer"})
+
+	res := testutil.Do(t, srv, http.MethodPut, "/api/admin/rotate-encryption", tok, map[string]any{
+		"group_private_key_enc": "newPrivEnc", "vorstand_kdf_salt": "bmV3U2FsdA==", "vorstand_key_check": "bmV3Q2hlY2s=",
+	})
+	if res.StatusCode != http.StatusNoContent {
+		t.Fatalf("status %d, want 204", res.StatusCode)
+	}
+	var priv, salt string
+	if err := database.QueryRow(`SELECT group_private_key_enc, vorstand_kdf_salt FROM vault_history ORDER BY id DESC LIMIT 1`).Scan(&priv, &salt); err != nil {
+		t.Fatalf("Historie fehlt: %v", err)
+	}
+	if priv != "oldPrivEnc" || salt != "b2xkU2FsdA==" {
+		t.Errorf("Historie hält nicht den Vorgängerstand: priv=%q salt=%q", priv, salt)
+	}
+}
+
+// Eine Keypair-Rotation, die nicht alle DEKs neu verpackt, ließe die übrigen am
+// alten Schlüssel hängen — 409, nichts geschrieben.
+func TestRotateEncryption_KeypairUnvollstaendig_409(t *testing.T) {
+	database := testutil.NewDB(t)
+	database.Exec(`INSERT INTO clubs (name, group_public_key, group_private_key_enc, vorstand_kdf_salt, vorstand_key_check)
+		 VALUES ('Beispielverein', 'oldPUB', 'oldPrivEnc', 'b2xkU2FsdA==', 'b2xkQ2hlY2s=')`)
+	m1 := testutil.CreateMember(t, database, 0)
+	m2 := testutil.CreateMember(t, database, 0)
+	database.Exec(`INSERT INTO member_sensitive (member_id, ciphertext, dek_enc_vorstand) VALUES (?, 'CT', 'w1'), (?, 'CT', 'w2')`, m1, m2)
+	h := config.NewHandler(database, hub.NewHub())
+	srv := testutil.NewServer(t, func(r chi.Router) { r.Put("/api/admin/rotate-encryption", h.RotateEncryption) })
+	tok := testutil.Token(t, 1, "admin", []string{"kassierer"})
+
+	for name, wraps := range map[string][]map[string]any{
+		"leer":      {},
+		"teilweise": {{"member_id": m1, "dek_enc_vorstand": "n1"}},
+		"doppelt":   {{"member_id": m1, "dek_enc_vorstand": "n1"}, {"member_id": m1, "dek_enc_vorstand": "n1"}},
+	} {
+		res := testutil.Do(t, srv, http.MethodPut, "/api/admin/rotate-encryption", tok, map[string]any{
+			"group_public_key": "attackerPUB", "group_private_key_enc": "x", "vorstand_kdf_salt": "eA==", "vorstand_key_check": "eA==",
+			"wraps": wraps,
+		})
+		if res.StatusCode != http.StatusConflict {
+			t.Errorf("%s: status %d, want 409", name, res.StatusCode)
+		}
+	}
+	var pub string
+	database.QueryRow(`SELECT group_public_key FROM clubs LIMIT 1`).Scan(&pub)
+	if pub != "oldPUB" {
+		t.Errorf("öffentlicher Schlüssel trotz Ablehnung ersetzt: %q", pub)
+	}
+}

@@ -46,3 +46,13 @@ Tresor-Passphrase verloren (alle Inhaber), sind **alle Bank-/SEPA-Daten unwieder
 verloren** (`group_private_key_enc` ist dann nicht mehr entschlüsselbar). Passphrase
 mindestens zwei verantwortlichen Personen bekannt machen + sicher hinterlegen
 (Passwort-Manager des Vorstands). **DB-Backup vor dem Migrationslauf** ziehen.
+
+**Rotation rückgängig machen (`vault_history`, Migration 084):** Der Server kann nicht
+prüfen, ob jemand mit `finanzen: write` die Passphrase kennt. `PUT /api/admin/rotate-encryption`
+legt deshalb vor jedem Schreiben den bisherigen Stand (`group_public_key`,
+`group_private_key_enc`, Salt, Key-Check; alles nicht geheim) in `vault_history` ab. Hat
+eine Rotation den Tresor unbrauchbar gemacht, spielt man den letzten guten Stand per SQL
+zurück (`UPDATE clubs SET … = (SELECT … FROM vault_history WHERE id = ?)`); wer rotiert
+hat, zeigt das Aktivitätsprotokoll. Eine Keypair-Rotation (`group_public_key` + `wraps`)
+muss **jede** Zeile in `member_sensitive` genau einmal neu verpacken und wird abgelehnt
+(409), solange SEPA-Mandate oder offene Bankdaten-Anträge am Gruppenschlüssel hängen.

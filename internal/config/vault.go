@@ -3,6 +3,7 @@ package config
 import (
 	"database/sql"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -96,11 +97,8 @@ func (h *Handler) SetEncryptionConfig(w http.ResponseWriter, r *http.Request) {
 // und atomar geschrieben. Der Server erfährt keine Passphrase.
 func (h *Handler) RotateEncryption(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		vaultConfigReq // GroupPublicKey hier optional (nur bei Keypair-Rotation)
-		Wraps          []struct {
-			MemberID       int    `json:"member_id"`
-			DekEncVorstand string `json:"dek_enc_vorstand"`
-		} `json:"wraps"`
+		vaultConfigReq                // GroupPublicKey hier optional (nur bei Keypair-Rotation)
+		Wraps          []rotationWrap `json:"wraps"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, "ungültiger Body", http.StatusBadRequest)
@@ -117,10 +115,31 @@ func (h *Handler) RotateEncryption(w http.ResponseWriter, r *http.Request) {
 	}
 	defer tx.Rollback() //nolint:errcheck
 
+	// Der Server kann nicht prüfen, ob der Aufrufer die Passphrase kennt. Damit
+	// eine fehlerhafte oder böswillige Rotation umkehrbar bleibt, wandert der
+	// bisherige Stand in die Historie (Wiederherstellung: domains/finanzen.md).
+	// Wer rotiert hat, steht im Aktivitätsprotokoll (Request-ID, user_id).
+	if _, err := tx.ExecContext(r.Context(),
+		`INSERT INTO vault_history (group_public_key, group_private_key_enc, vorstand_kdf_salt, vorstand_key_check)
+		 SELECT group_public_key, group_private_key_enc, vorstand_kdf_salt, vorstand_key_check FROM clubs LIMIT 1`); err != nil {
+		http.Error(w, "Speicherfehler", http.StatusInternalServerError)
+		return
+	}
+
 	// Keypair-Rotation: neuer öffentlicher Schlüssel + neu gewrappte DEKs.
-	if len(req.Wraps) > 0 || req.GroupPublicKey != "" {
+	keypair := len(req.Wraps) > 0 || req.GroupPublicKey != ""
+	if keypair {
 		if req.GroupPublicKey == "" {
 			http.Error(w, "Keypair-Rotation erfordert group_public_key", http.StatusBadRequest)
+			return
+		}
+		// Jede vorhandene DEK muss neu verpackt werden, sonst bleibt sie am
+		// alten Schlüssel hängen und ist nach der Rotation verloren.
+		if code, err := checkKeypairRotationCoverage(r, tx, req.Wraps); err != nil {
+			http.Error(w, "Speicherfehler", http.StatusInternalServerError)
+			return
+		} else if code != "" {
+			http.Error(w, code, http.StatusConflict)
 			return
 		}
 		for _, wp := range req.Wraps {
@@ -128,10 +147,15 @@ func (h *Handler) RotateEncryption(w http.ResponseWriter, r *http.Request) {
 				http.Error(w, "leerer Wrap", http.StatusBadRequest)
 				return
 			}
-			if _, err := tx.ExecContext(r.Context(),
+			res, err := tx.ExecContext(r.Context(),
 				`UPDATE member_sensitive SET dek_enc_vorstand=? WHERE member_id=?`,
-				wp.DekEncVorstand, wp.MemberID); err != nil {
+				wp.DekEncVorstand, wp.MemberID)
+			if err != nil {
 				http.Error(w, "Speicherfehler", http.StatusInternalServerError)
+				return
+			}
+			if n, _ := res.RowsAffected(); n != 1 {
+				http.Error(w, "keypair_rotation_incomplete", http.StatusConflict)
 				return
 			}
 		}
@@ -155,6 +179,42 @@ func (h *Handler) RotateEncryption(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Commit-Fehler", http.StatusInternalServerError)
 		return
 	}
+	slog.Warn("tresor rotiert", "path", r.URL.Path, "keypair", keypair)
 	h.hub.Broadcast("settings")
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// rotationWrap ist ein neu verpackter DEK eines Mitglieds.
+type rotationWrap = struct {
+	MemberID       int    `json:"member_id"`
+	DekEncVorstand string `json:"dek_enc_vorstand"`
+}
+
+// checkKeypairRotationCoverage verlangt, dass die Wraps genau die Mitglieder in
+// member_sensitive abdecken, und lehnt ab, solange weitere DEKs am Gruppen-
+// schlüssel hängen, die diese Route nicht neu verpackt (SEPA-Mandate,
+// offene Bankdaten-Änderungsanträge). Rückgabe: Fehlercode oder "".
+func checkKeypairRotationCoverage(r *http.Request, tx *sql.Tx, wraps []rotationWrap) (string, error) {
+	seen := make(map[int]bool, len(wraps))
+	for _, wp := range wraps {
+		if seen[wp.MemberID] {
+			return "keypair_rotation_incomplete", nil
+		}
+		seen[wp.MemberID] = true
+	}
+	var rows, mandates, drafts int
+	if err := tx.QueryRowContext(r.Context(), `
+		SELECT (SELECT COUNT(*) FROM member_sensitive),
+		       (SELECT COUNT(*) FROM members WHERE sepa_mandat_dek_enc IS NOT NULL AND sepa_mandat_dek_enc <> ''),
+		       (SELECT COUNT(*) FROM member_change_drafts WHERE field_name = 'bankdaten')`).
+		Scan(&rows, &mandates, &drafts); err != nil {
+		return "", err
+	}
+	if rows != len(wraps) {
+		return "keypair_rotation_incomplete", nil
+	}
+	if mandates > 0 || drafts > 0 {
+		return "keypair_rotation_unsupported_deks", nil
+	}
+	return "", nil
 }
