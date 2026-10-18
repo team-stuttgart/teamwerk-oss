@@ -8,6 +8,7 @@ import (
 	"fmt"
 	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
 	"io"
+	"math"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -646,13 +647,26 @@ func (h *Handler) UploadFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Kontingent atomar: Prüfung und Eintrag in einer Anweisung, sonst
+	// bestünden parallele Uploads die Vorprüfung oben gemeinsam.
+	limit := h.quotaBytes
+	if limit <= 0 {
+		limit = math.MaxInt64
+	}
 	res, err := h.db.ExecContext(r.Context(),
 		`INSERT INTO files (folder_id, original_name, disk_name, size, mime_type, uploaded_by)
-		 VALUES (?, ?, ?, ?, ?, ?)`,
-		folderID, header.Filename, diskName, written, mimeType, claims.UserID)
+		 SELECT ?, ?, ?, ?, ?, ?
+		 WHERE (SELECT COALESCE(SUM(size), 0) FROM files WHERE uploaded_by = ?) <= ? - ?`,
+		folderID, header.Filename, diskName, written, mimeType, claims.UserID,
+		claims.UserID, limit, written)
 	if err != nil {
 		os.Remove(dst)
 		http.Error(w, "db error", http.StatusInternalServerError)
+		return
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		os.Remove(dst)
+		httpx.WriteError(w, r, http.StatusRequestEntityTooLarge, "files_quota_exceeded", nil)
 		return
 	}
 	id, _ := res.LastInsertId()
