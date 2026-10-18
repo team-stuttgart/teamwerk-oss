@@ -48,6 +48,7 @@ const CODE_MESSAGES: Record<string, string> = {
   invalid_valid_from: 'Ungültiges Datum „gültig ab"',
   invalid_valid_until: 'Ungültiges Datum „gültig bis"',
   files_quota_exceeded: 'Dein Speicher für Dokumente ist voll. Lösche alte Dateien oder frag den Vorstand.',
+  rotation_admin_only: 'Die Tresor-Passphrase ändert nur ein Admin.',
   too_many_open_uploads: 'Du hast schon zwei Video-Uploads offen. Warte, bis einer fertig ist.',
   invalid_series_period: 'Der Zeitraum der Serie ist ungültig (Ende vor Beginn oder länger als zwei Jahre).',
   invalid_rsvp_default: 'Ungültige Rückmelde-Voreinstellung',

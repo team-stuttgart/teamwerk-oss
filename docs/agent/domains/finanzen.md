@@ -59,7 +59,8 @@ vollständig aus — bis dahin entschlüsselt ihre alte Passphrase den Eintrag i
 Bei einem Verdacht auf Missbrauch die Zeilen nach der Rotation sofort von Hand löschen. Jede Rotation meldet sich per Push und Event-Log (Kategorie `admin`) bei allen mit
 `finanzen: write` und allen Admins (`notifyVaultRotation` in `cmd/teamwerk/main.go`, verdrahtet
 über `config.Handler.SetVaultHooks`). Das ersetzt das Vier-Augen-Prinzip, das der Server im
-Zero-Knowledge-Modell nicht prüfen kann. Eine **Keypair**-Rotation darf nur die System-Rolle
-`admin` (403 `keypair_rotation_admin_only`). Eine Keypair-Rotation (`group_public_key` + `wraps`)
+Zero-Knowledge-Modell nicht prüfen kann. **Jede Rotation** (Passphrase wie Keypair) darf nur
+die System-Rolle `admin` (403 `rotation_admin_only`, Produktentscheidung 10/2026); die
+Tresor-Seite zeigt „Passphrase ändern“ nur Admins. Eine Keypair-Rotation (`group_public_key` + `wraps`)
 muss **jede** Zeile in `member_sensitive` genau einmal neu verpacken und wird abgelehnt
 (409), solange SEPA-Mandate oder offene Bankdaten-Anträge am Gruppenschlüssel hängen.

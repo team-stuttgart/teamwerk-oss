@@ -183,6 +183,7 @@ func TestRotateEncryption_Passphrase(t *testing.T) {
 		t.Fatalf("seed member_sensitive: %v", err)
 	}
 	h := config.NewHandler(database, hub.NewHub())
+	h.SetVaultHooks(func(*http.Request) bool { return true }, nil)
 	srv := testutil.NewServer(t, func(r chi.Router) {
 		r.Put("/api/admin/rotate-encryption", h.RotateEncryption)
 	})
@@ -224,6 +225,7 @@ func TestRotateEncryption_Keypair(t *testing.T) {
 	m1 := testutil.CreateMember(t, database, 0)
 	database.Exec(`INSERT INTO member_sensitive (member_id, ciphertext, dek_enc_vorstand) VALUES (?, 'CT', 'oldWrap')`, m1)
 	h := config.NewHandler(database, hub.NewHub())
+	h.SetVaultHooks(func(*http.Request) bool { return true }, nil)
 	srv := testutil.NewServer(t, func(r chi.Router) {
 		r.Put("/api/admin/rotate-encryption", h.RotateEncryption)
 	})
@@ -255,6 +257,7 @@ func TestRotateEncryption_SchreibtHistorie(t *testing.T) {
 	database.Exec(`INSERT INTO clubs (name, group_public_key, group_private_key_enc, vorstand_kdf_salt, vorstand_key_check)
 		 VALUES ('Beispielverein', 'PUB', 'oldPrivEnc', 'b2xkU2FsdA==', 'b2xkQ2hlY2s=')`)
 	h := config.NewHandler(database, hub.NewHub())
+	h.SetVaultHooks(func(*http.Request) bool { return true }, nil)
 	srv := testutil.NewServer(t, func(r chi.Router) { r.Put("/api/admin/rotate-encryption", h.RotateEncryption) })
 	tok := testutil.Token(t, 1, "admin", []string{"kassierer"})
 
@@ -307,35 +310,41 @@ func TestRotateEncryption_KeypairUnvollstaendig_409(t *testing.T) {
 	}
 }
 
-// Keypair-Rotation nur für admin; jede Rotation wird gemeldet.
-func TestRotateEncryption_KeypairNurAdmin_UndMeldung(t *testing.T) {
+// Rotation (Passphrase und Keypair) nur für admin; jede Rotation wird gemeldet.
+func TestRotateEncryption_NurAdmin_UndMeldung(t *testing.T) {
 	database := testutil.NewDB(t)
 	database.Exec(`INSERT INTO clubs (name, group_public_key, group_private_key_enc, vorstand_kdf_salt, vorstand_key_check)
 		 VALUES ('Beispielverein', 'oldPUB', 'oldPrivEnc', 'b2xkU2FsdA==', 'b2xkQ2hlY2s=')`)
 	h := config.NewHandler(database, hub.NewHub())
+	admin := false
 	var reported []bool
-	h.SetVaultHooks(func(*http.Request) bool { return false }, func(_ context.Context, keypair bool) { reported = append(reported, keypair) })
+	h.SetVaultHooks(func(*http.Request) bool { return admin }, func(_ context.Context, keypair bool) { reported = append(reported, keypair) })
 	srv := testutil.NewServer(t, func(r chi.Router) { r.Put("/api/admin/rotate-encryption", h.RotateEncryption) })
 	tok := testutil.Token(t, 2, "standard", []string{"kassierer"})
+	passphrase := map[string]any{"group_private_key_enc": "newPrivEnc", "vorstand_kdf_salt": "bmV3U2FsdA==", "vorstand_key_check": "bmV3Q2hlY2s="}
 
-	res := testutil.Do(t, srv, http.MethodPut, "/api/admin/rotate-encryption", tok, map[string]any{
-		"group_public_key": "attackerPUB", "group_private_key_enc": "x", "vorstand_kdf_salt": "eA==", "vorstand_key_check": "eA==",
-		"wraps": []map[string]any{},
-	})
-	if res.StatusCode != http.StatusForbidden {
-		t.Errorf("Keypair-Rotation als Kassierer: status %d, want 403", res.StatusCode)
+	for name, body := range map[string]map[string]any{
+		"Passphrase": passphrase,
+		"Keypair": {"group_public_key": "attackerPUB", "group_private_key_enc": "x", "vorstand_kdf_salt": "eA==", "vorstand_key_check": "eA==",
+			"wraps": []map[string]any{}},
+	} {
+		res := testutil.Do(t, srv, http.MethodPut, "/api/admin/rotate-encryption", tok, body)
+		if res.StatusCode != http.StatusForbidden {
+			t.Errorf("%s-Rotation als Kassierer: status %d, want 403", name, res.StatusCode)
+		}
 	}
-	if len(reported) != 0 {
-		t.Errorf("abgewiesene Rotation darf nicht gemeldet werden")
+	var priv string
+	database.QueryRow(`SELECT group_private_key_enc FROM clubs LIMIT 1`).Scan(&priv)
+	if priv != "oldPrivEnc" || len(reported) != 0 {
+		t.Fatalf("abgewiesene Rotation darf nichts ändern und nichts melden: priv=%q gemeldet=%v", priv, reported)
 	}
 
-	res = testutil.Do(t, srv, http.MethodPut, "/api/admin/rotate-encryption", tok, map[string]any{
-		"group_private_key_enc": "newPrivEnc", "vorstand_kdf_salt": "bmV3U2FsdA==", "vorstand_key_check": "bmV3Q2hlY2s=",
-	})
+	admin = true
+	res := testutil.Do(t, srv, http.MethodPut, "/api/admin/rotate-encryption", tok, passphrase)
 	if res.StatusCode != http.StatusNoContent {
-		t.Fatalf("Passphrase-Rotation: status %d, want 204", res.StatusCode)
+		t.Fatalf("Passphrase-Rotation als admin: status %d, want 204", res.StatusCode)
 	}
 	if len(reported) != 1 || reported[0] {
-		t.Errorf("Passphrase-Rotation muss genau einmal (keypair=false) gemeldet werden, gemeldet: %v", reported)
+		t.Errorf("Rotation muss genau einmal (keypair=false) gemeldet werden, gemeldet: %v", reported)
 	}
 }

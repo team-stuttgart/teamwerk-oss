@@ -109,6 +109,14 @@ func (h *Handler) RotateEncryption(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "privater Schlüssel, Salt und Key-Check erforderlich", http.StatusBadRequest)
 		return
 	}
+	// Rotation nur durch die System-Rolle admin (Produktentscheidung 10/2026):
+	// der Server kann nicht prüfen, ob jemand mit finanzen: write die
+	// Passphrase kennt; eine Rotation durch eine einzelne Person ohne
+	// Passphrase sperrte sonst den Verein aus seinen Bankdaten aus.
+	if h.isAdmin == nil || !h.isAdmin(r) {
+		http.Error(w, "rotation_admin_only", http.StatusForbidden)
+		return
+	}
 	tx, err := h.db.BeginTx(r.Context(), nil)
 	if err != nil {
 		http.Error(w, "Transaktionsfehler", http.StatusInternalServerError)
@@ -130,13 +138,6 @@ func (h *Handler) RotateEncryption(w http.ResponseWriter, r *http.Request) {
 	// Keypair-Rotation: neuer öffentlicher Schlüssel + neu gewrappte DEKs.
 	keypair := len(req.Wraps) > 0 || req.GroupPublicKey != ""
 	if keypair {
-		// Eine Keypair-Rotation tauscht den Schlüssel, an den alle künftigen
-		// Bankdaten gehen. Das darf nur die System-Rolle admin, nicht jede
-		// Person mit finanzen: write.
-		if h.isAdmin == nil || !h.isAdmin(r) {
-			http.Error(w, "keypair_rotation_admin_only", http.StatusForbidden)
-			return
-		}
 		if req.GroupPublicKey == "" {
 			http.Error(w, "Keypair-Rotation erfordert group_public_key", http.StatusBadRequest)
 			return

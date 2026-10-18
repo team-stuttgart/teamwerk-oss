@@ -2,6 +2,7 @@ import { useEffect, useState, FormEvent } from 'react'
 import { ShieldCheck, Lock, LockOpen, AlertTriangle } from 'lucide-react'
 import { api } from '../../lib/api'
 import { useVault } from '../../contexts/VaultContext'
+import { useAuth } from '../../contexts/AuthContext'
 import { useLiveUpdates } from '../../hooks/useLiveUpdates'
 import { generateVaultSetup } from '../../lib/crypto'
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, INPUT } from '../../lib/buttonStyles'
@@ -12,6 +13,9 @@ const ALERT_INFO = 'p-3 bg-brand-info/10 border border-brand-info/30 rounded-lg 
 
 export default function TresorPage() {
   const { isUnlocked, unlock, rotate, lock, publicKeyMismatch } = useVault()
+  // Rotation nur durch die System-Rolle admin (Server: 403 rotation_admin_only).
+  const { user } = useAuth()
+  const canRotate = user?.role === 'admin'
   const [configured, setConfigured] = useState<boolean | null>(null)
   const [pass, setPass] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -152,7 +156,7 @@ export default function TresorPage() {
                     <Lock className="w-4 h-4" /> Jetzt sperren
                   </span>
                 </button>
-                {!rotating && (
+                {canRotate && !rotating && (
                   <button
                     onClick={() => {
                       setRotating(true)
@@ -165,7 +169,7 @@ export default function TresorPage() {
                 )}
               </div>
 
-              {rotating && (
+              {canRotate && rotating && (
                 <form onSubmit={handleRotate} className="space-y-3 border-t border-brand-border-subtle pt-4">
                   <p className="text-sm text-brand-text-muted">
                     Neue gemeinsame Passphrase festlegen (z. B. nach Personalwechsel). Die Bankdaten bleiben
