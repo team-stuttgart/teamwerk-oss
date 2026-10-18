@@ -63,7 +63,7 @@ export DEBIAN_FRONTEND=noninteractive
 log "Pakete"
 # ---------------------------------------------------------------------------
 apt-get update -qq
-apt-get install -y -qq unattended-upgrades apt-listchanges ufw fail2ban python3-systemd auditd >/dev/null
+apt-get install -y -qq unattended-upgrades apt-listchanges ufw fail2ban python3-systemd auditd audispd-plugins >/dev/null
 
 # ---------------------------------------------------------------------------
 log "1. Automatische Sicherheitsupdates"
@@ -101,7 +101,10 @@ fi
 # ---------------------------------------------------------------------------
 log "3. SSH: nur Schlüssel"
 # ---------------------------------------------------------------------------
-ssh_dropin=/etc/ssh/sshd_config.d/50-teamwerk-hardening.conf
+# 00-: sshd nimmt den ERSTEN Wert; Cloud-Images bringen z. B.
+# 50-cloud-init.conf mit PasswordAuthentication yes mit, das sonst gewönne.
+ssh_dropin=/etc/ssh/sshd_config.d/00-teamwerk-hardening.conf
+rm -f /etc/ssh/sshd_config.d/50-teamwerk-hardening.conf
 if [ "$SKIP_SSH" = "1" ]; then
     warn "SKIP_SSH=1: sshd bleibt unverändert"
 else
@@ -128,6 +131,16 @@ EOF
         mv "$ssh_dropin.new" "$ssh_dropin"
         mkdir -p /run/sshd
         if sshd -t; then
+            # Wirksamkeit prüfen statt annehmen: eine vorrangige Einstellung
+            # (Include-Reihenfolge, Match-Blöcke) würde den Drop-in aushebeln.
+            eff=$(sshd -T 2>/dev/null)
+            if ! grep -qx 'passwordauthentication no' <<<"$eff" \
+                || ! grep -qx 'kbdinteractiveauthentication no' <<<"$eff" \
+                || ! grep -qE '^permitrootlogin (prohibit-password|without-password)$' <<<"$eff"; then
+                echo "FEHLER: sshd übernimmt die Härtung nicht (vorrangige Einstellung?):" >&2
+                grep -E '^(passwordauthentication|kbdinteractiveauthentication|permitrootlogin) ' <<<"$eff" >&2
+                exit 1
+            fi
             svc reload ssh || svc reload sshd || true
         else
             warn "sshd -t lehnt die Konfiguration ab — Drop-in entfernt"
@@ -163,14 +176,18 @@ maxretry = 10
 
 [recidive]
 enabled  = true
-backend  = auto
-logpath  = /var/log/fail2ban.log
+backend  = systemd
 bantime  = 1w
 findtime = 1d
 maxretry = 3
 EOF
+# fail2ban schreibt ins Journal: Bans erreichen so das Log-Shipping (Vector
+# liest journald), und das Recidive-Jail liest sie von dort.
+cat > /etc/fail2ban/fail2ban.d/teamwerk.local <<'EOF2'
+[Definition]
+logtarget = SYSTEMD-JOURNAL
+EOF2
 touch /var/log/nginx/error.log 2>/dev/null || { mkdir -p /var/log/nginx && touch /var/log/nginx/error.log; }
-touch /var/log/fail2ban.log
 fail2ban-client -t >/dev/null
 svc enable fail2ban
 svc restart fail2ban
@@ -234,9 +251,15 @@ cat > /etc/audit/rules.d/60-teamwerk.rules <<'EOF'
 -w /etc/crontab -p wa -k teamwerk-access
 -w /var/spool/cron/ -p wa -k teamwerk-access
 EOF
+# Audit-Ereignisse zusätzlich ins Syslog/Journal (audisp-syslog), damit das
+# Log-Shipping sie ohne Leserecht auf /var/log/audit sieht.
+if [ -f /etc/audit/plugins.d/syslog.conf ]; then
+    sed -i 's/^active = .*/active = yes/' /etc/audit/plugins.d/syslog.conf
+fi
 if [ "$have_systemd" -eq 1 ]; then
     augenrules --load >/dev/null 2>&1 || warn "augenrules --load fehlgeschlagen"
     svc enable auditd
+    svc restart auditd || warn "auditd-Neustart fehlgeschlagen"
 fi
 
 # ---------------------------------------------------------------------------
