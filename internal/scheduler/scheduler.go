@@ -68,7 +68,7 @@ func New(db *sql.DB, cfg *appconfig.Config, m Mailer) *Scheduler {
 
 func (s *Scheduler) Run() {
 	s.cleanExpiredTokens()
-	s.sendDutyReminders()
+	s.runHourly(dutyRemindersRunKey, s.sendDutyReminders)
 	s.sendGameReminders()
 	s.sendTrainingReminders()
 	s.sendCarpoolingReminders()
@@ -545,13 +545,19 @@ var dutyReminderOffsets = []int{7, 3, 2, 1}
 // weil es reine Eskalation kurz vor dem Termin ist.
 var boardOverviewOffsets = []int{3, 1}
 
-func (s *Scheduler) sendDutyReminders() {
+// sendDutyReminders meldet, ob alle Abfragen geklappt haben — runHourly setzt
+// seinen Stundenmarker nur dann, sonst versucht es der nächste Minuten-Tick neu.
+func (s *Scheduler) sendDutyReminders() bool {
+	ok := true
 	for _, offset := range dutyReminderOffsets {
-		s.sendDutyRemindersForOffset(offset)
+		if !s.sendDutyRemindersForOffset(offset) {
+			ok = false
+		}
 	}
+	return ok
 }
 
-func (s *Scheduler) sendDutyRemindersForOffset(offset int) {
+func (s *Scheduler) sendDutyRemindersForOffset(offset int) bool {
 	targetDate := time.Now().AddDate(0, 0, offset).Format("2006-01-02")
 
 	rows, err := s.db.Query(`
@@ -565,7 +571,7 @@ func (s *Scheduler) sendDutyRemindersForOffset(offset int) {
 	if err != nil {
 		logIfBusy(err, "sendDutyReminders.query")
 		slog.Error("scheduler duty reminders query slots failed", "error", err, "days_before", offset)
-		return
+		return false
 	}
 	defer rows.Close()
 
@@ -577,9 +583,10 @@ func (s *Scheduler) sendDutyRemindersForOffset(offset int) {
 		slots = append(slots, sl)
 	}
 	if len(slots) == 0 {
-		return
+		return true
 	}
 
+	ok := true
 	userSlots := map[int][]openSlot{}
 	userInfo := map[int]reminderUser{}
 
@@ -587,6 +594,7 @@ func (s *Scheduler) sendDutyRemindersForOffset(offset int) {
 		users, err := s.eligibleUsers(sl)
 		if err != nil {
 			slog.Error("scheduler duty reminders eligible users failed", "slot", sl.id, "error", err)
+			ok = false
 			continue
 		}
 		for _, u := range users {
@@ -641,6 +649,7 @@ func (s *Scheduler) sendDutyRemindersForOffset(offset int) {
 	}
 
 	s.sendBoardOverview(offset, targetDate, slots)
+	return ok
 }
 
 // sendBoardOverview verschickt eine vereinsweite Übersicht über weiterhin

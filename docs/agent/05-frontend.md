@@ -2,7 +2,7 @@
 
 **Auth:** `const { user, login, logout, loading } = useAuth()` — `user` hat `email`, `role` (aus JWT).
 **API:** `import { api } from '../lib/api'` → `api.get('/members')` (Bearer + Auto-Refresh bei 401).
-**Neue Seite:** Datei in `web/src/pages/`, Route in `App.tsx` unter dem `AppShell`-Outlet, ggf. Nav-Eintrag in `AppShell.tsx` (`roles`-Array).
+**Neue Seite:** Datei in `web/src/pages/`, Route in `App.tsx` unter dem `AppShell`-Outlet **per `lazy(() => import(...))`** (eigener Chunk; das `Suspense` sitzt in `AppShell`, sofort geladen werden nur Einstiegsseiten und Dashboard), ggf. Nav-Eintrag in `AppShell.tsx` (`roles`-Array). Schwere Bibliotheken nur in nachgeladenen Komponenten importieren und nicht in den Precache aufnehmen (`globIgnores` in `vite.config.ts`, Vorbild hls.js/pdf.js).
 
 ## Styling (Tailwind v4)
 

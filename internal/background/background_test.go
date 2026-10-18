@@ -220,3 +220,17 @@ func TestEach_PanicTrifftNurDenEinzelnenAufruf(t *testing.T) {
 func TestEach_OhneElementeKehrtSofortZurueck(t *testing.T) {
 	background.Each("test.each-empty", 0, 8, func(int) { t.Fatal("aufgerufen") })
 }
+
+// TestWaitTimeout: kehrt nach der Frist zurück, wenn ein Job hängt, und meldet
+// Erfolg, sobald alle fertig sind.
+func TestWaitTimeout(t *testing.T) {
+	release := make(chan struct{})
+	background.Go("test.haengt", func() { <-release })
+	if background.WaitTimeout(30 * time.Millisecond) {
+		t.Error("WaitTimeout meldete Erfolg, obwohl ein Job hing")
+	}
+	close(release)
+	if !background.WaitTimeout(time.Second) {
+		t.Error("WaitTimeout meldete Zeitüberschreitung nach Ende des Jobs")
+	}
+}

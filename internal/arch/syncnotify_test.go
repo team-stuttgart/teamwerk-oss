@@ -26,8 +26,10 @@ import (
 
 // syncNotifyAllowlist: "<Datei relativ zu internal/>:<Funktion>" -> Begründung.
 var syncNotifyAllowlist = map[string]string{
-	"videos/worker.go:notifySend":            "Transcode-Worker läuft außerhalb des Requests",
-	"matchreports/notify.go:notifyReviewers": "wird nur über background.Go aufgerufen (submit.go)",
+	"videos/worker.go:notifySend":                 "Transcode-Worker läuft außerhalb des Requests",
+	"matchreports/notify.go:notifyReviewers":      "wird nur über background.Go aufgerufen (submit.go)",
+	"carpooling/handler.go:notifyTeamForNewSuche": "wird nur über background.Go aufgerufen (Upsert)",
+	"carpooling/handler.go:notifyOpposite":        "wird nur über background.Go aufgerufen (Upsert)",
 }
 
 type syncNotifyHit struct {
@@ -76,17 +78,16 @@ func syncNotifyCalls(fset *token.FileSet, f *ast.File, notifyAlias, backgroundAl
 		if !ok {
 			continue
 		}
+		// Jede Verwendung von notify.Send zählt — auch als Wert
+		// (`send := notify.Send; send(...)`), sonst schlüpfte ein handgebauter
+		// synchroner Aufruf am Gate vorbei.
 		ast.Inspect(fd, func(n ast.Node) bool {
-			call, ok := n.(*ast.CallExpr)
-			if !ok {
-				return true
-			}
-			sel, ok := call.Fun.(*ast.SelectorExpr)
+			sel, ok := n.(*ast.SelectorExpr)
 			if !ok || sel.Sel.Name != "Send" {
 				return true
 			}
-			if ident, ok := sel.X.(*ast.Ident); ok && ident.Name == notifyAlias && !inBackground(call.Pos()) {
-				hits = append(hits, syncNotifyHit{fn: fd.Name.Name, line: fset.Position(call.Pos()).Line})
+			if ident, ok := sel.X.(*ast.Ident); ok && ident.Name == notifyAlias && !inBackground(sel.Pos()) {
+				hits = append(hits, syncNotifyHit{fn: fd.Name.Name, line: fset.Position(sel.Pos()).Line})
 			}
 			return true
 		})
@@ -176,8 +177,9 @@ func TestArchitecture_SyncNotifyAllowlistOhneWaisen(t *testing.T) {
 	}
 }
 
-// Poison: der Detektor erkennt notify.Send (auch unter Alias) samt Funktion,
-// nicht aber SendAsync und nicht einen Aufruf innerhalb von background.Go.
+// Poison: der Detektor erkennt notify.Send (auch unter Alias und als Wert)
+// samt Funktion, nicht aber SendAsync und nicht einen Aufruf innerhalb von
+// background.Go.
 func TestArchitecture_SyncNotifyDetektor(t *testing.T) {
 	src := `package x
 import n "x/notify"
@@ -185,6 +187,7 @@ import bg "x/background"
 func a() { n.Send(nil, nil, nil, "", "", "", "") }
 func b() { n.SendAsync(nil, nil, nil, "", "", "", "") }
 func c() { bg.Go("x", func() { n.Send(nil, nil, nil, "", "", "", "") }) }
+func d() { s := n.Send; s(nil, nil, nil, "", "", "", "") }
 `
 	fset := token.NewFileSet()
 	f, err := parser.ParseFile(fset, "x.go", src, 0)
@@ -192,7 +195,7 @@ func c() { bg.Go("x", func() { n.Send(nil, nil, nil, "", "", "", "") }) }
 		t.Fatal(err)
 	}
 	got := syncNotifyCalls(fset, f, "n", "bg")
-	if len(got) != 1 || got[0].fn != "a" || got[0].line != 4 {
-		t.Errorf("erwartet genau den Aufruf in a (Zeile 4), got %+v", got)
+	if len(got) != 2 || got[0].fn != "a" || got[1].fn != "d" {
+		t.Errorf("erwartet die Aufrufe in a und d (Wert-Verwendung), got %+v", got)
 	}
 }

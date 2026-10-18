@@ -15,6 +15,7 @@ import (
 	"runtime/debug"
 	"sync"
 	"sync/atomic"
+	"time"
 )
 
 // panicsTotal zählt abgefangene Background-Job-Panics seit Prozessstart.
@@ -109,6 +110,20 @@ func Wait() {
 		runningCond.Wait()
 	}
 	runningMu.Unlock()
+}
+
+// WaitTimeout wartet wie Wait, höchstens d lang, und meldet, ob alle Jobs
+// fertig wurden. Für Stellen, die nicht hängen dürfen: Herunterfahren und das
+// Aufräumen in Tests (Wait zählt prozessweit — auch die Jobs paralleler Tests).
+func WaitTimeout(d time.Duration) bool {
+	done := make(chan struct{})
+	go func() { Wait(); close(done) }()
+	select {
+	case <-done:
+		return true
+	case <-time.After(d):
+		return false
+	}
 }
 
 // PanicsTotal liefert die Anzahl bisher abgefangener Background-Job-Panics.
