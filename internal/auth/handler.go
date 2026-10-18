@@ -38,6 +38,45 @@ type Handler struct {
 	// Mailversand je Konto-Name, geschützt durch fpMu. Resettet bei Neustart.
 	fpMu   sync.Mutex
 	fpLast map[string]time.Time
+
+	// Schein-Sperre für unbekannte Login-Namen (in-process): sie „sperren“
+	// nach derselben Zahl Fehlversuche wie echte Konten. Sonst verriete die
+	// 429 eines gesperrten Kontos, dass es existiert.
+	ghostMu sync.Mutex
+	ghost   map[string]ghostLock
+}
+
+type ghostLock struct {
+	failures int
+	until    time.Time
+}
+
+// maxGhostEntries begrenzt den Speicher der Schein-Sperre.
+const maxGhostEntries = 10000
+
+func (h *Handler) ghostLocked(name string) bool {
+	h.ghostMu.Lock()
+	defer h.ghostMu.Unlock()
+	g, ok := h.ghost[strings.ToLower(name)]
+	return ok && time.Now().Before(g.until)
+}
+
+func (h *Handler) ghostFailure(name string) {
+	if h.cfg == nil || h.cfg.LoginMaxFailures <= 0 {
+		return
+	}
+	key := strings.ToLower(name)
+	h.ghostMu.Lock()
+	defer h.ghostMu.Unlock()
+	if h.ghost == nil || len(h.ghost) >= maxGhostEntries {
+		h.ghost = make(map[string]ghostLock)
+	}
+	g := h.ghost[key]
+	g.failures++
+	if g.failures >= h.cfg.LoginMaxFailures {
+		g = ghostLock{until: time.Now().Add(time.Duration(h.cfg.LoginLockMinutes) * time.Minute)}
+	}
+	h.ghost[key] = g
 }
 
 func NewHandler(db *sql.DB, cfg *appconfig.Config, jwtSecret string, m *mailer.Mailer, baseURL string, h *hub.EventHub) *Handler {
@@ -163,7 +202,12 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		req.Email, req.Email,
 	).Scan(&id, &hash, &role, &ident, &failedCount, &lockedUntil)
 	if err == sql.ErrNoRows {
+		if h.ghostLocked(req.Email) {
+			http.Error(w, "too many attempts", http.StatusTooManyRequests)
+			return
+		}
 		bcrypt.CompareHashAndPassword(dummyHash(), []byte(req.Password)) //nolint:errcheck
+		h.ghostFailure(req.Email)
 		http.Error(w, "invalid credentials", http.StatusUnauthorized)
 		return
 	} else if err != nil {

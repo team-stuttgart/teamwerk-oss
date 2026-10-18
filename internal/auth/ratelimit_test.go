@@ -265,3 +265,32 @@ func TestRefresh_ReuseBeendetAlleSitzungen(t *testing.T) {
 		t.Errorf("nach Reuse müssen alle Sitzungen enden, übrig: %d", n)
 	}
 }
+
+// Ein unbekannter Login-Name „sperrt“ nach derselben Zahl Fehlversuche wie ein
+// echtes Konto: die 429 verrät nicht mehr, ob es das Konto gibt.
+func TestLogin_UnbekanntesKontoSperrtGenauso(t *testing.T) {
+	db := testutil.NewDB(t)
+	userID := testutil.CreateUser(t, db, "standard")
+	email := emailSuffix(t, db, userID)
+	cfg := &appconfig.Config{JWTSecret: testutil.TestJWTSecret, LoginMaxFailures: 3, LoginLockMinutes: 15}
+	srv := authServerWithConfig(t, db, cfg)
+
+	statuses := func(name string) []int {
+		var out []int
+		for i := 0; i < 4; i++ {
+			res := testutil.Post(t, srv, "/api/auth/login", "", map[string]string{"email": name, "password": "falsch"})
+			res.Body.Close()
+			out = append(out, res.StatusCode)
+		}
+		return out
+	}
+	real, ghost := statuses(email), statuses("niemand@example.org")
+	for i := range real {
+		if real[i] != ghost[i] {
+			t.Fatalf("Antworten unterscheiden sich: echt %v, unbekannt %v", real, ghost)
+		}
+	}
+	if real[3] != http.StatusTooManyRequests {
+		t.Errorf("vierter Versuch: %d, want 429", real[3])
+	}
+}
