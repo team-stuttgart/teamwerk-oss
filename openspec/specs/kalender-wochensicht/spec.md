@@ -127,7 +127,12 @@ Die fixierte Kopfzeile SHALL „Vorherige Woche“, „Nächste Woche“, „Heu
 - **THEN** zeigt der Kalender die vorige Woche
 
 ### Requirement: Laden je Woche
-Der Kalender SHALL Spiele, Trainings und Abwesenheiten nur für die angezeigte Woche laden (`from`/`to`) und bei Live-Ereignissen nur diese Woche neu laden.
+Der Kalender SHALL Spiele, Trainings und Abwesenheiten nur für die angezeigte Woche laden (`from`/`to`) und bei Live-Ereignissen nur diese Woche neu laden. Je Datenquelle SHALL nur die jüngste Anfrage gelten: eine überholte wird abgebrochen, ihre Antwort verworfen.
+
+#### Scenario: Schneller Wochenwechsel
+- **WHEN** der Nutzer zweimal schnell weiterschaltet und die Antwort der Zwischenwoche erst danach eintrifft
+- **THEN** zeigt der Kalender die Termine der angezeigten Woche
+- **AND** die Anfrage der Zwischenwoche ist abgebrochen
 
 #### Scenario: Wochenwechsel lädt neu
 - **WHEN** der Nutzer zur nächsten Woche wechselt

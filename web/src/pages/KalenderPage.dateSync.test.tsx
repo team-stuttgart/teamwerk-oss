@@ -121,11 +121,11 @@ describe('KalenderPage — Woche und URL (kalender-date-param)', () => {
       </MemoryRouter>,
     )
     await waitFor(() => screen.getByText(/KW 43/))
-    expect(mockGet).toHaveBeenCalledWith('/games?from=2026-10-19&to=2026-10-25')
+    expect(mockGet).toHaveBeenCalledWith('/games?from=2026-10-19&to=2026-10-25', expect.anything())
     await userEvent.click(screen.getByLabelText('Nächste Woche'))
     await userEvent.click(screen.getByLabelText('Nächste Woche'))
     await waitFor(() => expect(screen.getByText(/KW 45/)).toBeTruthy())
     expect(screen.getByTestId('loc').textContent).toContain('date=2026-11-02')
-    expect(mockGet).toHaveBeenCalledWith('/games?from=2026-11-02&to=2026-11-08')
+    expect(mockGet).toHaveBeenCalledWith('/games?from=2026-11-02&to=2026-11-08', expect.anything())
   })
 })
