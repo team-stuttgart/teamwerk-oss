@@ -21,19 +21,3 @@ Spiel-Kacheln (heim, auswärts, generisch) im Monatskalender SHALL `confirmed_co
 #### Scenario: rsvp_opt_out-Spiel
 - **WHEN** ein Spiel `rsvp_opt_out = 1` hat
 - **THEN** werden die vom Backend berechneten Zähler unverändert angezeigt (kein Sonderfall im Frontend)
-
-### Requirement: Dienst-Punkt in Teamname-Zeile
-
-Der Dienst-Punkt einer Spiel-Kachel SHALL rechts in der Teamname-Zeile (erste Zeile) erscheinen, nicht in der Uhrzeitzeile.
-
-#### Scenario: Dienst-Punkt bei vorhandenen Slots
-- **WHEN** ein Spiel `slot_count > 0` hat und die Kachel ≥ 80 px breit ist
-- **THEN** erscheint ein farbiger Punkt am rechten Rand der Teamname-Zeile (grün/gelb/rot nach Füllgrad)
-
-#### Scenario: Kein Dienst-Punkt ohne Slots
-- **WHEN** ein Spiel `slot_count = 0` hat
-- **THEN** ist kein Dienst-Punkt sichtbar
-
-#### Scenario: Dienst-Punkt auf schmalen Kacheln
-- **WHEN** die Kachel < 80 px breit ist
-- **THEN** ist der Dienst-Punkt nicht sichtbar
