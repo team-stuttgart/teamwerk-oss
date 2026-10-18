@@ -15,6 +15,9 @@ export interface SeasonWindow {
 /** Wie weit die Liste ohne Saisongrenze in jede Richtung reicht. */
 const ROLLING_DAYS = 365
 
+/** Höchste Reichweite je Richtung; zusammen unter der Server-Grenze von 1500 Tagen. */
+const MAX_REACH_DAYS = 730
+
 export function isoDaysFrom(now: Date, days: number): string {
   return new Date(now.getTime() + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
 }
@@ -39,8 +42,15 @@ export function terminLoadWindow(
   const today = isoDaysFrom(now, 0)
   const pastFloor = isoDaysFrom(now, -ROLLING_DAYS)
   const futureHorizon = isoDaysFrom(now, ROLLING_DAYS)
+  const from = showPast ? (season.start_date < pastFloor ? season.start_date : pastFloor) : today
+  const to = season.end_date > futureHorizon ? season.end_date : futureHorizon
+  // Kappung: der Server nimmt für /games/my höchstens 1500 Tage. Eine veraltete
+  // aktive Saison oder ein Tippfehler im Saisonende (2099) sprengte sonst das
+  // Fenster, und die ganze Liste fiel mit 400 aus.
+  const minFrom = isoDaysFrom(now, -MAX_REACH_DAYS)
+  const maxTo = isoDaysFrom(now, MAX_REACH_DAYS)
   return {
-    from: showPast ? (season.start_date < pastFloor ? season.start_date : pastFloor) : today,
-    to: season.end_date > futureHorizon ? season.end_date : futureHorizon,
+    from: from < minFrom ? minFrom : from,
+    to: to > maxTo ? maxTo : to,
   }
 }

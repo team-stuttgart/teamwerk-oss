@@ -9,6 +9,7 @@ import { Menu, X, Eye, RefreshCw, ChevronDown, ChevronRight, ChevronLeft, AlertT
 import { BottomNav, type BottomNavItem } from './ui'
 import { useUiVariant } from '../lib/uiVariant'
 import ChangelogModal from './ChangelogModal'
+import RouteErrorBoundary from './RouteErrorBoundary'
 import MaintenanceBanner from './MaintenanceBanner'
 import { useAuth } from '../contexts/AuthContext'
 import { useMediaQuery } from '../lib/useMediaQuery'
@@ -656,10 +657,14 @@ export default function AppShell() {
             </div>
           )}
           <HistoryBaseContext.Provider value={initialHistoryIdx}>
-            {/* Seiten laden als eigene Chunks (App.tsx); die Hülle bleibt stehen. */}
-            <Suspense fallback={<p className="text-sm text-brand-text-muted">Laden…</p>}>
-              <Outlet />
-            </Suspense>
+            {/* Seiten werden nachgeladen (React.lazy in App.tsx). Ein Fehler beim
+                Laden zeigt einen Hinweis statt einer weißen App; der key setzt
+                die Grenze beim Seitenwechsel zurück. */}
+            <RouteErrorBoundary key={location.pathname}>
+              <Suspense fallback={<p className="text-sm text-brand-text-muted">Laden…</p>}>
+                <Outlet />
+              </Suspense>
+            </RouteErrorBoundary>
           </HistoryBaseContext.Provider>
         </main>
         </div>

@@ -415,24 +415,25 @@ export default function TerminePage() {
   const load = (silent = false) => {
     if (!silent) setLoading(true)
     const signal = beginListRequest()
-    Promise.all([
+    // allSettled: fällt eine der beiden Quellen aus, bleibt die andere sichtbar
+    // (vorher riss ein Fehler bei /games/my auch die Trainings mit).
+    Promise.allSettled([
       api.get(`/training-sessions?from=${from}&to=${to}&limit=500`, { signal }),
       api.get(`/games/my?from=${from}&to=${to}`, { signal }),
     ])
       .then(([trainingsRes, gamesRes]) => {
+        // Abgebrochene (überholte) Anfragen sind kein Fehler.
         if (signal.aborted) return
-        setLoadError(false)
         // /training-sessions liefert {items,total}; /games/my bleibt ein Array.
-        const sessionItems: Session[] = Array.isArray(trainingsRes.data?.items)
-          ? trainingsRes.data.items
-          : (Array.isArray(trainingsRes.data) ? trainingsRes.data : [])
+        const tData = trainingsRes.status === 'fulfilled' ? trainingsRes.value.data : null
+        const sessionItems: Session[] = Array.isArray(tData?.items) ? tData.items : (Array.isArray(tData) ? tData : [])
         const trainings: Termin[] = sessionItems.map((s: Session) => ({ kind: 'training' as const, data: s }))
-        const games: Termin[] = (gamesRes.data ?? []).map((g: Game) => ({ kind: 'game' as const, data: g }))
+        const gData = gamesRes.status === 'fulfilled' ? gamesRes.value.data : null
+        const games: Termin[] = (gData ?? []).map((g: Game) => ({ kind: 'game' as const, data: g }))
         const merged = [...trainings, ...games].sort((a, b) => sortKey(a).localeCompare(sortKey(b)))
         setTermine(merged)
+        setLoadError(trainingsRes.status === 'rejected' || gamesRes.status === 'rejected')
       })
-      // Abgebrochene (überholte) Anfragen sind kein Fehler.
-      .catch(() => { if (!signal.aborted) setLoadError(true) })
       .finally(() => { if (!signal.aborted) setLoading(false) })
   }
 
