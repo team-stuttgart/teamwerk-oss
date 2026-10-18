@@ -597,7 +597,6 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 			r.Post("/api/venues", h.Venues.Create)
 			r.Post("/api/venues/import", h.Venues.Import)
 			r.Post("/api/venues/coordinates/import", h.Venues.ImportCoordinates)
-			r.Delete("/api/venues", h.Venues.DeleteAll)
 			r.Put("/api/venues/{id}", h.Venues.Update)
 			r.Delete("/api/venues/{id}", h.Venues.Delete)
 			r.Post("/api/games", h.Games.CreateGame)
@@ -605,6 +604,22 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 			r.Put("/api/games/{id}/note", h.Games.UpdateGameNote)
 			r.Put("/api/games/{id}/meeting", h.Games.UpdateGameMeeting)
 			r.Delete("/api/games/{id}", h.Games.DeleteGame)
+		})
+
+		// Vereinsweite Massenoperationen: das CanAny-Gate (RequirePermission)
+		// ließe jeden Mannschafts-Stab durch, die Wirkung trifft aber alle
+		// Mannschaften — deshalb das vereinsweite Recht.
+		r.Group(func(r chi.Router) {
+			r.Use(auth.RequireClubPermission(rights.Spielbetrieb, rights.Write))
+			r.Delete("/api/venues", h.Venues.DeleteAll)
+		})
+		r.Group(func(r chi.Router) {
+			r.Use(auth.RequireClubPermission(rights.Dienste, rights.Write))
+			r.Post("/api/games/regenerate-day", h.Games.RegenerateDaySlots)
+		})
+		r.Group(func(r chi.Router) {
+			r.Use(auth.RequireClubPermission(rights.Kader, rights.Write))
+			r.Post("/api/kader/copy-from-season", h.Kader.CopyFromSeason)
 		})
 
 		// dienste: write — Dienst-Slots, Regen, Ausrichter-Tag, Abhaken
@@ -620,7 +635,6 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 			// die Slot-Pflege, also Capability manage_duties.
 			r.Get("/api/duty-slots/export", h.Duties.ExportSlots)
 			r.Post("/api/games/{id}/regenerate", h.Games.RegenerateSlots)
-			r.Post("/api/games/regenerate-day", h.Games.RegenerateDaySlots)
 			// Tages-Ausrichter ändern — beide Wege derselbe Codepfad, preview
 			// endet mit Rollback (steht deshalb in der broadcastAllowlist).
 			r.Post("/api/game-days/host/preview", h.Games.PreviewGameDayHost)
@@ -924,7 +938,6 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 			r.Put("/api/kader/{id}", h.Kader.UpdateKader)
 			r.Delete("/api/kader/{id}", h.Kader.DeleteKader)
 			r.Patch("/api/kader/{id}/games-per-season", h.Kader.PatchGamesPerSeason)
-			r.Post("/api/kader/copy-from-season", h.Kader.CopyFromSeason)
 			r.Post("/api/kader/auto-assign", h.Kader.AutoAssign)
 			// Übungsgruppen: benannte Kader ohne teams-Zwilling. Seit
 			// uebungsgruppen-trainer-zugriff im selben Tier wie /api/kader —

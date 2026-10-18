@@ -24,7 +24,9 @@ import (
 	"time"
 
 	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
+	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
 	"github.com/UlrichFrank/teamwerk-oss/internal/httpx"
+	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
 	"github.com/UlrichFrank/teamwerk-oss/internal/settings"
 )
 
@@ -203,6 +205,15 @@ func (h *Handler) runGameDayHost(ctx context.Context, r *http.Request, apply boo
 		return gameDayHostResponse{}, RegenSummary{}, hostErr(http.StatusBadRequest, "inactive_ausrichter")
 	}
 
+	// Der Wechsel regeneriert die Dienste ALLER Termine des Tages. Das Router-
+	// Gate (CanAny) ließe jeden Mannschafts-Stab durch; ohne vereinsweites
+	// Recht muss der Aufrufer deshalb Stab aller betroffenen Mannschaften sein.
+	if ok, err := canChangeGameDayHost(ctx, tx, auth.ClaimsFromCtx(ctx), seasonID, date); err != nil {
+		return gameDayHostResponse{}, RegenSummary{}, hostErr(http.StatusInternalServerError, httpx.CodeInternal)
+	} else if !ok {
+		return gameDayHostResponse{}, RegenSummary{}, hostErr(http.StatusForbidden, httpx.CodeForbidden)
+	}
+
 	slotsBefore, assignmentsBefore, err := countDayDuties(ctx, tx, seasonID, date)
 	if err != nil {
 		return gameDayHostResponse{}, RegenSummary{}, hostErr(http.StatusInternalServerError, httpx.CodeInternal)
@@ -273,6 +284,34 @@ func (h *Handler) runGameDayHost(ctx context.Context, r *http.Request, apply boo
 }
 
 // --- Helfer -----------------------------------------------------------------------------
+
+// canChangeGameDayHost: vereinsweites dienste:write darf jeden Tag; sonst muss
+// der Aufrufer in jeder Mannschaft mit Termin an diesem Tag (aktive Saison)
+// eine Funktion mit dienste:write tragen. Ein Tag ohne Termine bleibt dem
+// vereinsweiten Recht vorbehalten.
+func canChangeGameDayHost(ctx context.Context, tx *sql.Tx, claims *auth.Claims, seasonID int, date string) (bool, error) {
+	if claims == nil {
+		return false, nil
+	}
+	if claims.Can(rights.Dienste, rights.Write) {
+		return true, nil
+	}
+	var teams, own int
+	err := tx.QueryRowContext(ctx, `
+		WITH day_teams AS (
+			SELECT DISTINCT gt.team_id FROM games g JOIN game_teams gt ON gt.game_id = g.id
+			WHERE g.season_id = ? AND substr(g.date, 1, 10) = ?
+		)
+		SELECT (SELECT COUNT(*) FROM day_teams),
+		       (SELECT COUNT(DISTINCT dt.team_id) FROM day_teams dt
+		        JOIN `+appdb.StaffMembershipsOf(rights.Dienste, rights.Write)+` sm ON sm.team_id = dt.team_id AND sm.season_id = ?
+		        JOIN members m ON m.id = sm.member_id AND m.user_id = ?)`,
+		seasonID, date, seasonID, claims.UserID).Scan(&teams, &own)
+	if err != nil {
+		return false, err
+	}
+	return teams > 0 && own == teams, nil
+}
 
 // dayKey kürzt ein Datum auf die reine "2006-01-02"-Form (SQLite-DATE-Gotcha).
 func dayKey(date string) string {
