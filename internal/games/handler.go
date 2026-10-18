@@ -3859,6 +3859,9 @@ func (h *Handler) SaveAttendances(w http.ResponseWriter, r *http.Request) {
 	// (egal ob automatisch aus einer Abwesenheit oder manuell) wäre das eine
 	// stille Herabstufung von "entschuldigt" auf "fehlt". `present=true` bleibt
 	// erlaubt — der Trainer kann bewusst erfassen, dass jemand trotz Absage da war.
+	// Nimmt er dieses Häkchen zurück, wird die Zeile gelöscht: zurück auf
+	// "entschuldigt" statt "fehlt". Ohne das blieb present=1 stehen, und der
+	// Haken kehrte nach dem Live-Update zurück.
 	declined, err := declinedMembersForGame(r.Context(), tx, gameID)
 	if err != nil {
 		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, fmt.Errorf("SaveGameAttendances declined lookup: %w", err))
@@ -3868,6 +3871,12 @@ func (h *Handler) SaveAttendances(w http.ResponseWriter, r *http.Request) {
 	wroteAny := false
 	for _, e := range entries {
 		if !e.Present && declined[e.MemberID] {
+			if _, err := tx.ExecContext(r.Context(),
+				`DELETE FROM game_attendances WHERE game_id=? AND member_id=? AND present=1`,
+				gameID, e.MemberID); err != nil {
+				httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, fmt.Errorf("SaveGameAttendances undo override: %w", err))
+				return
+			}
 			continue
 		}
 		// Trainer haben keine Anwesenheitserfassung — Ziel-Members, die als Trainer eines

@@ -632,6 +632,53 @@ func TestSaveGameAttendances_DeclinedButPresentTrue_StillPersisted(t *testing.T)
 	}
 }
 
+// Ein Häkchen "trotz Absage da" lässt sich zurücknehmen: present=false löscht
+// die present=1-Zeile, das Mitglied ist wieder entschuldigt. Eine vorhandene
+// present=0-Zeile (vor der Absage erfasst) bleibt unberührt.
+func TestSaveGameAttendances_DeclinedOverrideCanBeUndone(t *testing.T) {
+	db := testutil.NewDB(t)
+	seasonID := testutil.CreateSeason(t, db, "2025/26")
+	teamID := testutil.CreateTeam(t, db, "Team A")
+	gameID := testutil.CreateGame(t, db, seasonID, teamID, "2026-06-14")
+	trainerUserID := makeTrainer(t, db, teamID, seasonID)
+	kaderID := kaderOf(t, db, teamID, seasonID)
+	overridden := testutil.CreateMember(t, db, 0)
+	missedBefore := testutil.CreateMember(t, db, 0)
+	addKaderMember(t, db, kaderID, overridden)
+	addKaderMember(t, db, kaderID, missedBefore)
+	if _, err := db.Exec(
+		`INSERT INTO game_attendances (game_id, member_id, present) VALUES (?, ?, 0)`,
+		gameID, missedBefore); err != nil {
+		t.Fatalf("game_attendances: %v", err)
+	}
+	declineGame(t, db, gameID, overridden, trainerUserID, false)
+	declineGame(t, db, gameID, missedBefore, trainerUserID, false)
+
+	srv := testServer(t, db)
+	token := testutil.Token(t, trainerUserID, "standard", []string{"trainer"})
+	url := fmt.Sprintf("/api/games/%d/attendances", gameID)
+	for _, present := range []bool{true, false} {
+		body := []map[string]any{
+			{"member_id": overridden, "present": present},
+			{"member_id": missedBefore, "present": false},
+		}
+		res := testutil.Post(t, srv, url, token, body)
+		res.Body.Close()
+		if res.StatusCode != http.StatusNoContent {
+			t.Fatalf("present=%v: expected 204, got %d", present, res.StatusCode)
+		}
+	}
+	if n := gameAttendanceRowCount(t, db, gameID, overridden); n != 0 {
+		t.Errorf("zurückgenommenes Häkchen muss die Zeile löschen, got %d Zeilen", n)
+	}
+	var present int
+	if err := db.QueryRow(
+		`SELECT present FROM game_attendances WHERE game_id=? AND member_id=?`,
+		gameID, missedBefore).Scan(&present); err != nil || present != 0 {
+		t.Errorf("present=0-Zeile muss bleiben: present=%d err=%v", present, err)
+	}
+}
+
 // Wiederholte Bulk-Saves (Frontend schickt bei jedem Klick das ganze Roster)
 // dürfen die Absage nicht doch noch herabstufen.
 func TestSaveGameAttendances_RepeatedPresentFalseStaysIdempotent(t *testing.T) {

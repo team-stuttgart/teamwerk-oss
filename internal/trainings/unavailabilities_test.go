@@ -441,6 +441,29 @@ func TestSaveAttendances_DeclinedButPresentTrue_StillPersisted(t *testing.T) {
 	}
 }
 
+// Ein Häkchen "trotz Absage da" lässt sich zurücknehmen: present=false löscht
+// die present=1-Zeile, das Mitglied ist wieder entschuldigt.
+func TestSaveAttendances_DeclinedOverrideCanBeUndone(t *testing.T) {
+	_, sc := setupUnavail(t)
+	pastSession := testutil.CreateTrainingSessionForSeries(t, sc.db, sc.teamID, sc.seasonID, sc.seriesID, "2026-03-15")
+	member := testutil.CreateMember(t, sc.db, 0)
+	sc.db.Exec(`INSERT OR IGNORE INTO kader_members (kader_id, member_id) VALUES (?, ?)`, sc.kaderID, member)
+	declineSession(t, sc.db, pastSession, member, sc.trainerUser, false)
+
+	url := fmt.Sprintf("/api/training-sessions/%d/attendances", pastSession)
+	for _, present := range []bool{true, false} {
+		body := []map[string]any{{"member_id": member, "present": present}}
+		res := testutil.Post(t, sc.srv, url, sc.trainerToken, body)
+		res.Body.Close()
+		if res.StatusCode != http.StatusNoContent {
+			t.Fatalf("present=%v: expected 204, got %d", present, res.StatusCode)
+		}
+	}
+	if n := trainingAttendanceRowCount(t, sc.db, pastSession, member); n != 0 {
+		t.Errorf("zurückgenommenes Häkchen muss die Zeile löschen, got %d Zeilen", n)
+	}
+}
+
 // Beide Skips (Serien-Abmeldung und Absage) dürfen sich nicht gegenseitig
 // blockieren: der Serien-Skip greift weiterhin auch für present=true, der
 // Absage-Skip nur für present=false, und normale Mitglieder bleiben unberührt.

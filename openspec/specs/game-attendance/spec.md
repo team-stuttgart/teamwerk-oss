@@ -5,7 +5,7 @@ TBD - created by syncing change anwesenheits-statistik. Update Purpose after syn
 ## Requirements
 ### Requirement: Trainer kann Spiel-Anwesenheit nach dem Spiel erfassen
 
-Ein Trainer eines Teams des Spiels, ein Mitglied der sportlichen Leitung oder ein Admin SHALL nach einem Spiel die tatsächliche Anwesenheit aller Kader-Mitglieder als Bulk-Operation erfassen können. Bestehende Einträge werden überschrieben (Upsert auf `UNIQUE(game_id, member_id)`). Ein eingehender Eintrag mit `present=false` SHALL **nicht** persistiert werden (keine `game_attendances`-Zeile angelegt oder aktualisiert), wenn für dieses Mitglied und dieses Spiel eine Absage vorliegt (`game_responses.status='declined'`) — unabhängig davon, ob eine Abwesenheit hinterlegt ist (`absence_id`). Ein Eintrag mit `present=true` SHALL für dieses Mitglied unabhängig vom Absage-Status immer persistiert werden.
+Ein Trainer eines Teams des Spiels, ein Mitglied der sportlichen Leitung oder ein Admin SHALL nach einem Spiel die tatsächliche Anwesenheit aller Kader-Mitglieder als Bulk-Operation erfassen können. Bestehende Einträge werden überschrieben (Upsert auf `UNIQUE(game_id, member_id)`). Ein eingehender Eintrag mit `present=false` SHALL **nicht** persistiert werden (keine `game_attendances`-Zeile angelegt oder aktualisiert), wenn für dieses Mitglied und dieses Spiel eine Absage vorliegt (`game_responses.status='declined'`) — unabhängig davon, ob eine Abwesenheit hinterlegt ist (`absence_id`). Ein Eintrag mit `present=true` SHALL für dieses Mitglied unabhängig vom Absage-Status immer persistiert werden. Besteht für ein abgesagtes Mitglied bereits eine Zeile mit `present=1` und kommt `present=false`, SHALL das System diese Zeile löschen (das Häkchen „trotz Absage da“ wird zurückgenommen, das Mitglied ist wieder entschuldigt); eine Zeile mit `present=0` bleibt unverändert.
 
 #### Scenario: Trainer erfasst Anwesenheit für vergangenes Spiel
 
@@ -58,6 +58,11 @@ Ein Trainer eines Teams des Spiels, ein Mitglied der sportlichen Leitung oder ei
 
 - **WHEN** für ein abgesagtes Mitglied noch keine `game_attendances`-Zeile existiert und ein Bulk-Save mit `present=false` für dieses Mitglied wiederholt aufgerufen wird
 - **THEN** bleibt das Mitglied ohne `game_attendances`-Zeile und wird von der Statistik weiterhin als `excused` klassifiziert (Capability `attendance-statistics`)
+
+#### Scenario: Häkchen „trotz Absage da“ lässt sich zurücknehmen
+
+- **WHEN** für ein abgesagtes Mitglied eine `game_attendances`-Zeile mit `present=1` existiert und ein Trainer `POST /api/games/{id}/attendances` mit `present=false` für dieses Mitglied aufruft
+- **THEN** wird die Zeile gelöscht, und die Statistik klassifiziert das Mitglied für dieses Spiel wieder als `excused`
 
 ### Requirement: Anwesenheitsliste eines Spiels abrufen
 

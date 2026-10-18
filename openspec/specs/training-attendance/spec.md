@@ -5,7 +5,7 @@ TBD - created by archiving change trainingsplanung. Update Purpose after archive
 ## Requirements
 ### Requirement: Trainer kann Anwesenheit nach dem Training erfassen
 
-Ein Trainer oder Admin SHALL nach einem Training die tatsächliche Anwesenheit aller Mitglieder des Teams als Bulk-Operation erfassen können. Bestehende Einträge werden überschrieben. Ein eingehender Eintrag mit `present=false` SHALL **nicht** persistiert werden (keine `training_attendances`-Zeile angelegt oder aktualisiert), wenn für dieses Mitglied und diese Session eine Absage vorliegt (`training_responses.status='declined'`) — unabhängig davon, ob eine Abwesenheit hinterlegt ist (`absence_id`). Ein Eintrag mit `present=true` SHALL für dieses Mitglied unabhängig vom Absage-Status immer persistiert werden.
+Ein Trainer oder Admin SHALL nach einem Training die tatsächliche Anwesenheit aller Mitglieder des Teams als Bulk-Operation erfassen können. Bestehende Einträge werden überschrieben. Ein eingehender Eintrag mit `present=false` SHALL **nicht** persistiert werden (keine `training_attendances`-Zeile angelegt oder aktualisiert), wenn für dieses Mitglied und diese Session eine Absage vorliegt (`training_responses.status='declined'`) — unabhängig davon, ob eine Abwesenheit hinterlegt ist (`absence_id`). Ein Eintrag mit `present=true` SHALL für dieses Mitglied unabhängig vom Absage-Status immer persistiert werden. Besteht für ein abgesagtes Mitglied bereits eine Zeile mit `present=1` und kommt `present=false`, SHALL das System diese Zeile löschen (das Häkchen „trotz Absage da“ wird zurückgenommen, das Mitglied ist wieder entschuldigt); eine Zeile mit `present=0` bleibt unverändert.
 
 #### Scenario: Anwesenheit erfassen
 
@@ -37,6 +37,11 @@ Ein Trainer oder Admin SHALL nach einem Training die tatsächliche Anwesenheit a
 
 - **WHEN** für ein abgesagtes Mitglied noch keine `training_attendances`-Zeile existiert und ein Bulk-Save mit `present=false` für dieses Mitglied wiederholt aufgerufen wird
 - **THEN** bleibt das Mitglied ohne `training_attendances`-Zeile und wird von der Statistik weiterhin als `excused` klassifiziert (Capability `attendance-statistics`)
+
+#### Scenario: Häkchen „trotz Absage da“ lässt sich zurücknehmen
+
+- **WHEN** für ein abgesagtes Mitglied eine `training_attendances`-Zeile mit `present=1` existiert und ein Trainer `POST /api/training-sessions/{id}/attendances` mit `present=false` für dieses Mitglied aufruft
+- **THEN** wird die Zeile gelöscht, und die Statistik klassifiziert das Mitglied für diese Session wieder als `excused`
 
 ### Requirement: Trainer kann Anwesenheitsliste einer Session abrufen
 Ein Trainer oder Admin SHALL die Anwesenheitsliste einer Session abrufen können, die beide Dimensionen zeigt: RSVP-Status (was angesagt wurde) und tatsächliche Anwesenheit. Jedes Element der Liste SHALL ein `is_extended`-Feld enthalten, das anzeigt, ob das Mitglied zum primären Kader (`false`) oder zum erweiterten Kader (`true`) gehört. Mitglieder, die in beiden Kadern sind, SHALL nur einmal erscheinen und gelten als primäres Kader-Mitglied (`is_extended: false`). Für primäre Kader-Mitglieder ohne explizite Rückmeldung gilt `rsvp_opt_out` der Session: ist es aktiv, wird ihr Status als `confirmed` ausgewiesen. Für erweiterte Kader-Mitglieder gilt `rsvp_opt_out` NICHT — ihr Status ist `null` wenn keine explizite Rückmeldung vorliegt, unabhängig von der Session-Konfiguration.
