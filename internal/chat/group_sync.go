@@ -235,7 +235,9 @@ func (h *Handler) loadSyncTarget(w http.ResponseWriter, r *http.Request, claims 
 		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
 		return 0, false
 	}
-	if createdBy != claims.UserID {
+	// Ein ausgetretener Ersteller verwaltet die Gruppe nicht mehr (er könnte
+	// sich sonst selbst wieder aufnehmen oder sie für alle löschen).
+	if createdBy != claims.UserID || !h.isActiveMember(r, convID, claims.UserID) {
 		httpx.WriteError(w, r, http.StatusForbidden, httpx.CodeForbidden, nil)
 		return 0, false
 	}

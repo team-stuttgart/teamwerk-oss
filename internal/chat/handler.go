@@ -600,7 +600,10 @@ const messageSelect = `
 	LEFT JOIN messages rm ON rm.id = m.reply_to_id
 	LEFT JOIN users ru ON ru.id = rm.sender_id
 	LEFT JOIN media med ON med.id = m.media_id
-	WHERE m.conversation_id = ?`
+	WHERE m.conversation_id = ?
+	  AND NOT EXISTS (SELECT 1 FROM conversation_members cmx
+	                  WHERE cmx.conversation_id = m.conversation_id AND cmx.user_id = ?
+	                    AND cmx.left_at IS NOT NULL AND m.sent_at > cmx.left_at)`
 
 // messagePageSize begrenzt jede ListMessages-Antwort (voll, after, before).
 const messagePageSize = 100
@@ -656,6 +659,8 @@ func (h *Handler) ListMessages(w http.ResponseWriter, r *http.Request) {
 		return v, convErr == nil && v >= 0
 	}
 
+	// Wer die Konversation verlassen hat (oder entfernt wurde), behält den
+	// Verlauf seiner Zeit — aber nur bis left_at, nicht was danach kommt.
 	if !h.isMember(r, convID, claims.UserID) {
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
@@ -759,7 +764,7 @@ func (h *Handler) ListMessages(w http.ResponseWriter, r *http.Request) {
 		halfSize := messagePageSize / 2
 		olderRows, oerr := h.db.QueryContext(r.Context(),
 			messageSelect+` AND m.id <= ? ORDER BY m.id DESC LIMIT ?`,
-			convID, around, halfSize)
+			convID, claims.UserID, around, halfSize)
 		if oerr != nil {
 			http.Error(w, "internal error", http.StatusInternalServerError)
 			return
@@ -771,7 +776,7 @@ func (h *Handler) ListMessages(w http.ResponseWriter, r *http.Request) {
 		}
 		newerRows, nerr := h.db.QueryContext(r.Context(),
 			messageSelect+` AND m.id > ? ORDER BY m.id ASC LIMIT ?`,
-			convID, around, halfSize)
+			convID, claims.UserID, around, halfSize)
 		if nerr != nil {
 			http.Error(w, "internal error", http.StatusInternalServerError)
 			return
@@ -783,8 +788,11 @@ func (h *Handler) ListMessages(w http.ResponseWriter, r *http.Request) {
 				`SELECT EXISTS(SELECT 1 FROM messages WHERE conversation_id = ? AND id < ?)`,
 				convID, msgs[0].ID).Scan(&hasOlder)
 			h.db.QueryRowContext(r.Context(),
-				`SELECT EXISTS(SELECT 1 FROM messages WHERE conversation_id = ? AND id > ?)`,
-				convID, msgs[len(msgs)-1].ID).Scan(&hasNewer)
+				`SELECT EXISTS(SELECT 1 FROM messages m WHERE m.conversation_id = ? AND m.id > ?
+				   AND NOT EXISTS (SELECT 1 FROM conversation_members cmx
+				                   WHERE cmx.conversation_id = m.conversation_id AND cmx.user_id = ?
+				                     AND cmx.left_at IS NOT NULL AND m.sent_at > cmx.left_at))`,
+				convID, msgs[len(msgs)-1].ID, claims.UserID).Scan(&hasNewer)
 		}
 	case afterStr != "":
 		after, ok := parseCursor(afterStr)
@@ -794,7 +802,7 @@ func (h *Handler) ListMessages(w http.ResponseWriter, r *http.Request) {
 		}
 		rows, aerr := h.db.QueryContext(r.Context(),
 			messageSelect+` AND m.id > ? ORDER BY m.id ASC LIMIT ?`,
-			convID, after, messagePageSize)
+			convID, claims.UserID, after, messagePageSize)
 		if aerr != nil {
 			http.Error(w, "internal error", http.StatusInternalServerError)
 			return
@@ -808,7 +816,7 @@ func (h *Handler) ListMessages(w http.ResponseWriter, r *http.Request) {
 		}
 		rows, berr := h.db.QueryContext(r.Context(),
 			messageSelect+` AND m.id < ? ORDER BY m.id DESC LIMIT ?`,
-			convID, before, messagePageSize)
+			convID, claims.UserID, before, messagePageSize)
 		if berr != nil {
 			http.Error(w, "internal error", http.StatusInternalServerError)
 			return
@@ -823,7 +831,7 @@ func (h *Handler) ListMessages(w http.ResponseWriter, r *http.Request) {
 		// Timestamps wären sonst instabil sortiert.
 		rows, derr := h.db.QueryContext(r.Context(),
 			messageSelect+` ORDER BY m.sent_at DESC, m.id DESC LIMIT ?`,
-			convID, messagePageSize)
+			convID, claims.UserID, messagePageSize)
 		if derr != nil {
 			http.Error(w, "internal error", http.StatusInternalServerError)
 			return
@@ -973,7 +981,7 @@ func (h *Handler) GetMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !h.isMember(r, convID, claims.UserID) {
+	if !h.canSeeMessage(r, convID, msgID, claims.UserID) {
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
@@ -1898,7 +1906,9 @@ func (h *Handler) AddMember(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "only group conversations support adding members", http.StatusBadRequest)
 		return
 	}
-	if createdBy != claims.UserID {
+	// Ein ausgetretener Ersteller verwaltet die Gruppe nicht mehr (er könnte
+	// sich sonst selbst wieder aufnehmen oder sie für alle löschen).
+	if createdBy != claims.UserID || !h.isActiveMember(r, convID, claims.UserID) {
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
@@ -1963,7 +1973,9 @@ func (h *Handler) RemoveMember(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "not found", http.StatusNotFound)
 		return
 	}
-	if createdBy != claims.UserID {
+	// Ein ausgetretener Ersteller verwaltet die Gruppe nicht mehr (er könnte
+	// sich sonst selbst wieder aufnehmen oder sie für alle löschen).
+	if createdBy != claims.UserID || !h.isActiveMember(r, convID, claims.UserID) {
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
@@ -2026,7 +2038,9 @@ func (h *Handler) UpdateConversation(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "not found", http.StatusNotFound)
 		return
 	}
-	if createdBy != claims.UserID {
+	// Ein ausgetretener Ersteller verwaltet die Gruppe nicht mehr (er könnte
+	// sich sonst selbst wieder aufnehmen oder sie für alle löschen).
+	if createdBy != claims.UserID || !h.isActiveMember(r, convID, claims.UserID) {
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
@@ -2078,7 +2092,9 @@ func (h *Handler) TransferOwnership(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "not found", http.StatusNotFound)
 		return
 	}
-	if createdBy != claims.UserID {
+	// Ein ausgetretener Ersteller verwaltet die Gruppe nicht mehr (er könnte
+	// sich sonst selbst wieder aufnehmen oder sie für alle löschen).
+	if createdBy != claims.UserID || !h.isActiveMember(r, convID, claims.UserID) {
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
@@ -2131,7 +2147,9 @@ func (h *Handler) DeleteConversationForEveryone(w http.ResponseWriter, r *http.R
 		http.Error(w, "not found", http.StatusNotFound)
 		return
 	}
-	if createdBy != claims.UserID {
+	// Ein ausgetretener Ersteller verwaltet die Gruppe nicht mehr (er könnte
+	// sich sonst selbst wieder aufnehmen oder sie für alle löschen).
+	if createdBy != claims.UserID || !h.isActiveMember(r, convID, claims.UserID) {
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
@@ -2180,7 +2198,7 @@ func (h *Handler) ToggleReaction(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "not found", http.StatusNotFound)
 		return
 	}
-	if !h.isMember(r, convID, claims.UserID) {
+	if !h.isActiveMember(r, convID, claims.UserID) {
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
@@ -2516,7 +2534,7 @@ func (h *Handler) GetPoll(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "not found", http.StatusNotFound)
 		return
 	}
-	if !h.isMember(r, convID, claims.UserID) {
+	if !h.canSeeMessage(r, convID, msgID, claims.UserID) {
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
@@ -2544,6 +2562,18 @@ func (h *Handler) isMember(r *http.Request, convID, userID int) bool {
 		`SELECT COUNT(*) FROM conversation_members WHERE conversation_id = ? AND user_id = ?`,
 		convID, userID).Scan(&count)
 	return count > 0
+}
+
+// canSeeMessage: aktive Mitglieder sehen jede Nachricht der Konversation,
+// Ausgetretene nur die bis zu ihrem Austritt.
+func (h *Handler) canSeeMessage(r *http.Request, convID, msgID, userID int) bool {
+	var ok bool
+	h.db.QueryRowContext(r.Context(), `
+		SELECT EXISTS(SELECT 1 FROM conversation_members cm JOIN messages m ON m.conversation_id = cm.conversation_id
+		              WHERE cm.conversation_id = ? AND cm.user_id = ? AND m.id = ?
+		                AND (cm.left_at IS NULL OR m.sent_at <= cm.left_at))`,
+		convID, userID, msgID).Scan(&ok)
+	return ok
 }
 
 func (h *Handler) isActiveMember(r *http.Request, convID, userID int) bool {
