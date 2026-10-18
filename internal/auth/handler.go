@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
@@ -331,6 +332,9 @@ func (h *Handler) Refresh(w http.ResponseWriter, r *http.Request) {
 		 FROM refresh_tokens rt JOIN users u ON u.id = rt.user_id
 		 WHERE rt.token_hash = ?`, tokenHash,
 	).Scan(&id, &email, &role, &expiresAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		h.detectRefreshReuse(r.Context(), tokenHash)
+	}
 	if err != nil || time.Now().After(expiresAt) {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
@@ -374,8 +378,21 @@ func (h *Handler) Refresh(w http.ResponseWriter, r *http.Request) {
 	}
 	defer tx.Rollback()
 
-	if _, err := tx.ExecContext(r.Context(), `DELETE FROM refresh_tokens WHERE token_hash = ?`, tokenHash); err != nil {
+	res, err := tx.ExecContext(r.Context(), `DELETE FROM refresh_tokens WHERE token_hash = ?`, tokenHash)
+	if err != nil {
 		slog.Error("refresh delete failed", "error", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	// Zwei gleichzeitige Refreshes mit demselben Token: nur einer gewinnt.
+	// Ohne diese Prüfung bekamen beide ein neues Token, die Sitzung verzweigte.
+	if n, _ := res.RowsAffected(); n != 1 {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+	if _, err := tx.ExecContext(r.Context(),
+		`INSERT OR IGNORE INTO refresh_token_reuse (token_hash, user_id) VALUES (?, ?)`, tokenHash, id); err != nil {
+		slog.Error("refresh reuse record failed", "error", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
@@ -404,6 +421,28 @@ func (h *Handler) Refresh(w http.ResponseWriter, r *http.Request) {
 	})
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"access_token": accessToken})
+}
+
+// reuseGrace: so lange nach der Rotation gilt ein erneut vorgelegtes Token
+// noch als harmlos (zwei Tabs refreshen fast gleichzeitig).
+const reuseGrace = "-60 seconds"
+
+// detectRefreshReuse: taucht ein bereits rotiertes Refresh-Token später wieder
+// auf, hat es jemand kopiert (Cookie-Diebstahl). Dann enden alle Sitzungen des
+// Kontos, auch die des Angreifers, der schneller refresht hat.
+func (h *Handler) detectRefreshReuse(ctx context.Context, tokenHash string) {
+	var userID int
+	err := h.db.QueryRowContext(ctx,
+		`SELECT user_id FROM refresh_token_reuse WHERE token_hash = ? AND used_at < datetime('now', ?)`,
+		tokenHash, reuseGrace).Scan(&userID)
+	if err != nil {
+		return
+	}
+	if _, err := h.db.ExecContext(ctx, `DELETE FROM refresh_tokens WHERE user_id = ?`, userID); err != nil {
+		slog.Error("refresh reuse revoke failed", "error", err)
+		return
+	}
+	slog.Warn("refresh token reuse detected, all sessions revoked", "user_id", userID)
 }
 
 func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) {
