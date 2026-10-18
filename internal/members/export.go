@@ -66,6 +66,7 @@ func (h *Handler) Export(w http.ResponseWriter, r *http.Request) {
 	// freigegebener Sichtbarkeit (user_visibility.phones_visible).
 	claims := auth.ClaimsFromCtx(ctx)
 	seesAllPhones := claims != nil && claims.Can(rights.Mitglieder, rights.Write)
+	seesBank := claims != nil && claims.Can(rights.Finanzen, rights.Read)
 	phones, err := h.exportStringLists(ctx,
 		`SELECT m.id, p.label || ': ' || p.number
 		 FROM members m JOIN user_phones p ON p.user_id = m.user_id
@@ -147,7 +148,9 @@ func (h *Handler) Export(w http.ResponseWriter, r *http.Request) {
 		}
 		var bank *exportBankEnvelope
 		vault := ""
-		if ciphertext != "" && dekEnc != "" {
+		// Envelopes nur an das Finanzrecht, wie GET /api/members/{id}: eine
+		// Funktion mit bloßem mitglieder: read bekäme sonst alle Bankdaten.
+		if seesBank && ciphertext != "" && dekEnc != "" {
 			bank = &exportBankEnvelope{BankCiphertext: ciphertext, BankDekEnc: dekEnc}
 			vault = exportVaultLocked
 		}

@@ -1,7 +1,10 @@
 package members
 
 import (
+	"database/sql"
 	"encoding/json"
+	"errors"
+	"github.com/UlrichFrank/teamwerk-oss/internal/httpx"
 	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
 	"net/http"
 	"strconv"
@@ -95,6 +98,10 @@ func (h *Handler) CreateChangeRequestHandler(w http.ResponseWriter, r *http.Requ
 	}
 
 	draft, err := h.CreateOrUpdateDraft(memberID, int(claims.UserID), req)
+	if errors.Is(err, ErrPlaintextBankDraft) {
+		httpx.WriteError(w, r, http.StatusBadRequest, "plaintext_bank_data", nil)
+		return
+	}
 	if err != nil {
 		http.Error(w, "Failed to create draft", http.StatusInternalServerError)
 		return
@@ -108,6 +115,28 @@ func (h *Handler) CreateChangeRequestHandler(w http.ResponseWriter, r *http.Requ
 	json.NewEncoder(w).Encode(draft)
 }
 
+// draftOfMember liest member_id und field_name des Entwurfs, wenn er zum
+// Mitglied {id} gehört; sonst 400/404 und ok=false.
+func (h *Handler) draftOfMember(w http.ResponseWriter, r *http.Request, draftID int) (memberID int, fieldName string, ok bool) {
+	pathMember, err := strconv.Atoi(chi.URLParam(r, "id"))
+	if err != nil {
+		httpx.WriteError(w, r, http.StatusBadRequest, httpx.CodeInvalidID, nil)
+		return 0, "", false
+	}
+	err = h.db.QueryRowContext(r.Context(),
+		`SELECT member_id, field_name FROM member_change_drafts WHERE id = ? AND member_id = ?`,
+		draftID, pathMember).Scan(&memberID, &fieldName)
+	if err == sql.ErrNoRows {
+		httpx.WriteError(w, r, http.StatusNotFound, httpx.CodeNotFound, nil)
+		return 0, "", false
+	}
+	if err != nil {
+		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
+		return 0, "", false
+	}
+	return memberID, fieldName, true
+}
+
 // AcceptChangeRequestHandler POST /api/members/{id}/change-drafts/{draftId}/accept
 // Admin accepts a change request
 func (h *Handler) AcceptChangeRequestHandler(w http.ResponseWriter, r *http.Request) {
@@ -117,10 +146,20 @@ func (h *Handler) AcceptChangeRequestHandler(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	// member_id VOR dem Accept lesen: AcceptDraft löscht den Entwurf, danach ist die
-	// betroffene Mitglieds-ID nicht mehr auflösbar.
-	var memberID int
-	h.db.QueryRowContext(r.Context(), `SELECT member_id FROM member_change_drafts WHERE id=?`, draftID).Scan(&memberID)
+	// Der Entwurf muss zum Mitglied im Pfad gehören (sonst ließe sich ein fremder
+	// Entwurf über eine beliebige {id} annehmen). Ein Bankdaten-Entwurf schreibt
+	// den Envelope nach member_sensitive und braucht deshalb das Finanzrecht,
+	// nicht nur mitglieder: write.
+	memberID, fieldName, ok := h.draftOfMember(w, r, draftID)
+	if !ok {
+		return
+	}
+	if fieldName == "bankdaten" {
+		if c := auth.ClaimsFromCtx(r.Context()); c == nil || !c.Can(rights.Finanzen, rights.Write) {
+			httpx.WriteError(w, r, http.StatusForbidden, httpx.CodeForbidden, nil)
+			return
+		}
+	}
 
 	if err := h.AcceptDraft(draftID); err != nil {
 		http.Error(w, "Failed to accept draft", http.StatusInternalServerError)
@@ -128,9 +167,7 @@ func (h *Handler) AcceptChangeRequestHandler(w http.ResponseWriter, r *http.Requ
 	}
 
 	// Annahme ändert die Mitgliedsdaten → Roster/Profil der Audience + Finance-Gruppe neu laden.
-	if memberID != 0 {
-		h.broadcastMembers(r.Context(), []int{memberID})
-	}
+	h.broadcastMembers(r.Context(), []int{memberID})
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
@@ -146,9 +183,12 @@ func (h *Handler) RejectChangeRequestHandler(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	// member_id VOR dem Reject lesen: RejectDraft löscht den Entwurf.
-	var memberID int
-	h.db.QueryRowContext(r.Context(), `SELECT member_id FROM member_change_drafts WHERE id=?`, draftID).Scan(&memberID)
+	// member_id VOR dem Reject lesen: RejectDraft löscht den Entwurf. Der Entwurf
+	// muss zum Mitglied im Pfad gehören.
+	memberID, _, ok := h.draftOfMember(w, r, draftID)
+	if !ok {
+		return
+	}
 
 	if err := h.RejectDraft(draftID); err != nil {
 		http.Error(w, "Failed to reject draft", http.StatusInternalServerError)
@@ -157,9 +197,7 @@ func (h *Handler) RejectChangeRequestHandler(w http.ResponseWriter, r *http.Requ
 
 	// Ablehnung entfernt den pending-Draft → HasPendingProfilDraft/Bank-Flags in der
 	// Mitglieder-/Profil-Ansicht ändern sich, Audience + Finance-Gruppe neu laden.
-	if memberID != 0 {
-		h.broadcastMembers(r.Context(), []int{memberID})
-	}
+	h.broadcastMembers(r.Context(), []int{memberID})
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
