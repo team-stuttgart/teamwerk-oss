@@ -239,6 +239,16 @@ func (h *Handler) parentHasChildInKader(ctx context.Context, parentUserID, kader
 	return ok, err
 }
 
+// maxSeriesSpan begrenzt eine Trainingsserie. Ohne Grenze erzeugte
+// valid_from=0001-01-01/valid_until=9999-12-31 rund 520.000 Termine in einer
+// Transaktion und hielt den SQLite-Schreib-Lock (DoS durch jeden Trainer).
+const maxSeriesSpan = 2 * 366 * 24 * time.Hour
+
+// seriesSpanOK: until liegt nicht vor from und höchstens maxSeriesSpan danach.
+func seriesSpanOK(from, until time.Time) bool {
+	return !until.Before(from) && until.Sub(from) <= maxSeriesSpan
+}
+
 // generateSessionDates returns all dates in [from, until] matching dayOfWeek (0=Mon…6=Sun).
 func generateSessionDates(from, until time.Time, dayOfWeek int) []time.Time {
 	// Convert our 0=Monday scheme to Go's time.Weekday (Sunday=0, Monday=1…)
@@ -445,6 +455,10 @@ func (h *Handler) CreateSeries(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, http.StatusBadRequest, httpx.CodeValidation, nil)
 		return
 	}
+	if !seriesSpanOK(from, until) {
+		httpx.WriteError(w, r, http.StatusBadRequest, "invalid_series_period", nil)
+		return
+	}
 
 	tx, err := h.db.BeginTx(r.Context(), nil)
 	if err != nil {
@@ -612,6 +626,12 @@ func (h *Handler) UpdateSeries(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Ein from_date hinter dem Serienende erzeugt wie bisher keine Termine;
+	// begrenzt wird nur die Länge.
+	if until.Sub(genFrom) > maxSeriesSpan {
+		httpx.WriteError(w, r, http.StatusBadRequest, "invalid_series_period", nil)
+		return
+	}
 	dates := generateSessionDates(genFrom, until, req.DayOfWeek)
 	if err := insertSessions(r.Context(), tx, seriesID, kader, req.StartTime, req.EndTime, req.VenueID, req.Note, rsvpDefaultPlayers, rsvpDefaultExtended, rsvpRequireReason, dates); err != nil {
 		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)

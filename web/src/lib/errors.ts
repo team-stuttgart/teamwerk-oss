@@ -47,6 +47,7 @@ const CODE_MESSAGES: Record<string, string> = {
   invalid_from_date: 'Ungültiges Startdatum',
   invalid_valid_from: 'Ungültiges Datum „gültig ab"',
   invalid_valid_until: 'Ungültiges Datum „gültig bis"',
+  invalid_series_period: 'Der Zeitraum der Serie ist ungültig (Ende vor Beginn oder länger als zwei Jahre).',
   invalid_rsvp_default: 'Ungültige Rückmelde-Voreinstellung',
   invalid_rsvp_default_players: 'Ungültige Rückmelde-Voreinstellung für Spieler',
   invalid_rsvp_default_extended: 'Ungültige Rückmelde-Voreinstellung für den erweiterten Kader',
