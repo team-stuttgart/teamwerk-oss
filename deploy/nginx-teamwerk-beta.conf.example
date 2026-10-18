@@ -49,7 +49,7 @@ server {
     add_header Referrer-Policy strict-origin-when-cross-origin always;
     # Vorschau-Instanz: nicht in Suchmaschinen.
     add_header X-Robots-Tag "noindex, nofollow" always;
-    add_header Content-Security-Policy "default-src 'self'; script-src 'self'${ANALYTICS_SRC} https://www.gstatic.com/cv/js/sender/ https://www.gstatic.com/cast/sdk/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:${ANALYTICS_SRC}; media-src 'self' blob:; connect-src 'self'${ANALYTICS_SRC}; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'${ANALYTICS_SRC} https://www.gstatic.com/cv/js/sender/ https://www.gstatic.com/cast/sdk/ https://www.gstatic.com/eureka/clank/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:${ANALYTICS_SRC}; media-src 'self' blob:; connect-src 'self'${ANALYTICS_SRC}; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" always;
 
     client_max_body_size 50m;
 

@@ -46,9 +46,9 @@ func contentSecurityPolicy(analyticsOrigin string) string {
 		"form-action 'self'"
 }
 
-// castScriptSources: cast_sender.js (web/src/lib/cast.ts) und das von ihm
-// nachgeladene cast_framework.js.
-const castScriptSources = "https://www.gstatic.com/cv/js/sender/ https://www.gstatic.com/cast/sdk/"
+// castScriptSources: cast_sender.js (web/src/lib/cast.ts) und die von ihm
+// nachgeladenen cast_framework.js und eureka/clank/… (domains/video.md).
+const castScriptSources = "https://www.gstatic.com/cv/js/sender/ https://www.gstatic.com/cast/sdk/ https://www.gstatic.com/eureka/clank/"
 
 // securityHeaders setzt Browser-Härtungsheader auf allen Antworten. Die Header
 // werden in der Go-Kette gesetzt, damit sie unabhängig vom Reverse-Proxy wirken.
