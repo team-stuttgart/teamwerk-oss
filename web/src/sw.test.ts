@@ -8,12 +8,31 @@ import { describe, test, expect, vi, beforeAll } from 'vitest'
 // Testcode ausgeführt).
 let resolveClickTarget: (typeof import('./sw'))['resolveClickTarget']
 let applyClickTarget: (typeof import('./sw'))['applyClickTarget']
+let PRIVATE_FILE_PATH: RegExp
 
 beforeAll(async () => {
   ;(globalThis as unknown as { __WB_MANIFEST: unknown[] }).__WB_MANIFEST = []
   const mod = await import('./sw')
   resolveClickTarget = mod.resolveClickTarget
   applyClickTarget = mod.applyClickTarget
+  PRIVATE_FILE_PATH = mod.PRIVATE_FILE_PATH
+})
+
+// Personenbezogene Dateien dürfen nicht im api-cache landen (geteilte Geräte).
+describe('PRIVATE_FILE_PATH', () => {
+  test.each([
+    '/api/files/12/download',
+    '/api/videos/3/download',
+    '/api/videos/3/hls/720p/seg_001.ts',
+    '/api/media/9',
+    '/api/uploads/member-photos/x.jpg',
+    '/api/training-diary/4/proof',
+    '/api/members/5/sepa-mandat/download',
+  ])('%s ist privat', p => expect(PRIVATE_FILE_PATH.test(p)).toBe(true))
+
+  test.each(['/api/members', '/api/games/3', '/api/seasons'])('%s ist nicht privat', p =>
+    expect(PRIVATE_FILE_PATH.test(p)).toBe(false),
+  )
 })
 
 describe('resolveClickTarget', () => {

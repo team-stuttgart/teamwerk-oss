@@ -7,6 +7,7 @@ import {
   verifyVaultPassphrase,
 } from '../lib/crypto'
 import * as vaultKeyStore from '../lib/vaultKeyStore'
+import { useOptionalAuth } from './AuthContext'
 
 // Zero-Knowledge-Tresor (Modell B): hält den entschlüsselten privaten Gruppen-Schlüssel
 // (RSA-OAEP) flüchtig im Browser, um Mitglieds-DEKs zu entwrappen (Lesen). Das Schreiben
@@ -102,6 +103,23 @@ export function VaultProvider({ children }: { children: React.ReactNode }) {
     }
     inactivityTimer.current = setTimeout(lock, INACTIVITY_MS)
   }, [lock])
+
+  // Abmelden oder Identitätswechsel (anderer Login, Impersonation) sperrt den
+  // Tresor. Der Provider bleibt über Logout und Login hinweg gemountet; ohne
+  // diese Sperre übernähme der nächste Nutzer im selben Tab einen entsperrten
+  // Tresor samt Schlüssel in IndexedDB.
+  const auth = useOptionalAuth()
+  const authLoading = auth?.loading ?? true
+  const authUserId = auth?.user?.id ?? null
+  const lastUserId = useRef<number | null | undefined>(undefined)
+  useEffect(() => {
+    if (authLoading) return
+    const id = authUserId
+    if (id === null || (lastUserId.current !== undefined && lastUserId.current !== id)) {
+      lock()
+    }
+    lastUserId.current = id
+  }, [authUserId, authLoading, lock])
 
   // Schlüssel beim Mount aus IndexedDB wiederherstellen (Navigation/Reload) — aber nur,
   // solange der Zeitstempel dieser Sitzung noch gilt. Fehlt er (neuer Tab) oder ist er

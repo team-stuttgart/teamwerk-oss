@@ -334,3 +334,10 @@ export function useAuth() {
   if (!ctx) throw new Error('useAuth must be inside AuthProvider')
   return ctx
 }
+
+// Für Provider, die auch ohne AuthProvider laufen (Tests, isolierte Seiten):
+// null statt Fehler.
+// eslint-disable-next-line react-refresh/only-export-components
+export function useOptionalAuth() {
+  return useContext(AuthContext)
+}
