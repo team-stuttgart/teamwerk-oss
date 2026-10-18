@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
 	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
@@ -162,5 +163,62 @@ func TestForgotPassword_PerAccountThrottle(t *testing.T) {
 	}
 	if n := resetTokenCount(t, db, userID); n != 1 {
 		t.Errorf("im Cooldown: erwartet weiterhin 1 Reset-Token, bekam %d", n)
+	}
+}
+
+// Parallele Fehlversuche müssen alle zählen. Vorher las jeder Request den
+// Zähler, rechnete +1 und schrieb den Absolutwert zurück: k gleichzeitige
+// Versuche zählten als einer, die Sperre ließ sich so umgehen.
+func TestLogin_ParalleleFehlversucheZaehlenAlle(t *testing.T) {
+	db := testutil.NewDB(t)
+	userID := testutil.CreateUser(t, db, "standard")
+	email := emailSuffix(t, db, userID)
+	cfg := &appconfig.Config{JWTSecret: testutil.TestJWTSecret, LoginMaxFailures: 1000, LoginLockMinutes: 15}
+	srv := authServerWithConfig(t, db, cfg)
+
+	const n = 12
+	done := make(chan struct{}, n)
+	for i := 0; i < n; i++ {
+		go func() {
+			defer func() { done <- struct{}{} }()
+			res := testutil.Post(t, srv, "/api/auth/login", "", map[string]string{"email": email, "password": "wrong"})
+			res.Body.Close()
+		}()
+	}
+	for i := 0; i < n; i++ {
+		<-done
+	}
+	var count int
+	db.QueryRow(`SELECT failed_login_count FROM users WHERE id=?`, userID).Scan(&count)
+	if count != n {
+		t.Errorf("failed_login_count = %d, want %d", count, n)
+	}
+}
+
+// Ein neu gesetztes Passwort (Reset) hebt die Login-Sperre auf.
+func TestResetPassword_HebtSperreAuf(t *testing.T) {
+	db := testutil.NewDB(t)
+	userID := testutil.CreateUser(t, db, "standard")
+	if _, err := db.Exec(`UPDATE users SET failed_login_count = 3, locked_until = datetime('now', '+1 hour') WHERE id = ?`, userID); err != nil {
+		t.Fatal(err)
+	}
+	token := testutil.CreatePasswordResetToken(t, db, userID, time.Now().Add(time.Hour))
+	m := mailer.New(appconfig.SMTPConfig{}, "http://localhost", appconfig.DefaultClubName, true)
+	h := auth.NewHandler(db, &appconfig.Config{JWTSecret: testutil.TestJWTSecret}, testutil.TestJWTSecret, m, "http://localhost", hub.NewHub())
+	r := chi.NewRouter()
+	r.Post("/api/auth/reset-password", h.ResetPassword)
+	srv := httptest.NewServer(r)
+	t.Cleanup(srv.Close)
+
+	res := testutil.Post(t, srv, "/api/auth/reset-password", "", map[string]string{"token": token, "password": "Ein-neues-langes-Passwort-42"})
+	res.Body.Close()
+	if res.StatusCode != http.StatusNoContent {
+		t.Fatalf("reset: expected 204, got %d", res.StatusCode)
+	}
+	var locked sql.NullString
+	var count int
+	db.QueryRow(`SELECT locked_until, failed_login_count FROM users WHERE id=?`, userID).Scan(&locked, &count)
+	if locked.Valid || count != 0 {
+		t.Errorf("Sperre nach Reset nicht aufgehoben: locked_until=%v count=%d", locked, count)
 	}
 }

@@ -274,15 +274,21 @@ func (h *Handler) registerFailedLogin(ctx context.Context, userID, currentFailur
 	if h.cfg == nil || h.cfg.LoginMaxFailures <= 0 {
 		return
 	}
+	// Atomar hochzählen: ein gelesener Wert plus 1 verlor bei parallelen
+	// Versuchen Inkremente (k gleichzeitige Fehlversuche zählten als einer),
+	// womit sich die Sperre per Nebenläufigkeit umgehen ließ.
 	next := currentFailures + 1
+	if err := h.db.QueryRowContext(ctx,
+		`UPDATE users SET failed_login_count = failed_login_count + 1 WHERE id = ? RETURNING failed_login_count`,
+		userID).Scan(&next); err != nil {
+		slog.Error("login failure counter update failed", "error", err)
+	}
 	if next >= h.cfg.LoginMaxFailures {
 		until := time.Now().Add(time.Duration(h.cfg.LoginLockMinutes) * time.Minute).Format(lockTimeFormat)
 		h.db.ExecContext(ctx,
 			`UPDATE users SET failed_login_count = 0, locked_until = ? WHERE id = ?`, until, userID)
 		return
 	}
-	h.db.ExecContext(ctx,
-		`UPDATE users SET failed_login_count = ? WHERE id = ?`, next, userID)
 }
 
 // resetLoginFailures clears the failure counter and any lock after a successful login.

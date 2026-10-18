@@ -235,7 +235,10 @@ func (h *Handler) storePassword(ctx context.Context, userID int, newHash []byte,
 		userID, userID, h.passwordHistoryLimit()-1); err != nil {
 		return err
 	}
-	set := "password = ?, password_changed_at = ?, updated_at = CURRENT_TIMESTAMP"
+	// Ein neu gesetztes Passwort hebt eine Login-Sperre auf: sonst hielte ein
+	// Angreifer das Konto mit 5 Fehlversuchen je Fenster auch nach einem Reset
+	// gesperrt.
+	set := "password = ?, password_changed_at = ?, updated_at = CURRENT_TIMESTAMP, failed_login_count = 0, locked_until = NULL"
 	if extraSet != "" {
 		set += ", " + extraSet
 	}
