@@ -30,6 +30,16 @@ type Handler struct {
 	filesDir string
 	secret   string
 	hub      *hub.EventHub
+	// quotaBytes begrenzt die Summe der Dokumente je hochladender Person
+	// (0 = ohne Grenze). Ohne Kontingent füllte jeder mit Schreibrecht auf
+	// irgendeinen Ordner die Platte mit 50-MB-Dateien.
+	quotaBytes int64
+}
+
+// WithQuota setzt das Kontingent je hochladender Person in Byte (0 = aus).
+func (h *Handler) WithQuota(bytes int64) *Handler {
+	h.quotaBytes = bytes
+	return h
 }
 
 func NewHandler(db *sql.DB, filesDir, secret string) *Handler {
@@ -597,6 +607,19 @@ func (h *Handler) UploadFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer file.Close()
+
+	if h.quotaBytes > 0 {
+		var used int64
+		if err := h.db.QueryRowContext(r.Context(),
+			`SELECT COALESCE(SUM(size), 0) FROM files WHERE uploaded_by = ?`, claims.UserID).Scan(&used); err != nil {
+			httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
+			return
+		}
+		if used+header.Size > h.quotaBytes {
+			httpx.WriteError(w, r, http.StatusRequestEntityTooLarge, "files_quota_exceeded", nil)
+			return
+		}
+	}
 
 	// Typ und Endung nie vom Client übernehmen (siehe contenttype.go).
 	head := make([]byte, 512)

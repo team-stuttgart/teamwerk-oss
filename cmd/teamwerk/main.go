@@ -364,7 +364,7 @@ func serve() {
 		Kader:          kader.NewHandler(database, hubInstance),
 		PracticeGroups: practicegroups.NewHandler(database, hubInstance),
 		Upload:         upload.NewHandler(database, cfg.UploadDir, cfg.JWTSecret, hubInstance),
-		Files:          files.NewHandler(database, cfg.FilesDir, cfg.JWTSecret).WithHub(hubInstance),
+		Files:          files.NewHandler(database, cfg.FilesDir, cfg.JWTSecret).WithHub(hubInstance).WithQuota(int64(cfg.FilesUserQuotaMB) << 20),
 		Media:          media.NewHandler(database, cfg.MediaDir),
 		Carpool:        carpooling.NewHandler(database, cfg, hubInstance),
 		Chat:           chat.NewHandler(database, hubInstance, cfg),

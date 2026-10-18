@@ -873,3 +873,29 @@ func TestServedType_Allowlist(t *testing.T) {
 		}
 	}
 }
+
+// Ist das Kontingent der hochladenden Person erschöpft, gibt es 413 und keine Datei.
+func TestUploadFile_KontingentErschoepft(t *testing.T) {
+	db := testutil.NewDB(t)
+	h := NewHandler(db, t.TempDir(), "test-secret").WithQuota(10)
+	srv := filesRouteServer(t, h)
+	adminID := testutil.CreateUser(t, db, "admin")
+	folder := testutil.CreateFolder(t, db, "Docs", 0, adminID)
+	tok := testutil.Token(t, adminID, "admin", nil)
+
+	res := testutil.PostMultipart(t, srv, "/api/folders/"+itoa(folder)+"/files", tok, "file", "a.txt", []byte("12345678"))
+	res.Body.Close()
+	if res.StatusCode != http.StatusCreated {
+		t.Fatalf("erste Datei: status %d, want 201", res.StatusCode)
+	}
+	res = testutil.PostMultipart(t, srv, "/api/folders/"+itoa(folder)+"/files", tok, "file", "b.txt", []byte("12345678"))
+	res.Body.Close()
+	if res.StatusCode != http.StatusRequestEntityTooLarge {
+		t.Errorf("über Kontingent: status %d, want 413", res.StatusCode)
+	}
+	var n int
+	db.QueryRow(`SELECT COUNT(*) FROM files WHERE folder_id = ?`, folder).Scan(&n)
+	if n != 1 {
+		t.Errorf("Dateien = %d, want 1", n)
+	}
+}
