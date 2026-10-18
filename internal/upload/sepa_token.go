@@ -1,6 +1,7 @@
 package upload
 
 import (
+	"crypto/hkdf"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/base64"
@@ -27,7 +28,7 @@ func generateSepaToken(memberID, userID int, secret string) string {
 	data, _ := json.Marshal(p)
 	encoded := base64.RawURLEncoding.EncodeToString(data)
 
-	mac := hmac.New(sha256.New, []byte(secret))
+	mac := hmac.New(sha256.New, sepaKey(secret))
 	mac.Write([]byte(encoded))
 	sig := base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
 
@@ -41,7 +42,7 @@ func validateSepaToken(token string, memberID int, secret string) (userID int, e
 	}
 	encoded, sig := parts[0], parts[1]
 
-	mac := hmac.New(sha256.New, []byte(secret))
+	mac := hmac.New(sha256.New, sepaKey(secret))
 	mac.Write([]byte(encoded))
 	expectedSig := base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
 	if !hmac.Equal([]byte(sig), []byte(expectedSig)) {
@@ -67,4 +68,15 @@ func validateSepaToken(token string, memberID int, secret string) (userID int, e
 	}
 
 	return p.UserID, nil
+}
+
+// sepaKey leitet aus JWT_SECRET einen eigenen Schlüssel für diesen Token-Zweck
+// ab (HKDF). Ein Token einer anderen Art (Access-Token, anderer Download)
+// lässt sich so auch bei gleichem Format nie als dieses verwenden.
+func sepaKey(secret string) []byte {
+	k, err := hkdf.Key(sha256.New, []byte(secret), nil, "teamwerk/sepa-download", 32)
+	if err != nil {
+		panic(err) // nur bei ungültiger Länge, hier konstant
+	}
+	return k
 }
