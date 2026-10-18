@@ -182,8 +182,8 @@ Server-Umzug, Release-Pipeline per GitHub Actions): `docs/agent/10-deployment.md
 Härtung (`ProtectSystem=strict`, `ReadWritePaths`, `NoNewPrivileges` …) von Hand nach:
 
 ```bash
-scp deploy/teamwerk.service <server>:/tmp/ && ssh <server> \
-  'sudo install -m 644 /tmp/teamwerk.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl restart teamwerk'
+ssh <server> 'install -d -m 700 .teamwerk-stage' && scp deploy/teamwerk.service <server>:.teamwerk-stage/ && ssh <server> \
+  'sudo install -o root -g root -m 644 .teamwerk-stage/teamwerk.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl restart teamwerk'
 systemd-analyze security teamwerk   # auf dem Server: Bewertung prüfen
 ```
 

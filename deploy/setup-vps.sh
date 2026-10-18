@@ -200,7 +200,7 @@ EOF
 # Ergänzt ein externes Pull-Backup (`make backup`/`make backup-files` oder ein
 # eigenes Offsite-Skript) um einen lokalen Snapshot direkt auf dem VPS. Kein
 # Ersatz für Offsite-Backups. Skript-Quelle: deploy/backup-cron.sh (liegt per rsync neben
-# diesem Setup-Skript unter /tmp/teamwerk-deploy/, siehe Makefile `setup-vps`).
+# diesem Setup-Skript unter ~/.teamwerk-stage/teamwerk-deploy/, siehe Makefile `setup-vps`).
 mkdir -p /var/backups/teamwerk
 cp backup-cron.sh /usr/local/bin/teamwerk-backup.sh
 chmod +x /usr/local/bin/teamwerk-backup.sh

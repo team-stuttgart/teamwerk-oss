@@ -45,6 +45,14 @@ BETA_DOMAIN   := $(call hostof,$(BETA_BASE_URL))
 # Notausgang ALLOW_BRANCH=1. PREBUILT=<pfad> rollt ein fertiges Binary aus
 # (Release-Asset, z. B. aus einem Deploy-Workflow) statt zu bauen — siehe _check-prebuilt.
 ENV ?= prod
+
+# Ablage für Dateien, die auf dem Server als root laufen oder installiert werden
+# (Setup-Skripte, Binary, Unit, Backup-Cron, Seed): im Home des SSH-Users mit
+# Modus 700, nie im gemeinsamen /tmp. Dort könnte ein anderer lokaler User
+# (z. B. der Backup-User) Verzeichnisse vorab anlegen und Inhalte tauschen,
+# bevor sudo sie ausführt oder installiert.
+STAGE := .teamwerk-stage
+
 ifeq ($(ENV),prod)
 REMOTE_DATA      := /var/lib/teamwerk
 REMOTE_ENV_FILE  := /etc/teamwerk/env
@@ -289,8 +297,9 @@ ifeq ($(ENV),beta)
 else
 	@[ -n "$(REMOTE)" ] || { echo "Abbruch: REMOTE fehlt (.env)" >&2; exit 1; }
 	deploy/render-config.sh $(ENV_FILES)
-	rsync -az deploy/ $(REMOTE):/tmp/teamwerk-deploy/
-	ssh $(REMOTE) "cd /tmp/teamwerk-deploy && sudo DOMAIN=$(SOURCE_DOMAIN) bash setup-vps.sh"
+	ssh $(REMOTE) "install -d -m 700 $(STAGE)"
+	rsync -az deploy/ $(REMOTE):$(STAGE)/teamwerk-deploy/
+	ssh $(REMOTE) "cd $(STAGE)/teamwerk-deploy && sudo DOMAIN=$(SOURCE_DOMAIN) bash setup-vps.sh"
 endif
 
 create-admin-remote: _check-env ## Admin auf VPS anlegen (ENV=prod|beta; EMAIL= PASSWORD= NAME=)
@@ -307,10 +316,11 @@ push-test-remote: _check-env ## Test-Push an User senden (ENV=prod|beta; USER=<i
 # ════════════════════════════════════════════════════════════════════════════
 
 deploy: $(if $(PREBUILT),_check-prebuilt) _check-branch _check-env $(if $(PREBUILT),,build) ## Build + Deploy auf VPS (ENV=prod|beta; PREBUILT=<pfad> statt Build; Binary, Migrations, Service-Neustart, Smoke-Test)
-	rsync -az $(DEPLOY_ARTIFACT) $(REMOTE):/tmp/$(REMOTE_SERVICE).new
+	ssh $(REMOTE) "install -d -m 700 $(STAGE)"
+	rsync -az $(DEPLOY_ARTIFACT) $(REMOTE):$(STAGE)/$(REMOTE_SERVICE).new
 ifeq ($(ENV),prod)
-	rsync -az deploy/teamwerk.service $(REMOTE):/tmp/teamwerk.service
-	rsync -az deploy/backup-cron.sh $(REMOTE):/tmp/teamwerk-backup.sh
+	rsync -az deploy/teamwerk.service $(REMOTE):$(STAGE)/teamwerk.service
+	rsync -az deploy/backup-cron.sh $(REMOTE):$(STAGE)/teamwerk-backup.sh
 	ssh $(REMOTE) "[ -f /etc/teamwerk/env ]" 2>/dev/null || \
 		grep -E '^(PORT|DB_PATH|JWT_SECRET|BASE_URL|SMTP_HOST|SMTP_PORT|SMTP_USER|SMTP_PASS|SMTP_FROM)=' .env | \
 		sed 's|DB_PATH=.*|DB_PATH=/var/lib/teamwerk/teamwerk.db|; s|BASE_URL=.*|BASE_URL=$(BASE_URL)|' | \
@@ -359,7 +369,7 @@ ifeq ($(ENV),prod)
 	@# nur einmal ergänzt. Analog zum Scheduler-Cron in deploy/setup-vps.sh.
 	@# Nur Prod: die Beta ist Wegwerf-Zustand und hat bewusst kein Backup.
 	ssh $(REMOTE) "sudo mkdir -p /var/backups/teamwerk && \
-		sudo mv /tmp/teamwerk-backup.sh /usr/local/bin/teamwerk-backup.sh && \
+		sudo mv $(STAGE)/teamwerk-backup.sh /usr/local/bin/teamwerk-backup.sh && \
 		sudo chmod +x /usr/local/bin/teamwerk-backup.sh && \
 		if ! sudo crontab -l 2>/dev/null | grep -qF '/usr/local/bin/teamwerk-backup.sh'; then \
 			( sudo crontab -l 2>/dev/null; echo '30 3 * * * /usr/local/bin/teamwerk-backup.sh >> /var/log/teamwerk-backup.log 2>&1' ) | sudo crontab -; \
@@ -368,7 +378,7 @@ ifeq ($(ENV),prod)
 	@# Systemd-Unit beim allerersten Deploy installieren (Beta: setup-beta).
 	ssh $(REMOTE) "sudo mkdir -p $(dir $(DB_PATH)) && \
 		if ! [ -f /etc/systemd/system/teamwerk.service ]; then \
-			sudo mv /tmp/teamwerk.service /etc/systemd/system/teamwerk.service && \
+			sudo mv $(STAGE)/teamwerk.service /etc/systemd/system/teamwerk.service && \
 			sudo systemctl daemon-reload && sudo systemctl enable teamwerk; \
 		fi"
 endif
@@ -378,7 +388,7 @@ endif
 	@# `|| true` macht das harmlos statt den Deploy abzubrechen. chmod 755:
 	@# ein Release-Asset (PREBUILT) kommt ohne Ausführungsrecht an.
 	ssh $(REMOTE) "sudo cp $(REMOTE_BIN) $(REMOTE_BIN).prev 2>/dev/null || true; \
-		sudo mv /tmp/$(REMOTE_SERVICE).new $(REMOTE_BIN) && \
+		sudo mv $(STAGE)/$(REMOTE_SERVICE).new $(REMOTE_BIN) && \
 		sudo chmod 755 $(REMOTE_BIN) && \
 		$(AS_SERVICE_USER) $(REMOTE_BIN) migrate up --db $(DB_PATH) && \
 		sudo chown www-data:www-data $(DB_PATH) $(DB_PATH)-shm $(DB_PATH)-wal 2>/dev/null; \
@@ -561,8 +571,9 @@ BETA_BIN := $(REMOTE_DIR)/teamwerk-beta
 setup-beta: ## Beta-Instanz einrichten (= make setup-vps ENV=beta; Dienst, Env, Verzeichnisse, nginx, Zertifikat; idempotent)
 	@[ -n "$(BETA_BASE_URL)" ] || { echo "Abbruch: BETA_BASE_URL fehlt (.env)" >&2; exit 1; }
 	deploy/render-config.sh $(ENV_FILES)
-	rsync -az deploy/setup-beta.sh deploy/teamwerk-beta.service deploy/rendered/nginx-teamwerk-beta.conf $(REMOTE):/tmp/teamwerk-beta-deploy/
-	ssh $(REMOTE) "sudo HOST=$(BETA_DOMAIN) PORT=$(BETA_PORT) UI_VARIANT=$(BETA_UI_VARIANT) bash /tmp/teamwerk-beta-deploy/setup-beta.sh"
+	ssh $(REMOTE) "install -d -m 700 $(STAGE)"
+	rsync -az deploy/setup-beta.sh deploy/teamwerk-beta.service deploy/rendered/nginx-teamwerk-beta.conf $(REMOTE):$(STAGE)/teamwerk-beta-deploy/
+	ssh $(REMOTE) "sudo HOST=$(BETA_DOMAIN) PORT=$(BETA_PORT) UI_VARIANT=$(BETA_UI_VARIANT) bash $(STAGE)/teamwerk-beta-deploy/setup-beta.sh"
 
 seed-beta: ## Beta-DB aus anonymisierter Kopie von ./teamwerk.db neu aufsetzen (ersetzt die Beta-DB! FORCE=1 nötig, wenn schon eine existiert)
 	@ssh $(REMOTE) "test -f $(BETA_BIN)" || { echo "seed-beta: erst 'make deploy ENV=beta'"; exit 1; }
@@ -570,10 +581,11 @@ seed-beta: ## Beta-DB aus anonymisierter Kopie von ./teamwerk.db neu aufsetzen (
 		echo "seed-beta: $(BETA_DB) existiert bereits — mit FORCE=1 ersetzen"; exit 1; fi
 	@mkdir -p $(BUILD_DIR)
 	@bash deploy/beta-seed.sh $(BUILD_DIR)/beta-seed.db > $(BUILD_DIR)/beta-password.txt
-	rsync -az $(BUILD_DIR)/beta-seed.db $(REMOTE):/tmp/teamwerk-beta-seed.db
+	ssh $(REMOTE) "install -d -m 700 $(STAGE)"
+	rsync -az $(BUILD_DIR)/beta-seed.db $(REMOTE):$(STAGE)/teamwerk-beta-seed.db
 	ssh $(REMOTE) "sudo systemctl stop teamwerk-beta 2>/dev/null; \
 		sudo rm -f $(BETA_DB) $(BETA_DB)-wal $(BETA_DB)-shm && \
-		sudo mv /tmp/teamwerk-beta-seed.db $(BETA_DB) && \
+		sudo mv $(STAGE)/teamwerk-beta-seed.db $(BETA_DB) && \
 		sudo chown www-data:www-data $(BETA_DB) && \
 		sudo -u www-data $(BETA_BIN) migrate up --db $(BETA_DB) && \
 		sudo systemctl start teamwerk-beta"
@@ -583,8 +595,9 @@ seed-beta: ## Beta-DB aus anonymisierter Kopie von ./teamwerk.db neu aufsetzen (
 
 mirror-beta: ## Prod-Daten (DB, Dokumente, Protokolle, BWHV-PDFs; ohne Videos und Bilder) auf die Beta spiegeln — ersetzt die Beta-Daten, FORCE=1 nötig. Prod wird nur gelesen.
 	@[ "$(FORCE)" = "1" ] || { echo "mirror-beta: ersetzt alle Beta-Daten durch einen Prod-Stand — mit FORCE=1 bestätigen"; exit 1; }
-	rsync -az deploy/beta-mirror.sh $(REMOTE):/tmp/teamwerk-beta-mirror.sh
-	ssh $(REMOTE) "sudo bash /tmp/teamwerk-beta-mirror.sh; rc=\$$?; rm -f /tmp/teamwerk-beta-mirror.sh; exit \$$rc"
+	ssh $(REMOTE) "install -d -m 700 $(STAGE)"
+	rsync -az deploy/beta-mirror.sh $(REMOTE):$(STAGE)/teamwerk-beta-mirror.sh
+	ssh $(REMOTE) "sudo bash $(STAGE)/teamwerk-beta-mirror.sh; rc=\$$?; rm -f $(STAGE)/teamwerk-beta-mirror.sh; exit \$$rc"
 
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -626,8 +639,9 @@ server-bootstrap: _check-prod-only _check-remote _check-new-remote _check-base-u
 	@echo ">>> Bootstrap: Quelle=$(REMOTE)  Ziel=$(NEW_REMOTE_RESOLVED)  Domain=$(NEW_DOMAIN)"
 	@echo ">>> A) setup-vps auf Ziel"
 	BASE_URL=$(BASE_URL_NEW) deploy/render-config.sh $(ENV_FILES)
-	rsync -az deploy/ $(NEW_REMOTE_RESOLVED):/tmp/teamwerk-deploy/
-	ssh $(NEW_REMOTE_RESOLVED) "cd /tmp/teamwerk-deploy && sudo DOMAIN=$(NEW_DOMAIN) bash setup-vps.sh"
+	ssh $(NEW_REMOTE_RESOLVED) "install -d -m 700 $(STAGE)"
+	rsync -az deploy/ $(NEW_REMOTE_RESOLVED):$(STAGE)/teamwerk-deploy/
+	ssh $(NEW_REMOTE_RESOLVED) "cd $(STAGE)/teamwerk-deploy && sudo DOMAIN=$(NEW_DOMAIN) bash setup-vps.sh"
 	@echo ">>> B) Env klonen (mit BASE_URL-Rewrite)"
 	ssh $(REMOTE) "sudo cat /etc/teamwerk/env" \
 		| sed -E "s|^BASE_URL=.*|BASE_URL=$(BASE_URL_NEW)|" \
@@ -688,8 +702,9 @@ server-sync-data: _check-prod-only _check-remote _check-new-remote _check-base-u
 	@echo ">>> A) Ziel-Service stoppen"
 	ssh $(NEW_REMOTE_RESOLVED) "sudo systemctl stop teamwerk"
 	@echo ">>> A2) Aktuelles Binary auf Ziel installieren (sonst kennt migrate in Schritt E neuere Schema-Versionen aus dem Snapshot nicht)"
-	rsync -az $(BUILD_DIR)/$(BINARY) $(NEW_REMOTE_RESOLVED):/tmp/$(BINARY).new
-	ssh $(NEW_REMOTE_RESOLVED) "sudo mv /tmp/$(BINARY).new $(NEW_REMOTE_DIR_RESOLVED)/$(BINARY)"
+	ssh $(NEW_REMOTE_RESOLVED) "install -d -m 700 $(STAGE)"
+	rsync -az $(BUILD_DIR)/$(BINARY) $(NEW_REMOTE_RESOLVED):$(STAGE)/$(BINARY).new
+	ssh $(NEW_REMOTE_RESOLVED) "sudo mv $(STAGE)/$(BINARY).new $(NEW_REMOTE_DIR_RESOLVED)/$(BINARY)"
 	@echo ">>> B) DB-Snapshot Quelle → Ziel"
 	ssh $(REMOTE) "sudo sqlite3 $(DB_PATH) '.backup /tmp/teamwerk-migration.db' && sudo chmod 600 /tmp/teamwerk-migration.db"
 	ssh $(REMOTE) "sudo cat /tmp/teamwerk-migration.db" \

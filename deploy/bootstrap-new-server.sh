@@ -115,8 +115,11 @@ fi
 
 # --- B) setup-vps.sh auf Ziel (ohne Nginx — Nginx macht B2) ---------------
 log "B) setup-vps.sh auf $REMOTE_NEW (SKIP_NGINX=1, idempotent)"
-rsync -az deploy/ "$REMOTE_NEW:/tmp/teamwerk-deploy/"
-ssh "$REMOTE_NEW" "cd /tmp/teamwerk-deploy && sudo SKIP_NGINX=1 DOMAIN=$NEW_DOMAIN bash setup-vps.sh"
+# Staging im Home des SSH-Users (700), nicht im gemeinsamen /tmp: sudo führt
+# die Skripte aus, ein anderer lokaler User dürfte sie vorher nicht tauschen.
+ssh "$REMOTE_NEW" "install -d -m 700 .teamwerk-stage"
+rsync -az deploy/ "$REMOTE_NEW:.teamwerk-stage/teamwerk-deploy/"
+ssh "$REMOTE_NEW" "cd .teamwerk-stage/teamwerk-deploy && sudo SKIP_NGINX=1 DOMAIN=$NEW_DOMAIN bash setup-vps.sh"
 
 # --- B2) Nginx vhost mit neuer Domain + Self-signed-Cert -------------------
 # Erstlauf: neue Config + Self-signed-Cert. Folgelauf (Config existiert bereits
