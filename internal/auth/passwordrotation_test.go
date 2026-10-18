@@ -264,6 +264,11 @@ func TestTriggerRotation_Lock(t *testing.T) {
 	if st := trigger(t, env, adminID, map[string]any{"comment": "Sicherheitsvorfall", "mode": "lock"}); st != http.StatusNoContent {
 		t.Fatalf("Auslösen: erwartet 204, bekommen %d", st)
 	}
+	// Sitzungen enden mit dem Auslösen, nicht erst beim nächsten Refresh
+	// (die Cookie-Routen prüfen nur das Refresh-Token).
+	if n := refreshTokenCount(t, env.db, uid); n != 0 {
+		t.Fatalf("nach Lock-Rotation: erwartet 0 Refresh-Tokens, gefunden %d", n)
+	}
 	status, body := login(t, env, uid, "test")
 	if status != http.StatusForbidden || body["error"] != "password_expired" || body["comment"] != "Sicherheitsvorfall" {
 		t.Fatalf("erwartet 403 password_expired mit Kommentar, bekommen %d %v", status, body)
