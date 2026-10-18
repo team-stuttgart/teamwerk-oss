@@ -192,8 +192,7 @@ func (h *Handler) CreateUpload(w http.ResponseWriter, r *http.Request) {
 	var open int
 	var pending int64
 	if err := h.db.QueryRow(
-		`SELECT (SELECT COUNT(*) FROM videos WHERE status = 'uploading' AND created_by = ?),
-		        (SELECT COALESCE(SUM(size_bytes), 0) FROM videos WHERE status = 'uploading')`,
+		`SELECT COUNT(*), COALESCE(SUM(size_bytes), 0) FROM videos WHERE status = 'uploading' AND created_by = ?`,
 		claims.UserID).Scan(&open, &pending); err != nil {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
@@ -203,9 +202,11 @@ func (h *Handler) CreateUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Disk-Guard (Ebene 1): free ≥ (size + offene Sessions) × 2.5 + RESERVED.
-	// Faktor 2.5 deckt raw + processed-Peak (vor raw-Delete) + Sicherheit ab
-	// (siehe design.md); die offenen Sessions aller Nutzer zählen mit.
+	// Disk-Guard (Ebene 1): free ≥ (size + eigene offene Sessions) × 2.5 +
+	// RESERVED. Faktor 2.5 deckt raw + processed-Peak (vor raw-Delete) +
+	// Sicherheit ab (siehe design.md). Nur die eigenen Sessions zählen mit:
+	// deklarierte Größen fremder Sessions sind keine belegten Bytes, ein Nutzer
+	// könnte sonst mit zwei Riesen-Ankündigungen alle anderen aussperren.
 	needed := uint64(float64(req.SizeBytes+pending) * 2.5)
 	if err := RequireFreeBytes(h.cfg.VideoStorageDir, needed, h.cfg.VideoReservedBytes); err != nil {
 		if errors.Is(err, ErrInsufficientDiskSpace) {
