@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"database/sql"
 	"embed"
@@ -538,7 +539,15 @@ func runCreateAdmin() {
 	name := fs.String("name", "Admin", "Anzeigename")
 	password := fs.String("password", "", "Passwort (Pflicht; alternativ Env CREATE_ADMIN_PASSWORD, dann nicht in der Prozessliste sichtbar)")
 	dbPath := fs.String("db", getEnvOrDefault("DB_PATH", "./vereinswerk.db"), "Pfad zur SQLite-Datenbank")
+	passwordStdin := fs.Bool("password-stdin", false, "Passwort aus der ersten Zeile von stdin lesen (nicht in der Prozessliste sichtbar)")
 	_ = fs.Parse(os.Args[2:])
+	if *passwordStdin {
+		line, err := bufio.NewReader(os.Stdin).ReadString('\n')
+		if err != nil && line == "" {
+			fatal("create-admin: kein Passwort auf stdin", "error", err)
+		}
+		*password = strings.TrimRight(line, "\r\n")
+	}
 	if *password == "" {
 		*password = os.Getenv("CREATE_ADMIN_PASSWORD")
 	}

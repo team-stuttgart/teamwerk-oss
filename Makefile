@@ -302,8 +302,11 @@ else
 	ssh $(REMOTE) "cd $(STAGE)/teamwerk-deploy && sudo DOMAIN=$(SOURCE_DOMAIN) bash setup-vps.sh"
 endif
 
+create-admin-remote: export CREATE_ADMIN_PW = $(PASSWORD)
 create-admin-remote: _check-env ## Admin auf VPS anlegen (ENV=prod|beta; EMAIL= PASSWORD= NAME=)
-	ssh $(REMOTE) "$(AS_SERVICE_USER) $(REMOTE_BIN) create-admin --db $(DB_PATH) --email=$(EMAIL) --password=$(PASSWORD) --name='$(NAME)'"
+	@# Passwort über stdin, nicht als Argument: sonst stünde es auf dem Server in
+	@# ps bzw. /proc/*/cmdline und unquotiert im Remote-Shell-String.
+	@printf '%s\n' "$$CREATE_ADMIN_PW" | ssh $(REMOTE) "$(AS_SERVICE_USER) $(REMOTE_BIN) create-admin --db $(DB_PATH) --email=$(EMAIL) --password-stdin --name='$(NAME)'"
 
 push-test-remote: _check-env ## Test-Push an User senden (ENV=prod|beta; USER=<id> TITLE=... BODY=... URL=...; Beta hat keine VAPID-Schlüssel und sendet nicht)
 	ssh $(REMOTE) "$(AS_SERVICE_USER) $(REMOTE_BIN) push-test --env=$(REMOTE_ENV_FILE) --db=$(DB_PATH) --user=$(USER) --title='$(TITLE)' --body='$(BODY)' --url='$(or $(URL),/)'"
