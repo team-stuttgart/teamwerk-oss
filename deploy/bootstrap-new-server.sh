@@ -179,7 +179,7 @@ ssh "$REMOTE_NEW" 'sudo systemctl stop teamwerk 2>/dev/null || true'
 # --- F) DB-Snapshot ---------------------------------------------------------
 DB_PATH=/var/lib/teamwerk/teamwerk.db
 log "F) DB-Snapshot $REMOTE:$DB_PATH → $REMOTE_NEW:$DB_PATH"
-ssh "$REMOTE" "sudo sqlite3 $DB_PATH '.backup /tmp/teamwerk-migration.db' && sudo chmod 644 /tmp/teamwerk-migration.db"
+ssh "$REMOTE" "sudo sqlite3 $DB_PATH '.backup /tmp/teamwerk-migration.db' && sudo chmod 600 /tmp/teamwerk-migration.db"
 ssh "$REMOTE" 'sudo cat /tmp/teamwerk-migration.db' \
 	| ssh "$REMOTE_NEW" "sudo mkdir -p $(dirname $DB_PATH) && sudo tee $DB_PATH > /dev/null && sudo rm -f ${DB_PATH}-wal ${DB_PATH}-shm"
 ssh "$REMOTE" 'sudo rm -f /tmp/teamwerk-migration.db'

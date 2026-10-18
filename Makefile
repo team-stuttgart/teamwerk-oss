@@ -328,7 +328,7 @@ endif
 	@# docs/agent/10-deployment.md); die Beta-Env trägt bewusst false.
 	@# BETA_UI_VARIANT (z. B. eckfahne) schaltet auf der Beta eine Oberflächen-
 	@# Variante ein; Prod bleibt ohne Eintrag beim klassischen Design.
-	@for kv in "TRAINING_DIARY_DIR=$(TRAINING_DIARY_DIR_REMOTE)" "BEITRAGSLAUF_DIR=$(BEITRAGSLAUF_DIR_REMOTE)" "BWHV_REPORT_DIR=$(BWHV_REPORT_DIR_REMOTE)" "VIDEO_ENCODER_DIR=$(VIDEO_ENCODER_DIR_REMOTE)" "AUDIT_DB_PATH=$(AUDIT_DB_PATH_REMOTE)" $(if $(filter prod,$(ENV)),"HSTS_ENABLED=true") $(if $(and $(filter beta,$(ENV)),$(BETA_UI_VARIANT)),"UI_VARIANT=$(BETA_UI_VARIANT)"); do \
+	@for kv in "TRAINING_DIARY_DIR=$(TRAINING_DIARY_DIR_REMOTE)" "BEITRAGSLAUF_DIR=$(BEITRAGSLAUF_DIR_REMOTE)" "BWHV_REPORT_DIR=$(BWHV_REPORT_DIR_REMOTE)" "VIDEO_ENCODER_DIR=$(VIDEO_ENCODER_DIR_REMOTE)" "AUDIT_DB_PATH=$(AUDIT_DB_PATH_REMOTE)" "LISTEN_HOST=127.0.0.1" $(if $(filter prod,$(ENV)),"HSTS_ENABLED=true") $(if $(and $(filter beta,$(ENV)),$(BETA_UI_VARIANT)),"UI_VARIANT=$(BETA_UI_VARIANT)"); do \
 		key=$${kv%%=*}; val=$${kv#*=}; \
 		mkcmd=""; \
 		case "$$key" in \
@@ -637,7 +637,7 @@ server-bootstrap: _check-prod-only _check-remote _check-new-remote _check-base-u
 	@echo ">>> D) Zielhost-Service stoppen (falls existent)"
 	ssh $(NEW_REMOTE_RESOLVED) "sudo systemctl stop teamwerk 2>/dev/null || true"
 	@echo ">>> E) DB-Snapshot Quelle → Ziel (sqlite3 .backup, WAL-safe)"
-	ssh $(REMOTE) "sudo sqlite3 $(DB_PATH) '.backup /tmp/teamwerk-migration.db' && sudo chmod 644 /tmp/teamwerk-migration.db"
+	ssh $(REMOTE) "sudo sqlite3 $(DB_PATH) '.backup /tmp/teamwerk-migration.db' && sudo chmod 600 /tmp/teamwerk-migration.db"
 	ssh $(REMOTE) "sudo cat /tmp/teamwerk-migration.db" \
 		| ssh $(NEW_REMOTE_RESOLVED) "sudo mkdir -p $(dir $(DB_PATH)) && sudo tee $(DB_PATH) > /dev/null && sudo rm -f $(DB_PATH)-wal $(DB_PATH)-shm"
 	ssh $(REMOTE) "sudo rm -f /tmp/teamwerk-migration.db"
@@ -687,7 +687,7 @@ server-sync-data: _check-prod-only _check-remote _check-new-remote _check-base-u
 	rsync -az $(BUILD_DIR)/$(BINARY) $(NEW_REMOTE_RESOLVED):/tmp/$(BINARY).new
 	ssh $(NEW_REMOTE_RESOLVED) "sudo mv /tmp/$(BINARY).new $(NEW_REMOTE_DIR_RESOLVED)/$(BINARY)"
 	@echo ">>> B) DB-Snapshot Quelle → Ziel"
-	ssh $(REMOTE) "sudo sqlite3 $(DB_PATH) '.backup /tmp/teamwerk-migration.db' && sudo chmod 644 /tmp/teamwerk-migration.db"
+	ssh $(REMOTE) "sudo sqlite3 $(DB_PATH) '.backup /tmp/teamwerk-migration.db' && sudo chmod 600 /tmp/teamwerk-migration.db"
 	ssh $(REMOTE) "sudo cat /tmp/teamwerk-migration.db" \
 		| ssh $(NEW_REMOTE_RESOLVED) "sudo tee $(DB_PATH) > /dev/null && sudo rm -f $(DB_PATH)-wal $(DB_PATH)-shm"
 	ssh $(REMOTE) "sudo rm -f /tmp/teamwerk-migration.db"

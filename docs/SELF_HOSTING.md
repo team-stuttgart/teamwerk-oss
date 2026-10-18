@@ -176,3 +176,23 @@ Releases stehen als Tags `vX.Y.Z` mit fertiger Linux-Binary bereit; mit
 `make deploy PREBUILT=<pfad>` lässt sich ein Release-Asset statt eines eigenen
 Builds ausrollen. Weitere Betriebsthemen (Wartungsmodus, zweite Instanz,
 Server-Umzug, Release-Pipeline per GitHub Actions): `docs/agent/10-deployment.md`.
+
+**Nach dem Update auf die gehärtete Unit (Oktober 2026):** `make deploy` installiert
+`deploy/teamwerk.service` nur auf einem frischen Server. Bestandsserver ziehen die
+Härtung (`ProtectSystem=strict`, `ReadWritePaths`, `NoNewPrivileges` …) von Hand nach:
+
+```bash
+scp deploy/teamwerk.service <server>:/tmp/ && ssh <server> \
+  'sudo install -m 644 /tmp/teamwerk.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl restart teamwerk'
+systemd-analyze security teamwerk   # auf dem Server: Bewertung prüfen
+```
+
+Liegt die Video-Ablage nicht unter `/storage/videos`, den Pfad in `ReadWritePaths`
+ergänzen. Zusätzlich empfohlen, aber erst nach Prüfung des Backup-Zugriffs:
+`chmod 750 /var/lib/teamwerk` und `UMask=0027` in der Unit. Ein externes
+Pull-Backup, das die Dateien über „andere“ statt über die Gruppe `www-data` liest,
+bricht sonst ab.
+
+`LISTEN_HOST=127.0.0.1` ergänzt `make deploy` in bestehenden Env-Dateien. Läuft der
+Reverse-Proxy nicht auf demselben Host, `LISTEN_HOST` und `TRUSTED_PROXIES`
+passend setzen; sonst gilt für das Login-Rate-Limit die IP des Proxys.

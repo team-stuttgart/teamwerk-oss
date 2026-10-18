@@ -13,6 +13,30 @@ RestartSec=5
 # SIGKILL-Backstop, falls graceful Shutdown (10 s in main.go) hängt. Ohne dies
 # fällt systemd auf 90 s Default zurück und Deploys hängen entsprechend.
 TimeoutStopSec=15
+# Härtung: der Prozess schreibt nur in Daten- und Videoablage, sieht keine
+# Home-Verzeichnisse, hat ein privates /tmp und kann keine Rechte erlangen.
+# Eine Lücke im Prozess (RCE, Path-Traversal) erreicht so weder /etc noch
+# die nginx-Konfiguration oder Zertifikate. ffmpeg (Video-Worker) läuft als
+# Kindprozess mit denselben Grenzen. "-" = Pfad darf fehlen.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/teamwerk -/storage/videos
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+SystemCallArchitectures=native
 
 [Install]
 WantedBy=multi-user.target

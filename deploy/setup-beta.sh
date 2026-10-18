@@ -33,6 +33,10 @@ if [ ! -f "$ENV" ]; then
   umask 077
   cat > "$ENV" <<EOF
 PORT=$PORT
+# Nur Loopback: nginx auf demselben Host ist der einzige Zugang. Offen auf
+# allen Schnittstellen umginge ein Direktzugriff auf den Port nginx samt
+# Rate-Limit und TLS.
+LISTEN_HOST=127.0.0.1
 BASE_URL=https://$HOST
 DB_PATH=$DATA/teamwerk.db
 JWT_SECRET=$(openssl rand -base64 48 | tr -d '\n')

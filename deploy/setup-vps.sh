@@ -40,10 +40,16 @@ if [ ! -f /etc/teamwerk/env ]; then
     mkdir -p /etc/teamwerk
     JWT_SECRET=$(openssl rand -hex 32)
     METRICS_TOKEN=$(openssl rand -hex 32)
+    # Pflicht in Prod (config.Load bricht sonst ab): signiert die HLS-Stream-Tokens.
+    VIDEO_STREAM_SECRET=$(openssl rand -hex 32)
     # Zero-Knowledge (Modell B): Bank-/SEPA-PII wird ausschließlich clientseitig ver-/
     # entschlüsselt. Der Server hält KEINEN Entschlüsselungsschlüssel (kein FIELD_ENCRYPTION_KEY).
     cat > /etc/teamwerk/env <<EOF
 PORT=8080
+# Nur Loopback: nginx auf demselben Host ist der einzige Zugang. Offen auf
+# allen Schnittstellen umginge ein Direktzugriff auf den Port nginx samt
+# Rate-Limit und TLS.
+LISTEN_HOST=127.0.0.1
 BASE_URL=https://REPLACE_WITH_DOMAIN
 DB_PATH=/var/lib/teamwerk/teamwerk.db
 # Strict-Transport-Security-Header. Bleibt false, solange nur das selbstsignierte
@@ -71,6 +77,7 @@ CLUB_SHORT=
 CLUB_HOMEPAGE_URL=
 SUPPORT_EMAIL=REPLACE_WITH_SUPPORT_EMAIL
 JWT_SECRET=$JWT_SECRET
+VIDEO_STREAM_SECRET=$VIDEO_STREAM_SECRET
 SMTP_HOST=REPLACE_WITH_SMTP_HOST
 SMTP_PORT=587
 SMTP_USER=REPLACE_WITH_SMTP_USER
