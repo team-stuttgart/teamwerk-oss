@@ -8,7 +8,6 @@ import (
 	"fmt"
 	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
 	"io"
-	"mime"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -599,8 +598,15 @@ func (h *Handler) UploadFile(w http.ResponseWriter, r *http.Request) {
 	}
 	defer file.Close()
 
-	ext := filepath.Ext(header.Filename)
-	diskName := uuid.New().String() + ext
+	// Typ und Endung nie vom Client übernehmen (siehe contenttype.go).
+	head := make([]byte, 512)
+	n, _ := io.ReadFull(file, head)
+	mimeType := detectStoredType(head[:n], safeExt(header.Filename))
+	if _, err := file.Seek(0, io.SeekStart); err != nil {
+		http.Error(w, "storage error", http.StatusInternalServerError)
+		return
+	}
+	diskName := uuid.New().String() + safeExt(header.Filename)
 	dst := filepath.Join(h.filesDir, diskName)
 
 	out, err := os.Create(dst)
@@ -615,11 +621,6 @@ func (h *Handler) UploadFile(w http.ResponseWriter, r *http.Request) {
 		os.Remove(dst)
 		http.Error(w, "storage error", http.StatusInternalServerError)
 		return
-	}
-
-	mimeType := header.Header.Get("Content-Type")
-	if mimeType == "" {
-		mimeType = mime.TypeByExtension(ext)
 	}
 
 	res, err := h.db.ExecContext(r.Context(),
@@ -731,12 +732,16 @@ func (h *Handler) DownloadFile(w http.ResponseWriter, r *http.Request) {
 	}
 	defer f.Close()
 
-	if mimeType != "" {
-		w.Header().Set("Content-Type", mimeType)
-	}
+	contentType, inlineOK := servedType(mimeType)
+	w.Header().Set("Content-Type", contentType)
 	disposition := "attachment"
-	if inline {
+	if inline && inlineOK {
 		disposition = "inline"
+	}
+	if contentType != "application/pdf" {
+		// Ein Dokument läuft nie als Teil der App: ohne Skripte, ohne Formulare,
+		// eigener Origin. (Chromes PDF-Viewer verweigert unter sandbox die Anzeige.)
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox")
 	}
 	w.Header().Set("Content-Disposition", disposition+`; filename="`+sanitizeFilename(originalName)+`"`)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -930,10 +935,7 @@ func WelcomeAttachments(ctx context.Context, db *sql.DB, filesDir string) ([]mai
 		if err != nil {
 			return nil, fmt.Errorf("welcome attachment %q: %w", f.name, err)
 		}
-		mt := f.mime
-		if mt == "" {
-			mt = "application/octet-stream"
-		}
+		mt, _ := servedType(f.mime)
 		// Steuerzeichen raus: der Name landet in einem Mail-Header.
 		name := strings.Map(func(r rune) rune {
 			if r < 0x20 || r == 0x7f {

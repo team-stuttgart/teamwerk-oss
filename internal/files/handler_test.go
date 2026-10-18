@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
@@ -748,5 +749,127 @@ func TestFolderContents_TeamPermission(t *testing.T) {
 	outRes.Body.Close()
 	if outRes.StatusCode != http.StatusForbidden {
 		t.Errorf("expected 403 for a user outside the team, got %d", outRes.StatusCode)
+	}
+}
+
+// ── Upload-Typ aus dem Inhalt, Auslieferung nur über die Allowlist ───────────
+
+// TestUploadFile_HTMLWirdNieInlineAusgeliefert ist der Regressionstest für
+// Stored XSS: eine HTML-Datei, die sich als Bild ausgibt, wird gesnifft
+// gespeichert und beim Token-Download als Attachment in einer Sandbox geliefert.
+func TestUploadFile_HTMLWirdNieInlineAusgeliefert(t *testing.T) {
+	db := testutil.NewDB(t)
+	h := NewHandler(db, t.TempDir(), "test-secret")
+	srv := testutil.NewServer(t, func(r chi.Router) {
+		r.Post("/api/folders/{folderId}/files", h.UploadFile)
+		r.Get("/api/files/{id}/download-token", h.HandleDownloadToken)
+		r.Get("/api/files/{id}/download", h.DownloadFile)
+	})
+
+	adminID := testutil.CreateUser(t, db, "admin")
+	userID := testutil.CreateUser(t, db, "standard")
+	folder := testutil.CreateFolder(t, db, "Docs", 0, adminID)
+	testutil.SetFolderPermission(t, db, folder, "user", itoa(userID), true, true)
+	tok := testutil.Token(t, userID, "standard", nil)
+
+	payload := []byte("<!DOCTYPE html><html><body><script>alert(1)</script></body></html>")
+	res := testutil.PostMultipart(t, srv, "/api/folders/"+itoa(folder)+"/files", tok, "file", "foto.png", payload)
+	if res.StatusCode != http.StatusCreated {
+		t.Fatalf("upload: expected 201, got %d", res.StatusCode)
+	}
+	var created struct {
+		ID int `json:"id"`
+	}
+	json.NewDecoder(res.Body).Decode(&created)
+	res.Body.Close()
+
+	var stored string
+	db.QueryRow(`SELECT mime_type FROM files WHERE id = ?`, created.ID).Scan(&stored)
+	if stored != "text/html" {
+		t.Errorf("stored mime must come from content sniffing, got %q", stored)
+	}
+
+	res = testutil.Get(t, srv, "/api/files/"+itoa(created.ID)+"/download-token", tok)
+	var body struct {
+		Token string `json:"token"`
+	}
+	json.NewDecoder(res.Body).Decode(&body)
+	res.Body.Close()
+
+	res = testutil.Get(t, srv, "/api/files/"+itoa(created.ID)+"/download?token="+body.Token, tok)
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("download: expected 200, got %d", res.StatusCode)
+	}
+	if ct := res.Header.Get("Content-Type"); ct != "application/octet-stream" {
+		t.Errorf("active content must be served as octet-stream, got %q", ct)
+	}
+	if cd := res.Header.Get("Content-Disposition"); !strings.HasPrefix(cd, "attachment") {
+		t.Errorf("active content must be an attachment, got %q", cd)
+	}
+	if csp := res.Header.Get("Content-Security-Policy"); !strings.Contains(csp, "sandbox") {
+		t.Errorf("expected sandbox CSP on document download, got %q", csp)
+	}
+}
+
+func TestUploadFile_PDFInlinePerToken(t *testing.T) {
+	db := testutil.NewDB(t)
+	h := NewHandler(db, t.TempDir(), "test-secret")
+	srv := testutil.NewServer(t, func(r chi.Router) {
+		r.Post("/api/folders/{folderId}/files", h.UploadFile)
+		r.Get("/api/files/{id}/download-token", h.HandleDownloadToken)
+		r.Get("/api/files/{id}/download", h.DownloadFile)
+	})
+	adminID := testutil.CreateUser(t, db, "admin")
+	folder := testutil.CreateFolder(t, db, "Docs", 0, adminID)
+	tok := testutil.Token(t, adminID, "admin", nil)
+
+	res := testutil.PostMultipart(t, srv, "/api/folders/"+itoa(folder)+"/files", tok, "file", "Satzung.PDF", []byte("%PDF-1.7\n%test\n"))
+	var created struct {
+		ID int `json:"id"`
+	}
+	json.NewDecoder(res.Body).Decode(&created)
+	res.Body.Close()
+
+	var disk string
+	db.QueryRow(`SELECT disk_name FROM files WHERE id = ?`, created.ID).Scan(&disk)
+	if !strings.HasSuffix(disk, ".pdf") {
+		t.Errorf("disk name must carry the normalized extension, got %q", disk)
+	}
+
+	res = testutil.Get(t, srv, "/api/files/"+itoa(created.ID)+"/download-token", tok)
+	var body struct {
+		Token string `json:"token"`
+	}
+	json.NewDecoder(res.Body).Decode(&body)
+	res.Body.Close()
+	res = testutil.Get(t, srv, "/api/files/"+itoa(created.ID)+"/download?token="+body.Token, tok)
+	defer res.Body.Close()
+	if ct := res.Header.Get("Content-Type"); ct != "application/pdf" {
+		t.Errorf("expected application/pdf, got %q", ct)
+	}
+	if cd := res.Header.Get("Content-Disposition"); !strings.HasPrefix(cd, "inline") {
+		t.Errorf("PDF with token may open inline, got %q", cd)
+	}
+}
+
+func TestServedType_Allowlist(t *testing.T) {
+	cases := []struct {
+		stored, ct string
+		inline     bool
+	}{
+		{"text/html", "application/octet-stream", false},
+		{"image/svg+xml", "application/octet-stream", false},
+		{"text/javascript; charset=utf-8", "application/octet-stream", false},
+		{"", "application/octet-stream", false},
+		{"image/png", "image/png", true},
+		{"text/plain; charset=utf-8", "text/plain; charset=utf-8", true},
+		{"application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", false},
+	}
+	for _, c := range cases {
+		ct, inline := servedType(c.stored)
+		if ct != c.ct || inline != c.inline {
+			t.Errorf("servedType(%q) = %q,%v; want %q,%v", c.stored, ct, inline, c.ct, c.inline)
+		}
 	}
 }
