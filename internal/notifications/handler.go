@@ -9,6 +9,7 @@ import (
 	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
 	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
 	"github.com/UlrichFrank/teamwerk-oss/internal/httpcache"
+	"github.com/UlrichFrank/teamwerk-oss/internal/httpx"
 	"github.com/UlrichFrank/teamwerk-oss/internal/push"
 )
 
@@ -99,6 +100,9 @@ func (h *Handler) GetVAPIDPublicKey(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// maxSubscriptionsPerUser deckelt die Push-Abos eines Nutzers (Geräte/Browser).
+const maxSubscriptionsPerUser = 10
+
 // POST /api/push/subscribe
 func (h *Handler) Subscribe(w http.ResponseWriter, r *http.Request) {
 	claims := auth.ClaimsFromCtx(r.Context())
@@ -116,6 +120,10 @@ func (h *Handler) Subscribe(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "endpoint, p256dh and auth are required", http.StatusBadRequest)
 		return
 	}
+	if !push.ValidEndpoint(body.Endpoint) {
+		httpx.WriteError(w, r, http.StatusBadRequest, "invalid_push_endpoint", nil)
+		return
+	}
 
 	_, err := h.db.ExecContext(r.Context(), `
 		INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth)
@@ -126,6 +134,15 @@ func (h *Handler) Subscribe(w http.ResponseWriter, r *http.Request) {
 		  auth    = excluded.auth`,
 		claims.UserID, body.Endpoint, body.P256dh, body.Auth)
 	if err != nil {
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	// Höchstens maxSubscriptionsPerUser Abos je Nutzer (die jüngsten bleiben):
+	// sonst vervielfacht ein Nutzer jeden Versand an sich beliebig.
+	if _, err := h.db.ExecContext(r.Context(), `
+		DELETE FROM push_subscriptions WHERE user_id = ? AND id NOT IN (
+			SELECT id FROM push_subscriptions WHERE user_id = ? ORDER BY id DESC LIMIT ?)`,
+		claims.UserID, claims.UserID, maxSubscriptionsPerUser); err != nil {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}

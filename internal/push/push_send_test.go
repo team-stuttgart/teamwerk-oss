@@ -39,7 +39,7 @@ func seedSub(t *testing.T, db *sql.DB, userID int) int {
 	t.Helper()
 	res, err := db.Exec(
 		`INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth) VALUES (?, ?, ?, ?)`,
-		userID, "https://push.test.local/1", "p", "a")
+		userID, "https://fcm.googleapis.com/fcm/send/test-1", "p", "a")
 	if err != nil {
 		t.Fatalf("seedSub: %v", err)
 	}
@@ -131,6 +131,35 @@ func TestSendToUserWithBadge_DeleteMatrix(t *testing.T) {
 
 		if got := subExists(t, db, subID); got != c.wantKept {
 			t.Fatalf("status %d: kept=%v, want %v", c.status, got, c.wantKept)
+		}
+	}
+}
+
+func TestValidEndpoint(t *testing.T) {
+	ok := []string{
+		"https://fcm.googleapis.com/fcm/send/abc",
+		"https://updates.push.services.mozilla.com/wpush/v2/abc",
+		"https://web.push.apple.com/abc",
+		"https://wns2-par02p.notify.windows.com/w/?token=abc",
+	}
+	bad := []string{
+		"http://fcm.googleapis.com/fcm/send/abc",
+		"https://127.0.0.1:8080/api/members",
+		"https://169.254.169.254/latest/meta-data",
+		"https://fcm.googleapis.com.evil.example/x",
+		"https://evilfcm.googleapis.com.example/x",
+		"https://fcm.googleapis.com:8443/x",
+		"https://user:pw@fcm.googleapis.com/x",
+		"",
+	}
+	for _, u := range ok {
+		if !ValidEndpoint(u) {
+			t.Errorf("ValidEndpoint(%q) = false, want true", u)
+		}
+	}
+	for _, u := range bad {
+		if ValidEndpoint(u) {
+			t.Errorf("ValidEndpoint(%q) = true, want false", u)
 		}
 	}
 }

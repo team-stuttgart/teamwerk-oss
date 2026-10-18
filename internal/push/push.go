@@ -77,6 +77,11 @@ var SendToUsers = func(db *sql.DB, cfg *appconfig.Config, userIDs []int, title, 
 	})
 
 	for _, s := range subs {
+		// Alt-Abos aus der Zeit vor der Endpoint-Prüfung nie anfragen.
+		if !ValidEndpoint(s.endpoint) {
+			slog.Warn("push endpoint not allowed, skipping", "subscription", s.id)
+			continue
+		}
 		resp, err := sendNotification(payload, &webpush.Subscription{
 			Endpoint: s.endpoint,
 			Keys: webpush.Keys{
@@ -89,6 +94,7 @@ var SendToUsers = func(db *sql.DB, cfg *appconfig.Config, userIDs []int, title, 
 			Subscriber:      cfg.VAPIDEmail,
 			TTL:             3600,
 			Urgency:         webpush.UrgencyHigh,
+			HTTPClient:      httpClient,
 		})
 		if err != nil {
 			slog.Error("push send failed", "subscription", s.id, "error", err)
@@ -144,6 +150,11 @@ func SendToUserWithBadge(db *sql.DB, cfg *appconfig.Config, userID int, title, b
 	payload := BuildBadgePayload(title, body, url, badge)
 
 	for _, s := range subs {
+		// Alt-Abos aus der Zeit vor der Endpoint-Prüfung nie anfragen.
+		if !ValidEndpoint(s.endpoint) {
+			slog.Warn("push endpoint not allowed, skipping", "subscription", s.id)
+			continue
+		}
 		resp, err := sendNotification(payload, &webpush.Subscription{
 			Endpoint: s.endpoint,
 			Keys: webpush.Keys{
@@ -156,6 +167,7 @@ func SendToUserWithBadge(db *sql.DB, cfg *appconfig.Config, userID int, title, b
 			Subscriber:      cfg.VAPIDEmail,
 			TTL:             3600,
 			Urgency:         webpush.UrgencyHigh,
+			HTTPClient:      httpClient,
 		})
 		if err != nil {
 			slog.Error("push send failed", "subscription", s.id, "error", err)
