@@ -221,7 +221,7 @@ describe('TerminePage — Tabellenansicht', () => {
   test('Listenansicht lädt keine Matrix', async () => {
     seedRoutes()
     renderAt('/termine')
-    await waitFor(() => expect(mockGet).toHaveBeenCalledWith(expect.stringMatching(/^\/games\/my/)))
+    await waitFor(() => expect(mockGet).toHaveBeenCalledWith(expect.stringMatching(/^\/games\/my/), expect.anything()))
     expect(matrixCalls()).toHaveLength(0)
   })
 })

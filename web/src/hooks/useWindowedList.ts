@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 /**
  * Leichtgewichtiges Windowing für lange Listen — kein NPM-Paket (RAM-Budget
@@ -59,8 +59,11 @@ const DEFAULT_OVERSCAN = 6
 const DEFAULT_THRESHOLD = 40
 
 interface Metrics {
-  /** Scroll-Offset innerhalb der Liste (0 = oberster Eintrag im/über Viewport). */
-  offset: number
+  /**
+   * Erste (rechnerisch) sichtbare Zeile. Bewusst die Zeile statt des Pixel-Offsets:
+   * Scrollen innerhalb einer Zeile ändert so keinen State und rendert nicht neu.
+   */
+  row: number
   /** Sichtbare Höhe für die Liste. */
   viewport: number
 }
@@ -73,23 +76,32 @@ export function useWindowedList({
   scroll = 'container',
 }: WindowedListOptions): WindowedListResult {
   const [el, setEl] = useState<HTMLDivElement | null>(null)
-  const [metrics, setMetrics] = useState<Metrics>({ offset: 0, viewport: 0 })
+  const [metrics, setMetrics] = useState<Metrics>({ row: 0, viewport: 0 })
+  // Letzter gesetzter Stand: Vergleich vor setMetrics, denn schon ein setState
+  // mit unverändertem Wert ruft die (oft große) Seitenkomponente erneut auf.
+  const lastMetrics = useRef(metrics)
+  // Unterhalb der Schwelle wird nie gefenstert — dann auch nicht auf Scrollen hören.
+  // Früher setzte jedes Scroll-Event ein neues Metrics-Objekt und renderte die
+  // ganze Seite neu, auch wo Windowing gar nicht greift (Chat, Mitgliederliste).
+  const active = count > threshold
 
   const containerRef = useCallback((node: HTMLDivElement | null) => {
     setEl(node)
   }, [])
 
   useEffect(() => {
-    if (!el) return
+    if (!el || !active) return
 
     const measure = () => {
-      if (scroll === 'window') {
-        const rect = el.getBoundingClientRect()
-        // Wie weit ist der Listenkopf bereits über den oberen Viewport-Rand gescrollt?
-        setMetrics({ offset: Math.max(0, -rect.top), viewport: window.innerHeight })
-      } else {
-        setMetrics({ offset: el.scrollTop, viewport: el.clientHeight })
-      }
+      // 'window': wie weit ist der Listenkopf bereits über den oberen Viewport-Rand gescrollt?
+      const offset = scroll === 'window' ? Math.max(0, -el.getBoundingClientRect().top) : el.scrollTop
+      const viewport = scroll === 'window' ? window.innerHeight : el.clientHeight
+      const row = Math.floor(offset / estimatedRowHeight)
+      // Nur bei echter Änderung neuen State setzen — sonst kein Render.
+      const prev = lastMetrics.current
+      if (prev.row === row && prev.viewport === viewport) return
+      lastMetrics.current = { row, viewport }
+      setMetrics(lastMetrics.current)
     }
 
     // Erste Messung, sobald der Container steht.
@@ -129,19 +141,19 @@ export function useWindowedList({
       el.removeEventListener('scroll', measure)
       ro?.disconnect()
     }
-  }, [el, scroll, count])
+  }, [el, scroll, count, active, estimatedRowHeight])
 
   // Windowing nur, wenn Liste groß genug UND der Viewport gemessen wurde.
   // Ohne gemessene Höhe (z. B. jsdom ohne Layout) fällt es auf „ganze Liste" zurück,
   // damit nichts fälschlich ausgeblendet wird.
-  const windowed = count > threshold && metrics.viewport > 0
+  const windowed = active && metrics.viewport > 0
 
   if (!windowed) {
     return { containerRef, start: 0, end: count, padTop: 0, padBottom: 0, windowed: false }
   }
 
   const visibleCount = Math.ceil(metrics.viewport / estimatedRowHeight)
-  const rawStart = Math.floor(metrics.offset / estimatedRowHeight)
+  const rawStart = metrics.row
   const start = Math.max(0, rawStart - overscan)
   const end = Math.min(count, rawStart + visibleCount + overscan)
   const padTop = start * estimatedRowHeight

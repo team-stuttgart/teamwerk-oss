@@ -9,6 +9,7 @@ import EventSearchInput from '../components/EventSearchInput'
 import FilterEmptyState from '../components/FilterEmptyState'
 import { useDebouncedQueryParam } from '../hooks/useDebouncedQueryParam'
 import { parseQuery, matchesQuery } from '../lib/eventFilter'
+import { useLatestRequest } from '../hooks/useLatestRequest'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import { useCompactHeader } from '../hooks/useCompactHeader'
 import { getEventColors } from '../lib/eventColors'
@@ -110,6 +111,8 @@ export default function DutyPage() {
 
   const [groups, setGroups] = useState<BoardGroup[]>([])
   const [loading, setLoading] = useState(true)
+  // Echter Ladefehler (Netz, 5xx) — sonst bliebe die Börse still leer.
+  const [loadError, setLoadError] = useState(false)
   const [teams, setTeams] = useState<Team[]>([])
   const teamOptions = useMemo(() => buildTeamOptions(teams), [teams])
   const [proxyChildren, setProxyChildren] = useState<ProxyChild[]>([])
@@ -170,6 +173,7 @@ export default function DutyPage() {
     updateFilter({ focus: { kind: 'slot', id: slotId } })
   }
 
+  const beginBoardRequest = useLatestRequest()
   const load = () => {
     setLoading(true)
     const params = new URLSearchParams()
@@ -182,7 +186,14 @@ export default function DutyPage() {
     }
     const qs = params.toString()
     const url = qs ? `/duty-board?${qs}` : '/duty-board'
-    api.get(url).then(r => setGroups(r.data ?? [])).finally(() => setLoading(false))
+    // Nur die jüngste Anfrage zählt — sonst überschreibt nach schnellem Umschalten
+    // („Meine“/„Vergangene“) eine ältere, oft größere Antwort die neuere.
+    const signal = beginBoardRequest()
+    api.get(url, { signal })
+      .then(r => { if (!signal.aborted) { setGroups(r.data ?? []); setLoadError(false) } })
+      // Abgebrochene (überholte) Anfragen sind kein Fehler.
+      .catch(() => { if (!signal.aborted) setLoadError(true) })
+      .finally(() => { if (!signal.aborted) setLoading(false) })
   }
 
   // load kapselt viewMine/showPast, soll nur bei deren Änderung neu laufen
@@ -368,6 +379,11 @@ export default function DutyPage() {
       {focusNotFound && (
         <div className="mb-4 p-3 bg-brand-info/10 border border-brand-info/30 rounded-lg text-sm text-brand-text">
           Dieser Dienst ist nicht verfügbar.
+        </div>
+      )}
+      {loadError && (
+        <div role="alert" className="mb-4 p-3 bg-brand-danger-light border border-brand-danger/30 rounded-lg text-sm text-brand-danger">
+          Die Dienste konnten nicht geladen werden.
         </div>
       )}
 
