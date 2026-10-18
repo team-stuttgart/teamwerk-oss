@@ -15,6 +15,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
+	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
 )
 
 // renditionRe erlaubt nur Bezeichner wie "720p"/"360p" — verhindert
@@ -150,6 +151,32 @@ func (h *Handler) StreamTokenMiddleware(next http.Handler) http.Handler {
 	})
 }
 
+// streamStillAllowed prüft bei jedem Playlist-Abruf das Recht des Token-
+// Inhabers erneut (Segmente nicht, die laufen in hoher Zahl). Der Stream-Token
+// gilt bis zu 4 h; ohne diese Prüfung behielt jemand, der das Team verlassen
+// hat, oder ein weitergegebener Link bis zum Ablauf Zugriff, auch auf ein
+// inzwischen gelöschtes Video.
+func (h *Handler) streamStillAllowed(r *http.Request, videoID int) bool {
+	uid, ok := r.Context().Value(streamUIDKey{}).(int)
+	if !ok {
+		return false
+	}
+	var role string
+	if err := h.db.QueryRowContext(r.Context(), `SELECT role FROM users WHERE id = ?`, uid).Scan(&role); err != nil {
+		return false
+	}
+	g, err := rights.Effective(r.Context(), h.db, uid)
+	if err != nil {
+		return false
+	}
+	video, err := h.loadVideoForDownload(videoID)
+	if err != nil || video == nil {
+		return false
+	}
+	allowed, err := h.CanViewVideo(auth.NewClaims(uid, role, g, false), &Video{ID: video.ID, TeamID: video.TeamID})
+	return err == nil && allowed
+}
+
 // renditionLinePrefix matcht eine Rendition-Playlist-Referenz im Master-Manifest
 // (z.B. "720p/index.m3u8"). master.m3u8 referenziert Renditions relativ.
 var renditionLinePrefix = regexp.MustCompile(`^[0-9]{3,4}p/index\.m3u8$`)
@@ -161,6 +188,10 @@ func (h *Handler) ServeMaster(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.Atoi(chi.URLParam(r, "id"))
 	if err != nil {
 		http.Error(w, "invalid id", http.StatusBadRequest)
+		return
+	}
+	if !h.streamStillAllowed(r, id) {
+		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
 	path := MasterManifestPath(h.cfg.VideoStorageDir, id)
@@ -240,6 +271,10 @@ func (h *Handler) ServeRenditionFile(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if strings.HasSuffix(segment, ".m3u8") {
+		if !h.streamStillAllowed(r, id) {
+			http.Error(w, "forbidden", http.StatusForbidden)
+			return
+		}
 		// Rendition-Playlist: Segment-Referenzen on-the-fly mit ?st= versehen,
 		// damit hls.js die Token-geschützten Endpunkte erreicht.
 		data, err := os.ReadFile(full)
