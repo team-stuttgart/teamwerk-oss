@@ -111,161 +111,28 @@ NAME       ?= $(shell grep '^NAME=' .env 2>/dev/null | cut -d= -f2-)
 TS         := $(shell date +%Y-%m-%dT%H-%M-%S)
 BACKUP_DIR := $(BACKUP_ROOT)/$(TS)
 
-.PHONY: _check-base-url-new _check-branch _check-env _check-new-remote _check-prebuilt _check-prod-only _check-remote _smoke backup backup-files backup-videos beispiel-run beispiel-setup build clean coverage create-admin create-admin-remote deploy deploy-beta deploy-new deploy-rollback dev dev-remote env folien geo geo-test hallen-koordinaten hallen-pruefen help hooks init lint local-admin local-build local-demo local-run local-setup measure metrics metrics-gate migrate-down migrate-remote-up migrate-up mirror-beta pii-denylist publish-encoder pull-db pull-files pull-videos push-test-remote restore-local restore-local-files restore-local-videos schulung seed-beta server-bootstrap server-cutover server-sync-data setup-beta setup-vps test test-e2e test-race vulncheck harden-host
+.PHONY: _check-base-url-new _check-branch _check-env _check-new-remote _check-prebuilt _check-prod-only _check-remote _smoke backup backup-files backup-videos beispiel-run beispiel-setup build clean coverage create-admin create-admin-remote deploy deploy-beta deploy-new deploy-rollback dev dev-remote env folien geo geo-test hallen-koordinaten hallen-pruefen help hooks init lint local-admin local-build local-demo local-run local-setup measure metrics metrics-gate migrate-down migrate-remote-up migrate-up mirror-beta pii-denylist publish-encoder pull-db pull-files pull-videos push-test-remote release release-status restore-local restore-local-files restore-local-videos schulung seed-beta server-bootstrap server-cutover server-sync-data setup-beta setup-vps test test-e2e test-race vulncheck harden-host
 
 .DEFAULT_GOAL := help
 
-
-# ════════════════════════════════════════════════════════════════════════════
-##@ Einrichtung
-##| Einmalig nach dem Klonen: make env, dann make init.
-# ════════════════════════════════════════════════════════════════════════════
-
-help: ## Diesen Hilfetext anzeigen
-	@# Abschnitte: „##@ Titel" (Anwendungsfall), „##| Text" (Hinweis darunter),
-	@# Targets mit „## Beschreibung". Interne Targets (_check-*) haben keine.
-	@printf 'Aufruf: make <target> [VAR=wert …]   (ENV=beta → Server-Targets wirken auf die Beta)\n'
-	@awk 'BEGIN {FS = ":.*##"} \
+help:
+	@# Abschnitte: „##@ Titel", Hinweise darunter „##| Text", Targets mit
+	@# „## Beschreibung". Ohne Beschreibung (Kurzformen, _check-*) nicht gelistet.
+	@# Beschreibungen kurz halten: jede Zeile passt in 80 Spalten.
+	@printf 'Aufruf: make <target> [VAR=wert …]\n'
+	@printf 'ENV=beta: Server-Targets wirken auf die Beta statt auf Prod.\n'
+	@awk 'BEGIN {FS = ":.*## "} \
 		/^##@/ { printf "\n\033[1m%s\033[0m\n", substr($$0, 5); next } \
 		/^##\|/ { printf "  \033[2m%s\033[0m\n", substr($$0, 5); next } \
-		/^[a-zA-Z0-9_-]+:.*##/ { printf "  \033[36m%-22s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
-
-env: ## .env aus .env.example erstellen (JWT_SECRET wird erzeugt)
-	@if [ -f .env ]; then echo ".env existiert bereits – nichts geändert."; else \
-		SECRET=$$(openssl rand -base64 48 | tr -d '\n/+='); \
-		sed "s|^JWT_SECRET=.*|JWT_SECRET=$$SECRET|" .env.example > .env; \
-		echo ".env erstellt (JWT_SECRET automatisch gesetzt)."; \
-	fi
-
-init: hooks ## Abhängigkeiten installieren (go mod tidy, pnpm install) + Git-Hooks aktivieren
-	$(GO) mod tidy
-	cd web && pnpm install
-	# Playwright-Chromium für E2E (make test-e2e). Idempotent: skippt still, wenn schon da.
-	cd web && pnpm exec playwright install chromium
-
-hooks: ## Git-Hooks aktivieren (core.hooksPath → .githooks: pre-commit gofmt, pre-push Gate)
-	git config core.hooksPath .githooks
-	@echo "Git-Hooks aktiv (.githooks). pre-commit: pii-scan+gofmt · commit-msg: pii-scan · pre-push: pii-scan+vet+test+lint+build."
-	@[ -f "$$HOME/.config/teamwerk/pii-denylist.txt" ] || echo "Hinweis: Namensliste für pii-scan fehlt — make pii-denylist"
-
-pii-denylist: ## Namensliste echter Mitglieder für den pii-scan-Hook erzeugen (aus Prod, liegt nur lokal in ~/.config/teamwerk)
-	scripts/pii-denylist.sh --remote $(REMOTE)
-
-
-# ════════════════════════════════════════════════════════════════════════════
-##@ Entwickeln
-##| make dev: Backend mit Auto-Reload (:8080) + Vite (:5173), DB ./teamwerk.db.
-# ════════════════════════════════════════════════════════════════════════════
-
-dev: ## Backend (mit air Auto-Reload) + Vite Dev-Server lokal starten
-	@echo "Starting backend on :8080 (with auto-reload) and frontend dev server..."
-	@mkdir -p web/dist
-	@AIR="$$($(GO) env GOPATH)/bin/air"; \
-	if [ -x "$$AIR" ]; then \
-		"$$AIR" -build.cmd "$(GO) build -o ./tmp/main ./cmd/teamwerk" & \
-	else \
-		echo "air not found, using go run (no auto-reload)"; \
-		$(GO) run ./cmd/teamwerk & \
-	fi
-	@sleep 1
-	@cd web && pnpm dev
-
-dev-remote: ## SSH-Tunnel zum VPS + Vite Dev-Server (kein lokales Backend; ENV=beta tunnelt zur Beta)
-	@echo "Opening SSH tunnel to $(REMOTE) ($(REMOTE_SERVICE), Port $(REMOTE_PORT)) and starting frontend dev server..."
-	@ssh -N -L 8080:localhost:$(REMOTE_PORT) $(REMOTE) &
-	@cd web && pnpm dev
-
-migrate-up: ## Migrationen lokal anwenden
-	$(GO) run ./cmd/teamwerk migrate up
-
-migrate-down: ## Letzte Migration lokal rückgängig machen
-	$(GO) run ./cmd/teamwerk migrate down
-
-create-admin: ## Admin lokal anlegen (EMAIL= PASSWORD= NAME=)
-	$(GO) run ./cmd/teamwerk create-admin --db ./teamwerk.db --email=$(EMAIL) --password=$(PASSWORD) --name=$(NAME)
-
-clean: ## Build-Artefakte löschen
-	rm -rf $(BUILD_DIR) cmd/teamwerk/web/dist
-
-
-# ════════════════════════════════════════════════════════════════════════════
-##@ Tests & Qualität
-##| Vor dem Push läuft das volle Gate ohnehin im pre-push-Hook.
-# ════════════════════════════════════════════════════════════════════════════
-
-test: ## Backend + Frontend (vitest) Tests ausführen — schnell, ohne Race-Detector
-	$(GO) test ./...
-	cd web && pnpm test
-
-test-race: ## Backend-Tests mit Race-Detector (~10× langsamer; vor Merge in heikle nebenläufige Bereiche)
-	$(GO) test -race ./...
-
-test-e2e: ## Playwright-E2E (echter Chromium gegen Prod-Binary + Seed-DB) — ~2–4 min, NICHT Teil von `make test`
-	cd web && CI=true pnpm build
-	cd web && CI=true ./node_modules/.bin/playwright test --config e2e/playwright.config.ts
-	@rm -f e2e.db e2e.db-wal e2e.db-shm
-
-lint: ## Statische Codeanalyse mit golangci-lint
-	@if ! command -v golangci-lint > /dev/null 2>&1; then \
-		echo "golangci-lint nicht gefunden. Installieren: go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest"; \
-		exit 1; \
-	fi
-	golangci-lint run ./...
-
-vulncheck: ## Bekannte Schwachstellen in Abhängigkeiten und der lokalen Go-Toolchain (govulncheck)
-	$(GO) run golang.org/x/vuln/cmd/govulncheck@latest ./...
-
-coverage: ## Testabdeckung messen: Coverage-Bericht auf stdout + HTML nach /tmp/teamwerk-coverage.html
-	$(GO) test -coverprofile=/tmp/teamwerk-coverage.out ./internal/...
-	@$(GO) tool cover -func=/tmp/teamwerk-coverage.out | grep -E "^github|total:"
-	$(GO) tool cover -html=/tmp/teamwerk-coverage.out -o /tmp/teamwerk-coverage.html
-	@echo "HTML-Report: /tmp/teamwerk-coverage.html"
-
-metrics: ## Code-Metriken erheben (Größe, Komplexität, Coverage, Lint-Dichte, Duplikation) — stdout + metrics/REPORT.md, Exit 0
-	$(GO) run ./cmd/teamwerk metrics
-
-metrics-gate: ## Wie metrics + Schwellwert-Prüfung gegen metrics/thresholds.yml (Exit 1 bei Regression)
-	$(GO) run ./cmd/teamwerk metrics --gate
-
-measure: ## Payload-/Fan-out-Messung erheben → metrics/PAYLOAD.md (build-tagged, nicht Teil von `make test`)
-	$(GO) test -tags measure -run TestMeasure_WritesReport -count=1 ./internal/measure
-	@echo "Payload-Report: metrics/PAYLOAD.md (Baseline: metrics/payload-baseline.md)"
-
-
-# ════════════════════════════════════════════════════════════════════════════
-##@ Lokal betreiben
-##| Eine Instanz auf diesem Rechner, Daten unter ./local/ (docs/LOKAL.md):
-##|   make local-setup  →  make local-run  →  http://localhost:8080
-##| Drei fiktive Vereine zum Vergleich (examples/instanzen/): make beispiel-setup → make beispiel-run
-# ════════════════════════════════════════════════════════════════════════════
-
-local-setup: ## Lokale Instanz einrichten: Env mit Secrets, Build, Migrationen, Admin (Daten in ./local/)
-	@scripts/local.sh setup
-
-local-build: ## Lokale Instanz neu bauen (Frontend + native Binary → bin/teamwerk-local)
-	@scripts/local.sh build
-
-local-run: ## Lokale Instanz starten (Migrationen, Server + Scheduler; http://localhost:8080)
-	@scripts/local.sh run
-
-local-admin: ## Weiteres Admin-Konto für die lokale Instanz anlegen (EMAIL= NAME= PASSWORD= oder interaktiv)
-	@scripts/local.sh admin
-
-local-demo: ## Lokale Instanz auf eine frische Demo-Datenbank umstellen (dev-seed, local/demo.db)
-	@scripts/local.sh demo
-
-beispiel-setup: ## Beispielverein einrichten (V=musterstadt|nordheim|kleinbach; ohne V alle drei; Daten in ./local/<V>/)
-	@if [ -n "$(V)" ]; then INSTANCE=$(V) scripts/local.sh setup; \
-	else skip=; for v in $$(ls -d examples/instanzen/*/ | xargs -n1 basename); do \
-		SKIP_BUILD=$$skip INSTANCE=$$v scripts/local.sh setup || exit 1; skip=1; done; fi
-
-beispiel-run: ## Beispielverein starten (V=<name>; ohne V alle drei parallel auf :8081–8083)
-	@if [ -n "$(V)" ]; then INSTANCE=$(V) scripts/local.sh run; else scripts/local.sh run-all; fi
+		/^[a-zA-Z0-9_-]+:.*## / { printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2 }' \
+		$(MAKEFILE_LIST)
 
 
 # ════════════════════════════════════════════════════════════════════════════
 ##@ Bauen & Release
-##| Releases baut release.yml beim Push auf main; lokal nur bauen.
+##| Release = Tag vX.Y.Z + GitHub-Release mit Binary, erzeugt von release.yml:
+##| automatisch nach grünem CI auf main, sobald feat:/fix:-Commits anfallen,
+##| sonst per make release. Ausrollen danach im Ops-Repo (make beta/prod).
 # ════════════════════════════════════════════════════════════════════════════
 
 # Release-Version fürs Binary: der Git-Tag auf HEAD (z. B. v1.49.1), sonst
@@ -274,14 +141,32 @@ beispiel-run: ## Beispielverein starten (V=<name>; ohne V alle drei parallel auf
 # Überschreibbar: make build VERSION=v1.49.1
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null)
 
-build: ## Frontend + Backend für Linux/amd64 bauen
+build: ## Frontend + Backend für Linux/amd64 → bin/teamwerk
 	@git log --format="%ad|%s" --date=format:"%d.%m.%Y" --no-merges \
 	  | grep -E "\|(feat|fix)(\([^)]*\))?:" \
 	  | python3 scripts/gen-changelog.py > web/public/CHANGELOG.md
 	cd web && pnpm build
 	GOOS=linux GOARCH=amd64 $(GO) build -ldflags "-X 'main.buildHash=$(shell git rev-parse --short HEAD)' -X 'main.buildVersion=$(VERSION)'" -o $(BUILD_DIR)/$(BINARY) ./cmd/teamwerk
 
-publish-encoder: ## Video-Encoder-Binaries eines Releases auf den Server laden (TAG=vX.Y.Z, Default: neuestes Release)
+# Release anstoßen, ohne auf einen feat:/fix:-Commit zu warten: startet
+# release.yml auf main. Der Lauf prüft selbst, dass ci.yml für den Stand grün
+# ist, leitet die Version aus den Commits ab (mindestens BUMP) und hängt
+# Binary + Prüfsumme ans Release. FORCE_VERSION=vX.Y.Z setzt das Tag hart.
+BUMP ?= patch
+release: ## Release jetzt anstoßen (BUMP=patch|minor|major)
+	@git fetch -q origin main
+	@[ -z "$$(git log --oneline origin/main..main)" ] \
+		|| { echo "Abbruch: lokaler main hat ungepushte Commits — erst git push." >&2; exit 1; }
+	gh workflow run release.yml --ref main -f bump=$(BUMP) \
+		$(if $(FORCE_VERSION),-f force_version=$(FORCE_VERSION))
+	@echo "Gestartet. Verfolgen: make release-status bzw. gh run watch"
+
+release-status: ## Letzte Release-Läufe und Releases anzeigen
+	@gh run list --workflow release.yml --limit 3
+	@echo
+	@gh release list --limit 3
+
+publish-encoder: ## Video-Encoder eines Releases auf den Server (TAG=)
 	@# Das Repo ist privat: /videos verlinkt die Binaries vom eigenen Server
 	@# (Change video-encoder-download-server). Der Release-Job publish-encoder
 	@# macht dasselbe automatisch; dieses Target ist für Übergang und Notfall.
@@ -290,44 +175,13 @@ publish-encoder: ## Video-Encoder-Binaries eines Releases auf den Server laden (
 
 
 # ════════════════════════════════════════════════════════════════════════════
-##@ Server einrichten
-##| Einmalig je Server bzw. Instanz. ENV=beta wirkt auf die Beta statt auf Prod.
+##@ Ausrollen (direkt aus diesem Checkout)
+##| Prod nur von prod/vX.Y.Z-Tag, Beta von main. PREBUILT=<asset> statt Build.
+##| Notfall: make deploy-rollback. Kurzform: make deploy-beta.
 # ════════════════════════════════════════════════════════════════════════════
 
-setup-vps: ## VPS einmalig einrichten (Nginx, Certbot, systemd; ENV=beta richtet die Beta-Instanz ein)
-ifeq ($(ENV),beta)
-	@$(MAKE) --no-print-directory setup-beta
-else
-	@[ -n "$(REMOTE)" ] || { echo "Abbruch: REMOTE fehlt (.env)" >&2; exit 1; }
-	deploy/render-config.sh $(ENV_FILES)
-	ssh $(REMOTE) "install -d -m 700 $(STAGE)"
-	rsync -az deploy/ $(REMOTE):$(STAGE)/teamwerk-deploy/
-	ssh $(REMOTE) "cd $(STAGE)/teamwerk-deploy && sudo DOMAIN=$(SOURCE_DOMAIN) bash setup-vps.sh"
-endif
-
-harden-host: _check-remote ## Host des VPS härten (Updates, Firewall, SSH nur Schlüssel, fail2ban, sysctl, auditd; idempotent, SKIP_SSH=1 lässt sshd unangetastet)
-	ssh $(REMOTE) "install -d -m 700 $(STAGE)"
-	rsync -az deploy/harden-host.sh $(REMOTE):$(STAGE)/harden-host.sh
-	ssh -t $(REMOTE) "sudo SKIP_SSH=$(SKIP_SSH) bash $(STAGE)/harden-host.sh"
-	@echo "Jetzt in einem ZWEITEN Terminal neu per SSH anmelden, bevor diese Sitzung endet."
-
-create-admin-remote: export CREATE_ADMIN_PW = $(PASSWORD)
-create-admin-remote: _check-env ## Admin auf VPS anlegen (ENV=prod|beta; EMAIL= PASSWORD= NAME=)
-	@# Passwort über stdin, nicht als Argument: sonst stünde es auf dem Server in
-	@# ps bzw. /proc/*/cmdline und unquotiert im Remote-Shell-String.
-	@printf '%s\n' "$$CREATE_ADMIN_PW" | ssh $(REMOTE) "$(AS_SERVICE_USER) $(REMOTE_BIN) create-admin --db $(DB_PATH) --email=$(EMAIL) --password-stdin --name='$(NAME)'"
-
-push-test-remote: _check-env ## Test-Push an User senden (ENV=prod|beta; USER=<id> TITLE=... BODY=... URL=...; Beta hat keine VAPID-Schlüssel und sendet nicht)
-	ssh $(REMOTE) "$(AS_SERVICE_USER) $(REMOTE_BIN) push-test --env=$(REMOTE_ENV_FILE) --db=$(DB_PATH) --user=$(USER) --title='$(TITLE)' --body='$(BODY)' --url='$(or $(URL),/)'"
-
-
-# ════════════════════════════════════════════════════════════════════════════
-##@ Ausrollen
-##| make deploy (Prod nur von prod/vX.Y.Z-Tag, Beta von main); Notfall: make deploy-rollback.
-##| Mit PREBUILT=<asset> wird ein Release-Binary statt eines eigenen Builds ausgerollt.
-# ════════════════════════════════════════════════════════════════════════════
-
-deploy: $(if $(PREBUILT),_check-prebuilt) _check-branch _check-env $(if $(PREBUILT),,build) ## Build + Deploy auf VPS (ENV=prod|beta; PREBUILT=<pfad> statt Build; Binary, Migrations, Service-Neustart, Smoke-Test)
+# Binary, Migrationen, Service-Neustart, Smoke-Test.
+deploy: $(if $(PREBUILT),_check-prebuilt) _check-branch _check-env $(if $(PREBUILT),,build) ## Bauen + ausrollen (ENV=prod|beta, PREBUILT=<pfad>)
 	ssh $(REMOTE) "install -d -m 700 $(STAGE)"
 	rsync -az $(DEPLOY_ARTIFACT) $(REMOTE):$(STAGE)/$(REMOTE_SERVICE).new
 ifeq ($(ENV),prod)
@@ -414,10 +268,12 @@ endif
 	@echo "Deployed successfully (ENV=$(ENV))."
 	@git rev-parse --short HEAD > $(DEPLOYED_HASH)
 
-deploy-beta: ## Kurzform für make deploy ENV=beta
+# Kurzform für make deploy ENV=beta.
+deploy-beta:
 	@$(MAKE) --no-print-directory deploy ENV=beta
 
-deploy-rollback: _check-env ## Vorheriges Binary zurückspielen (ENV=prod|beta; Notfall, wenn der Smoke-Test in `make deploy` fehlschlägt)
+# Notfall, wenn der Smoke-Test in `make deploy` fehlschlägt.
+deploy-rollback: _check-env ## Vorheriges Binary zurückspielen (ENV=prod|beta)
 	@echo "Prüfe $(REMOTE_BIN).prev auf $(REMOTE)..."
 	@ssh $(REMOTE) "test -f $(REMOTE_BIN).prev" \
 		|| { echo "Fehler: kein $(REMOTE_BIN).prev vorhanden - kein Rollback moeglich (setzt einen vorherigen 'make deploy ENV=$(ENV)' voraus)."; exit 1; }
@@ -432,8 +288,237 @@ deploy-rollback: _check-env ## Vorheriges Binary zurückspielen (ENV=prod|beta; 
 	@echo "Rollback abgeschlossen — $(REMOTE_BIN) ist wieder die vorherige Version."
 	@echo "Das fehlgeschlagene Binary liegt als $(REMOTE_BIN).failed zur Analyse bereit."
 
-migrate-remote-up: _check-env ## Ausstehende Migrationen auf VPS anwenden (ENV=prod|beta)
+migrate-remote-up: _check-env ## Ausstehende Migrationen auf dem Server (ENV=…)
 	ssh $(REMOTE) "$(AS_SERVICE_USER) $(REMOTE_BIN) migrate up --db $(DB_PATH)"
+
+
+# ════════════════════════════════════════════════════════════════════════════
+##@ Entwickeln
+##| make dev: Backend mit Auto-Reload (:8080) + Vite (:5173), DB ./teamwerk.db.
+# ════════════════════════════════════════════════════════════════════════════
+
+dev: ## Backend (air, Auto-Reload) + Vite-Dev-Server starten
+	@echo "Starting backend on :8080 (with auto-reload) and frontend dev server..."
+	@mkdir -p web/dist
+	@AIR="$$($(GO) env GOPATH)/bin/air"; \
+	if [ -x "$$AIR" ]; then \
+		"$$AIR" -build.cmd "$(GO) build -o ./tmp/main ./cmd/teamwerk" & \
+	else \
+		echo "air not found, using go run (no auto-reload)"; \
+		$(GO) run ./cmd/teamwerk & \
+	fi
+	@sleep 1
+	@cd web && pnpm dev
+
+dev-remote: ## Vite lokal, Backend per SSH-Tunnel vom Server (ENV=…)
+	@echo "Opening SSH tunnel to $(REMOTE) ($(REMOTE_SERVICE), Port $(REMOTE_PORT)) and starting frontend dev server..."
+	@ssh -N -L 8080:localhost:$(REMOTE_PORT) $(REMOTE) &
+	@cd web && pnpm dev
+
+migrate-up: ## Migrationen lokal anwenden
+	$(GO) run ./cmd/teamwerk migrate up
+
+migrate-down: ## Letzte Migration lokal zurücknehmen
+	$(GO) run ./cmd/teamwerk migrate down
+
+create-admin: ## Admin lokal anlegen (EMAIL= PASSWORD= NAME=)
+	$(GO) run ./cmd/teamwerk create-admin --db ./teamwerk.db --email=$(EMAIL) --password=$(PASSWORD) --name=$(NAME)
+
+clean: ## Build-Artefakte löschen
+	rm -rf $(BUILD_DIR) cmd/teamwerk/web/dist
+
+
+# ════════════════════════════════════════════════════════════════════════════
+##@ Tests & Qualität
+##| Vor dem Push läuft das volle Gate ohnehin im pre-push-Hook.
+# ════════════════════════════════════════════════════════════════════════════
+
+test: ## Go- + Vitest-Tests (schnell, ohne Race-Detector)
+	$(GO) test ./...
+	cd web && pnpm test
+
+# Vor Merge in heikle nebenläufige Bereiche.
+test-race: ## Go-Tests mit Race-Detector (~10× langsamer)
+	$(GO) test -race ./...
+
+# Echter Chromium gegen Prod-Binary + Seed-DB; NICHT Teil von `make test`.
+test-e2e: ## Playwright-E2E gegen Prod-Build + Seed-DB (2–4 min)
+	cd web && CI=true pnpm build
+	cd web && CI=true ./node_modules/.bin/playwright test --config e2e/playwright.config.ts
+	@rm -f e2e.db e2e.db-wal e2e.db-shm
+
+lint: ## Statische Analyse mit golangci-lint
+	@if ! command -v golangci-lint > /dev/null 2>&1; then \
+		echo "golangci-lint nicht gefunden. Installieren: go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest"; \
+		exit 1; \
+	fi
+	golangci-lint run ./...
+
+vulncheck: ## Bekannte Schwachstellen prüfen (govulncheck)
+	$(GO) run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
+coverage: ## Testabdeckung → stdout + /tmp/teamwerk-coverage.html
+	$(GO) test -coverprofile=/tmp/teamwerk-coverage.out ./internal/...
+	@$(GO) tool cover -func=/tmp/teamwerk-coverage.out | grep -E "^github|total:"
+	$(GO) tool cover -html=/tmp/teamwerk-coverage.out -o /tmp/teamwerk-coverage.html
+	@echo "HTML-Report: /tmp/teamwerk-coverage.html"
+
+# Größe, Komplexität, Coverage, Lint-Dichte, Duplikation. Mit GATE=1
+# zusätzlich Prüfung gegen metrics/thresholds.yml (Exit 1 bei Regression).
+metrics: ## Code-Metriken → metrics/REPORT.md (GATE=1: mit Gate)
+	$(GO) run ./cmd/teamwerk metrics $(if $(GATE),--gate)
+
+# Kurzform für make metrics GATE=1.
+metrics-gate:
+	@$(MAKE) --no-print-directory metrics GATE=1
+
+# Build-tagged, nicht Teil von `make test`.
+measure: ## Payload-/Fan-out-Messung → metrics/PAYLOAD.md
+	$(GO) test -tags measure -run TestMeasure_WritesReport -count=1 ./internal/measure
+	@echo "Payload-Report: metrics/PAYLOAD.md (Baseline: metrics/payload-baseline.md)"
+
+
+# ════════════════════════════════════════════════════════════════════════════
+##@ Einrichtung
+##| Einmalig nach dem Klonen: make env, dann make init.
+# ════════════════════════════════════════════════════════════════════════════
+
+env: ## .env aus .env.example anlegen (JWT_SECRET wird erzeugt)
+	@if [ -f .env ]; then echo ".env existiert bereits – nichts geändert."; else \
+		SECRET=$$(openssl rand -base64 48 | tr -d '\n/+='); \
+		sed "s|^JWT_SECRET=.*|JWT_SECRET=$$SECRET|" .env.example > .env; \
+		echo ".env erstellt (JWT_SECRET automatisch gesetzt)."; \
+	fi
+
+# go mod tidy, pnpm install, Playwright-Chromium, core.hooksPath.
+init: hooks ## Abhängigkeiten installieren + Git-Hooks aktivieren
+	$(GO) mod tidy
+	cd web && pnpm install
+	# Playwright-Chromium für E2E (make test-e2e). Idempotent: skippt still, wenn schon da.
+	cd web && pnpm exec playwright install chromium
+
+# core.hooksPath → .githooks: pre-commit gofmt, pre-push Gate.
+hooks: ## Git-Hooks aktivieren (pre-commit, pre-push-Gate)
+	git config core.hooksPath .githooks
+	@echo "Git-Hooks aktiv (.githooks). pre-commit: pii-scan+gofmt · commit-msg: pii-scan · pre-push: pii-scan+vet+test+lint+build."
+	@[ -f "$$HOME/.config/teamwerk/pii-denylist.txt" ] || echo "Hinweis: Namensliste für pii-scan fehlt — make pii-denylist"
+
+# Aus Prod; liegt nur lokal in ~/.config/teamwerk.
+pii-denylist: ## Namensliste für den pii-scan-Hook erzeugen
+	scripts/pii-denylist.sh --remote $(REMOTE)
+
+
+# ════════════════════════════════════════════════════════════════════════════
+##@ Lokal betreiben
+##| Instanz auf diesem Rechner, Daten unter ./local/ (docs/LOKAL.md):
+##|   make local-setup  →  make local-run  →  http://localhost:8080
+##| Beispielvereine (examples/instanzen/): beispiel-setup → beispiel-run
+# ════════════════════════════════════════════════════════════════════════════
+
+local-setup: ## Einrichten: Env, Build, Migrationen, Admin (./local/)
+	@scripts/local.sh setup
+
+local-build: ## Neu bauen (Frontend + Binary → bin/teamwerk-local)
+	@scripts/local.sh build
+
+local-run: ## Starten (Server + Scheduler, http://localhost:8080)
+	@scripts/local.sh run
+
+# Ohne Variablen interaktiv.
+local-admin: ## Weiteres Admin-Konto (EMAIL= NAME= PASSWORD=)
+	@scripts/local.sh admin
+
+local-demo: ## Auf frische Demo-Datenbank umstellen (local/demo.db)
+	@scripts/local.sh demo
+
+# V=musterstadt|nordheim|kleinbach; Daten in ./local/<V>/.
+beispiel-setup: ## Beispielverein einrichten (V=<name>, ohne V: alle)
+	@if [ -n "$(V)" ]; then INSTANCE=$(V) scripts/local.sh setup; \
+	else skip=; for v in $$(ls -d examples/instanzen/*/ | xargs -n1 basename); do \
+		SKIP_BUILD=$$skip INSTANCE=$$v scripts/local.sh setup || exit 1; skip=1; done; fi
+
+beispiel-run: ## Beispielverein starten (ohne V: alle, :8081–8083)
+	@if [ -n "$(V)" ]; then INSTANCE=$(V) scripts/local.sh run; else scripts/local.sh run-all; fi
+
+
+# ════════════════════════════════════════════════════════════════════════════
+##@ Server & Beta einrichten
+##| Einmalig je Instanz; ENV=beta wirkt auf die Beta statt auf Prod.
+##| Beta-Daten neu: seed-beta (anonymisiert) oder mirror-beta (Prod-Kopie).
+# ════════════════════════════════════════════════════════════════════════════
+
+setup-vps: ## Server einrichten: nginx, Certbot, systemd (ENV=…)
+ifeq ($(ENV),beta)
+	@$(MAKE) --no-print-directory setup-beta
+else
+	@[ -n "$(REMOTE)" ] || { echo "Abbruch: REMOTE fehlt (.env)" >&2; exit 1; }
+	deploy/render-config.sh $(ENV_FILES)
+	ssh $(REMOTE) "install -d -m 700 $(STAGE)"
+	rsync -az deploy/ $(REMOTE):$(STAGE)/teamwerk-deploy/
+	ssh $(REMOTE) "cd $(STAGE)/teamwerk-deploy && sudo DOMAIN=$(SOURCE_DOMAIN) bash setup-vps.sh"
+endif
+
+# Updates, Firewall, SSH nur per Schlüssel, fail2ban, sysctl, auditd;
+# idempotent. SKIP_SSH=1 lässt sshd unangetastet.
+harden-host: _check-remote ## Host härten (SKIP_SSH=1 ohne sshd)
+	ssh $(REMOTE) "install -d -m 700 $(STAGE)"
+	rsync -az deploy/harden-host.sh $(REMOTE):$(STAGE)/harden-host.sh
+	ssh -t $(REMOTE) "sudo SKIP_SSH=$(SKIP_SSH) bash $(STAGE)/harden-host.sh"
+	@echo "Jetzt in einem ZWEITEN Terminal neu per SSH anmelden, bevor diese Sitzung endet."
+
+create-admin-remote: export CREATE_ADMIN_PW = $(PASSWORD)
+create-admin-remote: _check-env ## Admin auf dem Server anlegen (EMAIL= PASSWORD= NAME=)
+	@# Passwort über stdin, nicht als Argument: sonst stünde es auf dem Server in
+	@# ps bzw. /proc/*/cmdline und unquotiert im Remote-Shell-String.
+	@printf '%s\n' "$$CREATE_ADMIN_PW" | ssh $(REMOTE) "$(AS_SERVICE_USER) $(REMOTE_BIN) create-admin --db $(DB_PATH) --email=$(EMAIL) --password-stdin --name='$(NAME)'"
+
+# Die Beta hat keine VAPID-Schlüssel und sendet nicht.
+push-test-remote: _check-env ## Test-Push senden (USER=<id> TITLE= BODY= URL=)
+	ssh $(REMOTE) "$(AS_SERVICE_USER) $(REMOTE_BIN) push-test --env=$(REMOTE_ENV_FILE) --db=$(DB_PATH) --user=$(USER) --title='$(TITLE)' --body='$(BODY)' --url='$(or $(URL),/)'"
+
+
+
+# Datenpflege, die es für Prod nicht gibt. Pfade fest auf die Beta, unabhängig
+# von ENV.
+BETA_DIR := /var/lib/teamwerk-beta
+BETA_DB  := $(BETA_DIR)/teamwerk.db
+BETA_BIN := $(REMOTE_DIR)/teamwerk-beta
+
+# = make setup-vps ENV=beta: Dienst, Env, Verzeichnisse, nginx,
+# Zertifikat; idempotent.
+setup-beta:
+	@[ -n "$(BETA_BASE_URL)" ] || { echo "Abbruch: BETA_BASE_URL fehlt (.env)" >&2; exit 1; }
+	deploy/render-config.sh $(ENV_FILES)
+	ssh $(REMOTE) "install -d -m 700 $(STAGE)"
+	rsync -az deploy/setup-beta.sh deploy/teamwerk-beta.service deploy/rendered/nginx-teamwerk-beta.conf $(REMOTE):$(STAGE)/teamwerk-beta-deploy/
+	ssh $(REMOTE) "sudo HOST=$(BETA_DOMAIN) PORT=$(BETA_PORT) UI_VARIANT=$(BETA_UI_VARIANT) bash $(STAGE)/teamwerk-beta-deploy/setup-beta.sh"
+
+# Ersetzt die Beta-DB; FORCE=1 nötig, wenn schon eine existiert.
+seed-beta: ## Beta-DB aus anonymisierter ./teamwerk.db (FORCE=1)
+	@ssh $(REMOTE) "test -f $(BETA_BIN)" || { echo "seed-beta: erst 'make deploy ENV=beta'"; exit 1; }
+	@if ssh $(REMOTE) "sudo test -f $(BETA_DB)" && [ "$(FORCE)" != "1" ]; then \
+		echo "seed-beta: $(BETA_DB) existiert bereits — mit FORCE=1 ersetzen"; exit 1; fi
+	@mkdir -p $(BUILD_DIR)
+	@bash deploy/beta-seed.sh $(BUILD_DIR)/beta-seed.db > $(BUILD_DIR)/beta-password.txt
+	ssh $(REMOTE) "install -d -m 700 $(STAGE)"
+	rsync -az $(BUILD_DIR)/beta-seed.db $(REMOTE):$(STAGE)/teamwerk-beta-seed.db
+	ssh $(REMOTE) "sudo systemctl stop teamwerk-beta 2>/dev/null; \
+		sudo rm -f $(BETA_DB) $(BETA_DB)-wal $(BETA_DB)-shm && \
+		sudo mv $(STAGE)/teamwerk-beta-seed.db $(BETA_DB) && \
+		sudo chown www-data:www-data $(BETA_DB) && \
+		sudo -u www-data $(BETA_BIN) migrate up --db $(BETA_DB) && \
+		sudo systemctl start teamwerk-beta"
+	@rm -f $(BUILD_DIR)/beta-seed.db
+	@echo "Beta-DB eingespielt. Logins: vorstand@beispiel.de / trainer@beispiel.de (und alle anderen anonymisierten Konten)"
+	@echo "Passwort steht in $(BUILD_DIR)/beta-password.txt"
+
+# DB, Dokumente, Protokolle, BWHV-PDFs; ohne Videos und Bilder.
+# Ersetzt die Beta-Daten. Prod wird nur gelesen.
+mirror-beta: ## Prod-Daten auf die Beta spiegeln (FORCE=1)
+	@[ "$(FORCE)" = "1" ] || { echo "mirror-beta: ersetzt alle Beta-Daten durch einen Prod-Stand — mit FORCE=1 bestätigen"; exit 1; }
+	ssh $(REMOTE) "install -d -m 700 $(STAGE)"
+	rsync -az deploy/beta-mirror.sh $(REMOTE):$(STAGE)/teamwerk-beta-mirror.sh
+	ssh $(REMOTE) "sudo bash $(STAGE)/teamwerk-beta-mirror.sh; rc=\$$?; rm -f $(STAGE)/teamwerk-beta-mirror.sh; exit \$$rc"
 
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -441,7 +526,9 @@ migrate-remote-up: _check-env ## Ausstehende Migrationen auf VPS anwenden (ENV=p
 ##| Prod-Stand lokal holen: make pull-db (und pull-files).
 # ════════════════════════════════════════════════════════════════════════════
 
-backup: _check-env ## DB + Tresor-Blobs (uploads: Profilfotos + SEPA-Mandat-PDFs) vom VPS sichern (ENV=prod → ./backup/<timestamp>/, ENV=beta → ./backup/beta/<timestamp>/)
+# Uploads = Tresor-Blobs (Profilfotos, SEPA-Mandat-PDFs).
+# ENV=beta sichert nach ./backup/beta/<ts>/.
+backup: _check-env ## DB + Uploads vom Server sichern → ./backup/<ts>/
 	@echo "Erstelle DB-Backup ($(ENV)) auf VPS → $(BACKUP_DIR)/"
 	@mkdir -p $(BACKUP_DIR)/uploads
 	ssh $(REMOTE) "$(AS_SERVICE_USER) sqlite3 -readonly $(DB_PATH) '.backup /tmp/$(REMOTE_SERVICE)-backup.db'"
@@ -450,7 +537,9 @@ backup: _check-env ## DB + Tresor-Blobs (uploads: Profilfotos + SEPA-Mandat-PDFs
 	rsync -az $(REMOTE):$(UPLOAD_DIR_REMOTE)/ $(BACKUP_DIR)/uploads/
 	@echo "Backup gespeichert: $(BACKUP_DIR)/"
 
-backup-files: _check-env ## Alle kleinen Datei-Blobs vom VPS sichern (Dokumente, Beitragslauf, Chat-Media, Match-Report-Bilder, Trainingsnachweise) → ./backup/<timestamp>/
+# Dokumente, Beitragslauf, Chat-Media, Match-Report-Bilder,
+# Trainingsnachweise.
+backup-files: _check-env ## Datei-Blobs sichern (Dokumente, Media, Protokolle, …)
 	@echo "Synchronisiere Datei-Blobs → $(BACKUP_DIR)/"
 	@mkdir -p $(BACKUP_DIR)/files $(BACKUP_DIR)/beitragslauf-protokolle $(BACKUP_DIR)/media $(BACKUP_DIR)/match-report-images $(BACKUP_DIR)/training-diary
 	@# files-Ordner (Dokumente-UI) — auf Prod immer vorhanden.
@@ -485,7 +574,7 @@ backup-files: _check-env ## Alle kleinen Datei-Blobs vom VPS sichern (Dokumente,
 	fi
 	@echo "Backup gespeichert: $(BACKUP_DIR)/"
 
-backup-videos: _check-env ## Video-HLS-Transkodes vom VPS sichern (GB-Bereich; bewusst separat) → ./backup/<timestamp>/
+backup-videos: _check-env ## Videos sichern (GB-Bereich, bewusst separat)
 	@echo "Prüfe Größe von $(VIDEO_STORAGE_DIR_REMOTE) auf $(REMOTE) …"
 	@ssh $(REMOTE) "test -d $(VIDEO_STORAGE_DIR_REMOTE) && sudo du -sh $(VIDEO_STORAGE_DIR_REMOTE) 2>/dev/null || echo '  ($(VIDEO_STORAGE_DIR_REMOTE) existiert nicht)'"
 	@mkdir -p $(BACKUP_DIR)/videos
@@ -496,7 +585,7 @@ backup-videos: _check-env ## Video-HLS-Transkodes vom VPS sichern (GB-Bereich; b
 		echo "  Kein Video-Verzeichnis auf VPS — übersprungen."; \
 	fi
 
-restore-local: ## Letztes Backup (DB + Bilder) lokal einspielen (optional: BACKUP=/pfad/<timestamp>)
+restore-local: ## Letztes DB-Backup lokal einspielen (BACKUP=<dir>)
 	@RESTORE="$${BACKUP:-$$(ls -dt $(BACKUP_ROOT)/20*/ 2>/dev/null | head -1)}"; \
 	if [ -z "$$RESTORE" ] || [ ! -f "$$RESTORE/teamwerk.db" ]; then \
 		echo "Fehler: kein Backup gefunden. Zuerst 'make backup' ausführen."; exit 1; \
@@ -516,7 +605,7 @@ restore-local: ## Letztes Backup (DB + Bilder) lokal einspielen (optional: BACKU
 		exit 1; \
 	fi
 
-restore-local-files: ## Letztes Backup (Dokumente + Protokolle + Chat-Media + Match-Report-Bilder + Trainingsnachweise) lokal einspielen (optional: BACKUP=/pfad/<timestamp>)
+restore-local-files: ## Letztes Datei-Backup lokal einspielen (BACKUP=<dir>)
 	@RESTORE="$${BACKUP:-$$(ls -dt $(BACKUP_ROOT)/20*/ 2>/dev/null | head -1)}"; \
 	if [ -z "$$RESTORE" ] || { [ ! -d "$$RESTORE/files" ] && [ ! -d "$$RESTORE/beitragslauf-protokolle" ] && [ ! -d "$$RESTORE/media" ] && [ ! -d "$$RESTORE/match-report-images" ] && [ ! -d "$$RESTORE/training-diary" ]; }; then \
 		echo "Fehler: kein Backup gefunden. Zuerst 'make backup-files' ausführen."; exit 1; \
@@ -546,7 +635,7 @@ restore-local-files: ## Letztes Backup (Dokumente + Protokolle + Chat-Media + Ma
 		exit 1; \
 	fi
 
-restore-local-videos: ## Letztes Backup (Videos) lokal einspielen (optional: BACKUP=/pfad/<timestamp>)
+restore-local-videos: ## Letztes Video-Backup lokal einspielen (BACKUP=<dir>)
 	@RESTORE="$${BACKUP:-$$(ls -dt $(BACKUP_ROOT)/20*/ 2>/dev/null | head -1)}"; \
 	if [ -z "$$RESTORE" ] || [ ! -d "$$RESTORE/videos" ]; then \
 		echo "Fehler: kein Video-Backup gefunden. Zuerst 'make backup-videos' ausführen."; exit 1; \
@@ -562,54 +651,11 @@ restore-local-videos: ## Letztes Backup (Videos) lokal einspielen (optional: BAC
 		exit 1; \
 	fi
 
-pull-db: backup restore-local ## Prod-DB + Tresor-Blobs (uploads) in einem Schritt sichern und lokal einspielen
+pull-db: backup restore-local ## Prod-DB holen: backup + restore-local
 
-pull-files: backup-files restore-local-files ## Alle kleinen Datei-Blobs in einem Schritt sichern und lokal einspielen
+pull-files: backup-files restore-local-files ## Datei-Blobs holen: backup-files + restore-local-files
 
-pull-videos: backup-videos restore-local-videos ## Videos in einem Schritt sichern und lokal einspielen (GB-Bereich, bewusst separates Target)
-
-
-# ════════════════════════════════════════════════════════════════════════════
-##@ Beta-Instanz
-##| Beta-Daten neu aufsetzen: seed-beta (anonymisiert) oder mirror-beta (Prod-Kopie).
-# ════════════════════════════════════════════════════════════════════════════
-
-# Datenpflege, die es für Prod nicht gibt. Pfade fest auf die Beta, unabhängig
-# von ENV.
-BETA_DIR := /var/lib/teamwerk-beta
-BETA_DB  := $(BETA_DIR)/teamwerk.db
-BETA_BIN := $(REMOTE_DIR)/teamwerk-beta
-
-setup-beta: ## Beta-Instanz einrichten (= make setup-vps ENV=beta; Dienst, Env, Verzeichnisse, nginx, Zertifikat; idempotent)
-	@[ -n "$(BETA_BASE_URL)" ] || { echo "Abbruch: BETA_BASE_URL fehlt (.env)" >&2; exit 1; }
-	deploy/render-config.sh $(ENV_FILES)
-	ssh $(REMOTE) "install -d -m 700 $(STAGE)"
-	rsync -az deploy/setup-beta.sh deploy/teamwerk-beta.service deploy/rendered/nginx-teamwerk-beta.conf $(REMOTE):$(STAGE)/teamwerk-beta-deploy/
-	ssh $(REMOTE) "sudo HOST=$(BETA_DOMAIN) PORT=$(BETA_PORT) UI_VARIANT=$(BETA_UI_VARIANT) bash $(STAGE)/teamwerk-beta-deploy/setup-beta.sh"
-
-seed-beta: ## Beta-DB aus anonymisierter Kopie von ./teamwerk.db neu aufsetzen (ersetzt die Beta-DB! FORCE=1 nötig, wenn schon eine existiert)
-	@ssh $(REMOTE) "test -f $(BETA_BIN)" || { echo "seed-beta: erst 'make deploy ENV=beta'"; exit 1; }
-	@if ssh $(REMOTE) "sudo test -f $(BETA_DB)" && [ "$(FORCE)" != "1" ]; then \
-		echo "seed-beta: $(BETA_DB) existiert bereits — mit FORCE=1 ersetzen"; exit 1; fi
-	@mkdir -p $(BUILD_DIR)
-	@bash deploy/beta-seed.sh $(BUILD_DIR)/beta-seed.db > $(BUILD_DIR)/beta-password.txt
-	ssh $(REMOTE) "install -d -m 700 $(STAGE)"
-	rsync -az $(BUILD_DIR)/beta-seed.db $(REMOTE):$(STAGE)/teamwerk-beta-seed.db
-	ssh $(REMOTE) "sudo systemctl stop teamwerk-beta 2>/dev/null; \
-		sudo rm -f $(BETA_DB) $(BETA_DB)-wal $(BETA_DB)-shm && \
-		sudo mv $(STAGE)/teamwerk-beta-seed.db $(BETA_DB) && \
-		sudo chown www-data:www-data $(BETA_DB) && \
-		sudo -u www-data $(BETA_BIN) migrate up --db $(BETA_DB) && \
-		sudo systemctl start teamwerk-beta"
-	@rm -f $(BUILD_DIR)/beta-seed.db
-	@echo "Beta-DB eingespielt. Logins: vorstand@beispiel.de / trainer@beispiel.de (und alle anderen anonymisierten Konten)"
-	@echo "Passwort steht in $(BUILD_DIR)/beta-password.txt"
-
-mirror-beta: ## Prod-Daten (DB, Dokumente, Protokolle, BWHV-PDFs; ohne Videos und Bilder) auf die Beta spiegeln — ersetzt die Beta-Daten, FORCE=1 nötig. Prod wird nur gelesen.
-	@[ "$(FORCE)" = "1" ] || { echo "mirror-beta: ersetzt alle Beta-Daten durch einen Prod-Stand — mit FORCE=1 bestätigen"; exit 1; }
-	ssh $(REMOTE) "install -d -m 700 $(STAGE)"
-	rsync -az deploy/beta-mirror.sh $(REMOTE):$(STAGE)/teamwerk-beta-mirror.sh
-	ssh $(REMOTE) "sudo bash $(STAGE)/teamwerk-beta-mirror.sh; rc=\$$?; rm -f $(STAGE)/teamwerk-beta-mirror.sh; exit \$$rc"
+pull-videos: backup-videos restore-local-videos ## Videos holen: backup-videos + restore-local-videos
 
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -620,7 +666,7 @@ mirror-beta: ## Prod-Daten (DB, Dokumente, Protokolle, BWHV-PDFs; ohne Videos un
 # Ablauf: server-bootstrap (einmalig) → server-sync-data (beliebig oft) →
 # server-cutover (finaler Umschalter). Siehe deploy/server-migration-runbook.md.
 
-deploy-new: _check-prod-only _check-new-remote ## Build + Deploy auf Umzugs-Zielhost (NEW_REMOTE=<alias> oder REMOTE_NEW aus .env)
+deploy-new: _check-prod-only _check-new-remote ## Bauen + ausrollen auf den Zielhost (NEW_REMOTE=)
 	$(MAKE) deploy REMOTE=$(NEW_REMOTE_RESOLVED) REMOTE_DIR=$(NEW_REMOTE_DIR_RESOLVED)
 
 _check-remote:
@@ -647,7 +693,7 @@ _check-base-url-new:
 		*) echo "Fehler: BASE_URL_NEW muss mit 'https://' beginnen (aktuell: $(BASE_URL_NEW))"; exit 1;; \
 	esac
 
-server-bootstrap: _check-prod-only _check-remote _check-new-remote _check-base-url-new build ## Server-Umzug: initialen Zielhost aufsetzen (setup + Env + DB + Storage + Deploy)
+server-bootstrap: _check-prod-only _check-remote _check-new-remote _check-base-url-new build ## Zielhost aufsetzen (Setup, Env, DB, Storage, Deploy)
 	@echo ">>> Bootstrap: Quelle=$(REMOTE)  Ziel=$(NEW_REMOTE_RESOLVED)  Domain=$(NEW_DOMAIN)"
 	@echo ">>> A) setup-vps auf Ziel"
 	BASE_URL=$(BASE_URL_NEW) deploy/render-config.sh $(ENV_FILES)
@@ -702,7 +748,8 @@ server-bootstrap: _check-prod-only _check-remote _check-new-remote _check-base-u
 	@echo "  3. DNS + Certbot: siehe deploy/server-migration-runbook.md Abschnitt 3"
 	@echo "  4. Cutover: make server-cutover NEW_REMOTE=$(NEW_REMOTE_RESOLVED)"
 
-server-sync-data: _check-prod-only _check-remote _check-new-remote _check-base-url-new build ## Server-Umzug: DB + Storage von Quelle auf Ziel neu synchronisieren (überschreibt Testdaten auf Ziel)
+# Überschreibt Testdaten auf dem Zielhost.
+server-sync-data: _check-prod-only _check-remote _check-new-remote _check-base-url-new build ## DB + Storage erneut auf den Zielhost übertragen
 	@if [ "$$MAKE_CONFIRMED" = "1" ]; then \
 		echo ">>> Auto-Confirm (aus server-cutover)"; \
 	else \
@@ -746,7 +793,7 @@ server-sync-data: _check-prod-only _check-remote _check-new-remote _check-base-u
 		|| { echo "Fehler: /api/healthz auf Ziel nicht ok"; exit 1; }
 	@echo "Sync fertig."
 
-server-cutover: _check-prod-only _check-remote _check-new-remote _check-base-url-new ## Server-Umzug: Alt-Host auf 301-Redirect umschalten (final)
+server-cutover: _check-prod-only _check-remote _check-new-remote _check-base-url-new ## Alt-Host auf 301-Redirect umschalten (final)
 	@printf "server-cutover stoppt teamwerk auf $(REMOTE) und schaltet den Alt-Host auf 301 → $(BASE_URL_NEW). Ein letzter server-sync-data läuft davor. Fortfahren? [y/N] "; \
 	read ans; \
 	case "$$ans" in y|Y) ;; *) echo "Abgebrochen." ; exit 1;; esac
@@ -782,36 +829,35 @@ server-cutover: _check-prod-only _check-remote _check-new-remote _check-base-url
 
 
 # ════════════════════════════════════════════════════════════════════════════
-##@ Hallen-Koordinaten
-##| Werkzeug tools/geo (nur macOS, Apple-Geocoder über MapKit): Koordinaten offline
-##| ermitteln, durchsehen, dann Veranstaltungsorte → Koordinaten importieren.
+##@ Werkzeuge
+##| tools/geo (nur macOS): Hallen-Koordinaten ermitteln, prüfen, importieren.
+##| Schulungsfolien: docs/schulung/HOWTO.md.
 # ════════════════════════════════════════════════════════════════════════════
 
 HALLEN_OUT ?= tools/geo/hallen-koordinaten.csv
 
-geo: ## Hallen-Koordinaten-Werkzeug bauen → tools/geo/bin/geo (braucht swiftc)
+geo: ## Hallen-Koordinaten-Werkzeug bauen (braucht swiftc)
 	@$(MAKE) --no-print-directory -C tools/geo build GO="$(GO)"
 
-geo-test: ## Tests von tools/geo (eigenes Go-Modul, NICHT Teil von `make test`/pre-push)
+geo-test: ## Tests von tools/geo (nicht Teil von make test)
 	@$(MAKE) --no-print-directory -C tools/geo test GO="$(GO)"
 
-hallen-koordinaten: geo ## Koordinaten ermitteln: HALLEN=<BWHV-Hallenliste.csv> [HALLEN_OUT=…] [LIMIT=n] [NEU=1] — Stunden; setzt fort, von vorn nur mit NEU=1
+# Dauert Stunden; setzt fort, von vorn nur mit NEU=1. HALLEN_OUT=… optional.
+hallen-koordinaten: geo ## Koordinaten ermitteln (HALLEN=<csv> [LIMIT= NEU=1])
 	@test -n "$(HALLEN)" || { echo "HALLEN=<Pfad zur Hallenliste.csv> angeben (BWHV-Liste oder Gesamtexport)"; exit 1; }
 	tools/geo/bin/geo -hallen "$(HALLEN)" -out "$(HALLEN_OUT)" $(if $(LIMIT),-limit $(LIMIT)) $(if $(NEU),-neu)
 	@$(MAKE) --no-print-directory hallen-pruefen
 
-hallen-pruefen: geo ## Zeilen mit pruefen=ja aus tools/geo/hallen-koordinaten.csv (bzw. HALLEN_OUT) auflisten — vor dem Import durchsehen
+hallen-pruefen: geo ## Zeilen mit pruefen=ja auflisten (vor dem Import)
 	@test -f "$(HALLEN_OUT)" || { echo "$(HALLEN_OUT) fehlt — erst make hallen-koordinaten HALLEN=…"; exit 1; }
 	@tools/geo/bin/geo -pruefen "$(HALLEN_OUT)"
 
-# ════════════════════════════════════════════════════════════════════════════
-##@ Schulung
-# ════════════════════════════════════════════════════════════════════════════
 
-folien: ## Schulungsfolien aus docs/schulung/folien.txt erzeugen → docs/schulung/folien/index.html (Sekunden, ohne DB)
+
+folien: ## Schulungsfolien erzeugen → docs/schulung/folien/
 	@python3 docs/schulung/tools/folien.py
 
-schulung: folien ## Schulungsfolien + Screenshots aus anonymisierter Kopie der lokalen DB neu erzeugen → docs/schulung/folien/ (siehe docs/schulung/HOWTO.md)
+schulung: folien ## Folien + Screenshots aus anonymisierter lokaler DB
 	@GO="$(GO)" bash docs/schulung/tools/build.sh
 
 
