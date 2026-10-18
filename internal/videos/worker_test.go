@@ -712,3 +712,16 @@ func TestWorkerPushRecipients(t *testing.T) {
 		t.Fatal("expected non-empty push body")
 	}
 }
+
+// Vor dem Roh-Input stehen Protokoll- und Demuxer-Sperre: eine als .mp4
+// getarnte Playlist oder ffconcat-Liste darf keine fremden Dateien einlesen.
+func TestBuildFFmpegRenditionArgs_RawInputGuard(t *testing.T) {
+	args := buildFFmpegRenditionArgs("/raw/1.mp4", "/dir", renditionFor(inputInfo{Codec: "h264", Height: 720}))
+	in := idxOf(args, "-i")
+	for _, seq := range [][2]string{{"-protocol_whitelist", "file"}, {"-format_whitelist", "mov,mp4,m4a,3gp,3g2,mj2"}} {
+		i := idxOf(args, seq[0])
+		if i < 0 || i > in || args[i+1] != seq[1] {
+			t.Fatalf("%s %s muss vor -i stehen: %v", seq[0], seq[1], args)
+		}
+	}
+}

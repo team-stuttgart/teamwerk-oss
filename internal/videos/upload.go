@@ -501,11 +501,12 @@ func moveFile(src, dst string) error {
 // gerundete) Dauer der Datei. Liefert 0 mit Fehler, wenn ffprobe scheitert oder
 // keine verwertbare Dauer ausgibt (z.B. Audio-only / kaputte Quelle).
 func probeDurationSec(path string) (int, error) {
-	cmd := exec.Command("ffprobe",
-		"-v", "error",
+	args := append([]string{"-v", "error"}, rawInputGuard...)
+	args = append(args,
 		"-show_entries", "format=duration",
 		"-of", "default=noprint_wrappers=1:nokey=1",
 		path)
+	cmd := exec.Command("ffprobe", args...)
 	out, err := cmd.Output()
 	if err != nil {
 		return 0, err

@@ -136,14 +136,28 @@ func (h *Handler) Download(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// Parallelität begrenzen: jeder Download startet einen ffmpeg-Remux in
+	// eine volle Temp-Kopie. Ohne Grenze füllten parallele Anfragen eines
+	// einzelnen Nutzers Platte und RAM des VPS.
+	select {
+	case h.downloadSlots <- struct{}{}:
+		defer func() { <-h.downloadSlots }()
+	default:
+		w.Header().Set("Retry-After", "30")
+		http.Error(w, "download busy", http.StatusServiceUnavailable)
+		return
+	}
+
 	// Disk-Guard (analog Upload): Remux-Output ist bei Stream-Copy ungefähr so
-	// groß wie die Summe der Segmente.
+	// groß wie die Summe der Segmente; laufende Remuxe zählen mit.
 	estimated, err := DirSize(renditionDir)
 	if err != nil {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
-	if err := RequireFreeBytes(h.cfg.VideoStorageDir, uint64(estimated), h.cfg.VideoReservedBytes); err != nil {
+	inFlight := h.downloadReserved.Add(estimated)
+	defer h.downloadReserved.Add(-estimated)
+	if err := RequireFreeBytes(h.cfg.VideoStorageDir, uint64(inFlight), h.cfg.VideoReservedBytes); err != nil {
 		if errors.Is(err, ErrInsufficientDiskSpace) {
 			http.Error(w, "insufficient storage", http.StatusInsufficientStorage)
 			return
