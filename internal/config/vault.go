@@ -1,6 +1,7 @@
 package config
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"log/slog"
@@ -129,6 +130,13 @@ func (h *Handler) RotateEncryption(w http.ResponseWriter, r *http.Request) {
 	// Keypair-Rotation: neuer öffentlicher Schlüssel + neu gewrappte DEKs.
 	keypair := len(req.Wraps) > 0 || req.GroupPublicKey != ""
 	if keypair {
+		// Eine Keypair-Rotation tauscht den Schlüssel, an den alle künftigen
+		// Bankdaten gehen. Das darf nur die System-Rolle admin, nicht jede
+		// Person mit finanzen: write.
+		if h.isAdmin == nil || !h.isAdmin(r) {
+			http.Error(w, "keypair_rotation_admin_only", http.StatusForbidden)
+			return
+		}
 		if req.GroupPublicKey == "" {
 			http.Error(w, "Keypair-Rotation erfordert group_public_key", http.StatusBadRequest)
 			return
@@ -180,6 +188,13 @@ func (h *Handler) RotateEncryption(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	slog.Warn("tresor rotiert", "path", r.URL.Path, "keypair", keypair)
+	// Alle Tresor-Berechtigten erfahren von jeder Rotation: eine Rotation ohne
+	// Absprache fällt so sofort auf und lässt sich aus vault_history (30 Tage)
+	// zurückspielen. Ersetzt das Vier-Augen-Prinzip, das der Server im
+	// Zero-Knowledge-Modell nicht prüfen kann.
+	if h.vaultRotated != nil {
+		h.vaultRotated(context.WithoutCancel(r.Context()), keypair)
+	}
 	h.hub.Broadcast("settings")
 	w.WriteHeader(http.StatusNoContent)
 }

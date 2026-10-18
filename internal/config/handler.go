@@ -1,6 +1,7 @@
 package config
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -59,6 +60,18 @@ func UpdateAgeClassRule(db *sql.DB, ageClass string, half, brk int) error {
 type Handler struct {
 	db  *sql.DB
 	hub *hub.EventHub
+
+	// Tresor-Hooks (SetVaultHooks). config darf auth/notify nicht importieren
+	// (Import-Zyklus bzw. Foundation-Regel); main verdrahtet sie.
+	isAdmin      func(*http.Request) bool
+	vaultRotated func(ctx context.Context, keypair bool)
+}
+
+// SetVaultHooks: isAdmin entscheidet, wer eine Keypair-Rotation auslösen darf
+// (ohne Hook niemand); rotated meldet jede Rotation an die Tresor-Berechtigten.
+func (h *Handler) SetVaultHooks(isAdmin func(*http.Request) bool, rotated func(ctx context.Context, keypair bool)) {
+	h.isAdmin = isAdmin
+	h.vaultRotated = rotated
 }
 
 func NewHandler(db *sql.DB, h *hub.EventHub) *Handler { return &Handler{db: db, hub: h} }

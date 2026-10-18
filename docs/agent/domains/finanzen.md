@@ -56,6 +56,10 @@ zurück (`UPDATE clubs SET … = (SELECT … FROM vault_history WHERE id = ?)`);
 hat, zeigt das Aktivitätsprotokoll. Der Scheduler löscht Einträge nach **30 Tagen**
 (`purgeVaultHistory`): erst dann sperrt eine Passphrase-Rotation eine ausgeschiedene Person
 vollständig aus — bis dahin entschlüsselt ihre alte Passphrase den Eintrag in der Historie.
-Bei einem Verdacht auf Missbrauch die Zeilen nach der Rotation sofort von Hand löschen. Eine Keypair-Rotation (`group_public_key` + `wraps`)
+Bei einem Verdacht auf Missbrauch die Zeilen nach der Rotation sofort von Hand löschen. Jede Rotation meldet sich per Push und Event-Log (Kategorie `admin`) bei allen mit
+`finanzen: write` und allen Admins (`notifyVaultRotation` in `cmd/teamwerk/main.go`, verdrahtet
+über `config.Handler.SetVaultHooks`). Das ersetzt das Vier-Augen-Prinzip, das der Server im
+Zero-Knowledge-Modell nicht prüfen kann. Eine **Keypair**-Rotation darf nur die System-Rolle
+`admin` (403 `keypair_rotation_admin_only`). Eine Keypair-Rotation (`group_public_key` + `wraps`)
 muss **jede** Zeile in `member_sensitive` genau einmal neu verpacken und wird abgelehnt
 (409), solange SEPA-Mandate oder offene Bankdaten-Anträge am Gruppenschlüssel hängen.

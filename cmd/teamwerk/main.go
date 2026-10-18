@@ -55,7 +55,9 @@ import (
 	"github.com/UlrichFrank/teamwerk-oss/internal/members"
 	"github.com/UlrichFrank/teamwerk-oss/internal/metrics"
 	"github.com/UlrichFrank/teamwerk-oss/internal/notifications"
+	"github.com/UlrichFrank/teamwerk-oss/internal/notify"
 	"github.com/UlrichFrank/teamwerk-oss/internal/practicegroups"
+	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
 	"github.com/UlrichFrank/teamwerk-oss/internal/scheduler"
 	"github.com/UlrichFrank/teamwerk-oss/internal/settings"
 	"github.com/UlrichFrank/teamwerk-oss/internal/stammvereine"
@@ -340,9 +342,19 @@ func serve() {
 		slog.Error("training diary storage unavailable — Uploads werden fehlschlagen", "error", err)
 	}
 
+	configHandler := appconfig.NewHandler(database, hubInstance)
+	configHandler.SetVaultHooks(
+		func(r *http.Request) bool {
+			c := auth.ClaimsFromCtx(r.Context())
+			return c != nil && c.Role == "admin"
+		},
+		func(ctx context.Context, keypair bool) {
+			notifyVaultRotation(ctx, database, cfg, keypair)
+		},
+	)
 	handlers := &app.Handlers{
 		Auth:           auth.NewHandler(database, cfg, cfg.JWTSecret, m, cfg.BaseURL, hubInstance),
-		Config:         appconfig.NewHandler(database, hubInstance),
+		Config:         configHandler,
 		Members:        members.NewHandler(database, hubInstance),
 		WelcomeEmail:   members.NewWelcomeEmailHandler(database, m, cfg),
 		Duties:         duties.NewHandler(database, cfg, hubInstance),
@@ -660,4 +672,39 @@ func getEnvOrDefault(key, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+// notifyVaultRotation meldet eine Tresor-Rotation an alle mit finanzen: write
+// und an die Admins (Kategorie admin, Event-Log + Push).
+func notifyVaultRotation(ctx context.Context, database *sql.DB, cfg *appconfig.Config, keypair bool) {
+	ids, err := rights.UsersWith(ctx, database, rights.Finanzen, rights.Write, rights.AnyScope)
+	if err != nil {
+		slog.Error("vault rotation: recipients failed", "error", err)
+		return
+	}
+	rows, err := database.QueryContext(ctx, `SELECT id FROM users WHERE role = 'admin'`)
+	if err == nil {
+		for rows.Next() {
+			var id int
+			if rows.Scan(&id) == nil {
+				ids = append(ids, id)
+			}
+		}
+		rows.Close()
+	}
+	seen := map[int]bool{}
+	uniq := ids[:0]
+	for _, id := range ids {
+		if !seen[id] {
+			seen[id] = true
+			uniq = append(uniq, id)
+		}
+	}
+	ids = uniq
+	title := "Tresor-Passphrase geändert"
+	if keypair {
+		title = "Tresor-Schlüssel ausgetauscht"
+	}
+	notify.SendAsync(database, cfg, ids, "admin", title,
+		"Nicht abgesprochen? Admin informieren: der vorherige Stand lässt sich 30 Tage lang wiederherstellen.", "/tresor")
 }
