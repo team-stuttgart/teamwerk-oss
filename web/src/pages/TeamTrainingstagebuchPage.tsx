@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import TrainingDiaryStatsView from '../components/TrainingDiaryStatsView'
 import { buildTeamShortNames } from '../lib/teamName'
-import { HEADER_FIELD } from '../lib/buttonStyles'
+import { HEADER_FIELD, PAGE_HEADER } from '../lib/buttonStyles'
 import { PAGE_TITLE } from '../lib/typography'
 
 interface TeamRef {
@@ -41,8 +41,9 @@ export default function TeamTrainingstagebuchPage() {
   const shortNames = useMemo(() => buildTeamShortNames(teams), [teams])
 
   return (
-    <div className="max-w-3xl space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <div className={`${PAGE_HEADER} mb-4`}>
+      <div className="max-w-3xl flex flex-wrap items-center justify-between gap-3">
         <h1 className={PAGE_TITLE}>Trainingstagebuch</h1>
         <select
           value={teamId ?? ''}
@@ -62,12 +63,15 @@ export default function TeamTrainingstagebuchPage() {
             ))}
         </select>
       </div>
+      </div>
 
-      {teamId == null ? (
-        <p className="text-sm text-brand-text-muted">Keine Mannschaft ausgewählt.</p>
-      ) : (
-        <TrainingDiaryStatsView teamId={teamId} />
-      )}
+      <div className="max-w-3xl space-y-4">
+        {teamId == null ? (
+          <p className="text-sm text-brand-text-muted">Keine Mannschaft ausgewählt.</p>
+        ) : (
+          <TrainingDiaryStatsView teamId={teamId} />
+        )}
+      </div>
     </div>
   )
 }

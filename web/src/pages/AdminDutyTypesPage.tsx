@@ -9,7 +9,7 @@ import DutyInstructionEditorModal from '../components/DutyInstructionEditorModal
 import OffsetInput from '../components/OffsetInput'
 import { useEscapeKey } from '../lib/useEscapeKey'
 import { hoursToDisplay, parseHoursInput, resolveAnchorClock, addMinutesToTime, dynamicSpanImpossible, IMPOSSIBLE_SPAN_MESSAGE } from '../lib/duration'
-import { BTN_PRIMARY, BTN_SECONDARY, CARD, HEADER_CTRL, HEADER_PRIMARY, INPUT, LABEL, MODAL } from '../lib/buttonStyles'
+import { BTN_PRIMARY, BTN_SECONDARY, CARD, HEADER_CTRL, HEADER_PRIMARY, INPUT, LABEL, MODAL, PAGE_HEADER } from '../lib/buttonStyles'
 import { MODAL_TITLE, PAGE_TITLE } from '../lib/typography'
 import { useClubFunctions } from '../hooks/useClubFunctions'
 
@@ -412,7 +412,7 @@ export default function AdminDutyTypesPage() {
   return (
     <div>
       {/* Header */}
-      <div className="mb-4 sm:mb-6">
+      <div className={`${PAGE_HEADER} mb-4`}>
         <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3">
           <h1 className={PAGE_TITLE}>Diensttypen</h1>
           <button

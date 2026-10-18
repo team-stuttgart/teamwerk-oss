@@ -5,7 +5,7 @@ import { api } from '../lib/api'
 import PersonChip from '../components/PersonChip'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import { buildTeamShortNames } from '../lib/teamName'
-import { CARD, HEADER_FIELD } from '../lib/buttonStyles'
+import { CARD, HEADER_FIELD, PAGE_HEADER } from '../lib/buttonStyles'
 import { PAGE_TITLE, SECTION_TITLE } from '../lib/typography'
 
 interface MemberCounts {
@@ -273,8 +273,9 @@ export default function TeamAnwesenheitPage({ kind = 'team' }: { kind?: 'team' |
   const selected = teamId == null ? '' : `${kind}:${teamId}`
 
   return (
-    <div className="max-w-3xl space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <div className={`${PAGE_HEADER} mb-4`}>
+      <div className="max-w-3xl flex flex-wrap items-center justify-between gap-3">
         <h1 className={PAGE_TITLE}>Anwesenheit{teamName ? ` — ${teamName}` : ''}</h1>
         {activeTeams.length + groups.length > 1 && (
           <select
@@ -310,7 +311,9 @@ export default function TeamAnwesenheitPage({ kind = 'team' }: { kind?: 'team' |
           </select>
         )}
       </div>
+      </div>
 
+      <div className="max-w-3xl space-y-4">
       {teamId == null && (
         <p className="text-sm text-brand-text-muted">Kein Team ausgewählt.</p>
       )}
@@ -418,6 +421,7 @@ export default function TeamAnwesenheitPage({ kind = 'team' }: { kind?: 'team' |
           )}
         </>
       )}
+      </div>
     </div>
   )
 }

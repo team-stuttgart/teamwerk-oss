@@ -14,7 +14,7 @@ import StaffelPicker from '../components/StaffelPicker'
 import { useEscapeKey } from '../lib/useEscapeKey'
 import { errorStatus, errorData } from '../lib/errors'
 import { buildTeamLongName, compareAgeClass, type TrainingGroupCategory } from '../lib/teamName'
-import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, CARD_FRAME, HEADER_CTRL, HEADER_FIELD, HEADER_NEUTRAL, HEADER_PRIMARY, INPUT, MODAL, TAB, TAB_ACTIVE, TAB_BAR, TAB_INACTIVE } from '../lib/buttonStyles'
+import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, CARD_FRAME, HEADER_CTRL, HEADER_FIELD, HEADER_NEUTRAL, HEADER_PRIMARY, INPUT, MODAL, TAB, TAB_ACTIVE, TAB_BAR, TAB_INACTIVE, PAGE_HEADER, PAGE_HEADER_TABS } from '../lib/buttonStyles'
 import { MODAL_TITLE, PAGE_TITLE, SUBSECTION_TITLE, OVERLINE } from '../lib/typography'
 import { errorMessage } from '../lib/errors'
 import { useClubFunctions } from '../hooks/useClubFunctions'
@@ -402,7 +402,7 @@ export default function AdminKaderPage() {
     : allGroupOrder
 
   return (
-    <div className="max-w-3xl">
+    <div>
       {/* Toast */}
       {toast && (
         <div className="fixed top-4 right-4 z-50 bg-brand-ink text-white text-sm px-4 py-2 rounded-lg shadow-lg">
@@ -410,8 +410,10 @@ export default function AdminKaderPage() {
         </div>
       )}
 
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6 gap-4 flex-wrap">
+      {/* Kopfzeile samt Altersklassen-Tabs bleibt stehen, nur der Inhalt scrollt. */}
+      <div className={`${ageClassTabs.length > 0 ? PAGE_HEADER_TABS : PAGE_HEADER} mb-4`}>
+      <div className="max-w-3xl">
+      <div className={`flex items-center justify-between gap-4 flex-wrap ${ageClassTabs.length > 0 ? 'mb-3' : ''}`}>
         <div className="flex items-center gap-3 flex-wrap">
           <h1 className={PAGE_TITLE}>Kader</h1>
           {seasons.length > 0 && (
@@ -463,7 +465,7 @@ export default function AdminKaderPage() {
 
       {/* Age class tabs */}
       {ageClassTabs.length > 0 && (
-        <div className={`${TAB_BAR} mb-6`}>
+        <div className={TAB_BAR}>
           {ageClassTabs.map(ac => (
             <button
               key={ac}
@@ -475,7 +477,10 @@ export default function AdminKaderPage() {
           ))}
         </div>
       )}
+      </div>
+      </div>
 
+      <div className="max-w-3xl">
       {/* No seasons at all */}
       {seasons.length === 0 && (
         <div className={`bg-brand-surface-card ${CARD_FRAME} border-brand-accent p-8 text-center`}>
@@ -864,6 +869,7 @@ export default function AdminKaderPage() {
           onClose={() => setShowAutoAssignModal(false)}
         />
       )}
+      </div>
     </div>
   )
 }

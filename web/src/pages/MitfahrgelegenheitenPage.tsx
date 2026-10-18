@@ -12,7 +12,7 @@ import EventTypeFilter, { type EventTypeFilterEntry } from '../components/EventT
 import { buildTeamShortNames, type TeamForName } from '../lib/teamName'
 import { buildTeamOptions, effectiveTeamIds, matchesTeamFilter, parseTeamIds, serializeTeamIds, toggleTeamId } from '../lib/teamFilter'
 import TeamFilter from '../components/TeamFilter'
-import { BTN_PRIMARY, BTN_SMALL, CARD_FRAME, HEADER_CTRL, HEADER_CTRL_ICON, HEADER_GROUP, HEADER_NEUTRAL, HEADER_PRIMARY, INPUT, LABEL, MODAL } from '../lib/buttonStyles'
+import { BTN_PRIMARY, BTN_SMALL, CARD_FRAME, HEADER_CTRL, HEADER_CTRL_ICON, HEADER_GROUP, HEADER_NEUTRAL, HEADER_PRIMARY, INPUT, LABEL, MODAL, PAGE_HEADER } from '../lib/buttonStyles'
 import { useCompactHeader } from '../hooks/useCompactHeader'
 import { MODAL_TITLE, PAGE_TITLE, SUBSECTION_TITLE } from '../lib/typography'
 
@@ -864,7 +864,7 @@ export default function MitfahrgelegenheitenPage() {
 
   return (
     <div>
-      <div className="flex items-center gap-2 mb-6 flex-wrap">
+      <div className={`${PAGE_HEADER} flex items-center gap-2 mb-4 flex-wrap`}>
         <h1 className={`${PAGE_TITLE} shrink-0`}>Mitfahrten</h1>
         <div className={HEADER_GROUP}>
           {allTeams.length > 1 && (

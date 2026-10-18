@@ -16,7 +16,7 @@ import EventSearchInput from '../components/EventSearchInput'
 import EventTypeFilter, { type EventTypeFilterEntry } from '../components/EventTypeFilter'
 import TeamFilter from '../components/TeamFilter'
 import { parseQuery, matchesQuery } from '../lib/eventFilter'
-import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD_FRAME, HEADER_CTRL, HEADER_CTRL_ICON, HEADER_GROUP, HEADER_NEUTRAL, HEADER_PRIMARY, HEADER_SPLIT_CARET, HEADER_SPLIT_MAIN, INPUT, LABEL } from '../lib/buttonStyles'
+import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD_FRAME, PAGE_HEADER, HEADER_CTRL, HEADER_CTRL_ICON, HEADER_GROUP, HEADER_NEUTRAL, HEADER_PRIMARY, HEADER_SPLIT_CARET, HEADER_SPLIT_MAIN, INPUT, LABEL } from '../lib/buttonStyles'
 
 import TrainingEditModal from '../components/TrainingEditModal'
 import GameEditModal from '../components/GameEditModal'
@@ -1098,7 +1098,9 @@ export default function KalenderPage() {
           </button>
         </div>
       )}
-      <div className="flex items-center gap-2 mb-6 flex-wrap">
+      {/* Kopfzeile samt Monatsnavigation bleibt stehen, nur der Kalender scrollt. */}
+      <div className={`${PAGE_HEADER} mb-4`}>
+      <div className="flex items-center gap-2 mb-3 flex-wrap">
         <h1 className={`${PAGE_TITLE} shrink-0`}>Kalender</h1>
         {/* Auch auf Mobile bedienbar (Icon + Zähler), anders als das frühere
             <select>, für das neben Typ-Filter und Suchfeld der Platz fehlte. */}
@@ -1224,7 +1226,7 @@ export default function KalenderPage() {
       </div>
 
       {/* Month navigation */}
-      <div className="flex items-center gap-4 mb-4">
+      <div className="flex items-center gap-4">
         <button onClick={prevMonth} aria-label="Vorheriger Monat" className="p-2 hover:bg-brand-border-subtle rounded-lg transition-colors text-brand-text">
           <ChevronLeft className="w-5 h-5" />
         </button>
@@ -1242,6 +1244,7 @@ export default function KalenderPage() {
           <span>Heute</span>
         </button>
         <div className="flex-1" />
+      </div>
       </div>
 
       {/* Calendar — `isolate` kapselt die z-Indizes der Zellen (Abwesenheits-

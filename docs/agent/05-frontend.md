@@ -29,6 +29,7 @@ Marke (Standard, je Instanz über `theme.css` ersetzbar): Grundton `brand-ink` `
 | Konstante | Einsatz |
 |---|---|
 | `HEADER_CTRL` (+ `HEADER_PRIMARY`/`_NEUTRAL`/`_DANGER`/`_GHOST`), `HEADER_CTRL_ICON`, `HEADER_SPLIT_MAIN`/`_CARET` | Aktion, Filter-Chip, Split-Button in der Zeile der `<h1>` |
+| `PAGE_HEADER` (mit Tab-Leiste als letzter Zeile: `PAGE_HEADER_TABS`) | Kopfzeile jeder App-Seite: `<h1>` samt Filtern, Suche und Aktionen bleibt beim Scrollen von `<main>` oben stehen. Direktes Kind des Seiten-Wrappers, nie in `max-w-*`/`overflow`/`transform` — eine schmale Seite trägt `max-w-*` innen im Header und im Inhalt darunter |
 | `HEADER_FIELD` | Input/Select in der Kopfzeile |
 | `HEADER_GROUP` | Filter-/Suchgruppe in umbrechender Kopfzeile (`min-w-48`, sonst quetscht sie sich auf Mobile unter die Buttons) |
 | `BTN_PRIMARY`, `BTN_SECONDARY`, `BTN_DANGER` | Bestätigung, Abbrechen bzw. destruktive Aktion eines Formulars/Modals (gleiche Höhe, auch auf Mobile) |

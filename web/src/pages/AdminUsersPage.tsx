@@ -16,7 +16,7 @@ import Pagination from '../components/Pagination'
 import { useEscapeKey } from '../lib/useEscapeKey'
 import { errorStatus, errorMessage, errorData } from '../lib/errors'
 import { relativeTime } from '../lib/relativeTime'
-import { BTN_PRIMARY, BTN_SECONDARY, CARD, HEADER_FIELD, HEADER_PRIMARY, HEADER_SPLIT_CARET, HEADER_SPLIT_MAIN, INPUT, LABEL, MODAL } from '../lib/buttonStyles'
+import { BTN_PRIMARY, BTN_SECONDARY, CARD, HEADER_FIELD, HEADER_PRIMARY, HEADER_SPLIT_CARET, HEADER_SPLIT_MAIN, INPUT, LABEL, MODAL, PAGE_HEADER } from '../lib/buttonStyles'
 import { MENU_ITEM, MODAL_TITLE, PAGE_TITLE, SECTION_TITLE } from '../lib/typography'
 
 interface User {
@@ -424,7 +424,7 @@ export default function AdminUsersPage() {
   return (
     <div>
       {/* Header */}
-      <div className="mb-4 sm:mb-6">
+      <div className={`${PAGE_HEADER} mb-4`}>
         <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3">
           <h1 className={PAGE_TITLE}>Nutzerverwaltung</h1>
           <div className="flex flex-wrap items-center gap-2">

@@ -14,7 +14,7 @@ import { useEscapeKey } from '../lib/useEscapeKey'
 import NumberSpinner from '../components/NumberSpinner'
 import { BEITRAGS_KATEGORIEN, kategorieLabel } from '../lib/beitragsKategorien'
 import { errorStatus } from '../lib/errors'
-import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, BTN_SMALL, BTN_SMALL_DANGER, CARD, INPUT, LABEL, MODAL, TAB, TAB_ACTIVE, TAB_BAR, TAB_INACTIVE } from '../lib/buttonStyles'
+import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, BTN_SMALL, BTN_SMALL_DANGER, CARD, INPUT, LABEL, MODAL, PAGE_HEADER_TABS, TAB, TAB_ACTIVE, TAB_BAR, TAB_INACTIVE } from '../lib/buttonStyles'
 import { MODAL_TITLE, PAGE_TITLE, SUBSECTION_TITLE } from '../lib/typography'
 
 // ─── Verein Tab ───────────────────────────────────────────────────────────────
@@ -1649,21 +1649,28 @@ export default function AdminSettingsPage() {
   const setTab = (id: Tab) => setSearchParams({ tab: id }, { replace: true })
 
   return (
-    <div className="max-w-3xl">
-      <h1 className={`${PAGE_TITLE} mb-6`}>Einstellungen</h1>
+    <div>
+      {/* Kopfzeile samt Tab-Leiste bleibt stehen, nur der Tab-Inhalt scrollt. */}
+      <div className={`${PAGE_HEADER_TABS} mb-4`}>
+        <div className="max-w-3xl">
+          <h1 className={`${PAGE_TITLE} mb-3`}>Einstellungen</h1>
 
-      {/* Tab bar */}
-      <div className={`${TAB_BAR} mb-6`}>
-        {visibleTabs.map(t => (
-          <button
-            key={t.id}
-            onClick={() => setTab(t.id)}
-            className={`${TAB} ${activeTab === t.id ? TAB_ACTIVE : TAB_INACTIVE}`}
-          >
-            {t.label}
-          </button>
-        ))}
+          {/* Tab bar: ihr Unterstrich ist die einzige Trennlinie der Kopfzeile. */}
+          <div className={TAB_BAR}>
+            {visibleTabs.map(t => (
+              <button
+                key={t.id}
+                onClick={() => setTab(t.id)}
+                className={`${TAB} ${activeTab === t.id ? TAB_ACTIVE : TAB_INACTIVE}`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
+
+      <div className="max-w-3xl">
 
       {activeTab === 'verein' && (
         <div className="space-y-6">
@@ -1678,6 +1685,7 @@ export default function AdminSettingsPage() {
       {activeTab === 'beitraege' && <BeitraegeTab />}
       {activeTab === 'heimspieltage' && <HeimspieltageTab />}
       {activeTab === 'datenschutz' && <DatenschutzTab />}
+      </div>
     </div>
   )
 }

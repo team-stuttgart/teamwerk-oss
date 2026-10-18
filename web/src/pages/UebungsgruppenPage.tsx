@@ -8,7 +8,7 @@ import PersonChip from '../components/PersonChip'
 import ActionMenu from '../components/ActionMenu'
 import { useEscapeKey } from '../lib/useEscapeKey'
 import { errorData } from '../lib/errors'
-import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, CARD_FRAME, HEADER_CTRL, HEADER_PRIMARY, INPUT, MODAL } from '../lib/buttonStyles'
+import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, CARD_FRAME, HEADER_CTRL, HEADER_PRIMARY, INPUT, MODAL, PAGE_HEADER } from '../lib/buttonStyles'
 import { MODAL_TITLE, PAGE_TITLE } from '../lib/typography'
 
 interface Person {
@@ -124,7 +124,7 @@ export default function UebungsgruppenPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between gap-2 mb-6 flex-wrap">
+      <div className={`${PAGE_HEADER} mb-4 flex items-center justify-between gap-2 flex-wrap`}>
         <h1 className={PAGE_TITLE}>Übungsgruppen</h1>
         <button
           onClick={() => { setShowCreate(true); setCreateName('') }}

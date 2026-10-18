@@ -8,7 +8,7 @@ import { formatBetrag, isValidIBAN, normalizeIBAN } from '../../lib/sepa'
 import { decryptBankData, decryptClubSepa } from '../../lib/bankCrypto'
 import { buildPainXML, saisonStamp, type SepaItem } from '../../lib/sepaXml'
 import { loadInstance } from '../../lib/instance'
-import { BTN_PRIMARY, BTN_SECONDARY, CARD, CARD_FRAME, HEADER_CTRL, HEADER_NEUTRAL, HEADER_PRIMARY, MODAL } from '../../lib/buttonStyles'
+import { BTN_PRIMARY, BTN_SECONDARY, CARD, CARD_FRAME, HEADER_CTRL, HEADER_NEUTRAL, HEADER_PRIMARY, MODAL, PAGE_HEADER } from '../../lib/buttonStyles'
 import { MODAL_TITLE, PAGE_TITLE } from '../../lib/typography'
 
 
@@ -287,8 +287,11 @@ export default function BeitragslaufPage() {
   }
 
   return (
-    <div className="max-w-4xl">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+    <div>
+      {/* Kopfzeile samt Saison-/Filterauswahl bleibt stehen, nur die Liste scrollt. */}
+      <div className={`${PAGE_HEADER} mb-4`}>
+      <div className="max-w-4xl">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
         <h1 className={PAGE_TITLE}>Beitragslauf</h1>
         {preview && (
           <div className="flex flex-wrap gap-2">
@@ -299,7 +302,7 @@ export default function BeitragslaufPage() {
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 mb-4">
+      <div className="flex flex-wrap items-center gap-3">
         <label className="text-sm text-brand-text-muted">Saison</label>
         <select
           value={saisonId ?? ''}
@@ -327,7 +330,10 @@ export default function BeitragslaufPage() {
           {HINWEIS_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       </div>
+      </div>
+      </div>
 
+      <div className="max-w-4xl">
       {preview && (
         <>
           <div className={`bg-brand-surface-card ${CARD_FRAME} border-brand-accent shadow-sm px-5 py-3 mb-4 text-sm text-brand-text flex flex-wrap gap-x-6 gap-y-1`}>
@@ -486,6 +492,7 @@ export default function BeitragslaufPage() {
       {toast && (
         <div className="fixed bottom-4 right-4 bg-brand-ink text-brand-accent rounded-lg px-4 py-2 text-sm shadow-lg">{toast}</div>
       )}
+      </div>
     </div>
   )
 }

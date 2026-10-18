@@ -192,6 +192,28 @@ export const LABEL = 'block text-sm font-medium text-brand-text-muted mb-1'
 export const HEADER_GROUP = 'flex items-center gap-1.5 flex-1 flex-nowrap min-w-48'
 
 /**
+ * Kopfzeile einer App-Seite (`<h1>` samt Filtern, Suche und Aktionen): bleibt beim
+ * Scrollen oben in `<main>` stehen, nur der Inhalt darunter läuft durch. Die
+ * negativen Ränder ziehen den weißen Grund über das Padding von `<main>`
+ * (`px-4 py-4 sm:p-8`, AppShell), sonst schaute gescrollter Inhalt seitlich und
+ * oben daneben hervor. `top` ist negativ, weil Sticky am Inhaltsrand des
+ * Scroll-Containers (innerhalb seines Paddings) andockt. Muss ein direktes Kind des Seiten-Wrappers sein und darf
+ * in keinem Element mit `overflow`, `transform` oder `max-w-*` stecken, sonst
+ * klebt sie dort statt an `<main>`. Abstand nach unten setzt der Aufrufer (`mb-4`).
+ */
+export const PAGE_HEADER =
+  'sticky -top-4 sm:-top-8 z-20 bg-brand-white -mx-4 px-4 sm:-mx-8 sm:px-8 -mt-3 pt-3 pb-3 ' +
+  'border-b border-brand-border-subtle'
+
+/**
+ * `PAGE_HEADER` für Kopfzeilen, die mit einer `TAB_BAR` enden: deren Unterstrich
+ * ist dann die Trennlinie. Mit `pb-3` und eigener Linie stünden zwei Striche
+ * übereinander.
+ */
+export const PAGE_HEADER_TABS =
+  'sticky -top-4 sm:-top-8 z-20 bg-brand-white -mx-4 px-4 sm:-mx-8 sm:px-8 -mt-3 pt-3'
+
+/**
  * Tab-Leiste unter der Seitenüberschrift. Scrollt auf schmalen Bildschirmen
  * horizontal statt umzubrechen: eine umbrochene Leiste mit Unterstrich sieht aus
  * wie zwei Leisten, eine nicht scrollende (so war es in den Einstellungen) schiebt

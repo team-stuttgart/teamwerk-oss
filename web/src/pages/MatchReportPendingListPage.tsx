@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import { FileText, AlertTriangle, Image as ImageIcon } from 'lucide-react'
-import { BTN_SMALL, CARD } from '../lib/buttonStyles'
+import { BTN_SMALL, CARD, PAGE_HEADER } from '../lib/buttonStyles'
 import { PAGE_TITLE } from '../lib/typography'
 
 type PendingItem = {
@@ -52,7 +52,7 @@ export default function MatchReportPendingListPage() {
 
     return (
         <div>
-            <div className="mb-4 sm:mb-6">
+            <div className={`${PAGE_HEADER} mb-4`}>
                 <h1 className={PAGE_TITLE}>Berichte zur Prüfung</h1>
             </div>
 

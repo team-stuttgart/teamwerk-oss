@@ -3,7 +3,7 @@ import { Archive, Check, Info, Lock, Plus, Settings2, Users, X } from 'lucide-re
 import { api } from '../lib/api'
 import { errorMessage } from '../lib/errors'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
-import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, BTN_SMALL, CARD, HEADER_CTRL, HEADER_PRIMARY, INPUT, LABEL, MODAL } from '../lib/buttonStyles'
+import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, BTN_SMALL, CARD, HEADER_CTRL, HEADER_PRIMARY, INPUT, LABEL, MODAL, PAGE_HEADER } from '../lib/buttonStyles'
 import { MODAL_TITLE, PAGE_TITLE, SUBSECTION_TITLE } from '../lib/typography'
 
 // Verwaltung → Vereinsfunktionen (vereinsfunktionen-rechte). Die Regeln, wer
@@ -155,7 +155,7 @@ export default function ClubFunctionsPage() {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-2 mb-4">
+      <div className={`${PAGE_HEADER} flex flex-wrap items-center gap-2 mb-4`}>
         <h1 className={`${PAGE_TITLE} mr-auto`}>Vereinsfunktionen</h1>
         <label className="flex items-center gap-2 text-sm text-brand-text-muted">
           <input type="checkbox" checked={showArchived} onChange={e => setShowArchived(e.target.checked)} className="w-4 h-4 accent-brand-accent" />
