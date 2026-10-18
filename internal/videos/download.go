@@ -139,14 +139,31 @@ func (h *Handler) Download(w http.ResponseWriter, r *http.Request) {
 	// Parallelität begrenzen: jeder Download startet einen ffmpeg-Remux in
 	// eine volle Temp-Kopie. Ohne Grenze füllten parallele Anfragen eines
 	// einzelnen Nutzers Platte und RAM des VPS.
+	// Je Nutzer höchstens ein Download gleichzeitig (auch während des
+	// Streamens, weil die Temp-Kopie so lange Platte belegt).
+	if _, busy := h.downloadUsers.LoadOrStore(claims.UserID, struct{}{}); busy {
+		w.Header().Set("Retry-After", "30")
+		http.Error(w, "download busy", http.StatusServiceUnavailable)
+		return
+	}
+	defer h.downloadUsers.Delete(claims.UserID)
+	// Der globale Slot gilt nur für den ffmpeg-Remux und wird danach sofort
+	// freigegeben — ein langsamer Client beim Streamen blockiert niemanden.
 	select {
 	case h.downloadSlots <- struct{}{}:
-		defer func() { <-h.downloadSlots }()
 	default:
 		w.Header().Set("Retry-After", "30")
 		http.Error(w, "download busy", http.StatusServiceUnavailable)
 		return
 	}
+	slotHeld := true
+	releaseSlot := func() {
+		if slotHeld {
+			slotHeld = false
+			<-h.downloadSlots
+		}
+	}
+	defer releaseSlot()
 
 	// Disk-Guard (analog Upload): Remux-Output ist bei Stream-Copy ungefähr so
 	// groß wie die Summe der Segmente; laufende Remuxe zählen mit.
@@ -198,7 +215,9 @@ func (h *Handler) Download(w http.ResponseWriter, r *http.Request) {
 	// mit 200 begonnene Antwort abzuschneiden (design.md Entscheidung 4).
 	ctx, cancel := context.WithTimeout(r.Context(), downloadRemuxTimeout)
 	defer cancel()
-	if err := h.remux(ctx, remuxInput, outPath); err != nil {
+	err = h.remux(ctx, remuxInput, outPath)
+	releaseSlot()
+	if err != nil {
 		http.Error(w, "remux failed", http.StatusInternalServerError)
 		return
 	}

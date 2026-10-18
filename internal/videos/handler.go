@@ -5,6 +5,7 @@ package videos
 
 import (
 	"database/sql"
+	"sync"
 	"sync/atomic"
 
 	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
@@ -27,6 +28,8 @@ type Handler struct {
 	// Bytes der laufenden Remuxe, damit der Disk-Guard sie mitzählt.
 	downloadSlots    chan struct{}
 	downloadReserved atomic.Int64
+	// downloadUsers: User-IDs mit laufendem Download (je Nutzer höchstens einer).
+	downloadUsers sync.Map
 }
 
 // maxConcurrentDownloads: mehr parallele Remuxe vertragen der 1-GB-VPS und

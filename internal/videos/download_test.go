@@ -277,3 +277,25 @@ func TestDownload_ParallelitaetBegrenzt(t *testing.T) {
 		t.Errorf("Reservierung nicht freigegeben: %d", h.downloadReserved.Load())
 	}
 }
+
+// Der globale Slot hängt nur am Remux: nach einem fertigen Download ist er frei,
+// und ein Nutzer mit laufendem Download bekommt für einen zweiten 503.
+func TestDownload_SlotNachRemuxFrei_JeNutzerEiner(t *testing.T) {
+	h, vid, bearer := setupDownloadFixture(t, 1024)
+	h.remux = fakeRemuxSuccess
+	srv := newDownloadServer(t, h)
+
+	res := doGetBearer(t, srv.URL+"/api/videos/"+strconv.Itoa(vid)+"/download", bearer)
+	res.Body.Close()
+	if res.StatusCode != http.StatusOK || len(h.downloadSlots) != 0 {
+		t.Fatalf("status %d, belegte Slots %d", res.StatusCode, len(h.downloadSlots))
+	}
+
+	claims, _ := auth.ParseAccessToken(testutil.TestJWTSecret, strings.TrimPrefix(bearer, "Bearer "))
+	h.downloadUsers.Store(claims.UserID, struct{}{})
+	res = doGetBearer(t, srv.URL+"/api/videos/"+strconv.Itoa(vid)+"/download", bearer)
+	res.Body.Close()
+	if res.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("zweiter Download desselben Nutzers: status %d, want 503", res.StatusCode)
+	}
+}
