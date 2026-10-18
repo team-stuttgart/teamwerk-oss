@@ -792,6 +792,38 @@ func (h *Handler) effectiveAudiences(ctx context.Context, dutyTypeID int, slotAu
 	return audiencesFromDB(fromType)
 }
 
+// canCreateSlotIn: vereinsweites dienste:write darf alles; sonst nur an ein
+// Spiel bzw. eine Mannschaft, in deren Kader (aktive Saison) der Aufrufer
+// eine Funktion mit dienste:write trägt.
+func (h *Handler) canCreateSlotIn(ctx context.Context, claims *auth.Claims, teamID, gameID *int) (bool, error) {
+	if claims == nil {
+		return false, nil
+	}
+	if claims.Can(rights.Dienste, rights.Write) {
+		return true, nil
+	}
+	if teamID == nil && gameID == nil {
+		return false, nil
+	}
+	q := `SELECT COUNT(*) FROM ` + appdb.StaffMembershipsOf(rights.Dienste, rights.Write) + ` sm
+		JOIN seasons s ON s.id = sm.season_id AND s.is_active = 1
+		JOIN members m ON m.id = sm.member_id AND m.user_id = ?
+		WHERE `
+	var arg int
+	if gameID != nil {
+		q += `EXISTS (SELECT 1 FROM game_teams gt WHERE gt.game_id = ? AND gt.team_id = sm.team_id)`
+		arg = *gameID
+	} else {
+		q += `sm.team_id = ?`
+		arg = *teamID
+	}
+	var n int
+	if err := h.db.QueryRowContext(ctx, q, claims.UserID, arg).Scan(&n); err != nil {
+		return false, err
+	}
+	return n > 0, nil
+}
+
 // POST /api/duty-slots
 func (h *Handler) CreateSlot(w http.ResponseWriter, r *http.Request) {
 	var req struct {
@@ -838,10 +870,27 @@ func (h *Handler) CreateSlot(w http.ResponseWriter, r *http.Request) {
 	if req.GameID != nil {
 		req.TeamID = nil
 	}
-	h.db.ExecContext(r.Context(),
+	// Das Router-Gate (CanAny) lässt jeden Mannschafts-Stab mit dienste:write
+	// durch. Ohne vereinsweites Recht muss der Slot an ein Spiel oder eine
+	// Mannschaft gebunden sein, deren Stab der Aufrufer ist — sonst legte ein
+	// Trainer Dienste in fremden Mannschaften oder vereinsweit an, samt Push an
+	// den ganzen Verein.
+	ok, err := h.canCreateSlotIn(r.Context(), auth.ClaimsFromCtx(r.Context()), req.TeamID, req.GameID)
+	if err != nil {
+		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
+		return
+	}
+	if !ok {
+		httpx.WriteError(w, r, http.StatusForbidden, httpx.CodeForbidden, nil)
+		return
+	}
+	if _, err := h.db.ExecContext(r.Context(),
 		`INSERT INTO duty_slots (event_name, event_date, event_time, duty_type_id, role_desc, slots_total, team_id, season_id, game_id, audiences, is_custom, hours_value)
 		 VALUES (?,?,?,?,?,?,?,?,?,?,1,?)`,
-		req.EventName, req.EventDate, eventTime, req.DutyTypeID, req.RoleDesc, req.SlotsTotal, req.TeamID, req.SeasonID, req.GameID, audiencesToDB(req.Audiences), hoursValue)
+		req.EventName, req.EventDate, eventTime, req.DutyTypeID, req.RoleDesc, req.SlotsTotal, req.TeamID, req.SeasonID, req.GameID, audiencesToDB(req.Audiences), hoursValue); err != nil {
+		httpx.WriteError(w, r, http.StatusBadRequest, httpx.CodeValidation, err)
+		return
+	}
 	// Team-Audience aus dem angegebenen Team bzw. den Teams des verknüpften
 	// Spiels ableiten; ohne beides bewusst global (Slot ohne Team-Kontext).
 	// Live-Update und Benachrichtigung teilen sich denselben Scope.
