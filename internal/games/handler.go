@@ -608,9 +608,9 @@ func (h *Handler) ListGames(w http.ResponseWriter, r *http.Request) {
 	seasonID := r.URL.Query().Get("season_id")
 	claims := auth.ClaimsFromCtx(r.Context())
 
-	from, to, windowed, ok := queryDateWindow(r)
-	if !ok {
-		httpx.WriteError(w, r, http.StatusBadRequest, "invalid_date", nil)
+	from, to, windowed, code := queryDateWindow(r)
+	if code != "" {
+		httpx.WriteError(w, r, http.StatusBadRequest, code, nil)
 		return
 	}
 
@@ -666,11 +666,15 @@ func (h *Handler) ListGames(w http.ResponseWriter, r *http.Request) {
 		whereArgs = scopeArgs
 	}
 
+	// Im Zeitfenster gibt es keine Seiten: total ist die Länge der Antwort,
+	// die zweite Abfrage entfällt.
 	var total int
-	if err := h.db.QueryRowContext(r.Context(),
-		`SELECT COUNT(*) FROM games g`+where, whereArgs...).Scan(&total); err != nil {
-		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
-		return
+	if !windowed {
+		if err := h.db.QueryRowContext(r.Context(),
+			`SELECT COUNT(*) FROM games g`+where, whereArgs...).Scan(&total); err != nil {
+			httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
+			return
+		}
 	}
 
 	rows, err := h.db.QueryContext(r.Context(),
@@ -800,6 +804,9 @@ func (h *Handler) ListGames(w http.ResponseWriter, r *http.Request) {
 	for i, g := range games {
 		g.Can = gameCan
 		result[i] = *g
+	}
+	if windowed {
+		total = len(result)
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"items": result, "total": total})
 }

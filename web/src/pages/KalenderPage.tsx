@@ -313,33 +313,48 @@ export default function KalenderPage() {
   const focusHandledRef = useRef<string | null>(null)
 
 
+  // Je Datenquelle gilt nur die jüngste Anfrage: eine überholte (Wochenwechsel,
+  // Live-Ereignis) wird abgebrochen und ihre Antwort verworfen. Sonst überschrieb
+  // eine verspätete Antwort der vorigen Woche die angezeigte — die Woche blieb leer.
+  const inflight = useRef<Partial<Record<'games' | 'trainings' | 'absences', AbortController>>>({})
+  const beginRequest = (kind: 'games' | 'trainings' | 'absences') => {
+    inflight.current[kind]?.abort()
+    const c = new AbortController()
+    inflight.current[kind] = c
+    return c.signal
+  }
+
   const loadGames = async () => {
+    const signal = beginRequest('games')
     try {
       // Nur die angezeigte Woche. Mit from/to kappt der Server nicht bei 200
       // (früher fehlten in vollen Saisons die späten Spiele). Antwort ist {items,total}.
-      const r = await api.get(`/games?from=${weekStart}&to=${weekEnd}`)
+      const r = await api.get(`/games?from=${weekStart}&to=${weekEnd}`, { signal })
       const data = r.data
       const payload = Array.isArray(data?.items) ? data.items : (Array.isArray(data) ? data : [])
+      if (signal.aborted) return payload
       setGames(payload)
       return payload
     } catch {
-      setGames([])
+      if (!signal.aborted) setGames([])
       return []
     }
   }
 
   const loadTrainings = async () => {
+    const signal = beginRequest('trainings')
     try {
-      const r = await api.get(`/training-sessions?from=${weekStart}&to=${weekEnd}&limit=500`)
+      const r = await api.get(`/training-sessions?from=${weekStart}&to=${weekEnd}&limit=500`, { signal })
       // Antwort ist {items,total}; Kalender braucht alle Termine der Woche.
       const items = Array.isArray(r.data?.items) ? r.data.items : (Array.isArray(r.data) ? r.data : [])
-      setTrainings(items)
+      if (!signal.aborted) setTrainings(items)
     } catch {
-      setTrainings([])
+      if (!signal.aborted) setTrainings([])
     }
   }
 
   const loadAbsences = async (overrideShowTeam?: boolean, overrideTeamParam?: string | null) => {
+    const signal = beginRequest('absences')
     try {
       const from = weekStart
       const to = weekEnd
@@ -353,10 +368,10 @@ export default function KalenderPage() {
         url += '&show_team=true'
         if (teamParam) url += `&team_id=${teamParam}`
       }
-      const r = await api.get(url)
-      setAbsences(Array.isArray(r.data) ? r.data : [])
+      const r = await api.get(url, { signal })
+      if (!signal.aborted) setAbsences(Array.isArray(r.data) ? r.data : [])
     } catch {
-      setAbsences([])
+      if (!signal.aborted) setAbsences([])
     }
   }
 

@@ -141,3 +141,44 @@ func TestListGames_Wochenfenster_Sichtbarkeit(t *testing.T) {
 		t.Errorf("erwartet nur Spiel %d, got %v", eigenes, got)
 	}
 }
+
+// Ein Fenster über mehr als 62 Tage wird abgewiesen: ohne Grenze lieferte ein
+// Fenster über Jahrzehnte tausende Spiele mit je drei Zählabfragen.
+func TestListGames_FensterZuGross(t *testing.T) {
+	db := testutil.NewDB(t)
+	testutil.CreateSeason(t, db, "2026/27")
+	admin := testutil.CreateUser(t, db, "admin")
+	srv := testServer(t, db)
+	token := testutil.Token(t, admin, "admin", nil)
+
+	ok := testutil.Get(t, srv, "/api/games?from=2026-10-01&to=2026-12-02", token) // 62 Tage
+	ok.Body.Close()
+	if ok.StatusCode != http.StatusOK {
+		t.Errorf("62 Tage: erwartet 200, got %d", ok.StatusCode)
+	}
+	for _, q := range []string{"from=2026-10-01&to=2026-12-03", "from=2000-01-01&to=2100-12-31"} {
+		res := testutil.Get(t, srv, "/api/games?"+q, token)
+		body, _ := io.ReadAll(res.Body)
+		res.Body.Close()
+		if res.StatusCode != http.StatusBadRequest || !strings.Contains(string(body), `"date_range_too_large"`) {
+			t.Errorf("%s: erwartet 400 date_range_too_large, got %d %s", q, res.StatusCode, body)
+		}
+	}
+}
+
+// Im Fenster ist total die Zahl der gelieferten Spiele (keine zweite Zählabfrage).
+func TestListGames_Wochenfenster_Total(t *testing.T) {
+	db := testutil.NewDB(t)
+	seasonID := testutil.CreateSeason(t, db, "2026/27")
+	teamID := testutil.CreateTeam(t, db, "Team A")
+	testutil.CreateGame(t, db, seasonID, teamID, "2026-10-20")
+	testutil.CreateGame(t, db, seasonID, teamID, "2026-10-22")
+	testutil.CreateGame(t, db, seasonID, teamID, "2026-11-20")
+	admin := testutil.CreateUser(t, db, "admin")
+	srv := testServer(t, db)
+	res := testutil.Get(t, srv, "/api/games?from=2026-10-19&to=2026-10-25", testutil.Token(t, admin, "admin", nil))
+	w := decodeWindow(t, res)
+	if len(w.Items) != 2 || w.Total != 2 {
+		t.Errorf("erwartet 2 Spiele und total=2, got %d/%d", len(w.Items), w.Total)
+	}
+}

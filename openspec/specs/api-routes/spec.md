@@ -108,7 +108,7 @@ Die API SHALL keine Routen unter `/api/` mehr exponieren. Alle bisherigen `/api/
 - **THEN** enthält die Liste genau Team A
 
 ### Requirement: Spieleliste nach Zeitfenster
-`GET /api/games` SHALL die optionalen Query-Parameter `from` und `to` (`YYYY-MM-DD`, inklusiv) annehmen. Sind beide gesetzt, liefert die Route alle für den Aufrufer sichtbaren Spiele, deren Zeitraum (`date` bis `end_date`, ohne `end_date` nur `date`) das Fenster berührt, ohne die Seitenbegrenzung von `httpx.Paging`. Die Sichtbarkeit ist dieselbe wie ohne Fenster. Ohne die Parameter bleibt das Verhalten unverändert.
+`GET /api/games` SHALL die optionalen Query-Parameter `from` und `to` (`YYYY-MM-DD`, inklusiv) annehmen. Sind beide gesetzt, liefert die Route alle für den Aufrufer sichtbaren Spiele, deren Zeitraum (`date` bis `end_date`, ohne `end_date` nur `date`) das Fenster berührt, ohne die Seitenbegrenzung von `httpx.Paging`; `total` ist dann die Zahl der gelieferten Spiele. Das Fenster SHALL höchstens 62 Tage umfassen. Die Sichtbarkeit ist dieselbe wie ohne Fenster. Ohne die Parameter bleibt das Verhalten unverändert.
 
 #### Scenario: Wochenfenster
 - **WHEN** `GET /api/games?from=2026-10-19&to=2026-10-25` aufgerufen wird
@@ -122,6 +122,10 @@ Die API SHALL keine Routen unter `/api/` mehr exponieren. Alle bisherigen `/api/
 #### Scenario: Ungültiges Datum
 - **WHEN** `GET /api/games?from=foobar&to=2026-10-25` aufgerufen wird
 - **THEN** antwortet die Route mit 400 und `{"error":"invalid_date"}`
+
+#### Scenario: Fenster zu groß
+- **WHEN** `GET /api/games?from=2000-01-01&to=2100-12-31` aufgerufen wird
+- **THEN** antwortet die Route mit 400 und `{"error":"date_range_too_large"}`
 
 #### Scenario: Nur ein Parameter
 - **WHEN** nur `from` oder nur `to` gesetzt ist

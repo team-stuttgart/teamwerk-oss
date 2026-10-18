@@ -110,7 +110,7 @@ describe('KalenderPage — Fokus-Deep-Link', () => {
     renderAt('/kalender?date=2026-10-11&focus=foobar')
 
     await screen.findByText(/Oktober 2026/)
-    await waitFor(() => expect(mockGet).toHaveBeenCalledWith('/games?from=2026-10-05&to=2026-10-11'))
+    await waitFor(() => expect(mockGet).toHaveBeenCalledWith('/games?from=2026-10-05&to=2026-10-11', expect.anything()))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.queryByText('Dieser Termin ist nicht verfügbar')).toBeNull()
   })
