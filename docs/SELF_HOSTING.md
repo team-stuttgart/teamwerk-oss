@@ -50,6 +50,26 @@ vim /etc/teamwerk/env
 
 Monitoring richtest du selbst ein: `setup-vps.sh` ruft ein eigenes `setup-monitoring.sh` auf, wenn es danebenliegt (Hintergrund: `docs/monitoring.md`).
 
+### Host härten
+
+```bash
+make harden-host            # SKIP_SSH=1 lässt sshd unverändert
+```
+
+`deploy/harden-host.sh` schützt den Server unter der Anwendung (idempotent, Debian/Ubuntu):
+
+| Baustein | Wirkung |
+|---|---|
+| unattended-upgrades | Sicherheitsupdates täglich, ohne automatischen Reboot (`/var/run/reboot-required` beachten) |
+| ufw | eingehend nur SSH, 80, 443; der App-Port (8080/8081) ist von außen zu |
+| sshd | nur Schlüssel, root nur per Schlüssel, `MaxAuthTries 3`. Abgeschaltet wird der Passwort-Login nur, wenn der aufrufende Admin einen `authorized_keys` hat und `sshd -t` die Konfiguration akzeptiert |
+| fail2ban | sperrt per ufw: SSH-Brute-Force, IPs, die das nginx-Login-Limit (`limit_req`) dauerhaft reißen, und Wiederholungstäter für eine Woche |
+| sysctl | SYN-Cookies, keine ICMP-Redirects, `rp_filter`, `kptr_restrict` |
+| nginx | `server_tokens off` |
+| auditd | protokolliert Schreibzugriffe auf `/etc/teamwerk*`, `/usr/local/bin`, Units, sudoers, SSH-Konfiguration, Cron (`ausearch -k teamwerk-secrets` bzw. `-bin`, `-access`) |
+
+Nach dem Lauf **in einem zweiten Terminal neu anmelden**, bevor die erste Sitzung endet. Ein Pull-Backup per SSH-Schlüssel ist nicht betroffen. Prüfen: `ufw status verbose`, `fail2ban-client status`, `auditctl -l`.
+
 ## 3. Deployen und ersten Admin anlegen
 
 ```bash
