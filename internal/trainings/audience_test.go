@@ -2,6 +2,7 @@ package trainings_test
 
 import (
 	"database/sql"
+	"github.com/UlrichFrank/teamwerk-oss/internal/background"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -99,6 +100,7 @@ func mustExec(t *testing.T, db *sql.DB, query string, args ...any) {
 func (f *trainingAudience) assertAudience(t *testing.T) {
 	t.Helper()
 	var recipients []int
+	background.Wait() // Versand läuft asynchron (notify.SendAsync)
 	select {
 	case recipients = <-f.recv:
 	default:

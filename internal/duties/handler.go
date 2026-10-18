@@ -986,7 +986,7 @@ func (h *Handler) DeleteSlot(w http.ResponseWriter, r *http.Request) {
 		body := notify.CancellationBody(dutyTypeName+" zum "+eventName, "am "+notify.FormatDateDMY(eventDate), actor, reason)
 		// url bleibt "/dienste": die Dienstbörse existiert nach der Löschung
 		// weiter, der Nutzer kann sich dort neu eintragen.
-		notify.Send(h.db, h.cfg, assigned, "duties", "Dienst abgesagt", body, "/dienste")
+		notify.SendAsync(h.db, h.cfg, assigned, "duties", "Dienst abgesagt", body, "/dienste")
 	}
 	w.WriteHeader(http.StatusNoContent)
 }

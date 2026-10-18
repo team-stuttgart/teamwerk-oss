@@ -3,9 +3,9 @@ package auth
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"encoding/csv"
 	"encoding/json"
+	"errors"
 	"fmt"
 	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
 	"log/slog"

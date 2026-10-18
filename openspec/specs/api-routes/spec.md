@@ -130,3 +130,18 @@ Die API SHALL keine Routen unter `/api/` mehr exponieren. Alle bisherigen `/api/
 #### Scenario: Nur ein Parameter
 - **WHEN** nur `from` oder nur `to` gesetzt ist
 - **THEN** antwortet die Route mit 400 und `{"error":"invalid_date"}`
+
+### Requirement: Meine Spiele nach Zeitfenster
+`GET /api/games/my` SHALL ein Zeitfenster `from`/`to` (`YYYY-MM-DD`, inklusiv) verwenden. Fehlt eine Grenze, gilt heute − 365 Tage bzw. heute + 365 Tage. Das Fenster SHALL höchstens 1500 Tage umfassen; ein ungültiges Datum oder `to` vor `from` ergibt 400 `invalid_date`, ein zu großes Fenster 400 `date_range_too_large`. Die Grenze schützt vor Abfragen über Jahrzehnte (gemessen ohne Grenze: 1,7 s und 2,7 MB je Aufruf); das Fenster von `/termine` (`terminLoadWindow`, auch bei veralteter aktiver Saison) liegt darunter.
+
+#### Scenario: Ohne Fenster
+- **WHEN** `GET /api/games/my` ohne Parameter aufgerufen wird
+- **THEN** enthält die Antwort die sichtbaren Spiele von heute − 365 bis heute + 365 Tage, ältere nicht
+
+#### Scenario: Fenster zu groß
+- **WHEN** `GET /api/games/my?from=2000-01-01&to=2100-12-31` aufgerufen wird
+- **THEN** antwortet die Route mit 400 und `{"error":"date_range_too_large"}`
+
+#### Scenario: Fenster von /termine bei veralteter Saison
+- **WHEN** `GET /api/games/my?from=2025-07-01&to=2027-10-18` (839 Tage) aufgerufen wird
+- **THEN** antwortet die Route mit 200

@@ -539,3 +539,44 @@ func TestServe_AusgetretenesMitgliedSiehtAlbumbild(t *testing.T) {
 		t.Fatalf("ausgetretenes Mitglied: erwartet 200, bekommen %d", got)
 	}
 }
+
+// TestServe_CacheUndETag: Medien sind unveränderlich — der Browser hält sie
+// privat vor und fragt jedes Mal per ETag nach (304 ohne Inhalt). Das
+// Objekt-Gate greift auch bei der Nachfrage: ein Fremder bekommt 404, kein 304.
+func TestServe_CacheUndETag(t *testing.T) {
+	db := testutil.NewDB(t)
+	uploader := testutil.CreateUser(t, db, "standard")
+	fremder := testutil.CreateUser(t, db, "standard")
+	srv := newMediaServer(t, db)
+	mediaID := uploadMedia(t, srv, db, uploader)
+	url := srv.URL + "/api/media/" + strconv.Itoa(mediaID)
+
+	res := testutil.Get(t, srv, "/api/media/"+strconv.Itoa(mediaID), testutil.Token(t, uploader, "standard", nil))
+	res.Body.Close()
+	// no-cache statt max-age: der Browser revalidiert jedes Mal, das Gate läuft immer.
+	if cc := res.Header.Get("Cache-Control"); cc != "private, no-cache" {
+		t.Errorf("Cache-Control = %q", cc)
+	}
+	etag := res.Header.Get("ETag")
+	if etag == "" {
+		t.Fatal("ETag fehlt")
+	}
+
+	cond := func(uid int) *http.Response {
+		req, _ := http.NewRequest(http.MethodGet, url, nil)
+		req.Header.Set("Authorization", testutil.Token(t, uid, "standard", nil))
+		req.Header.Set("If-None-Match", etag)
+		r, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r.Body.Close()
+		return r
+	}
+	if r := cond(uploader); r.StatusCode != http.StatusNotModified {
+		t.Errorf("Nachfrage mit ETag: erwartet 304, got %d", r.StatusCode)
+	}
+	if r := cond(fremder); r.StatusCode != http.StatusNotFound {
+		t.Errorf("Fremder mit ETag: erwartet 404, got %d", r.StatusCode)
+	}
+}

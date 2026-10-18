@@ -284,7 +284,7 @@ func (h *Handler) NewTusHandler(ctx context.Context) (http.Handler, error) {
 		return nil, err
 	}
 
-	background.Go("videos.consumeCompletedUploads", func() {
+	background.GoDaemon("videos.consumeCompletedUploads", func() {
 		h.consumeCompletedUploads(ctx, th.CompleteUploads)
 	})
 

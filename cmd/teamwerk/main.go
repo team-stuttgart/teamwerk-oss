@@ -9,6 +9,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/UlrichFrank/teamwerk-oss/internal/background"
 	"io"
 	"io/fs"
 	"log/slog"
@@ -445,6 +446,15 @@ func serve() {
 	// ListenAndServe kehrt beim Shutdown sofort zurück, der Drain läuft in der
 	// Goroutine oben — erst danach die restlichen Protokolleinträge schreiben.
 	<-shutdownDone
+	// Benachrichtigungen laufen nach der Antwort im Hintergrund weiter
+	// (notify.SendAsync) — kurz auf sie warten, statt sie beim Neustart abzuschneiden.
+	waited := make(chan struct{})
+	go func() { background.Wait(); close(waited) }()
+	select {
+	case <-waited:
+	case <-time.After(10 * time.Second):
+		slog.Warn("background jobs still running at shutdown")
+	}
 	auditLog.Close(2 * time.Second)
 	slog.Info("http server stopped cleanly")
 }

@@ -3,6 +3,7 @@ package games_test
 import (
 	"database/sql"
 	"fmt"
+	"github.com/UlrichFrank/teamwerk-oss/internal/background"
 	"log"
 	"net/http"
 	"net/http/httptest"
@@ -57,6 +58,7 @@ func recordNotifications(t *testing.T) *notifyRecorder {
 }
 
 func (r *notifyRecorder) byTitle(title string) []sentNotification {
+	background.Wait() // Versand läuft asynchron (notify.SendAsync)
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	var out []sentNotification
@@ -79,6 +81,7 @@ func (r *notifyRecorder) one(t *testing.T, title string) sentNotification {
 }
 
 func (r *notifyRecorder) titles() []string {
+	background.Wait()
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	var out []string
@@ -540,6 +543,7 @@ func TestDeleteGame_GrundStehtImEventLog(t *testing.T) {
 	// Kader-Mitglieder der aktiven Saison, die diese schlanke Fixture bewusst
 	// nicht anlegt — der Dienst-Zugeteilte (f.helper) genügt als Nachweis, dass
 	// der Grund im Log landet.
+	background.Wait() // Event-Log schreibt notify.SendAsync im Hintergrund
 	var count int
 	var url string
 	if err := f.db.QueryRow(
@@ -590,6 +594,7 @@ func TestDeleteGame_SilentSchreibtKeineEventLogZeile(t *testing.T) {
 		t.Fatalf("erwartet 200, got %d", res.StatusCode)
 	}
 
+	background.Wait()
 	var count int
 	if err := f.db.QueryRow(`SELECT COUNT(*) FROM user_events`).Scan(&count); err != nil {
 		t.Fatalf("user_events-Query: %v", err)
