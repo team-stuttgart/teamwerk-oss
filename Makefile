@@ -215,8 +215,10 @@ endif
 	done
 	@# Datenverzeichnis nicht weltlesbar (DB, Uploads, Dokumente). Die Gruppe
 	@# www-data behält Lesezugriff — darüber liest das externe Pull-Backup
-	@# (tw-backup ist Mitglied). Idempotent.
-	@ssh $(REMOTE) "sudo chmod 750 $(REMOTE_DATA) && sudo chmod -R o-rwx $(REMOTE_DATA)" || exit 1
+	@# (tw-backup ist Mitglied). chgrp zuerst: als root angelegte Dateien
+	@# (z. B. Pre-Deploy-Dumps per sudo sqlite3) gehören sonst root:root und
+	@# sind nach o-rwx für das Backup unlesbar (rsync code 23). Idempotent.
+	@ssh $(REMOTE) "sudo chgrp -R www-data $(REMOTE_DATA) && sudo chmod 750 $(REMOTE_DATA) && sudo chmod -R o-rwx $(REMOTE_DATA)" || exit 1
 	@# JWT_SECRET-Mindestlänge VOR dem Restart prüfen (analog config.Load): ein zu
 	@# kurzes oder fehlendes Secret darf nicht erst beim Prozessstart auffallen,
 	@# sonst bleibt der alte Prozess unten (kein Halb-Deploy), aber die Migration
