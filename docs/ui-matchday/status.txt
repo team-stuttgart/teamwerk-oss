@@ -1,3 +1,4 @@
 # Abnahme-Status je Task: task | status | Notiz
-# status: offen, in-arbeit, abgenommen
-0.6 | in-arbeit | Tab-Leiste und App-Leiste auf dem Handy
+# status: offen · in-arbeit · umgesetzt (Bildpaar liegt vor, Abnahme durch den Verein steht aus) · abgenommen
+0.6 | umgesetzt | Tab-Leiste, App-Leiste und Navigation hinter „Mehr“ auf dem Handy
+1.1 | umgesetzt | Folgepunkt: Zusage direkt auf Start braucht eigene Rückmeldung in /api/dashboard (eigener Change)

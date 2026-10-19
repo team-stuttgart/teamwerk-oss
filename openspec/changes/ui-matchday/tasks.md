@@ -10,11 +10,11 @@ Jede Seite: auf die Komponenten aus `components/ui/` umstellen, unter `data-ui="
 - [x] 0.4 Aussehen der Variante in `index.css` (design.md §3): Buttons, Header-Controls, Felder, Tabs, Karten/Modals, Typografie-Rollen, Spielfeld-Kopf. Prüfen: Bildpaare Start, Mitglieder, ein Modal.
 - [x] 0.5 `lib/uiVariant.ts` (`useUiVariant`) und Komponenten in `components/ui/` (design.md §4) mit Tests. Prüfen: `vitest run src/components/ui`.
 - [x] 0.6 `AppShell`: Tab-Leiste unten in der Variante (design.md §5) + Test. Prüfen: Bildpaar Start mobil, Test grün.
-- [ ] 0.7 Abnahme-Werkzeug: `scripts/ui-vergleich.sh`, `docs/ui-matchday/shots.mjs`, `docs/ui-matchday/shots.txt`, `make ui-vergleich`; vboard-Board „TeamWERK 5D – Abnahme“ mit Priorisierung. Prüfen: Lauf erzeugt Bildpaare, Board zeigt sie.
+- [x] 0.7 Abnahme-Werkzeug: `scripts/ui-vergleich.sh`, `docs/ui-matchday/shots.mjs`, `docs/ui-matchday/shots.txt`, `make ui-vergleich`; vboard-Board „TeamWERK 5D – Abnahme“ mit Priorisierung. Prüfen: Lauf erzeugt Bildpaare, Board zeigt sie.
 
 ## 1. Täglich, alle (P1)
 
-- [ ] 1.1 Start (`DashboardPage`)
+- [x] 1.1 Start (`DashboardPage`)
 - [ ] 1.2 Termine-Liste und Termin-Detail inkl. Absage mit Grund (`TerminePage`, `TermineDetailPage`)
 - [ ] 1.3 Kalender Woche/Monat (`KalenderPage`, `KalenderWochenRaster`)
 - [ ] 1.4 Termine-Tabelle (`TerminMatrix`)

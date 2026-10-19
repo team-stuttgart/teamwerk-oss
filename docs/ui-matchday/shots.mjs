@@ -51,12 +51,20 @@ async function context(base, persona) {
   return { ctx, page }
 }
 
+// Warten, bis die Seite steht. Nicht auf „networkidle“: die App hält SSE-Streams
+// offen, das Netz wird nie ruhig (jeder Aufruf liefe 30 s ins Timeout).
+async function settle(page) {
+  await page.waitForLoadState('load').catch(() => {})
+  await page.waitForFunction(() => !document.querySelector('.animate-pulse, .animate-spin'), null, { timeout: 8000 }).catch(() => {})
+  await page.waitForTimeout(400)
+}
+
 async function shoot(page, base, s, file) {
   // Die offene SPA hält sechs SSE-Streams (Limit pro Host: 6); ohne freie Verbindung hängt jede
   // weitere Navigation. about:blank gibt sie vorher frei.
   await page.goto('about:blank')
   await page.goto(base + s.route)
-  await page.waitForLoadState('networkidle').catch(() => {})
+  await settle(page)
   if (s.click) {
     // Alternativen mit „;“: klassisch und matchday heißen Knöpfe teils anders
     // (Hamburger „Menü öffnen“ ↔ Tab „Mehr“). Der erste sichtbare Treffer gewinnt.
@@ -71,7 +79,7 @@ async function shoot(page, base, s, file) {
       }
     }
     if (!done) console.warn(`  ! Klick „${s.click}“ nicht möglich`)
-    await page.waitForLoadState('networkidle').catch(() => {})
+    await settle(page)
   }
   await page.waitForTimeout(900)
   if (s.crop) {

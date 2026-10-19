@@ -60,7 +60,7 @@ img{{width:390px;display:block;border:1px solid #ccc}} .miss{{width:390px;height
 items, keys = [], []
 for idx, t in enumerate(tasks):
     y = 1080 + idx * 1220  # feste Position je Task, auch bei Filter
-    if flt and not (t == flt or t.startswith(flt + '.')):
+    if flt and not any(t == f or t.startswith(f + '.') for f in flt.split(',')):
         continue
     group = t if t in TITLES else t.split('.')[0]
     st, note = status.get(t, ('offen', ''))
@@ -76,7 +76,7 @@ for idx, t in enumerate(tasks):
             keys.append(f"pair-{name}")
             x += 860
     w = max(1900, x)
-    color = {'abgenommen': '#C9EFC5', 'in-arbeit': '#FFF1A6'}.get(st, '#F4F5F9')
+    color = {'abgenommen': '#C9EFC5', 'umgesetzt': '#E4F5C8', 'in-arbeit': '#FFF1A6'}.get(st, '#F4F5F9')
     items.append({"type": "frame", "x": 0, "y": y, "w": w, "h": 1120, "key": f"task-{t}", "data": {"title": f"Task {t} · {TITLES.get(t, TITLES.get(group, ''))}", "color": color}})
     items.append({"type": "text", "x": 40, "y": y + 30, "w": w - 80, "h": 60, "key": f"task-{t}-t", "fit": True,
                   "data": {"fontSize": 22, "text": f"**Task {t} · {TITLES.get(t, '')}** · Status: **{st}**{' · ' + note if note else ''}"}})

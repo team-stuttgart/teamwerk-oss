@@ -17,12 +17,19 @@ Zum Weitermachen nach einer Unterbrechung: diese Datei, `tasks.md` und `git log 
 
 ## Erledigt
 
-- 0.1 Variante `matchday` (Go) · 0.2 Schriften · 0.3 Marker + Gate · 0.4 `matchday.css` · 0.5 Komponenten · 0.6 Tab-Leiste
+- 0.1 Variante `matchday` (Go) · 0.2 Schriften · 0.3 Marker + Gate · 0.4 `matchday.css` · 0.5 Komponenten · 0.6 Tab-Leiste + Seitenleiste
+- 0.7 Abnahme-Werkzeug mit synthetischem Demo-Verein (`seed.py`), Board befüllt für 0.6 und 1.1
+- 1.1 Start
 
 ## Offen / nächster Schritt
 
-- 0.7 Abnahme-Werkzeug: synthetischer Demo-Verein `docs/ui-matchday/seed.py` (in Arbeit), dann erster Lauf und Board.
-- Danach Seiten nach `tasks.md` §1–4 in Reihenfolge.
+- 1.2 Termine (Agent, Sonnet) → danach Gesamtlauf aller Paare, Board für alle Tasks befüllen
+- Danach Seiten nach `tasks.md` §1–4 in Reihenfolge; Kalender/Chat mit Opus, Listen/Formulare Sonnet, Kleines Haiku
+- Demo zum Durchklicken: `scratchpad/demo/start.sh` (neu :18095, alt :18096) bzw. `KEEP=1 make ui-vergleich`
+
+## Folgepunkte (eigene Changes)
+
+- Zusage direkt auf Start: `/api/dashboard` liefert die eigene Rückmeldung nicht.
 
 ## Regeln für jede Seite
 
