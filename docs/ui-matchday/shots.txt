@@ -44,7 +44,9 @@
 
 # P3 gelegentlich
 3.1 | trainer-mobil  | /videos                            | p3-videos
+3.1 | trainer-mobil  | /videos/{video}                    | p3-video-detail
 3.2 | trainer-mobil  | /dokumente                         | p3-dokumente
+3.2 | trainer-mobil  | /dokumente                         | p3-dokumente-ordner      | Herren 1 Unterlagen
 3.3 | vorstand-mobil | /spielberichte                     | p3-spielberichte
 3.3 | vorstand-mobil | /spielberichte/pruefen             | p3-spielberichte-pruefen
 3.3 | vorstand-mobil | /spielberichte/{match_report}      | p3-spielbericht-formular

@@ -24,12 +24,16 @@ CLUB_SHORT="${UI_CLUB_SHORT:-Team Stuttgart}"
 
 echo "==> 1/4 Frontend und Binary bauen"
 [ "${SKIP_WEB_BUILD:-}" = "1" ] || pnpm -C "$ROOT/web" build >/dev/null
-rm -rf "$BUILD/db" "$BUILD/store" && mkdir -p "$BUILD/db" "$BUILD"/store/{a,b}/{uploads,files,media,beitrag,diary,videos,mri}
+rm -rf "$BUILD/db" "$BUILD/store" "$BUILD/assets" && mkdir -p "$BUILD/db" "$BUILD"/store/{a,b}/{uploads,files,media,beitrag,diary,videos,mri}
 (cd "$ROOT" && "$GO" build -o "$BUILD/teamwerk" ./cmd/teamwerk)
 
 echo "==> 2/4 synthetische Demo-DB anlegen (migrate + docs/ui-matchday/seed.py)"
 (cd "$BUILD" && env -u GOROOT DB_PATH="$BUILD/db/demo.db" LOG_FORMAT=text ./teamwerk migrate up >/dev/null)
-python3 -I "$HERE/seed.py" "$BUILD/db/demo.db" "$BUILD/ids.json"
+python3 -I "$HERE/seed.py" "$BUILD/db/demo.db" "$BUILD/ids.json" "$BUILD/assets"
+for n in a b; do # Platzhalterdateien (Dokumente, Demo-Video) in beide Stores
+  [ -d "$BUILD/assets/files" ] && cp -R "$BUILD/assets/files/." "$BUILD/store/$n/files/"
+  [ -d "$BUILD/assets/videos" ] && cp -R "$BUILD/assets/videos/." "$BUILD/store/$n/videos/"
+done
 cp "$BUILD/db/demo.db" "$BUILD/db/a.db"; cp "$BUILD/db/demo.db" "$BUILD/db/b.db"
 
 start() { # name port variant

@@ -1,6 +1,9 @@
 """Synthetische Demo-Datenbank für den UI-Vergleich (ui-matchday).
 
-Aufruf: python3 -I docs/ui-matchday/seed.py <migrierte-leere-db> <ids.json>
+Aufruf: python3 -I docs/ui-matchday/seed.py <migrierte-leere-db> <ids.json> [<assets-dir>]
+
+<assets-dir> bekommt Platzhalterdateien (files/ für Dokumente, videos/ für das Demo-Video);
+scripts/ui-vergleich.sh kopiert sie in beide Server-Stores.
 
 Die DB muss vorher mit `teamwerk migrate up` angelegt sein. Alles hier ist erfunden
 (Pseudonyme, fiktive Vereine/Orte) und deterministisch: gleiche Eingabe, gleiche DB.
@@ -13,6 +16,7 @@ import sys
 from datetime import date, timedelta
 
 DB, IDS = sys.argv[1], sys.argv[2]
+ASSETS = sys.argv[3] if len(sys.argv) > 3 else None
 TODAY = date(2026, 10, 19)
 # bcrypt-Hash von "Schulung2026!" (nur für die Wegwerf-Demo-DB, wie docs/schulung/tools/anon.py)
 PW = "$2a$10$bx7pJwWTjWI4iBHi1.OpgOuijnNRrq04fTIfha7cSsJp3BjvVWvb."
@@ -514,7 +518,78 @@ def _():
         published_at=ts("2026-10-18", "09:00"))
 
 
-# Video: bewusst nicht angelegt (ohne Mediendateien meldet der Transcode-Worker Fehler beim Start)
+@section("Spielberichte (weitere Zustände)")
+def _():
+    ins("match_reports", game_id=games["h1_p2"], author_user_id=member_user[M["h1"][2]],
+        state="pending_review", home_goals=24, away_goals=26, home_goals_ht=12, away_goals_ht=14,
+        title="Knappe Niederlage in Probstadt", abstract="Am Ende fehlten zwei Tore.",
+        body_md="Die Mannschaft kämpfte bis zur letzten Minute, verlor aber knapp.",
+        submitted_at=ts("2026-10-11", "10:30"))
+    ins("match_reports", game_id=games["h1_p1"], author_user_id=vorstand_u, state="draft",
+        home_goals=28, away_goals=25, title="Auftaktsieg gegen Beispielhausen",
+        abstract="", body_md="Entwurf: Starker Start in die Saison ...")
+
+
+@section("Dokumente")
+def _():
+    import os
+    fdir = os.path.join(ASSETS, "files") if ASSETS else None
+    if fdir:
+        os.makedirs(fdir, exist_ok=True)
+    root = ins("file_folders", name="Herren 1 Unterlagen", created_by=vorstand_u)
+    sub = ins("file_folders", name="Taktik und Videoanalyse", parent_id=root, created_by=vorstand_u)
+    for fid in (root, sub):
+        ins("folder_permissions", folder_id=fid, principal_type="club_function", principal_ref="trainer",
+            can_read=1, can_write=1)
+        ins("folder_permissions", folder_id=fid, principal_type="club_function", principal_ref="vorstand",
+            can_read=1, can_write=1)
+        ins("folder_permissions", folder_id=fid, principal_type="team", principal_ref=str(teams["h1"]),
+            can_read=1, can_write=0)
+    # JPEG 1x1 (gültig), PDF/XLSX nur als kleine Platzhalter
+    jpg = bytes.fromhex("ffd8ffe000104a46494600010100000100010000ffdb004300080606070605080707070909080a0c140d0c0b0b0c1912130f141d1a1f1e1d1a1c1c20242e2720222c231c1c2837292c30313434341f27393d38323c2e333432ffc0000b080001000101011100ffc4001f0000010501010101010100000000000000000102030405060708090a0bffc400b5100002010303020403050504040000017d01020300041105122131410613516107227114328191a1082342b1c11552d1f02433627282090a161718191a25262728292a3435363738393a434445464748494a535455565758595a636465666768696a737475767778797a838485868788898a92939495969798999aa2a3a4a5a6a7a8a9aab2b3b4b5b6b7b8b9bac2c3c4c5c6c7c8c9cad2d3d4d5d6d7d8d9dae1e2e3e4e5e6e7e8e9eaf1f2f3f4f5f6f7f8f9faffda0008010100003f00fbfcffd9")
+    pdf = b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n"
+    xl = b"PK\x05\x06" + b"\x00" * 18
+    for folder, name, disk, mime, data, off in (
+            (root, "Saisonplanung 2026-27.pdf", "demo-saisonplanung.pdf", "application/pdf", pdf, -40),
+            (root, "Kaderliste Herren 1.xlsx", "demo-kaderliste.xlsx",
+             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", xl, -25),
+            (sub, "Abwehrsystem 6-0.pdf", "demo-abwehr.pdf", "application/pdf", pdf, -12),
+            (sub, "Taktiktafel Angriff.jpg", "demo-taktiktafel.jpg", "image/jpeg", jpg, -3)):
+        ins("files", folder_id=folder, original_name=name, disk_name=disk, size=len(data), mime_type=mime,
+            uploaded_by=vorstand_u, created_at=f"{d(off)}T10:00:00Z")
+        if fdir:
+            with open(os.path.join(fdir, disk), "wb") as fh:
+                fh.write(data)
+
+
+@section("Video")
+def _():
+    import os, subprocess
+    if not ASSETS:
+        raise sqlite3.Error("kein assets-dir übergeben")
+    vid = ins("videos", title="Heimsieg gegen HSG Nordhausen", description="Zusammenschnitt 2. Halbzeit",
+              team_id=teams["h1"], season_id=season, game_id=games["h1_p3"], status="ready",
+              size_bytes=60000, duration_sec=2, created_by=trainer_u, ready_at=ts("2026-10-18", "12:00"),
+              created_at=ts("2026-10-18", "11:00"))
+    out = os.path.join(ASSETS, "videos", "processed", str(vid), "720p")
+    os.makedirs(out, exist_ok=True)
+    try:
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "color=c=0x0F172A:s=320x180:d=2:r=25",
+                        "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-t", "2", "-c:v", "libx264",
+                        "-profile:v", "high", "-pix_fmt", "yuv420p", "-c:a", "aac", "-f", "hls",
+                        "-hls_time", "6", "-hls_playlist_type", "vod",
+                        "-hls_segment_filename", os.path.join(out, "seg_%03d.ts"),
+                        os.path.join(out, "index.m3u8")], check=True)
+    except (OSError, subprocess.CalledProcessError) as e:
+        raise sqlite3.Error(f"ffmpeg nicht verfügbar/fehlgeschlagen: {e}")
+    codecs = "avc1.640015,mp4a.40.2"
+    with open(os.path.join(ASSETS, "videos", "processed", str(vid), "master.m3u8"), "w") as fh:
+        fh.write("#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-INDEPENDENT-SEGMENTS\n"
+                 f'#EXT-X-STREAM-INF:BANDWIDTH=200000,RESOLUTION=320x180,CODECS="{codecs}"\n720p/index.m3u8\n')
+    total = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(os.path.join(ASSETS, "videos", "processed", str(vid))) for f in fs)
+    db.execute("UPDATE videos SET codecs=?, disk_bytes=? WHERE id=?", (codecs, total, vid))
+    ids["video"] = vid
+
 
 ids["training"] = next((t for t, past, day in trainings if day.isoformat() == "2026-10-20"), None)
 with open(IDS, "w") as f:
