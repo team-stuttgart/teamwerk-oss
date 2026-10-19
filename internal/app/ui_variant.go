@@ -9,7 +9,7 @@ import (
 
 // uiVariants sind die bekannten Oberflächen-Varianten. Das Frontend schaltet
 // über [data-ui="…"] in index.css um; ohne Attribut gilt das klassische Design.
-var uiVariants = map[string]bool{"eckfahne": true}
+var uiVariants = map[string]bool{"eckfahne": true, "matchday": true}
 
 // uiVariantPages bekommen das data-ui-Attribut: die SPA-Hülle (index.html,
 // auch Ziel des SPA-Fallbacks) und das statische Benutzerhandbuch.

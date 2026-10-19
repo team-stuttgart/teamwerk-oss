@@ -116,7 +116,7 @@ type Config struct {
 	// erst nach Live-Zertifikat aktivieren (sonst Aussperrung bei fehlendem TLS).
 	HSTSEnabled bool
 	// UIVariant schaltet pro Instanz eine Oberflächen-Variante ein (Beta:
-	// "eckfahne"). Leer = klassisches Design (Prod). Der Server schreibt den Wert
+	// "eckfahne" oder "matchday"). Leer = klassisches Design (Prod). Der Server schreibt den Wert
 	// als data-ui ins <html> von index.html; unbekannte Werte ignoriert
 	// app.WithUIVariant mit Warnung.
 	UIVariant string
