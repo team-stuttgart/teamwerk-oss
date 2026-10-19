@@ -107,6 +107,9 @@
   font-family: var(--font-sans);
 }
 [data-ui='matchday'] .ui-input { min-height: 48px; font-size: 1rem; }
+/* Header-Felder haben feste Höhe (32/30 px); mit 2-px-Rahmen und 16 px Schrift (iOS-Zoomschutz)
+   bliebe für das Padding des Forms-Plugins kein Platz, der Text würde unten abgeschnitten. */
+[data-ui='matchday'] .ui-hfield { padding-top: 0; padding-bottom: 0; line-height: 1.2; }
 [data-ui='matchday'] :is(.ui-input, .ui-hfield):focus { outline: 3px solid var(--color-brand-accent); outline-offset: 0; box-shadow: none; border-color: var(--color-brand-ink); }
 [data-ui='matchday'] .ui-label { font-weight: 600; font-size: 0.875rem; color: var(--color-brand-ink); }
 
