@@ -1104,12 +1104,12 @@ export default function TerminePage() {
         const typeLabel = ev.event_type === 'training' ? 'Training' : ev.event_type === 'heim' ? 'Heimspiel' : ev.event_type === 'auswärts' ? 'Auswärtsspiel' : 'Termin'
         const status = cell.status
         return (
-          <div className="fixed inset-0 z-50 bg-brand-ink/40 flex items-center justify-center p-4" onClick={() => setMatrixEdit(null)}>
+          <div className="fixed inset-0 z-50 bg-brand-ink/40 flex items-center justify-center p-4 ui-sheet ui-termin-sheet" onClick={() => setMatrixEdit(null)}>
             <div
               role="dialog"
               aria-modal="true"
               aria-labelledby="matrix-rsvp-title"
-              className={`${MODAL} p-6 w-full max-w-md space-y-3`}
+              className={`${MODAL} p-6 w-full max-w-md space-y-3 ui-sheet-panel`}
               onClick={e => e.stopPropagation()}
             >
               <div className="flex items-start justify-between gap-2">

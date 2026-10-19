@@ -379,3 +379,71 @@
 @media (max-width: 639px) {
   [data-ui='matchday'] .ui-kalender-sheet { padding: 0; }
 }
+
+/* ---------- Termine-Tabelle (ui-matchday 1.4) ---------- */
+[data-ui='matchday'] .ui-mx-counts {
+  background: var(--md-surface); border-radius: 0; color: var(--color-brand-text-muted);
+  font: italic 800 0.875rem/1.2 var(--md-display); text-transform: uppercase; letter-spacing: 0.04em;
+}
+[data-ui='matchday'] .ui-mx-counts span { color: var(--color-brand-ink); font-weight: 900; font-size: 1.125rem; }
+[data-ui='matchday'] .ui-mx-card { border: 1px solid var(--md-hair); background: var(--color-brand-white); }
+[data-ui='matchday'] .ui-mx-table { background: var(--color-brand-white); font-weight: 600; }
+[data-ui='matchday'] .ui-mx-table :is(th, td) { border-color: var(--md-hair); }
+
+/* Kopf: Typ-Symbol, Wochentag, Datum in Condensed; Heimspiel Ink mit Gelb; abgesagt durchgestrichen */
+[data-ui='matchday'] .ui-mx-th {
+  background: var(--md-surface); border-bottom: 2px solid var(--color-brand-ink);
+  font-family: var(--md-display); font-style: italic; font-weight: 800; letter-spacing: 0.02em;
+  color: var(--color-brand-text-muted);
+}
+[data-ui='matchday'] .ui-mx-col a { line-height: 1.05; gap: 0; color: var(--color-brand-ink); text-transform: uppercase; }
+[data-ui='matchday'] .ui-mx-col svg { width: 0.75rem; height: 0.75rem; color: inherit; }
+[data-ui='matchday'] .ui-mx-wd { font: italic 800 0.6875rem/1.05 var(--md-display); }
+[data-ui='matchday'] .ui-mx-date { font: italic 900 0.9375rem/1.05 var(--md-display); }
+[data-ui='matchday'] .ui-mx-home { background: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-mx-home a { color: var(--color-brand-accent); }
+[data-ui='matchday'] .ui-mx-cancelled a { color: var(--color-brand-text-muted); opacity: 1; text-decoration: line-through; }
+[data-ui='matchday'] .ui-mx-cancelled.ui-mx-home { background: var(--md-surface); }
+
+/* Namensspalte: klebt links, 2 px Ink-Kante; eigene Zeile gelb */
+[data-ui='matchday'] .ui-mx-name { background: var(--color-brand-white); border-right: 2px solid var(--color-brand-ink); font-weight: 600; }
+[data-ui='matchday'] thead .ui-mx-name { background: var(--md-surface); }
+[data-ui='matchday'] .ui-mx-me > .ui-mx-name { background: var(--color-brand-accent); color: var(--color-brand-ink); font-weight: 700; }
+[data-ui='matchday'] .ui-mx-me > .ui-mx-name span { color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-mx-can { background: color-mix(in srgb, var(--color-brand-accent) 28%, transparent); }
+[data-ui='matchday'] .ui-mx-can button { border-radius: 0; }
+[data-ui='matchday'] .ui-mx-sum { font: italic 900 0.9375rem/1 var(--md-display); }
+
+/* Trenner „Bisher" | „Geplant" */
+[data-ui='matchday'] .ui-mx-table .ui-mx-sep { border-left: 3px solid var(--color-brand-ink); }
+
+/* Fußzeile „dabei" */
+[data-ui='matchday'] .ui-mx-foot :is(th, td) {
+  background: var(--md-surface); border-top: 2px solid var(--color-brand-ink); border-bottom: 0;
+  font: italic 900 0.9375rem/1 var(--md-display); text-transform: uppercase; color: var(--color-brand-ink);
+}
+[data-ui='matchday'] .ui-mx-foot th { color: var(--color-brand-text-muted); font-weight: 800; font-size: 0.75rem; }
+
+/* Zellen: Zusage grüner Haken, Absage rotes Kreuz, vielleicht gedämpft, offen Ring */
+[data-ui='matchday'] .ui-mx-yes { color: var(--color-brand-green); }
+[data-ui='matchday'] .ui-mx-no { color: var(--color-brand-danger); }
+[data-ui='matchday'] .ui-mx-maybe { color: var(--color-brand-text-muted); }
+[data-ui='matchday'] .ui-mx-none { color: var(--color-brand-text-muted); }
+[data-ui='matchday'] .ui-mx-ring { color: var(--md-hair); stroke-width: 3; }
+/* vergangene Anwesenheit als gefülltes Quadrat */
+[data-ui='matchday'] :is(.ui-mx-pa, .ui-mx-pn) { box-sizing: content-box; width: 0.875rem; height: 0.875rem; padding: 0.25rem; }
+[data-ui='matchday'] .ui-mx-pa { background: var(--color-brand-ink); color: var(--color-brand-accent); }
+[data-ui='matchday'] .ui-mx-pn { background: var(--color-brand-danger); color: var(--color-brand-white); }
+[data-ui='matchday'] .ui-mx-legend :is(.ui-mx-pa, .ui-mx-pn) { width: 0.75rem; height: 0.75rem; padding: 0.125rem; }
+
+/* Aufstellung: aufgestellt = Gelb mit Ink-Rahmen, offen gestrichelt, nicht aufgestellt diagonal */
+[data-ui='matchday'] :is(.ui-mx-box, .ui-mx-sw) { border-radius: 0; }
+[data-ui='matchday'] .ui-mx-box { min-width: 2rem; height: 1.75rem; }
+[data-ui='matchday'] .ui-mx-lu-in { background: var(--color-brand-accent); border: 1.5px solid var(--color-brand-ink); }
+[data-ui='matchday'] .ui-mx-lu-in :is(.ui-mx-yes, .ui-mx-maybe, .ui-mx-none, .ui-mx-ring) { opacity: 1; }
+[data-ui='matchday'] .ui-mx-lu-in .ui-mx-yes { color: var(--color-brand-green); }
+[data-ui='matchday'] .ui-mx-lu-in .ui-mx-none, [data-ui='matchday'] .ui-mx-lu-in .ui-mx-ring { color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-mx-lu-frame { background: transparent; border: 2px solid var(--color-brand-ink); }
+[data-ui='matchday'] .ui-mx-lu-out { border: 1.5px dashed var(--color-brand-text-muted); background: transparent; }
+[data-ui='matchday'] .ui-mx-lu-open { border: 1.5px dashed var(--color-brand-text-muted); background: transparent; }
+[data-ui='matchday'] .ui-mx-legend { font: italic 800 0.75rem/1.2 var(--md-display); text-transform: uppercase; letter-spacing: 0.03em; color: var(--color-brand-text-muted); }

@@ -17,7 +17,7 @@ Jede Seite: auf die Komponenten aus `components/ui/` umstellen, unter `data-ui="
 - [x] 1.1 Start (`DashboardPage`)
 - [x] 1.2 Termine-Liste und Termin-Detail inkl. Absage mit Grund (`TerminePage`, `TermineDetailPage`)
 - [x] 1.3 Kalender Woche/Monat (`KalenderPage`, `KalenderWochenRaster`)
-- [ ] 1.4 Termine-Tabelle (`TerminMatrix`)
+- [x] 1.4 Termine-Tabelle (`TerminMatrix`)
 - [ ] 1.5 Dienste und Dienst-Rangliste (`DutyPage`, `DutySlotList`, `DienstRanglistePage`)
 - [ ] 1.6 Chat (`ChatPage`)
 
