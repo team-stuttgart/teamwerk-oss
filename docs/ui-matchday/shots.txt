@@ -6,14 +6,15 @@
 # persona    vorstand-mobil, trainer-mobil, vorstand (Desktop), trainer (Desktop)
 # route      Pfad; {platzhalter} aus .build/ids.json (vorstand_member, trainer_team,
 #            trainer_game, video, match_report, folder, training, child_member)
-# klick      optional: Beschriftung eines Buttons/Tabs/Links, der vorher geklickt wird
+# klick      optional: Beschriftung eines Buttons/Tabs/Links, der vorher geklickt wird;
+#            Alternativen mit ; (klassisch und matchday heißen Knöpfe teils anders)
 # ausschnitt optional: CSS-Selektor; dann wird nur dieses Element aufgenommen
 #
 # Nach Änderungen: make ui-vergleich
 
 # P0 Fundament
 0.6 | trainer-mobil  | /                                  | p0-shell-start
-0.6 | trainer-mobil  | /                                  | p0-shell-mehr            | Mehr
+0.6 | trainer-mobil  | /                                  | p0-shell-mehr            | Mehr;Menü öffnen
 
 # P1 täglich
 1.1 | trainer-mobil  | /                                  | p1-start

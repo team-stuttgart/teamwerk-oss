@@ -1,7 +1,7 @@
 // Bildpaare für die Abnahme von ui-matchday: dieselbe Route einmal klassisch
 // (Server A) und einmal mit UI_VARIANT=matchday (Server B).
 // Aufruf: node shots.mjs <ids.json> <shots.txt> <ausgabe> <base-alt> <base-neu> [filter]
-// filter: optionaler Task-Präfix (z. B. "1.2"), nimmt nur passende Zeilen auf.
+// filter: optionale Task-Präfixe, kommagetrennt (z. B. "0.6,1.1"), nimmt nur passende Zeilen auf.
 import { mkdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 
@@ -30,7 +30,7 @@ const shots = readFileSync(listFile, 'utf8').split('\n')
     })
     return { task, persona, route: resolved, name, click, crop }
   })
-  .filter(s => !filter || s.task === filter || s.task.startsWith(filter + '.'))
+  .filter(s => !filter || filter.split(',').some(f => s.task === f || s.task.startsWith(f + '.')))
 
 for (const d of ['alt', 'neu']) mkdirSync(`${outDir}/${d}`, { recursive: true })
 const browser = await chromium.launch()
@@ -52,13 +52,25 @@ async function context(base, persona) {
 }
 
 async function shoot(page, base, s, file) {
+  // Die offene SPA hält sechs SSE-Streams (Limit pro Host: 6); ohne freie Verbindung hängt jede
+  // weitere Navigation. about:blank gibt sie vorher frei.
+  await page.goto('about:blank')
   await page.goto(base + s.route)
   await page.waitForLoadState('networkidle').catch(() => {})
   if (s.click) {
-    const target = page.getByRole('button', { name: s.click, exact: true })
-      .or(page.getByRole('tab', { name: s.click, exact: true }))
-      .or(page.getByRole('link', { name: s.click, exact: true })).first()
-    await target.click({ timeout: 5000 }).catch(e => console.warn(`  ! Klick „${s.click}“ fehlgeschlagen: ${e.message.split('\n')[0]}`))
+    // Alternativen mit „;“: klassisch und matchday heißen Knöpfe teils anders
+    // (Hamburger „Menü öffnen“ ↔ Tab „Mehr“). Der erste sichtbare Treffer gewinnt.
+    let done = false
+    for (const name of s.click.split(';').map(x => x.trim())) {
+      const target = page.getByRole('button', { name, exact: false })
+        .or(page.getByRole('tab', { name, exact: false }))
+        .or(page.getByRole('link', { name, exact: false })).filter({ visible: true }).first()
+      if (await target.count()) {
+        await target.click({ timeout: 5000 }).then(() => { done = true }).catch(() => {})
+        if (done) break
+      }
+    }
+    if (!done) console.warn(`  ! Klick „${s.click}“ nicht möglich`)
     await page.waitForLoadState('networkidle').catch(() => {})
   }
   await page.waitForTimeout(900)
