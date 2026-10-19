@@ -628,3 +628,33 @@
   [data-ui='matchday'] .ui-chat-open > .ui-chat-head { display: none; }
   [data-ui='matchday'] .ui-chat-open .ui-chat-pane { margin: -1rem; border: 0; }
 }
+
+/* ---------- Mitfahrten (ui-matchday 2.2) ---------- */
+/* Nur Farbe, Form, Schrift; Logik und DOM-Reihenfolge der Seite bleiben. */
+[data-ui='matchday'] .ui-ride-game { background: var(--md-surface); border: 0; box-shadow: none; border-radius: 0; }
+[data-ui='matchday'] .ui-ride-head { background: var(--color-brand-white); border-bottom-width: 0; }
+[data-ui='matchday'] .ui-ride-head h2 { font: italic 900 1.375rem/1.1 var(--md-display); text-transform: uppercase; }
+[data-ui='matchday'] .ui-ride-head p { color: var(--color-brand-text-muted); font-weight: 600; font-size: 0.875rem; }
+[data-ui='matchday'] .ui-ride-out { --_bg: var(--color-brand-white); --_bd: var(--color-brand-ink); --_fg: var(--color-brand-ink); --_bg-h: var(--md-surface); }
+[data-ui='matchday'] .ui-ride-tabs { border-bottom: 2px solid var(--color-brand-ink); background: var(--color-brand-white); }
+[data-ui='matchday'] .ui-ride-tab { font: italic 800 1rem var(--md-display); text-transform: uppercase; min-height: 44px; border-bottom-width: 0; color: var(--color-brand-text-muted); }
+[data-ui='matchday'] .ui-ride-tab-on { color: var(--color-brand-ink); box-shadow: inset 0 -5px 0 var(--color-brand-accent); }
+/* Angebots- und Gesuchskarte: weiß, Haarlinie dazwischen */
+[data-ui='matchday'] .ui-ride-entry { background: var(--color-brand-white); border-color: var(--md-hair); padding: 0.75rem; margin-bottom: 0.5rem; }
+[data-ui='matchday'] .ui-ride-entry:last-child { margin-bottom: 0; }
+[data-ui='matchday'] .ui-ride-entry p { font-size: 0.875rem; color: var(--color-brand-text-muted); }
+/* Freie Plätze: große Condensed-Zahl mit kleiner Einheit */
+[data-ui='matchday'] .ui-ride-free { display: inline-flex; flex-direction: column; align-items: flex-end; margin-left: auto; text-align: right; }
+[data-ui='matchday'] .ui-ride-free b { font: italic 900 2rem/1 var(--md-display); color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-ride-free small { font-size: 0.75rem; color: var(--color-brand-text-muted); }
+/* Anfragen/Einladen: kleine Outline-Schaltfläche mit Beschriftung auch auf dem Handy */
+[data-ui='matchday'] .ui-ride-req {
+  background: var(--color-brand-white); color: var(--color-brand-ink);
+  border: 2px solid var(--color-brand-ink); border-radius: 0;
+  min-height: 40px; padding: 0 0.75rem; font-weight: 700; font-size: 0.875rem;
+}
+[data-ui='matchday'] .ui-ride-req:hover { background: var(--color-brand-ink); color: var(--color-brand-accent); }
+[data-ui='matchday'] .ui-ride-req :is(.hidden) { display: inline; }
+[data-ui='matchday'] .ui-ride-req svg { width: 1rem; height: 1rem; }
+[data-ui='matchday'] .ui-ride-pair { background: var(--md-surface); border-radius: 0; border-left: 4px solid var(--color-brand-ink); }
+[data-ui='matchday'] .ui-ride-pairs { background: var(--color-brand-white); border-top: 1px solid var(--md-hair); }
