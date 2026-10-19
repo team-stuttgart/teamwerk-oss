@@ -706,3 +706,22 @@
 [data-ui='matchday'] .ui-toggle.bg-brand-accent > span { background: var(--color-brand-accent); }
 [data-ui='matchday'] .ui-toggle > span.translate-x-6 { translate: 26px 0; }
 [data-ui='matchday'] .ui-toggle > span.translate-x-1 { translate: 4px 0; }
+
+/* ---------- Einstieg: Anmeldung, Registrierung, Passwort, Beitritt (ui-matchday 3.4) ---------- */
+/* Ganze Seite gelber Hallenboden mit Spielfeld; Form in weißer Box mit Ink-Rahmen */
+[data-ui='matchday'] .ui-entry { position: relative; isolation: isolate; background-color: var(--color-brand-accent); }
+[data-ui='matchday'] .ui-entry::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: color-mix(in srgb, var(--color-brand-ink) 28%, transparent);
+  -webkit-mask: var(--md-court) center / cover no-repeat;
+  mask: var(--md-court) center / cover no-repeat;
+}
+/* Anmeldung: Seitenfläche und Leiste links werden durchsichtig, das Feld liegt auf dem Boden */
+[data-ui='matchday'] .ui-entry .inhalt-rahmen,
+[data-ui='matchday'] .ui-entry .inhalt-rahmen-bg { background: transparent; border: 0; border-radius: 0; }
+[data-ui='matchday'] .ui-entry-logo { width: 6rem; height: 6rem; }
+[data-ui='matchday'] .ui-entry .ui-entry-box { background: var(--color-brand-white); border: 2px solid var(--color-brand-ink); border-radius: 0; box-shadow: none; }

@@ -25,8 +25,8 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-white px-4">
-      <div className={`w-full max-w-sm ${CARD} p-8`}>
+    <div className="min-h-screen flex items-center justify-center bg-white px-4 ui-entry">
+      <div className={`w-full max-w-sm ${CARD} p-8 ui-entry-box`}>
         <h1 className={`${ENTRY_TITLE} mb-6`}>Neues Passwort setzen</h1>
         <form onSubmit={handleSubmit} className="space-y-4">
           {error && (
