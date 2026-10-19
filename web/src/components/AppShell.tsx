@@ -367,7 +367,7 @@ export default function AppShell() {
   ]
 
   const sidebar = (
-    <aside className="w-56 bg-brand-gray text-brand-ink flex flex-col overflow-y-auto">
+    <aside className="w-56 bg-brand-gray text-brand-ink flex flex-col overflow-y-auto ui-sidebar">
       <div className="px-4 py-5 border-b border-brand-ink/10 flex items-center justify-between">
         <NavLink to="/" onClick={closeSidebar} className="flex items-center gap-3 hover:opacity-80 transition-opacity">
           <img src={instance.logo_url} alt={instance.name} className="h-8 w-8" />

@@ -185,3 +185,53 @@
 [data-ui='matchday'] .ui-appbar-name { font-family: var(--md-display); font-style: italic; font-weight: 900; text-transform: uppercase; font-size: 1.25rem; }
 [data-ui='matchday'] .ui-bottomnav { padding-bottom: env(safe-area-inset-bottom); }
 [data-ui='matchday'] .ui-bottomnav-label { font-family: var(--md-display); font-style: italic; font-weight: 800; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.04em; }
+
+/* ---------- Start (ui-matchday 1.1) ---------- */
+[data-ui='matchday'] .ui-hero {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--color-brand-accent);
+  color: var(--color-brand-ink);
+}
+[data-ui='matchday'] .ui-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: color-mix(in srgb, var(--color-brand-ink) 28%, transparent);
+  -webkit-mask: var(--md-court) center bottom / max(100%, 375px) auto no-repeat;
+  mask: var(--md-court) center bottom / max(100%, 375px) auto no-repeat;
+}
+[data-ui='matchday'] .ui-hero::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: -1px;
+  height: 28px;
+  background: var(--md-surface);
+  clip-path: polygon(0 100%, 100% 0, 100% 100%);
+}
+[data-ui='matchday'] .ui-hero-tag { display: inline-block; background: var(--color-brand-ink); color: var(--color-brand-accent); padding: 2px 8px; font: italic 800 0.875rem var(--md-display); text-transform: uppercase; letter-spacing: 0.06em; }
+[data-ui='matchday'] .ui-hero-time { font: italic 900 5.5rem/0.85 var(--md-display); letter-spacing: -0.02em; margin-top: 0.5rem; font-variant-numeric: tabular-nums; }
+[data-ui='matchday'] .ui-hero-title { font-size: 2rem; line-height: 1; margin-top: 0.25rem; }
+[data-ui='matchday'] .ui-hero-meta { font-weight: 600; margin-top: 0.375rem; }
+[data-ui='matchday'] .ui-acc-title { font-family: var(--md-display); font-style: italic; font-weight: 900; text-transform: uppercase; font-size: 1.25rem; }
+[data-ui='matchday'] .ui-acc-title svg { color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-dayblock { background: var(--color-brand-ink); padding: 4px 0; }
+[data-ui='matchday'] .ui-dayblock p { color: var(--color-brand-white); }
+[data-ui='matchday'] .ui-dayblock p:first-child { color: var(--color-brand-accent); font-family: var(--md-display); font-style: italic; font-weight: 800; text-transform: uppercase; font-size: 0.875rem; }
+
+/* Desktop: Spielfeld in fester Größe rechts statt auf volle Breite gestreckt */
+@media (min-width: 640px) {
+  [data-ui='matchday'] :is(.ui-page-header, .ui-hero)::before {
+    -webkit-mask-size: 520px auto; mask-size: 520px auto;
+    -webkit-mask-position: right 48px bottom; mask-position: right 48px bottom;
+  }
+}
+
+/* ---------- Seitenleiste / „Mehr“ ---------- */
+[data-ui='matchday'] .ui-sidebar { background: var(--color-brand-ink); color: var(--color-brand-white); }
+[data-ui='matchday'] .ui-sidebar :is(.text-brand-ink, [class*='text-brand-ink/']):not(.bg-brand-accent) { color: color-mix(in srgb, var(--color-brand-white) 75%, transparent); }
+[data-ui='matchday'] .ui-sidebar .bg-brand-accent { color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-sidebar [class*='border-brand-ink/'] { border-color: color-mix(in srgb, var(--color-brand-white) 15%, transparent); }
+[data-ui='matchday'] .ui-sidebar nav button { font-family: var(--md-display); font-style: italic; font-weight: 800; font-size: 0.9rem; color: var(--color-brand-accent); }
+[data-ui='matchday'] .ui-sidebar a:hover { background: color-mix(in srgb, var(--color-brand-white) 10%, transparent); color: var(--color-brand-accent); }
