@@ -1,0 +1,187 @@
+/*
+  Oberflächen-Variante „matchday“ (Change ui-matchday, abgestimmter Entwurf 5D:
+  Matchday mit Spielfeld). Aktiv nur unter <html data-ui="matchday">
+  (UI_VARIANT=matchday, internal/app/ui_variant.go); ohne Attribut greift keine
+  Regel, die App bleibt klassisch.
+
+  Die Regeln hängen an den ui-*-Markern der Konstanten in lib/buttonStyles.ts und
+  lib/typography.ts. Sie stehen wie die Eckfahne außerhalb jeder @layer und
+  schlagen damit die Tailwind-Utilities unabhängig von der Reihenfolge.
+
+  Farben nur aus Tokens: brand-accent (Gelb) für Kopf und Markierung, brand-ink
+  für Schrift und Hauptaktion. theme.css einer Instanz ersetzt beide. Text auf
+  brand-accent ist immer brand-ink. Grün nur Zusage, Rot nur Absage/Fehler.
+
+  Geschert wird nie das Element selbst (die Schrift soll gerade bleiben),
+  sondern ein ::before hinter dem Inhalt, das Fläche und Rahmen trägt.
+*/
+
+@font-face { font-family: 'Barlow'; font-weight: 400; font-style: normal; font-display: swap; src: url('/fonts/barlow-400.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 600; font-style: normal; font-display: swap; src: url('/fonts/barlow-600.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 700; font-style: normal; font-display: swap; src: url('/fonts/barlow-700.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 600; font-style: italic; font-display: swap; src: url('/fonts/barlow-condensed-600i.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 800; font-style: italic; font-display: swap; src: url('/fonts/barlow-condensed-800i.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 900; font-style: italic; font-display: swap; src: url('/fonts/barlow-condensed-900i.woff2') format('woff2'); }
+
+[data-ui='matchday'] {
+  --font-sans: 'Barlow', system-ui, sans-serif;
+  --md-display: 'Barlow Condensed', Impact, sans-serif;
+  --md-skew: -8deg;
+  --md-surface: color-mix(in srgb, var(--color-brand-ink) 5%, var(--color-brand-white));
+  --md-hair: color-mix(in srgb, var(--color-brand-ink) 12%, var(--color-brand-white));
+  /* Spielfeld: Seitenlinien, Torlinie, 6-m-Linie, gestrichelte 9-m-Linie, 7-m- und 4-m-Marke, Tor. */
+  --md-court: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 375 260'%3E%3Cg fill='none' stroke='black' stroke-width='3'%3E%3Cpath d='M37.5 0V260M337.5 0V260M37.5 225H337.5'/%3E%3Cpath d='M75 225A90 90 0 0 1 165 135H210A90 90 0 0 1 300 225'/%3E%3Cpath d='M30 225A135 135 0 0 1 165 90H210A135 135 0 0 1 345 225' stroke-dasharray='12 9'/%3E%3Cpath d='M180 120H195M185.5 165H189.5'/%3E%3Crect x='165' y='225' width='45' height='14' stroke-width='4'/%3E%3C/g%3E%3C/svg%3E");
+  font-family: var(--font-sans);
+}
+
+[data-ui='matchday'] body { background: var(--md-surface); }
+
+/* ---------- Typografie-Rollen ---------- */
+[data-ui='matchday'] :is(.ui-t-page, .ui-t-entry, .ui-t-modal, .ui-t-section, .ui-t-sub, .ui-t-over) {
+  font-family: var(--md-display);
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: -0.005em;
+  color: var(--color-brand-ink);
+}
+[data-ui='matchday'] .ui-t-page { font-size: 2.5rem; line-height: 0.92; font-weight: 900; }
+[data-ui='matchday'] .ui-t-entry { font-size: 2.25rem; line-height: 0.95; font-weight: 900; }
+[data-ui='matchday'] .ui-t-modal { font-size: 1.75rem; line-height: 1; font-weight: 900; }
+[data-ui='matchday'] .ui-t-section { font-size: 1.375rem; line-height: 1.05; font-weight: 900; }
+[data-ui='matchday'] .ui-t-sub { font-size: 1.125rem; line-height: 1.1; font-weight: 800; }
+[data-ui='matchday'] .ui-t-over { font-size: 0.875rem; font-weight: 800; letter-spacing: 0.06em; color: var(--color-brand-text-muted); }
+[data-ui='matchday'] .ui-menu { font-weight: 600; }
+
+/* ---------- Geschertes Bedienelement: Grundmechanik ---------- */
+[data-ui='matchday'] :is(.ui-btn, .ui-hctl, .ui-stamp) {
+  position: relative;
+  isolation: isolate;
+  border-radius: 0;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  font-family: var(--md-display);
+  font-style: italic;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--_fg);
+}
+[data-ui='matchday'] :is(.ui-btn, .ui-hctl, .ui-stamp)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform: skewX(var(--md-skew));
+  background: var(--_bg);
+  border: 2px solid var(--_bd);
+}
+[data-ui='matchday'] :is(.ui-btn, .ui-hctl):not(:disabled):hover { color: var(--_fg-h, var(--_fg)); }
+[data-ui='matchday'] :is(.ui-btn, .ui-hctl):not(:disabled):hover::before { background: var(--_bg-h, var(--_bg)); border-color: var(--_bd-h, var(--_bd)); }
+[data-ui='matchday'] :is(.ui-btn, .ui-hctl):focus-visible { outline: 3px solid var(--color-brand-ink); outline-offset: 3px; }
+
+/* Formular-/Modal-Aktionen: groß, Touch-Ziel 48 px */
+[data-ui='matchday'] .ui-btn { min-height: 48px; padding-left: 1.25rem; padding-right: 1.25rem; font-size: 1.125rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; }
+[data-ui='matchday'] .ui-btn-primary { --_bg: var(--color-brand-ink); --_bd: var(--color-brand-ink); --_fg: var(--color-brand-white); --_fg-h: var(--color-brand-accent); }
+[data-ui='matchday'] .ui-btn-secondary { --_bg: var(--color-brand-white); --_bd: var(--color-brand-ink); --_fg: var(--color-brand-ink); --_bg-h: var(--md-surface); }
+[data-ui='matchday'] .ui-btn-danger { --_bg: var(--color-brand-danger); --_bd: var(--color-brand-danger); --_fg: var(--color-brand-white); }
+[data-ui='matchday'] .ui-btn-small { --_bg: var(--color-brand-ink); --_bd: var(--color-brand-ink); --_fg: var(--color-brand-white); --_fg-h: var(--color-brand-accent); min-height: 36px; padding: 0 0.75rem; font-size: 0.95rem; }
+[data-ui='matchday'] .ui-btn-small-danger { --_bg: var(--color-brand-white); --_bd: var(--color-brand-danger); --_fg: var(--color-brand-danger); min-height: 36px; padding: 0 0.75rem; font-size: 0.95rem; }
+/* Split-Button: beide Hälften als ein Block, Trennlinie hell */
+[data-ui='matchday'] .ui-split-main::before { border-right-color: color-mix(in srgb, var(--color-brand-white) 30%, transparent); }
+
+/* Header-Controls und Chips: kompakt (32/30 px bleiben), Condensed */
+[data-ui='matchday'] .ui-hctl { font-size: 0.875rem; padding-left: 0.75rem; padding-right: 0.75rem; }
+[data-ui='matchday'] .ui-hctl-icon { padding-left: 0.5rem; padding-right: 0.5rem; }
+[data-ui='matchday'] .ui-tone-primary { --_bg: var(--color-brand-ink); --_bd: var(--color-brand-ink); --_fg: var(--color-brand-accent); --_fg-h: var(--color-brand-white); }
+[data-ui='matchday'] .ui-tone-neutral { --_bg: transparent; --_bd: var(--color-brand-ink); --_fg: var(--color-brand-ink); --_bg-h: var(--color-brand-white); }
+[data-ui='matchday'] .ui-tone-danger { --_bg: var(--color-brand-danger); --_bd: var(--color-brand-danger); --_fg: var(--color-brand-white); }
+[data-ui='matchday'] .ui-tone-ghost { --_bg: transparent; --_bd: transparent; --_fg: var(--color-brand-ink); --_bg-h: color-mix(in srgb, var(--color-brand-ink) 8%, transparent); }
+
+/* ---------- Felder ---------- */
+[data-ui='matchday'] :is(.ui-input, .ui-hfield) {
+  border-radius: 0;
+  border: 2px solid var(--color-brand-ink);
+  background-color: var(--color-brand-white);
+  color: var(--color-brand-ink);
+  font-family: var(--font-sans);
+}
+[data-ui='matchday'] .ui-input { min-height: 48px; font-size: 1rem; }
+[data-ui='matchday'] :is(.ui-input, .ui-hfield):focus { outline: 3px solid var(--color-brand-accent); outline-offset: 0; box-shadow: none; border-color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-label { font-weight: 600; font-size: 0.875rem; color: var(--color-brand-ink); }
+
+/* ---------- Tabs ---------- */
+[data-ui='matchday'] .ui-tabbar { border-bottom: 2px solid var(--color-brand-ink); gap: 0; }
+[data-ui='matchday'] .ui-tab { font-family: var(--md-display); font-style: italic; font-weight: 800; text-transform: uppercase; font-size: 1rem; border-bottom-width: 0; padding-left: 0.875rem; padding-right: 0.875rem; }
+[data-ui='matchday'] .ui-tab-on { color: var(--color-brand-ink); box-shadow: inset 0 -5px 0 var(--color-brand-accent); }
+[data-ui='matchday'] .ui-tab-off { color: var(--color-brand-text-muted); }
+[data-ui='matchday'] .ui-page-header .ui-tab-on { box-shadow: inset 0 -5px 0 var(--color-brand-ink); }
+[data-ui='matchday'] .ui-page-header .ui-tab-off { color: color-mix(in srgb, var(--color-brand-ink) 70%, transparent); }
+[data-ui='matchday'] .ui-page-header .ui-tabbar { border-bottom-color: var(--color-brand-ink); }
+
+/* ---------- Kacheln, Modals, Sheets ---------- */
+[data-ui='matchday'] .kachel { border-radius: 0; transform: none; }
+[data-ui='matchday'] .ui-card { background: var(--color-brand-white); border-top-width: 0; box-shadow: none; }
+[data-ui='matchday'] .ui-modal { background: var(--color-brand-white); border-top: 6px solid var(--color-brand-accent); border-radius: 0; }
+@media (max-width: 639px) {
+  /* Dialoge kommen auf dem Handy von unten */
+  [data-ui='matchday'] .ui-sheet { align-items: flex-end; }
+  [data-ui='matchday'] .ui-sheet-panel { margin: 0; max-width: none; max-height: 88vh; padding-bottom: env(safe-area-inset-bottom); }
+}
+
+/* ---------- Stempel ---------- */
+[data-ui='matchday'] .ui-stamp { font-size: 0.75rem; padding: 0.125rem 0.5rem; line-height: 1.1rem; }
+[data-ui='matchday'] .ui-stamp-neutral { --_bg: var(--color-brand-white); --_bd: var(--color-brand-ink); --_fg: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-stamp-accent { --_bg: var(--color-brand-accent); --_bd: var(--color-brand-ink); --_fg: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-stamp-ink { --_bg: var(--color-brand-ink); --_bd: var(--color-brand-ink); --_fg: var(--color-brand-accent); }
+[data-ui='matchday'] .ui-stamp-muted { --_bg: transparent; --_bd: var(--md-hair); --_fg: var(--color-brand-text-muted); }
+[data-ui='matchday'] .ui-stamp-ok { --_bg: var(--color-brand-white); --_bd: var(--color-brand-success); --_fg: var(--color-brand-success); }
+[data-ui='matchday'] .ui-stamp-warn { --_bg: var(--color-brand-white); --_bd: var(--color-brand-ink); --_fg: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-stamp-warn::before { border-style: dashed; }
+[data-ui='matchday'] .ui-stamp-danger { --_bg: var(--color-brand-white); --_bd: var(--color-brand-danger); --_fg: var(--color-brand-danger); }
+
+/* ---------- Listenzeilen ---------- */
+[data-ui='matchday'] .ui-row { background: var(--color-brand-white); border-color: var(--md-hair); }
+
+/* ---------- Seitenkopf: Hallenboden mit Spielfeld ---------- */
+[data-ui='matchday'] .ui-page-header {
+  background-color: var(--color-brand-accent);
+  color: var(--color-brand-ink);
+  border-bottom-width: 0;
+  padding-bottom: 1.75rem;
+  isolation: isolate;
+}
+[data-ui='matchday'] .ui-page-header-tabs { padding-bottom: 1.25rem; }
+/* Parkettfugen + Spielfeldlinien (28 % Ink) hinter dem Inhalt */
+[data-ui='matchday'] .ui-page-header::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: color-mix(in srgb, var(--color-brand-ink) 28%, transparent);
+  -webkit-mask: var(--md-court) center bottom / max(100%, 375px) auto no-repeat;
+  mask: var(--md-court) center bottom / max(100%, 375px) auto no-repeat;
+  pointer-events: none;
+}
+/* Schräge Unterkante: ein Keil in der Inhaltsfarbe deckt unten rechts ab */
+[data-ui='matchday'] .ui-page-header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 16px;
+  background: var(--md-surface);
+  clip-path: polygon(0 100%, 100% 0, 100% 100%);
+  pointer-events: none;
+}
+[data-ui='matchday'] .ui-page-header :is(.text-brand-text-muted, .text-brand-text-subtle, .ui-subtitle) { color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-page-header .ui-subtitle { font-weight: 600; }
+
+/* ---------- App-Rahmen ---------- */
+[data-ui='matchday'] .inhalt-rahmen { background: var(--md-surface); border-radius: 0; border-left-width: 0; }
+[data-ui='matchday'] .ui-appbar { background: var(--color-brand-ink); color: var(--color-brand-white); border-bottom: 0; }
+[data-ui='matchday'] .ui-appbar :is(button, a, span) { color: var(--color-brand-white); }
+[data-ui='matchday'] .ui-appbar-name { font-family: var(--md-display); font-style: italic; font-weight: 900; text-transform: uppercase; font-size: 1.25rem; }
+[data-ui='matchday'] .ui-bottomnav { padding-bottom: env(safe-area-inset-bottom); }
+[data-ui='matchday'] .ui-bottomnav-label { font-family: var(--md-display); font-style: italic; font-weight: 800; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.04em; }
