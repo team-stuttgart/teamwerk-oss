@@ -217,10 +217,8 @@ func (h *Handler) ListConversations(w http.ResponseWriter, r *http.Request) {
 		SELECT c.id, c.type, c.name, c.created_by,
 		  (SELECT COUNT(*) FROM messages m
 		   WHERE m.conversation_id = c.id
+		     AND m.id > cm.last_read_message_id
 		     AND m.sender_id != ?
-		     AND NOT EXISTS (
-		       SELECT 1 FROM message_reads mr WHERE mr.message_id = m.id AND mr.user_id = ?
-		     )
 		  ) AS unread_count,
 		  (SELECT m.body FROM messages m WHERE m.conversation_id = c.id ORDER BY m.sent_at DESC LIMIT 1) AS last_body,
 		  (SELECT m.sent_at FROM messages m WHERE m.conversation_id = c.id ORDER BY m.sent_at DESC LIMIT 1) AS last_at,
@@ -240,7 +238,7 @@ func (h *Handler) ListConversations(w http.ResponseWriter, r *http.Request) {
 		    (SELECT m.sent_at FROM messages m WHERE m.conversation_id = c.id ORDER BY m.sent_at DESC LIMIT 1),
 		    c.created_at
 		  ) DESC`,
-		claims.UserID, claims.UserID, claims.UserID)
+		claims.UserID, claims.UserID)
 	if err != nil {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
@@ -519,10 +517,9 @@ func (h *Handler) getConversation(r *http.Request, convID, userID int) (*Convers
 		SELECT c.id, c.type, c.name, c.created_by,
 		  (SELECT COUNT(*) FROM messages m
 		   WHERE m.conversation_id = c.id
+		     AND m.id > COALESCE((SELECT cmr.last_read_message_id FROM conversation_members cmr
+		                          WHERE cmr.conversation_id = c.id AND cmr.user_id = ?), 0)
 		     AND m.sender_id != ?
-		     AND NOT EXISTS (
-		       SELECT 1 FROM message_reads mr WHERE mr.message_id = m.id AND mr.user_id = ?
-		     )
 		  ) AS unread_count,
 		  (SELECT m.body FROM messages m WHERE m.conversation_id = c.id ORDER BY m.sent_at DESC LIMIT 1),
 		  (SELECT m.sent_at FROM messages m WHERE m.conversation_id = c.id ORDER BY m.sent_at DESC LIMIT 1),
@@ -590,8 +587,9 @@ const messageSelect = `
 	       m.media_id,
 	       med.width,
 	       med.height,
-	       (SELECT COUNT(*) FROM message_reads mr
-	          WHERE mr.message_id = m.id AND mr.user_id != m.sender_id) AS read_count,
+	       (SELECT COUNT(*) FROM conversation_members cmr
+	          WHERE cmr.conversation_id = m.conversation_id
+	            AND cmr.last_read_message_id >= m.id AND cmr.user_id != m.sender_id) AS read_count,
 	       (SELECT COUNT(*) FROM conversation_members cm
 	          WHERE cm.conversation_id = m.conversation_id
 	            AND cm.left_at IS NULL AND cm.user_id != m.sender_id) AS read_total
@@ -1270,23 +1268,17 @@ func (h *Handler) MarkRead(w http.ResponseWriter, r *http.Request) {
 	// Objekt-Gate (security-haertung-welle-1): eine Lesebestätigung ist eine
 	// Schreiboperation in fremden Nachrichten — nur aktive Mitglieder der
 	// Konversation. Ohne diese Prüfung konnte jeder Eingeloggte für jede
-	// beliebige convID message_reads-Zeilen anlegen und damit fremden Absendern
+	// beliebige convID den Lesestand vorrücken und damit fremden Absendern
 	// ein Read-Receipt vortäuschen.
 	if !h.isActiveMember(r, convID, claims.UserID) {
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
 
-	// Vor dem INSERT die pro Absender höchste JETZT neu-zu-markierende message_id
-	// erfassen — nach dem INSERT OR IGNORE ist ein neuer Read nicht mehr von einem
-	// Bestands-Read unterscheidbar.
-	upToBySender := h.newlyReadPerSender(r.Context(), convID, claims.UserID)
-
-	h.db.ExecContext(r.Context(), `
-		INSERT OR IGNORE INTO message_reads (message_id, user_id)
-		SELECT m.id, ? FROM messages m
-		WHERE m.conversation_id = ? AND m.sender_id != ?`,
-		claims.UserID, convID, claims.UserID)
+	// Lesestand als Wasserstand (chat-lesestand): alles bis zur höchsten
+	// Nachricht der Konversation gilt als gelesen. Fehler sind best-effort wie
+	// vorher — die Antwort bleibt 204, der nächste Aufruf holt es nach.
+	upToBySender := h.advanceReadMark(r.Context(), convID, claims.UserID)
 
 	h.hub.BroadcastToUser(claims.UserID, "chat:conversation-read")
 	// Read-Receipt-Fanout: genau ein coalesced Event pro Absender (upToMessageId =

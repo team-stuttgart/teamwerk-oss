@@ -1428,6 +1428,29 @@ func (h *Handler) DeleteUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if err := deleteUserRows(r.Context(), tx, targetID); err != nil {
+		slog.Error("DeleteUser failed", "user_id", targetID, "err", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+
+	if err := tx.Commit(); err != nil {
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	h.broadcastFinance(r.Context(), "users")
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// deleteUserRows entfernt die Daten eines Nutzers in der Transaktion des
+// Aufrufers und zieht danach die Lesestände der Konversationen nach, aus denen
+// seine Nachrichten verschwunden sind.
+func deleteUserRows(ctx context.Context, tx *sql.Tx, targetID int) error {
+	// Konversationen, aus denen gleich Nachrichten verschwinden.
+	affectedConvs, err := userMessageConversations(ctx, tx, targetID)
+	if err != nil {
+		return err
+	}
 	for _, q := range []string{
 		`DELETE FROM refresh_tokens WHERE user_id = ?`,
 		`DELETE FROM invitation_tokens WHERE used_at IS NULL AND LOWER(email) = LOWER((SELECT email FROM users WHERE id = ?))`,
@@ -1443,26 +1466,76 @@ func (h *Handler) DeleteUser(w http.ResponseWriter, r *http.Request) {
 		// anonymisierter Verbleib ginge nur mit Migration.
 		`UPDATE messages SET reply_to_id = NULL WHERE reply_to_id IN (SELECT id FROM messages WHERE sender_id = ?)`,
 		`DELETE FROM messages WHERE sender_id = ?`,
-		`DELETE FROM message_reads WHERE user_id = ?`,
+		// Über den Primärschlüssel (Konversation, Nutzer) — user_id hat keinen
+		// eigenen Index. Vor den Mitgliedschaften, die die Konversationen nennen.
+		`DELETE FROM message_read_marks WHERE (conversation_id, user_id) IN (
+		   SELECT conversation_id, user_id FROM conversation_members WHERE user_id = ?)`,
 		`DELETE FROM conversation_members WHERE user_id = ?`,
 		// Nullbare Protokoll-Verweise verlieren nur den Bearbeiter.
 		`UPDATE game_lineup SET added_by = NULL WHERE added_by = ?`,
 		`UPDATE spieltag_ausrichter SET updated_by = NULL WHERE updated_by = ?`,
 		`DELETE FROM users WHERE id = ?`,
 	} {
-		if _, err := tx.ExecContext(r.Context(), q, targetID); err != nil {
-			slog.Error("DeleteUser stmt failed", "user_id", targetID, "query", q, "err", err)
-			http.Error(w, "internal error", http.StatusInternalServerError)
-			return
+		if _, err := tx.ExecContext(ctx, q, targetID); err != nil {
+			return fmt.Errorf("%s: %w", q, err)
 		}
 	}
-
-	if err := tx.Commit(); err != nil {
-		http.Error(w, "internal error", http.StatusInternalServerError)
-		return
+	// Lesestände anderer, die auf eine eben gelöschte Nachricht zeigen, auf die
+	// höchste verbliebene zurücksetzen (gleiche gelesene Menge). messages.id ist
+	// kein AUTOINCREMENT: war die gelöschte die höchste der Tabelle, bekäme die
+	// nächste neue Nachricht dieselbe ID und gälte sonst als schon gelesen.
+	for _, convID := range affectedConvs {
+		if err := clampReadState(ctx, tx, convID); err != nil {
+			return fmt.Errorf("clamp read state of conversation %d: %w", convID, err)
+		}
 	}
-	h.broadcastFinance(r.Context(), "users")
-	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+// userMessageConversations liefert die Konversationen mit Nachrichten des Nutzers.
+func userMessageConversations(ctx context.Context, tx *sql.Tx, userID int) ([]int, error) {
+	rows, err := tx.QueryContext(ctx, `SELECT DISTINCT conversation_id FROM messages WHERE sender_id = ?`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var ids []int
+	for rows.Next() {
+		var id int
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
+}
+
+// clampReadState setzt Wasserstände und Lese-Marken einer Konversation, die auf
+// eine nicht mehr vorhandene Nachricht zeigen, auf die höchste verbliebene
+// darunter. Eine Marke, die dabei mit einer früheren zusammenfiele, deckte nur
+// gelöschte Nachrichten ab und entfällt.
+func clampReadState(ctx context.Context, tx *sql.Tx, convID int) error {
+	for _, q := range []string{
+		`UPDATE conversation_members SET last_read_message_id = COALESCE((
+		   SELECT MAX(m.id) FROM messages m
+		   WHERE m.conversation_id = conversation_members.conversation_id
+		     AND m.id <= conversation_members.last_read_message_id), 0)
+		 WHERE conversation_id = ? AND last_read_message_id > 0 AND NOT EXISTS (
+		   SELECT 1 FROM messages m WHERE m.id = conversation_members.last_read_message_id)`,
+		`UPDATE OR IGNORE message_read_marks SET up_to_message_id = COALESCE((
+		   SELECT MAX(m.id) FROM messages m
+		   WHERE m.conversation_id = message_read_marks.conversation_id
+		     AND m.id <= message_read_marks.up_to_message_id), 0)
+		 WHERE conversation_id = ? AND NOT EXISTS (
+		   SELECT 1 FROM messages m WHERE m.id = message_read_marks.up_to_message_id)`,
+		`DELETE FROM message_read_marks WHERE conversation_id = ? AND NOT EXISTS (
+		   SELECT 1 FROM messages m WHERE m.id = message_read_marks.up_to_message_id)`,
+	} {
+		if _, err := tx.ExecContext(ctx, q, convID); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // userDeleteBlocker ist ein Inhalt, der das Löschen eines Nutzers verhindert.

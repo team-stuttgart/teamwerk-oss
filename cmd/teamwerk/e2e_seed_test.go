@@ -30,7 +30,7 @@ func seededRowCounts(t *testing.T, database *sql.DB) map[string]int {
 	t.Helper()
 	tables := []string{
 		"users", "conversations", "conversation_members", "messages",
-		"message_reads", "media", "duty_slots", "members",
+		"message_read_marks", "media", "duty_slots", "members",
 	}
 	out := map[string]int{}
 	for _, tb := range tables {
@@ -78,18 +78,17 @@ func TestE2ESeed_LoginWorks(t *testing.T) {
 }
 
 // adminUnreadCount spiegelt die Backend-Unread-Logik (chat/handler.go ListConversations):
-// Nachrichten in der Konversation, deren Sender NICHT der Admin ist und für die keine
-// message_reads-Zeile des Admins existiert.
+// Nachrichten in der Konversation, deren Sender NICHT der Admin ist und die über dem
+// Lesestand (Wasserstand) des Admins liegen.
 func adminUnreadCount(t *testing.T, database *sql.DB, convID, adminID int) int {
 	t.Helper()
 	var n int
 	err := database.QueryRow(`
 		SELECT COUNT(*) FROM messages m
+		JOIN conversation_members cm ON cm.conversation_id = m.conversation_id AND cm.user_id = ?
 		WHERE m.conversation_id = ?
 		  AND m.sender_id != ?
-		  AND NOT EXISTS (
-		    SELECT 1 FROM message_reads mr WHERE mr.message_id = m.id AND mr.user_id = ?
-		  )`, convID, adminID, adminID).Scan(&n)
+		  AND m.id > cm.last_read_message_id`, adminID, convID, adminID).Scan(&n)
 	if err != nil {
 		t.Fatalf("adminUnreadCount: %v", err)
 	}

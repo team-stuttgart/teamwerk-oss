@@ -11,6 +11,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"golang.org/x/crypto/bcrypt"
@@ -293,8 +294,8 @@ func seedChatMedia(database *sql.DB, adminID int, userIDs []int) string {
 		seedMessageMedia(database, int(albumMsgID), mediaID, pos)
 	}
 
-	// 2) Gruppe mit Unread: 28 Nachrichten von user1 (NICHT Admin). message_reads für
-	//    alle außer den letzten 3 als gelesen markieren → unread(admin) = 3.
+	// 2) Gruppe mit Unread: 28 Nachrichten von user1 (NICHT Admin). Alle außer den
+	//    letzten 3 als gelesen markieren → unread(admin) = 3.
 	unreadConvID := seedGroupConversation(database, "E2E Chat unread", []int{adminID, user1}, adminID)
 	var msgIDs []int
 	for i := 0; i < 28; i++ {
@@ -308,12 +309,7 @@ func seedChatMedia(database *sql.DB, adminID int, userIDs []int) string {
 		msgIDs = append(msgIDs, int(id))
 	}
 	// Alle außer den letzten 3 als vom Admin gelesen markieren.
-	for _, mid := range msgIDs[:len(msgIDs)-3] {
-		if _, err := database.Exec(
-			`INSERT INTO message_reads (message_id, user_id) VALUES (?, ?)`, mid, adminID); err != nil {
-			fatal("e2e-seed: insert message_read failed", "error", err)
-		}
-	}
+	markReadByAdmin(database, adminID, msgIDs[:len(msgIDs)-3])
 
 	// 3) Direkt-Konversation Admin + user2 mit ~20 Textnachrichten (Deep-Link-Ziel).
 	directConvID := seedDirectConversation(database, []int{adminID, user2}, adminID)
@@ -482,15 +478,27 @@ func seedLongThread(
 	return convID, msgIDs
 }
 
-// markReadByAdmin markiert die übergebenen message-IDs als vom Admin gelesen
-// (INSERT INTO message_reads). Nachrichten, die der Admin selbst gesendet hat, sind
-// für die Unread-Berechnung ohnehin ausgenommen — doppeltes Markieren schadet nicht.
+// markReadByAdmin markiert die übergebenen message-IDs (ein Anfang des Verlaufs
+// einer Konversation) als vom Admin gelesen: Wasserstand auf die höchste ID plus
+// eine Lese-Marke, wie MarkRead es tut (chat-lesestand).
 func markReadByAdmin(database *sql.DB, adminID int, msgIDs []int) {
-	for _, mid := range msgIDs {
-		if _, err := database.Exec(
-			`INSERT INTO message_reads (message_id, user_id) VALUES (?, ?)`, mid, adminID); err != nil {
-			fatal("e2e-seed: insert long-thread message_read failed", "error", err)
-		}
+	if len(msgIDs) == 0 {
+		return
+	}
+	upTo := slices.Max(msgIDs)
+	var convID int
+	if err := database.QueryRow(`SELECT conversation_id FROM messages WHERE id = ?`, upTo).Scan(&convID); err != nil {
+		fatal("e2e-seed: read conversation of message failed", "error", err)
+	}
+	if _, err := database.Exec(
+		`UPDATE conversation_members SET last_read_message_id = ? WHERE conversation_id = ? AND user_id = ?`,
+		upTo, convID, adminID); err != nil {
+		fatal("e2e-seed: set read watermark failed", "error", err)
+	}
+	if _, err := database.Exec(
+		`INSERT INTO message_read_marks (conversation_id, user_id, up_to_message_id) VALUES (?, ?, ?)`,
+		convID, adminID, upTo); err != nil {
+		fatal("e2e-seed: insert read mark failed", "error", err)
 	}
 }
 

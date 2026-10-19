@@ -39,11 +39,8 @@ func ComputeUnreadForUsers(db *sql.DB, userIDs []int) (map[int]int, error) {
 		SELECT cm.user_id, COUNT(*) FROM messages m
 		JOIN conversation_members cm ON cm.conversation_id = m.conversation_id
 		WHERE cm.user_id IN (`+in+`) AND cm.left_at IS NULL
+		  AND m.id > cm.last_read_message_id
 		  AND m.sender_id != cm.user_id
-		  AND NOT EXISTS (
-		    SELECT 1 FROM message_reads mr
-		    WHERE mr.message_id = m.id AND mr.user_id = cm.user_id
-		  )
 		GROUP BY cm.user_id
 		UNION ALL
 		SELECT br.user_id, COUNT(*) FROM broadcast_reads br

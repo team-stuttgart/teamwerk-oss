@@ -15,7 +15,7 @@ zugehörige Datei.** Gotcha-Titel sind dort unverändert, ein Verweis wie „Got
 | `domains/benachrichtigungen.md` | `internal/notify`, `internal/eventlog`, neue Push-Anlässe, Lösch-Routen mit Grund | Event-Log (`user_events`), Empfängermenge `notify.TeamAudience`, Absage-Benachrichtigungen (`reason`/`silent`), Trainer-Meldung bei Umentscheidung |
 | `domains/bwhv.md` | `internal/bwhv`, `internal/gamestats`, `/staffeln` | BWHV-Spielberichte (Abruf, PDF-Parser, Spieler-Identität), Staffel-Statistiken (Halbzeitgrenze, Spielmatrix, Rote Karte), Betrieb |
 | `domains/video.md` | `internal/videos`, `tools/video-encoder`, Video-Wiedergabe/Cast | Video-Streaming (AirPlay/Chromecast/CSP), Encodier-Profil (H.265/fMP4), Video-Upload (Desktop-Tool), Video-Sichtbarkeit (drei Stellen deckungsgleich), Upload-Berechtigung über Dienst, Video-Download |
-| `domains/chat.md` | `internal/chat`, `ChatPage.tsx`, Chat-Bilder | Chat-Bild-Platzhalter (shrink-to-fit), Chat-Alben (`message_media`), Long-Press-Overlay iOS, Read-Receipts, Umfragen, Gruppen-Herkunft, App-Icon-Badge |
+| `domains/chat.md` | `internal/chat`, `ChatPage.tsx`, Chat-Bilder | Chat-Bild-Platzhalter (shrink-to-fit), Chat-Alben (`message_media`), Long-Press-Overlay iOS, Read-Receipts (Wasserstand, Lese-Marken, ID-Wiederverwendung), Bilder in Sichtnähe, Umfragen, Gruppen-Herkunft, App-Icon-Badge |
 | `domains/finanzen.md` | SEPA, Beitragslauf, Bankdaten, Tresor | SEPA-XML-Schema (DK-TVS), SEPA-Beitragslauf (Halbierung), Zero-Knowledge-Betrieb |
 | `domains/dokumente.md` | `internal/files`, `policy.FolderAccess` | Ordner-Rechte (Eigentümer-Vorrang, Team-Principals) |
 | `domains/trainingstagebuch.md` | `internal/trainingdiary` | Saison-Zuordnung, Nachweis-Retention (410), Lese-/Schreibrechte |

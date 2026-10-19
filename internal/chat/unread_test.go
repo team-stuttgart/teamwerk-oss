@@ -37,11 +37,19 @@ func insertMessage(t *testing.T, db *sql.DB, convID, senderID int, body string) 
 	return int(id)
 }
 
+// markRead setzt den Lesestand von userID bis einschließlich msgID (nie zurück)
+// und schreibt eine Lese-Marke — wie MarkRead (chat-lesestand).
 func markRead(t *testing.T, db *sql.DB, msgID, userID int) {
 	t.Helper()
-	if _, err := db.Exec(
-		`INSERT OR IGNORE INTO message_reads (message_id, user_id) VALUES (?, ?)`,
-		msgID, userID); err != nil {
+	if _, err := db.Exec(`
+		UPDATE conversation_members SET last_read_message_id = MAX(last_read_message_id, ?)
+		WHERE user_id = ? AND conversation_id = (SELECT conversation_id FROM messages WHERE id = ?)`,
+		msgID, userID, msgID); err != nil {
+		t.Fatalf("mark read: %v", err)
+	}
+	if _, err := db.Exec(`
+		INSERT INTO message_read_marks (conversation_id, user_id, up_to_message_id)
+		SELECT conversation_id, ?, id FROM messages WHERE id = ?`, userID, msgID); err != nil {
 		t.Fatalf("mark read: %v", err)
 	}
 }
