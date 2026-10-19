@@ -302,3 +302,80 @@
 @media (min-width: 640px) {
   [data-ui='matchday'] .ui-termin-abar { margin: 0 -2rem -2rem; padding: 0.75rem 2rem; }
 }
+
+/* ---------- Kalender (ui-matchday 1.3) ---------- */
+/* Rahmen: weiße Fläche, Haarlinie statt gelber Oberkante */
+[data-ui='matchday'] .ui-kalender { border: 1px solid var(--md-hair); }
+[data-ui='matchday'] .ui-kalender > div { background: var(--color-brand-white); }
+[data-ui='matchday'] .ui-kalender .border-brand-border-subtle { border-color: var(--md-hair); }
+[data-ui='matchday'] .ui-kalender [class*='border-brand-border-subtle/'] { border-color: var(--md-hair); }
+
+/* Kopf: Wochentag klein über großem Datum, heute gelb hinterlegt */
+[data-ui='matchday'] .ui-kal-head { background: var(--color-brand-white); border-bottom: 2px solid var(--color-brand-ink); }
+[data-ui='matchday'] .ui-kal-day { padding: 0.25rem 0 0.1875rem; color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-kal-day > button:first-child { flex-direction: column; gap: 0; line-height: 1.05; }
+[data-ui='matchday'] .ui-kal-wd { font: italic 800 0.6875rem/1.05 var(--md-display); text-transform: uppercase; letter-spacing: 0.02em; }
+[data-ui='matchday'] .ui-kal-date {
+  display: block; width: auto; height: auto; border-radius: 0; background: transparent;
+  font: italic 900 1.0625rem/1.05 var(--md-display); color: var(--color-brand-ink);
+}
+[data-ui='matchday'] .ui-kal-today { background: var(--color-brand-accent); }
+[data-ui='matchday'] .ui-kal-add { color: var(--color-brand-ink); border-radius: 0; }
+
+/* Ganztagsband: eckige Streifen in Condensed; Abwesenheit weiß, Verletzung gestrichelt rot,
+   fremde Abwesenheit gestrichelt, mehrtägiger Termin Ink */
+[data-ui='matchday'] .ui-kal-allday { background: var(--color-brand-white); }
+[data-ui='matchday'] .ui-kal-axis-label { font-weight: 600; color: var(--color-brand-text-muted); }
+[data-ui='matchday'] .ui-kal-adi {
+  border-radius: 0; border: 1.5px solid var(--color-brand-ink); background: var(--color-brand-white); color: var(--color-brand-ink);
+  font: italic 800 0.625rem/15px var(--md-display); text-transform: uppercase; height: 18px;
+}
+[data-ui='matchday'] .ui-kal-adi.text-brand-danger { border-style: dashed; border-color: var(--color-brand-danger); color: var(--color-brand-danger); }
+[data-ui='matchday'] .ui-kal-adi.text-brand-blue { border-style: dashed; color: var(--color-brand-text-muted); border-color: var(--color-brand-text-muted); }
+[data-ui='matchday'] .ui-kal-adi.text-brand-text { background: var(--color-brand-ink); color: var(--color-brand-accent); }
+
+/* Raster: Zeitachse, heute leicht gelb */
+[data-ui='matchday'] .ui-kal-axis > div { font-weight: 600; color: var(--color-brand-text-muted); }
+[data-ui='matchday'] .ui-kal-col-today { background: color-mix(in srgb, var(--color-brand-accent) 12%, var(--color-brand-white)); }
+
+/* Kacheln: eckig, Typ über Fläche und Rahmen statt Tönung */
+[data-ui='matchday'] .ui-kal-tile { border-radius: 0; box-shadow: none; font-weight: 600; }
+[data-ui='matchday'] .ui-kal-tile.shadow-sm { box-shadow: -2px 0 0 0 var(--color-brand-white); }
+[data-ui='matchday'] .ui-kal-tint { display: none; }
+[data-ui='matchday'] .ui-kal-tile .ui-kal-label { font-family: var(--md-display); font-style: italic; font-weight: 800; text-transform: uppercase; color: inherit; }
+[data-ui='matchday'] .ui-kal-tile div.ui-kal-label { font-size: 0.6875rem; line-height: 1.05; }
+[data-ui='matchday'] .ui-kal-tile span.ui-kal-label { font-size: 0.875rem; line-height: 1.05; }
+[data-ui='matchday'] .ui-kal-tile .ui-kal-icon { color: inherit; }
+[data-ui='matchday'] .ui-kal-tile .ui-kal-time { color: inherit; font-weight: 600; font-variant-numeric: tabular-nums; }
+[data-ui='matchday'] .ui-kal-tile .ui-kal-sub { color: inherit; opacity: 0.85; }
+[data-ui='matchday'] .ui-kal-tile .ui-kal-open { color: var(--color-brand-danger); font-weight: 700; }
+[data-ui='matchday'] .ui-kal-tile :is(.ui-kal-yes, .ui-kal-no) { font-weight: 700; }
+[data-ui='matchday'] .ui-kal-tile .ui-kal-dur { background: var(--color-brand-ink); }
+/* eigene Rückmeldung (durch Abwesenheit gesetzt): kleines rotes Quadrat */
+[data-ui='matchday'] .ui-kal-tile .ui-kal-mine { width: 12px; height: 12px; justify-content: center; background: var(--color-brand-danger); color: var(--color-brand-white); }
+
+[data-ui='matchday'] .ui-kal-heim { background: var(--color-brand-ink); border: 1.5px solid var(--color-brand-ink); color: var(--color-brand-white); }
+[data-ui='matchday'] .ui-kal-heim :is(.ui-kal-label, .ui-kal-icon) { color: var(--color-brand-accent); }
+[data-ui='matchday'] .ui-kal-heim .ui-kal-open { color: color-mix(in srgb, var(--color-brand-danger) 45%, var(--color-brand-white)); }
+[data-ui='matchday'] .ui-kal-heim .ui-kal-yes { color: color-mix(in srgb, var(--color-brand-green) 45%, var(--color-brand-white)); }
+[data-ui='matchday'] .ui-kal-heim .ui-kal-no { color: color-mix(in srgb, var(--color-brand-danger) 45%, var(--color-brand-white)); }
+[data-ui='matchday'] .ui-kal-heim .ui-kal-dur { background: var(--color-brand-accent); }
+[data-ui='matchday'] .ui-kal-aus { background: var(--color-brand-white); border: 2px solid var(--color-brand-ink); color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-kal-tr { background: var(--color-brand-white); border: 1.5px solid var(--color-brand-ink); border-left-width: 4px; color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-kal-ev { background: var(--color-brand-accent); border: 1.5px solid var(--color-brand-ink); color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-kal-tile.ui-kal-cancelled { background: var(--md-surface); border: 1.5px solid var(--md-hair); color: var(--color-brand-text-muted); }
+[data-ui='matchday'] .ui-kal-cancelled :is(.ui-kal-label, .ui-kal-icon) { color: var(--color-brand-text-muted); }
+
+/* Treff-Vorlauf: eckig, gestrichelt */
+[data-ui='matchday'] .ui-kal-meet { border-radius: 0; border-width: 1.5px; border-color: var(--color-brand-text-muted); background: color-mix(in srgb, var(--color-brand-white) 85%, transparent); font-weight: 600; }
+
+@media (min-width: 640px) {
+  [data-ui='matchday'] .ui-kal-day { padding: 0.375rem 0 0.25rem; }
+  [data-ui='matchday'] .ui-kal-wd { font-size: 0.8125rem; }
+  [data-ui='matchday'] .ui-kal-date { font-size: 1.5rem; }
+  [data-ui='matchday'] .ui-kal-tile div.ui-kal-label { font-size: 0.8125rem; }
+  [data-ui='matchday'] .ui-kal-tile span.ui-kal-label { font-size: 1rem; }
+}
+@media (max-width: 639px) {
+  [data-ui='matchday'] .ui-kalender-sheet { padding: 0; }
+}

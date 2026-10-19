@@ -43,6 +43,8 @@ import {
   type GameDayHost,
 } from '../components/GameDayHostPicker'
 import { MENU_ITEM, MODAL_TITLE, PAGE_TITLE, SUBSECTION_TITLE } from '../lib/typography'
+import { useUiVariant } from '../lib/uiVariant'
+import { HeaderButton, PageHeader } from '../components/ui'
 
 // Dieselben vier Typen wie auf /termine (TERMINE_TYPES) — im Compact-Modus
 // klappt EventTypeFilter sie in ein Dropdown, weil vier Einzel-Buttons neben
@@ -189,6 +191,7 @@ export default function KalenderPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const now = new Date()
   const isMobile = useMediaQuery('(max-width: 639px)')
+  const matchday = useUiVariant() === 'matchday'
   // Angezeigte Woche als ihr Montag (YYYY-MM-DD); `?date=` wählt die Woche,
   // die das Datum enthält (kalender-date-param).
   const [weekStart, setWeekStart] = useState(() => weekFromParam(searchParams.get('date')))
@@ -1137,6 +1140,113 @@ export default function KalenderPage() {
   // können, nicht nur die der Eltern.
   const canCreateAbsence = Boolean(user && (user.isPlayer || user.hasTeamFunction || user.isParent))
 
+  const toggleTeamAbsences = () => {
+    const next = !showTeamAbsences
+    setShowTeamAbsences(next)
+    sessionStorage.setItem('kalender_show_team_absences', String(next))
+    loadAbsences(next, teamFilterParam)
+  }
+  // Kopfzeilen-Bausteine, von klassischer Kopfzeile und Variante matchday gemeinsam genutzt.
+  const teamFilterEl = (
+    <TeamFilter
+      teams={teamFilterOptions}
+      active={activeTeamIds}
+      onToggle={toggleTeam}
+      compact={compact}
+    />
+  )
+  const filterGroupEl = (
+    <div className={HEADER_GROUP}>
+      <EventTypeFilter
+        types={KALENDER_TYPES}
+        active={filterTypes}
+        onToggle={toggleType}
+        compact={compact}
+        ariaLabel="Termin-Typ-Filter"
+      />
+      <EventSearchInput
+        value={query}
+        onChange={setQuery}
+        compact={compact}
+        placeholder="Gegner, Ort, Notiz…"
+        ariaLabel="Kalender filtern"
+      />
+    </div>
+  )
+  const eventMenuEl = (canEdit || canCreateAbsence || canImportGames || canBulkRegenDuties || canExportDuties) && (
+    <div ref={eventMenuRef} className="relative shrink-0">
+      <div className="flex">
+        {(canEdit || canCreateAbsence) && (
+          <button
+            onClick={() => {
+              if (!canEdit && canCreateAbsence) {
+                setEventType('abwesenheit')
+                setWizardStep(2)
+                if (user?.isParent && absenceChildren.length === 0) loadAbsenceChildren()
+              }
+              setShowCreate(true)
+            }}
+            aria-label={canEdit ? 'Event' : 'Abwesenheit'}
+            className={`${(canImportGames || canBulkRegenDuties)
+              ? HEADER_SPLIT_MAIN
+              : (compact ? HEADER_CTRL_ICON : HEADER_CTRL)} ${HEADER_PRIMARY}`}
+          >
+            <Plus className="w-3.5 h-3.5" />
+            {!compact && <span>{canEdit ? 'Event' : 'Abwesenheit'}</span>}
+          </button>
+        )}
+        {(canImportGames || canBulkRegenDuties || canExportDuties) && (
+          <button
+            onClick={() => setShowEventMenu(v => !v)}
+            aria-label="Weitere Aktionen"
+            aria-expanded={showEventMenu}
+            aria-haspopup="menu"
+            className={`${canEdit || canCreateAbsence
+              ? HEADER_SPLIT_CARET
+              : HEADER_CTRL_ICON} ${HEADER_PRIMARY}`}
+          >
+            <ChevronDown className="w-3.5 h-3.5" />
+          </button>
+        )}
+      </div>
+      {showEventMenu && (canImportGames || canBulkRegenDuties || canExportDuties) && (
+        <div role="menu" className="absolute right-0 mt-1 w-60 bg-white border border-brand-border rounded-md shadow-lg z-20 overflow-hidden">
+          {canImportGames && (
+            <button
+              role="menuitem"
+              onClick={() => { setShowEventMenu(false); setShowH4AImport(true) }}
+              className={MENU_ITEM}
+            >
+              <Download className="w-4 h-4 shrink-0" />
+              Spielplan aus Handball4All
+            </button>
+          )}
+          {canBulkRegenDuties && (
+            <button
+              role="menuitem"
+              onClick={() => { setShowEventMenu(false); setShowBulkRegen(true) }}
+              className={MENU_ITEM}
+            >
+              <RefreshCw className="w-4 h-4 shrink-0" />
+              Dienste aktualisieren
+            </button>
+          )}
+          {canExportDuties && (
+            <button
+              role="menuitem"
+              onClick={() => { setShowEventMenu(false); setShowDutyExport(true) }}
+              className={MENU_ITEM}
+            >
+              <FileSpreadsheet className="w-4 h-4 shrink-0" />
+              Dienste als CSV
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  )
+  const [kwLabel, rangeLabel] = formatWeekLabel(weekStart, isMobile).split(' · ')
+
   return (
     <div>
       {focusMissing && (
@@ -1175,45 +1285,57 @@ export default function KalenderPage() {
         </div>
       )}
       {/* Kopfzeile samt Monatsnavigation bleibt stehen, nur der Kalender scrollt. */}
+      {matchday ? (
+        <PageHeader
+          className="mb-4 ui-kalender-kopf"
+          title={kwLabel}
+          subtitle={rangeLabel}
+          actions={<>
+            <HeaderButton iconOnly icon={<ChevronLeft className="w-4 h-4" />} onClick={prevWeek} aria-label="Vorherige Woche" />
+            <HeaderButton iconOnly icon={<ChevronRight className="w-4 h-4" />} onClick={nextWeek} aria-label="Nächste Woche" />
+            <HeaderButton
+              icon={<CalendarClock className="w-3.5 h-3.5" />}
+              onClick={goToToday}
+              disabled={weekStart === currentWeekStart}
+              title="Zur aktuellen Woche springen"
+            >
+              Heute
+            </HeaderButton>
+            {eventMenuEl}
+          </>}
+          filters={<>
+            {teamFilterEl}
+            {filterGroupEl}
+            {canSeeTeamAbsences && (
+              <HeaderButton
+                tone={showTeamAbsences ? 'primary' : 'neutral'}
+                iconOnly={compact}
+                icon={<UserX className="w-3.5 h-3.5" />}
+                onClick={toggleTeamAbsences}
+                aria-pressed={showTeamAbsences}
+                aria-label="Mannschaftsabwesenheiten"
+                title="Mannschaftsabwesenheiten"
+              >
+                Abwesenheit
+              </HeaderButton>
+            )}
+          </>}
+        />
+      ) : (
       <div className={`${PAGE_HEADER} mb-4`}>
       <div className="flex items-center gap-2 mb-3 flex-wrap">
         <h1 className={`${PAGE_TITLE} shrink-0`}>Kalender</h1>
         {/* Auch auf Mobile bedienbar (Icon + Zähler), anders als das frühere
             <select>, für das neben Typ-Filter und Suchfeld der Platz fehlte. */}
-        <TeamFilter
-          teams={teamFilterOptions}
-          active={activeTeamIds}
-          onToggle={toggleTeam}
-          compact={compact}
-        />
-        <div className={HEADER_GROUP}>
-          <EventTypeFilter
-            types={KALENDER_TYPES}
-            active={filterTypes}
-            onToggle={toggleType}
-            compact={compact}
-            ariaLabel="Termin-Typ-Filter"
-          />
-          <EventSearchInput
-            value={query}
-            onChange={setQuery}
-            compact={compact}
-            placeholder="Gegner, Ort, Notiz…"
-            ariaLabel="Kalender filtern"
-          />
-        </div>
+        {teamFilterEl}
+        {filterGroupEl}
         {/* Aktionen als Gruppe mit ml-auto: bricht die Kopfzeile auf Mobile um
             (HEADER_GROUP füllt mit flex-1 die erste Zeile), stehen sie
             rechtsbündig statt links unter der Überschrift. */}
         <div className="ml-auto flex items-center gap-2">
           {canSeeTeamAbsences && (
             <button
-              onClick={() => {
-                const next = !showTeamAbsences
-                setShowTeamAbsences(next)
-                sessionStorage.setItem('kalender_show_team_absences', String(next))
-                loadAbsences(next, teamFilterParam)
-              }}
+              onClick={toggleTeamAbsences}
               aria-label="Mannschaftsabwesenheiten"
               title="Mannschaftsabwesenheiten"
               className={`${compact ? HEADER_CTRL_ICON : HEADER_CTRL} ${
@@ -1226,78 +1348,7 @@ export default function KalenderPage() {
               {!compact && <span>Abwesenheit</span>}
             </button>
           )}
-          {(canEdit || canCreateAbsence || canImportGames || canBulkRegenDuties || canExportDuties) && (
-            <div ref={eventMenuRef} className="relative shrink-0">
-              <div className="flex">
-                {(canEdit || canCreateAbsence) && (
-                  <button
-                    onClick={() => {
-                      if (!canEdit && canCreateAbsence) {
-                        setEventType('abwesenheit')
-                        setWizardStep(2)
-                        if (user?.isParent && absenceChildren.length === 0) loadAbsenceChildren()
-                      }
-                      setShowCreate(true)
-                    }}
-                    aria-label={canEdit ? 'Event' : 'Abwesenheit'}
-                    className={`${(canImportGames || canBulkRegenDuties)
-                      ? HEADER_SPLIT_MAIN
-                      : (compact ? HEADER_CTRL_ICON : HEADER_CTRL)} ${HEADER_PRIMARY}`}
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    {!compact && <span>{canEdit ? 'Event' : 'Abwesenheit'}</span>}
-                  </button>
-                )}
-                {(canImportGames || canBulkRegenDuties || canExportDuties) && (
-                  <button
-                    onClick={() => setShowEventMenu(v => !v)}
-                    aria-label="Weitere Aktionen"
-                    aria-expanded={showEventMenu}
-                    aria-haspopup="menu"
-                    className={`${canEdit || canCreateAbsence
-                      ? HEADER_SPLIT_CARET
-                      : HEADER_CTRL_ICON} ${HEADER_PRIMARY}`}
-                  >
-                    <ChevronDown className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-              {showEventMenu && (canImportGames || canBulkRegenDuties || canExportDuties) && (
-                <div role="menu" className="absolute right-0 mt-1 w-60 bg-white border border-brand-border rounded-md shadow-lg z-20 overflow-hidden">
-                  {canImportGames && (
-                    <button
-                      role="menuitem"
-                      onClick={() => { setShowEventMenu(false); setShowH4AImport(true) }}
-                      className={MENU_ITEM}
-                    >
-                      <Download className="w-4 h-4 shrink-0" />
-                      Spielplan aus Handball4All
-                    </button>
-                  )}
-                  {canBulkRegenDuties && (
-                    <button
-                      role="menuitem"
-                      onClick={() => { setShowEventMenu(false); setShowBulkRegen(true) }}
-                      className={MENU_ITEM}
-                    >
-                      <RefreshCw className="w-4 h-4 shrink-0" />
-                      Dienste aktualisieren
-                    </button>
-                  )}
-                  {canExportDuties && (
-                    <button
-                      role="menuitem"
-                      onClick={() => { setShowEventMenu(false); setShowDutyExport(true) }}
-                      className={MENU_ITEM}
-                    >
-                      <FileSpreadsheet className="w-4 h-4 shrink-0" />
-                      Dienste als CSV
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
+          {eventMenuEl}
         </div>
       </div>
 
@@ -1322,11 +1373,12 @@ export default function KalenderPage() {
         <div className="flex-1" />
       </div>
       </div>
+      )}
 
       {/* Woche als Zeitraster (kalender-wochensicht) — `isolate` kapselt die
           z-Indizes der Kacheln, damit sie nicht über die Kopfzeilen-Dropdowns
           (ebenfalls z-20) malen. */}
-      <div className={`isolate ${CARD_FRAME} shadow-sm border-brand-accent overflow-hidden`}>
+      <div className={`isolate ${CARD_FRAME} shadow-sm border-brand-accent overflow-hidden ui-kalender`}>
       <div
         ref={calendarRef}
         className="bg-brand-surface-card select-none"
@@ -1351,8 +1403,8 @@ export default function KalenderPage() {
 
       {/* Event Wizard Dialog */}
       {showCreate && (
-        <div className="fixed inset-0 bg-brand-ink/40 flex items-center justify-center z-50 p-4">
-          <div className={`bg-brand-white ${CARD_FRAME} border-brand-accent p-6 w-full max-w-md shadow-2xl max-h-[90vh] overflow-y-auto`}>
+        <div className="fixed inset-0 bg-brand-ink/40 flex items-center justify-center z-50 p-4 ui-sheet ui-kalender-sheet">
+          <div className={`bg-brand-white ${CARD_FRAME} border-brand-accent p-6 w-full max-w-md shadow-2xl max-h-[90vh] overflow-y-auto ui-modal ui-sheet-panel`}>
             {wizardStep === 1 && (
               <div>
                 <h2 className={`${MODAL_TITLE} mb-6`}>Welche Art von Event?</h2>
