@@ -120,7 +120,8 @@
 [data-ui='matchday'] .ui-page-header .ui-tabbar { border-bottom-color: var(--color-brand-ink); }
 
 /* ---------- Kacheln, Modals, Sheets ---------- */
-[data-ui='matchday'] .kachel { border-radius: 0; transform: none; }
+[data-ui='matchday'] .kachel { border-radius: 0; transform: none; border-top-width: 0; box-shadow: none; }
+[data-ui='matchday'] .kachel.bg-brand-surface-card { background: var(--color-brand-white); }
 [data-ui='matchday'] .ui-card { background: var(--color-brand-white); border-top-width: 0; box-shadow: none; }
 [data-ui='matchday'] .ui-modal { background: var(--color-brand-white); border-top: 6px solid var(--color-brand-accent); border-radius: 0; }
 @media (max-width: 639px) {
@@ -235,3 +236,69 @@
 [data-ui='matchday'] .ui-sidebar [class*='border-brand-ink/'] { border-color: color-mix(in srgb, var(--color-brand-white) 15%, transparent); }
 [data-ui='matchday'] .ui-sidebar nav button { font-family: var(--md-display); font-style: italic; font-weight: 800; font-size: 0.9rem; color: var(--color-brand-accent); }
 [data-ui='matchday'] .ui-sidebar a:hover { background: color-mix(in srgb, var(--color-brand-white) 10%, transparent); color: var(--color-brand-accent); }
+
+/* ---------- Termine (ui-matchday 1.2) ---------- */
+/* Liste: Karte = Datumsblock links, Titel/Zeit mittig, Rückmeldung als 44-px-Quadrate darunter */
+[data-ui='matchday'] .ui-termin-woche { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; margin-top: 0.5rem; }
+[data-ui='matchday'] .ui-termin-woche span:first-child { font-family: var(--md-display); font-style: italic; font-weight: 900; text-transform: uppercase; font-size: 1.375rem; line-height: 1.05; color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-termin-woche span:last-child { font-size: 0.875rem; font-weight: 600; color: var(--color-brand-text-muted); }
+
+[data-ui='matchday'] .ui-termin-karte {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.75rem;
+  align-items: start;
+  background: var(--color-brand-white);
+  border: 1px solid var(--md-hair);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0.75rem;
+}
+[data-ui='matchday'] .ui-termin-karte:hover { box-shadow: none; border-color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-termin-karte > .ui-termin-day { grid-column: 1; grid-row: 1 / span 2; }
+[data-ui='matchday'] .ui-termin-karte > .ui-termin-kopf { grid-column: 2; }
+[data-ui='matchday'] .ui-termin-karte > .ui-termin-rsvp { grid-column: 2; margin-top: 0.5rem; }
+[data-ui='matchday'] .ui-termin-day {
+  width: 3.5rem; padding: 0.375rem 0 0.25rem; text-align: center;
+  font-family: var(--md-display); font-style: italic; text-transform: uppercase;
+  background: var(--color-brand-ink); border: 2px solid var(--color-brand-ink); color: var(--color-brand-white);
+}
+[data-ui='matchday'] .ui-termin-day small { display: block; font-size: 0.875rem; font-weight: 800; letter-spacing: 0.06em; color: var(--color-brand-accent); line-height: 1; }
+[data-ui='matchday'] .ui-termin-day span { display: block; font-size: 2rem; font-weight: 900; line-height: 1; }
+[data-ui='matchday'] .ui-termin-day-training { background: var(--color-brand-white); color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-termin-day-training small { color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-termin-day-muted { background: transparent; border-color: var(--md-hair); color: var(--color-brand-text-muted); }
+[data-ui='matchday'] .ui-termin-day-muted small { color: var(--color-brand-text-muted); }
+[data-ui='matchday'] .ui-termin-karte :is(.ui-termin-icon, .ui-termin-datum) { display: none; }
+[data-ui='matchday'] .ui-termin-karte div:has(> .ui-termin-titel) { display: flex; flex-direction: column; }
+[data-ui='matchday'] .ui-termin-karte .ui-termin-titel { order: -1; font-family: var(--md-display); font-style: italic; font-weight: 900; text-transform: uppercase; font-size: 1.375rem; line-height: 1.05; color: var(--color-brand-ink); margin-top: 0; }
+[data-ui='matchday'] .ui-termin-karte .ui-termin-zeit { font-weight: 600; font-size: 1rem; color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-termin-karte .ui-termin-datum + .ui-termin-zeit { font-family: var(--md-display); font-style: italic; font-weight: 900; text-transform: uppercase; font-size: 1.375rem; line-height: 1.05; }
+[data-ui='matchday'] .ui-termin-karte .ui-rsvp-btn {
+  width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 0; border-width: 2px; border-color: var(--color-brand-ink);
+}
+[data-ui='matchday'] .ui-termin-karte .ui-rsvp-btn:not(.bg-brand-green, .bg-brand-danger, .bg-brand-accent) { color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-termin-karte .ui-rsvp-btn > span { display: none; }
+[data-ui='matchday'] .ui-termin-karte .ui-rsvp-btn svg { width: 1.375rem; height: 1.375rem; }
+@media (max-width: 639px) {
+  [data-ui='matchday'] .ui-termin-karte .ui-termin-zaehler { display: none; }
+  [data-ui='matchday'] .ui-termin-sheet { padding: 0; }
+}
+
+/* Detail: Hero (.ui-hero), Teilnahme-Balken, feste Aktionsleiste über der Tab-Leiste */
+[data-ui='matchday'] .ui-termin-bar { display: flex; height: 0.625rem; background: var(--md-hair); }
+[data-ui='matchday'] .ui-termin-bar i { display: block; height: 100%; }
+[data-ui='matchday'] .ui-termin-bar-yes { background: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-termin-bar-no { background: var(--color-brand-danger); }
+[data-ui='matchday'] .ui-termin-bar-open { background: var(--md-hair); }
+[data-ui='matchday'] .ui-termin-abar {
+  position: sticky; bottom: 0; z-index: 20;
+  margin: 0 -1rem -1rem; padding: 0.75rem 1rem;
+  background: var(--color-brand-white); border-top: 2px solid var(--color-brand-ink);
+}
+[data-ui='matchday'] .ui-termin-abar-acts { display: flex; gap: 0.5rem; }
+[data-ui='matchday'] .ui-termin-abar-main { flex: 1; }
+[data-ui='matchday'] .ui-termin-abar-icon { width: 52px; padding: 0; }
+@media (min-width: 640px) {
+  [data-ui='matchday'] .ui-termin-abar { margin: 0 -2rem -2rem; padding: 0.75rem 2rem; }
+}

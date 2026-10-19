@@ -1,3 +1,4 @@
+import { isoWeek } from '../lib/week'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Check, X, HelpCircle, Dumbbell, Home, Plane, Calendar, History, MessageCircle, Table2 } from 'lucide-react'
@@ -27,6 +28,7 @@ import FilterEmptyState from '../components/FilterEmptyState'
 import { parseQuery, matchesQuery } from '../lib/eventFilter'
 import { BTN_SECONDARY, CARD, CARD_FRAME, HEADER_CTRL, HEADER_CTRL_ICON, HEADER_FIELD, HEADER_GROUP, HEADER_NEUTRAL, HEADER_PRIMARY, INPUT, MODAL, PAGE_HEADER } from '../lib/buttonStyles'
 import { MODAL_TITLE, PAGE_TITLE } from '../lib/typography'
+import { useUiVariant } from '../lib/uiVariant'
 
 
 const WEEKDAYS = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag']
@@ -191,6 +193,36 @@ function fmtClockTime(iso?: string): string {
   return new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' }).format(d)
 }
 
+const WEEKDAYS_SHORT = ['SO', 'MO', 'DI', 'MI', 'DO', 'FR', 'SA']
+const MONTHS_SHORT = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sept.', 'Okt.', 'Nov.', 'Dez.']
+
+/** Montag der ISO-Woche und ISO-Kalenderwoche zu einem Datum (Variante matchday: Wochenüberschriften). */
+function isoWeekOf(iso: string): { key: string; kw: number; label: string } {
+  const d = new Date(iso.slice(0, 10) + 'T12:00:00')
+  const mon = new Date(d)
+  mon.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  const sun = new Date(mon)
+  sun.setDate(mon.getDate() + 6)
+  const thu = new Date(mon)
+  thu.setDate(mon.getDate() + 3)
+  const kw = isoWeek(iso.slice(0, 10))
+  const label = mon.getMonth() === sun.getMonth()
+    ? `${mon.getDate()}.–${sun.getDate()}. ${MONTHS_SHORT[sun.getMonth()]}`
+    : `${mon.getDate()}. ${MONTHS_SHORT[mon.getMonth()]}–${sun.getDate()}. ${MONTHS_SHORT[sun.getMonth()]}`
+  return { key: `${thu.getFullYear()}-${kw}`, kw, label }
+}
+
+/** Datumsblock links an der Karte (nur Variante matchday): Spiel Ink, Training weiß mit Ink-Rahmen. */
+function TerminDayBlock({ iso, kind, muted }: { iso: string; kind: 'game' | 'training'; muted?: boolean }) {
+  const d = new Date(iso.slice(0, 10) + 'T12:00:00')
+  return (
+    <div className={`ui-termin-day ui-termin-day-${kind}${muted ? ' ui-termin-day-muted' : ''}`} aria-hidden="true">
+      <small>{WEEKDAYS_SHORT[d.getDay()]}</small>
+      <span>{d.getDate()}</span>
+    </div>
+  )
+}
+
 function RsvpLockNotice({ locksAt, locked }: { locksAt?: string; locked: boolean }) {
   if (!locksAt) return null
   if (locked) {
@@ -221,7 +253,7 @@ function RsvpButton({ label, icon, active, activeClass, disabled, onClick }: {
       onClick={onClick}
       aria-label={label}
       aria-pressed={active}
-      className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 sm:py-1 text-xs font-medium border transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+      className={`ui-rsvp-btn flex items-center gap-1.5 rounded-md px-3 py-1.5 sm:py-1 text-xs font-medium border transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
         active
           ? activeClass
           : 'bg-white border-brand-border text-brand-text-muted hover:border-brand-text hover:text-brand-text'
@@ -235,6 +267,7 @@ function RsvpButton({ label, icon, active, activeClass, disabled, onClick }: {
 
 export default function TerminePage() {
   const { user, hasCapability } = useAuth()
+  const matchday = useUiVariant() === 'matchday'
   const navigate = useNavigate()
   const isParent = user?.isParent === true
   // Override für RSVP-Cutoff: admin/vorstand/trainer/sportliche_leitung dürfen
@@ -751,22 +784,23 @@ export default function TerminePage() {
                     updateFilter({ focus: { kind: 'training', id: s.id } })
                     navigate(`/termine/training/${s.id}`)
                   }}
-                  className={`${CARD_FRAME} shadow p-4 transition-shadow cursor-pointer hover:shadow-md ${
+                  className={`${CARD_FRAME} ui-termin-karte shadow p-4 transition-shadow cursor-pointer hover:shadow-md ${
                     s.status === 'cancelled'
                       ? 'bg-brand-surface-card border-brand-border fahne-brand-border opacity-60'
                       : `${getEventColors('training').card.bg} ${getEventColors('training').card.border}`
                   }`}
                 >
-                  <div className="flex items-start gap-2">
+                  {matchday && <TerminDayBlock iso={s.date} kind="training" muted={s.status === 'cancelled'} />}
+                  <div className="flex items-start gap-2 ui-termin-kopf">
                     <div className="flex-1 min-w-0 flex items-start justify-between gap-4 flex-wrap">
                       <div className="flex items-start gap-3 min-w-0">
-                        <Dumbbell className={`w-5 h-5 mt-0.5 shrink-0 ${s.status === 'cancelled' ? 'text-brand-text-muted' : getEventColors('training').card.icon}`} />
+                        <Dumbbell className={`ui-termin-icon w-5 h-5 mt-0.5 shrink-0 ${s.status === 'cancelled' ? 'text-brand-text-muted' : getEventColors('training').card.icon}`} />
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className={`font-semibold text-brand-text ${s.status === 'cancelled' ? 'line-through' : ''}`}>
+                            <span className={`ui-termin-datum font-semibold text-brand-text ${s.status === 'cancelled' ? 'line-through' : ''}`}>
                               {fmtDate(s.date)}
                             </span>
-                            <span className="text-brand-text-muted text-sm">{s.start_time} – {s.end_time}</span>
+                            <span className="ui-termin-zeit text-brand-text-muted text-sm">{s.start_time} – {s.end_time}</span>
                             {s.team_name && (
                               <span className="text-brand-text-subtle text-xs">{s.team_name}</span>
                             )}
@@ -787,7 +821,7 @@ export default function TerminePage() {
                       </div>
 
                       {s.status === 'active' && (
-                        <div className="flex items-center gap-1 shrink-0">
+                        <div className="ui-termin-zaehler flex items-center gap-1 shrink-0">
                           <span className="text-xs text-brand-text-muted bg-white border border-brand-border-subtle rounded-sm px-2 py-1 flex items-center gap-1">
                             <Check className="w-3 h-3 text-brand-green" />{s.confirmed_count}
                           </span>
@@ -814,7 +848,7 @@ export default function TerminePage() {
                     const showOwn = s.am_i_participant
                     const childRows = isParent ? (s.children_rsvp ?? []) : []
                     return (
-                      <div className="mt-3 space-y-2" onClick={e => e.stopPropagation()}>
+                      <div className="ui-termin-rsvp mt-3 space-y-2" onClick={e => e.stopPropagation()}>
                         {showOwn && (
                           <div className="space-y-1.5">
                             {childRows.length > 0 && (
@@ -890,23 +924,24 @@ export default function TerminePage() {
                   updateFilter({ focus: { kind: 'game', id: g.id } })
                   navigate(`/termine/${g.event_type === 'generisch' ? 'ereignis' : 'spiel'}/${g.id}`)
                 }}
-                className={`${CARD_FRAME} shadow-sm p-4 transition-shadow cursor-pointer hover:shadow-md ${getEventColors(g.event_type).card.bg} ${getEventColors(g.event_type).card.border}`}
+                className={`${CARD_FRAME} ui-termin-karte shadow-sm p-4 transition-shadow cursor-pointer hover:shadow-md ${getEventColors(g.event_type).card.bg} ${getEventColors(g.event_type).card.border}`}
               >
-                <div className="flex items-start gap-2">
+                {matchday && <TerminDayBlock iso={g.date} kind="game" />}
+                <div className="flex items-start gap-2 ui-termin-kopf">
                   <div className="flex-1 min-w-0 flex items-start justify-between gap-4 flex-wrap">
                     <div className="flex items-start gap-3 min-w-0">
-                      <Icon className={`w-5 h-5 mt-0.5 shrink-0 ${getEventColors(g.event_type).card.icon}`} />
+                      <Icon className={`ui-termin-icon w-5 h-5 mt-0.5 shrink-0 ${getEventColors(g.event_type).card.icon}`} />
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-semibold text-brand-text">{fmtDate(g.date)}</span>
-                          <span className="text-brand-text-muted text-sm">{g.time} Uhr</span>
+                          <span className="ui-termin-datum font-semibold text-brand-text">{fmtDate(g.date)}</span>
+                          <span className="ui-termin-zeit text-brand-text-muted text-sm">{g.time} Uhr</span>
                           {(g.team_display_short_csv || g.team_names) && (
                             <span className="text-brand-text-subtle text-xs">
                               {g.team_display_short_csv || g.team_names}
                             </span>
                           )}
                         </div>
-                        <p className="text-sm text-brand-text-muted mt-0.5">{label}</p>
+                        <p className="ui-termin-titel text-sm text-brand-text-muted mt-0.5">{label}</p>
                         <span onClick={e => e.stopPropagation()}>
                           <MapsLink venue={g.venue} className="mt-0.5" />
                         </span>
@@ -921,7 +956,7 @@ export default function TerminePage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1 shrink-0">
+                    <div className="ui-termin-zaehler flex items-center gap-1 shrink-0">
                       <span className="text-xs text-brand-text-muted bg-white border border-brand-border-subtle rounded-sm px-2 py-1 flex items-center gap-1">
                         <Check className="w-3 h-3 text-brand-green" />{g.confirmed_count}
                       </span>
@@ -943,7 +978,7 @@ export default function TerminePage() {
                   const showOwn = g.am_i_participant
                   const childRows = isParent ? (g.children_rsvp ?? []) : []
                   return (
-                    <div className="mt-3 space-y-2" onClick={e => e.stopPropagation()}>
+                    <div className="ui-termin-rsvp mt-3 space-y-2" onClick={e => e.stopPropagation()}>
                       {showOwn && (
                         <div className="space-y-1.5">
                           {childRows.length > 0 && (
@@ -1005,6 +1040,33 @@ export default function TerminePage() {
               </div>
             )
           })
+          if (matchday) {
+            // Wochenüberschriften (KW) zwischen den Karten; der Heute-Strich bleibt an seiner Stelle.
+            const out: React.ReactNode[] = []
+            let lastWeek = ''
+            visibleTermine.forEach((t, i) => {
+              if (showTodayDivider && i === todayIdx) {
+                out.push(
+                  <div key="today-divider" id="today-divider" className="flex items-center gap-3 py-1" aria-hidden="true">
+                    <span className="flex-1 border-t border-brand-border-subtle" />
+                    <span className="text-brand-text-muted text-xs uppercase tracking-wide">heute</span>
+                    <span className="flex-1 border-t border-brand-border-subtle" />
+                  </div>,
+                )
+              }
+              const w = isoWeekOf(t.data.date)
+              if (w.key !== lastWeek) {
+                lastWeek = w.key
+                out.push(
+                  <div key={`kw-${w.key}`} className="ui-termin-woche" aria-hidden="true">
+                    <span>KW {w.kw}</span><span>{w.label}</span>
+                  </div>,
+                )
+              }
+              out.push(cards[i])
+            })
+            return out
+          }
           if (!showTodayDivider) return cards
           const todayDivider = (
             <div key="today-divider" id="today-divider" className="flex items-center gap-3 py-1" aria-hidden="true">
@@ -1085,8 +1147,8 @@ export default function TerminePage() {
       })()}
 
       {pendingRSVP && (
-        <div className="fixed inset-0 z-50 bg-brand-ink/40 flex items-center justify-center p-4">
-          <div className={`${MODAL} p-6 w-full max-w-md`}>
+        <div className="fixed inset-0 z-50 bg-brand-ink/40 flex items-center justify-center p-4 ui-sheet ui-termin-sheet">
+          <div className={`${MODAL} p-6 w-full max-w-md ui-sheet-panel`}>
             <h2 className={`${MODAL_TITLE} mb-1`}>
               {pendingRSVP.status === 'declined' ? 'Absagen' : 'Vielleicht'}
               {pendingChildName && <span className="font-normal text-brand-text-muted"> – {pendingChildName}</span>}

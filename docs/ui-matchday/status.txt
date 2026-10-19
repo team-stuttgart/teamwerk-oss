@@ -2,3 +2,4 @@
 # status: offen · in-arbeit · umgesetzt (Bildpaar liegt vor, Abnahme durch den Verein steht aus) · abgenommen
 0.6 | umgesetzt | Tab-Leiste, App-Leiste und Navigation hinter „Mehr“ auf dem Handy
 1.1 | umgesetzt | Folgepunkt: Zusage direkt auf Start braucht eigene Rückmeldung in /api/dashboard (eigener Change)
+1.2 | umgesetzt | Liste mit KW-Gruppen und Datumsblöcken, Detail mit Spielfeld-Kopf, Teilnahmebalken und Aktionsleiste (nur für Antwortberechtigte), Absage als Blatt von unten. Offen: Grund-Chips/Notiz (Verhaltensänderung), Dienste im Detail (Seite lädt keine)

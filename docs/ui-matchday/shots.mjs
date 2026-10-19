@@ -68,17 +68,22 @@ async function shoot(page, base, s, file) {
   if (s.click) {
     // Alternativen mit „;“: klassisch und matchday heißen Knöpfe teils anders
     // (Hamburger „Menü öffnen“ ↔ Tab „Mehr“). Der erste sichtbare Treffer gewinnt.
-    let done = false
-    for (const name of s.click.split(';').map(x => x.trim())) {
-      const target = page.getByRole('button', { name, exact: false })
-        .or(page.getByRole('tab', { name, exact: false }))
-        .or(page.getByRole('link', { name, exact: false })).filter({ visible: true }).first()
-      if (await target.count()) {
-        await target.click({ timeout: 5000 }).then(() => { done = true }).catch(() => {})
-        if (done) break
+    // Mehrere Schritte mit „>“ (z. B. „Aktionen > Absagen“), je Schritt Alternativen mit „;“.
+    for (const step of s.click.split('>').map(x => x.trim())) {
+      let done = false
+      for (const name of step.split(';').map(x => x.trim())) {
+        const target = page.getByRole('button', { name, exact: false })
+          .or(page.getByRole('tab', { name, exact: false }))
+          .or(page.getByRole('menuitem', { name, exact: false }))
+          .or(page.getByRole('link', { name, exact: false })).filter({ visible: true }).first()
+        if (await target.count()) {
+          await target.click({ timeout: 5000 }).then(() => { done = true }).catch(() => {})
+          if (done) break
+        }
       }
+      if (!done) { console.warn(`  ! Klick „${step}“ nicht möglich`); break }
+      await page.waitForTimeout(300)
     }
-    if (!done) console.warn(`  ! Klick „${s.click}“ nicht möglich`)
     await settle(page)
   }
   await page.waitForTimeout(900)

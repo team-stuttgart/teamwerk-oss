@@ -21,7 +21,7 @@
 1.1 | vorstand       | /                                  | p1-start-desktop
 1.2 | trainer-mobil  | /termine                           | p1-termine-liste
 1.2 | trainer-mobil  | /termine/spiel/{trainer_game}      | p1-termin-detail
-1.2 | trainer-mobil  | /termine/spiel/{trainer_game}      | p1-termin-absage         | Absagen
+1.2 | trainer-mobil  | /termine/spiel/{trainer_game}      | p1-termin-absage         | Aktionen > Absagen
 1.3 | trainer-mobil  | /kalender                          | p1-kalender-woche
 1.3 | vorstand       | /kalender                          | p1-kalender-woche-desktop
 1.4 | trainer-mobil  | /termine?view=tabelle&team={trainer_team} | p1-termine-tabelle
