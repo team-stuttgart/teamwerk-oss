@@ -16,3 +16,4 @@
 3.1 | in-arbeit | Videoliste als Zeilen mit dunkler Kachel und Stempel, Detail mit dunklem Player, Outline-Download; nur aus Code und Leerzustand geprüft (Demo ohne Videos)
 3.2 | umgesetzt | Zeilen mit quadratischem Typ-Symbol, eckiges Aktionsmenü, Breadcrumb; Demo-Ordner leer, Zeilen nur aus Code geprüft
 3.3 | in-arbeit | Karten mit Tagesblock (Listen leer im Demo, nur aus Code), Formular mit großen Ergebnisfeldern geprüft; Foto-Hinweis nur aus Code
+4.1 | umgesetzt | Mitglieder/Nutzer: Tabellenkopf Condensed mit Ink-Linie, Status als Stempel, Detail mit Condensed-Beschriftungen. Folgepunkte: Unterzeile Jg./seit/Team, Anfragen als Karten

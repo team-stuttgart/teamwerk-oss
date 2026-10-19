@@ -53,7 +53,7 @@ export default function PersonChip({ userId, name, photoUrl }: PersonChipProps) 
 
   if (!userId) {
     return (
-      <span className="inline-flex items-center rounded-full border border-brand-border-subtle px-2 py-0.5 text-xs text-brand-text-muted">
+      <span className="ui-person inline-flex items-center rounded-full border border-brand-border-subtle px-2 py-0.5 text-xs text-brand-text-muted">
         {name}
       </span>
     )
@@ -80,7 +80,7 @@ export default function PersonChip({ userId, name, photoUrl }: PersonChipProps) 
       <button
         ref={btnRef}
         type="button"
-        className="flex items-center gap-1.5 rounded-full bg-brand-border-subtle px-2 py-0.5 text-xs text-brand-text hover:bg-brand-border transition-colors"
+        className="ui-person flex items-center gap-1.5 rounded-full bg-brand-border-subtle px-2 py-0.5 text-xs text-brand-text hover:bg-brand-border transition-colors"
         onMouseEnter={() => { cancelClose(); handleOpen() }}
         onMouseLeave={scheduleClose}
         onClick={(e) => { e.stopPropagation(); if (!open) { handleOpen() } else { setOpen(false) } }}

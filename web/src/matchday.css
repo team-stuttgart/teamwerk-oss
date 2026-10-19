@@ -908,3 +908,43 @@
 [data-ui='matchday'] .ui-mr-tile { border-radius: 0; border: 2px solid var(--color-brand-ink); }
 [data-ui='matchday'] .ui-mr-tile :is(img, .aspect-square, input) { border-radius: 0; }
 [data-ui='matchday'] .ui-mr-note { border-radius: 0; border: 0; border-left: 4px solid var(--color-brand-danger); background: var(--color-brand-danger-light); }
+
+/* ---------- Verwaltung: Mitglieder, Nutzer, Kader, Funktionen (ui-matchday 4.1/4.2) ---------- */
+/* Listen/Tabellen: weiße Zeilen mit Haarlinie, Kopf Condensed gedämpft mit 2-px-Tintenlinie. */
+[data-ui='matchday'] :is(.ui-members, .ui-kcard, .ui-fmatrix) { background: var(--color-brand-white); }
+[data-ui='matchday'] .ui-members tbody > tr, [data-ui='matchday'] .ui-members .divide-y > * { border-color: var(--md-hair); }
+[data-ui='matchday'] .ui-members tr:hover > td { background: var(--md-surface); }
+[data-ui='matchday'] :is(.ui-members, .ui-fmatrix) th {
+  background: var(--color-brand-white);
+  font: italic 800 0.875rem var(--md-display);
+  letter-spacing: 0.04em;
+  color: var(--color-brand-text-muted);
+  border-bottom: 2px solid var(--color-brand-ink);
+}
+[data-ui='matchday'] .ui-fmatrix td.sticky { background: var(--color-brand-white); }
+[data-ui='matchday'] .ui-fmatrix tr:hover > td { background: var(--md-surface); }
+[data-ui='matchday'] .ui-fmatrix tbody tr { border-color: var(--md-hair); }
+[data-ui='matchday'] :is(.ui-members, .ui-kcard) .ui-person {
+  border: 0; border-radius: 0; background: transparent; padding: 0;
+  font-size: 1rem; font-weight: 600; color: var(--color-brand-ink);
+}
+[data-ui='matchday'] :is(.ui-members, .ui-kcard) button.ui-person:hover { background: transparent; text-decoration: underline; }
+[data-ui='matchday'] .ui-members td.font-medium { font-weight: 600; }
+/* Kleine Auswahlfelder in Zeilen (Rolle, Jahrgang): eckig, Tintenrahmen */
+[data-ui='matchday'] .ui-fld { border: 2px solid var(--color-brand-ink); border-radius: 0; background-color: var(--color-brand-white); color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-fld:focus { outline: 3px solid var(--color-brand-accent); box-shadow: none; border-color: var(--color-brand-ink); }
+/* Kader-Kachel: Kopf mit Hairline, Mitgliedszeilen weiß mit Haarlinie, Umschalter eckig */
+[data-ui='matchday'] .ui-kcard :is(.border-t, .border-b) { border-color: var(--md-hair); }
+[data-ui='matchday'] .ui-kcard .divide-y > * { border-color: var(--md-hair); }
+[data-ui='matchday'] .ui-kcard-head { border-bottom: 2px solid var(--color-brand-ink); }
+[data-ui='matchday'] .ui-kcard-title { font: italic 900 1.125rem var(--md-display); text-transform: uppercase; color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-seg { border: 2px solid var(--color-brand-ink); border-radius: 0; }
+[data-ui='matchday'] .ui-seg button { background: var(--color-brand-white); color: var(--color-brand-ink); font: italic 800 0.875rem var(--md-display); text-transform: uppercase; }
+[data-ui='matchday'] .ui-seg button.ui-on { background: var(--color-brand-ink); color: var(--color-brand-accent); }
+/* Rechte-Matrix: quadratische Stufenfelder (aus = leer, lesen = gelb-hell, schreiben = Tinte) */
+[data-ui='matchday'] .ui-level { border: 2px solid var(--color-brand-ink); border-radius: 0; background: var(--color-brand-white); color: var(--color-brand-ink); font: italic 800 0.875rem var(--md-display); }
+[data-ui='matchday'] .ui-level-none { color: var(--color-brand-text-muted); border-color: var(--md-hair); }
+[data-ui='matchday'] .ui-level-read { background: var(--color-brand-accent); color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-level-write { background: var(--color-brand-ink); color: var(--color-brand-accent); }
+/* Mitglied bearbeiten: kleine Condensed-Beschriftung über den Feldern */
+[data-ui='matchday'] .ui-mform .ui-label { font: italic 800 0.8125rem var(--md-display); text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-brand-text-muted); }

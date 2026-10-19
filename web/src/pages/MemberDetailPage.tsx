@@ -370,7 +370,7 @@ export default function MemberDetailPage() {
   }, [isAdmin, isNew, activeTab])
 
   return (
-    <div className="max-w-2xl">
+    <div className="max-w-2xl ui-mform">
       <div className="mb-6">
         <h1 className={PAGE_TITLE}>{isNew ? 'Mitglied anlegen' : 'Mitglied bearbeiten'}</h1>
       </div>

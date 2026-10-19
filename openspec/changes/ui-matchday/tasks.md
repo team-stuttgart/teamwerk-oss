@@ -38,7 +38,7 @@ Jede Seite: auf die Komponenten aus `components/ui/` umstellen, unter `data-ui="
 
 ## 4. Verwaltung (P4)
 
-- [ ] 4.1 Mitglieder, Mitglied-Detail, Nutzer (`MembersPage`, `MemberDetailPage`, `AdminUsersPage`)
+- [x] 4.1 Mitglieder, Mitglied-Detail, Nutzer (`MembersPage`, `MemberDetailPage`, `AdminUsersPage`)
 - [ ] 4.2 Kader, Übungsgruppen, Vereinsfunktionen (`AdminKaderPage`, `UebungsgruppenPage`, `ClubFunctionsPage`)
 - [ ] 4.3 Diensttypen, Dienstplan-Vorlagen, Veranstaltungsorte (`AdminDutyTypesPage`, `AdminDutyTemplatesPage`, `AdminVenuesPage`, `AdminTrainingsPage`)
 - [ ] 4.4 Beitragslauf, Tresor, Einstellungen, Wartung, Protokoll (`admin/*`, `AdminSettingsPage`)
