@@ -27,26 +27,23 @@ aufrufen; andere Nutzer bekommen HTTP 403. Für nicht existierende oder
 gelöschte Nachrichten liefert die Route 404.
 
 Der `MarkRead`-Handler (`POST /api/chat/conversations/{id}/read`) MUST nach
-dem `INSERT OR IGNORE` in `message_reads` pro Absender der neu markierten
-Nachrichten ein SSE-Event `chat:read-receipt` mit Payload
-`{convId, readerUserId, upToMessageId, readAt}` an `sender.user_id` senden.
-Bulk-Reads werden dabei pro Absender zu einem Event mit dem höchsten neu
-markierten `message_id` als `upToMessageId` zusammengefasst, damit ein
-Bulk-Read mit N Nachrichten NICHT N Events auslöst.
+dem Vorrücken des Lesestands pro Absender der neu gelesenen Nachrichten ein
+SSE-Event `chat:read-receipt` an `sender.user_id` senden. Bulk-Reads werden
+dabei pro Absender zu einem Event mit der höchsten neu gelesenen `message_id`
+als `upToMessageId` zusammengefasst, damit ein Bulk-Read mit N Nachrichten
+NICHT N Events auslöst.
 
-Die Ausgabe von `GET /api/chat/conversations/{id}/messages` (bzw. der
-entsprechenden Listing-Route) MUST pro Nachricht `readCount` (Anzahl Reader
-außer Sender) und `readTotal` (Anzahl aktive Konversations-Mitglieder außer
-Sender) enthalten. Für Direct-Konversationen kollabiert das auf `read: bool`
-(`readCount >= 1`).
+Die Ausgabe von `GET /api/chat/conversations/{id}/messages` MUST pro
+Nachricht `readCount` (Anzahl Reader außer Sender) und `readTotal` (Anzahl
+aktive Konversations-Mitglieder außer Sender) enthalten. Für
+Direct-Konversationen kollabiert das auf `read: bool` (`readCount >= 1`).
 
 #### Scenario: 1:1 — Empfänger liest, Absender sieht Zustandswechsel live
 
 - **WHEN** Bob eine Nachricht an Anna sendet und Anna die Konversation öffnet
 - **THEN** empfängt Bobs Client per SSE `chat:read-receipt` mit
   `readerUserId=Anna` und `upToMessageId=<Bobs Nachricht>`
-- **THEN** wechselt die Nachricht in Bobs UI von `✓ gesendet` auf
-  `✓✓ gelesen`
+- **THEN** wechselt die Nachricht in Bobs UI von gesendet auf gelesen
 
 #### Scenario: Gruppe — Aggregat-Anzeige und Detail-Ansicht
 
@@ -74,7 +71,7 @@ Sender) enthalten. Für Direct-Konversationen kollabiert das auf `read: bool`
 - **WHEN** Anna eine Konversation mit 30 ungelesenen Nachrichten von Bob
   öffnet (POST `/chat/conversations/{id}/read`)
 - **THEN** empfängt Bob genau ein SSE-Event `chat:read-receipt` mit
-  `upToMessageId=<höchste neu markierte message_id>`, nicht 30 einzelne
+  `upToMessageId=<höchste neu gelesene message_id>`, nicht 30 einzelne
 
 #### Scenario: Fremde Nachrichten tragen kein Read-Rendering
 
@@ -86,29 +83,62 @@ Sender) enthalten. Für Direct-Konversationen kollabiert das auf `read: bool`
 
 - **WHEN** der Vorstand einen Broadcast an alle Eltern schickt
 - **THEN** trägt die Broadcast-Nachricht KEINEN Read-Tick und der Sender
-  bekommt KEINEN `chat:read-receipt`-Event bei Empfänger-Reads. Die
-  Zustellungs-Statistik von Broadcasts ist Sache eines separaten Changes
-  ([[broadcast-delivery-report]], nicht in diesem Scope).
+  bekommt KEINEN `chat:read-receipt`-Event bei Empfänger-Reads
 
-### Requirement: `message_reads.read_at` als Pflichtzeitstempel
+### Requirement: Lesestand als Wasserstand mit Lese-Marken
 
-Die Tabelle `message_reads` MUST die Spalte `read_at TIMESTAMP` tragen. Neue
-Einträge SHALL `CURRENT_TIMESTAMP` gesetzt bekommen. Migration 031 fügt die
-Spalte hinzu und füllt Bestandseinträge idempotent mit dem Migrations-
-Zeitpunkt (der historische echte Read-Zeitpunkt ist nicht mehr rekonstruier-
-bar; die Detail-Ansicht ist für Bestandsnachrichten damit ungenau, was
-akzeptiert wird).
+Der Lesestand eines Mitglieds in einer Konversation SHALL als Wasserstand
+`conversation_members.last_read_message_id` gespeichert werden: alle fremden
+Nachrichten mit `id ≤` Wasserstand gelten als gelesen. `MarkRead` SHALL ihn
+auf die höchste Nachrichten-ID vorrücken (nie zurück) und nur dann eine
+Lese-Marke (`message_read_marks`) schreiben. Eine Zeile je Nachricht und
+Leser SHALL NICHT entstehen.
 
-#### Scenario: Migration idempotent für Bestandsdaten
+#### Scenario: Öffnen ohne Neues schreibt nichts
 
-- **WHEN** `make migrate-up` mit einer bestehenden `message_reads`-Tabelle
-  läuft
-- **THEN** existiert die Spalte `read_at` und alle Bestandseinträge tragen
-  einen `read_at`-Wert (nicht NULL), auch wenn dieser dem Migrations-
-  Zeitpunkt entspricht
+- **WHEN** Anna eine Konversation öffnet, in der es seit ihrem letzten Öffnen
+  keine neue Nachricht gibt
+- **THEN** bleiben Wasserstand und Lese-Marken unverändert
 
-#### Scenario: Neuer Read setzt read_at explizit
+#### Scenario: Öffnen mit 30 neuen Nachrichten
 
-- **WHEN** ein Nutzer eine Konversation öffnet und der `MarkRead`-Handler
-  neue Einträge einfügt
-- **THEN** trägt jeder neue Eintrag `read_at = CURRENT_TIMESTAMP`
+- **WHEN** Anna eine Konversation mit 30 neuen Nachrichten öffnet
+- **THEN** steht ihr Wasserstand auf der höchsten Nachrichten-ID
+- **AND** es entsteht genau eine Lese-Marke
+
+### Requirement: Lesezeit aus Lese-Marken, auf zwei Minuten genau
+
+Die Lesezeit (`readAt`) einer Nachricht für einen Leser SHALL die `read_at`
+der frühesten Lese-Marke des Lesers sein, die die Nachricht abdeckt, frühestens
+aber die Sendezeit. Ist die jüngste Marke des Lesers höchstens zwei Minuten
+alt, SHALL `MarkRead` sie verlängern statt eine neue anzulegen. Die angezeigte
+Lesezeit liegt damit höchstens zwei Minuten vor der tatsächlichen, nie vor dem
+Senden.
+
+#### Scenario: Zwei Öffnungen
+
+- **WHEN** Anna um 10:00 bis Nachricht 5 liest und um 12:00 bis Nachricht 9
+- **THEN** zeigt die Leserliste von Nachricht 4 für Anna 10:00 und die von
+  Nachricht 7 für Anna 12:00
+
+#### Scenario: Live mitlesen
+
+- **WHEN** Anna den Chat offen hat und eine Minute nach ihrer letzten Marke
+  eine neue Nachricht eintrifft und gelesen wird
+- **THEN** entsteht keine neue Marke, die bestehende deckt die Nachricht ab
+- **AND** die Leserliste zeigt als Lesezeit die Sendezeit der Nachricht
+
+### Requirement: Bestand wird verlustfrei übernommen
+
+Die Migration SHALL den bestehenden Lesestand übernehmen: Wasserstand = höchste
+bisher gelesene Nachricht je Mitglied und Konversation, Lese-Marken = je
+Zwei-Minuten-Fenster der bisherigen Lesezeiten die höchste Nachricht.
+Ungelesen-Zähler und `readCount` SHALL vor und nach der Migration
+übereinstimmen, Lesezeiten bis auf zwei Minuten. Die Down-Migration SHALL
+`message_reads` aus den Marken wiederherstellen.
+
+#### Scenario: Zähler unverändert
+
+- **WHEN** die Migration auf einer Datenbank mit Lesebestätigungen läuft
+- **THEN** liefern Konversationsliste und Nachrichtenseite dieselben
+  `unreadCount`- und `readCount`-Werte wie vorher
