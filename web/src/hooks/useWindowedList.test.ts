@@ -198,4 +198,57 @@ describe('useWindowedList', () => {
       mainRemoveSpy.mockRestore()
     })
   })
+
+  describe('Renders beim Scrollen (Performance-Review 10/2026)', () => {
+    let main: HTMLElement
+    beforeEach(() => {
+      main = document.createElement('main')
+      document.body.appendChild(main)
+    })
+    afterEach(() => main.remove())
+
+    test('unterhalb der Schwelle kein Scroll-Listener und kein Render beim Scrollen', () => {
+      const addSpy = vi.spyOn(main, 'addEventListener')
+      let renders = 0
+      const { result } = renderHook(() => {
+        renders++
+        return useWindowedList({ count: 20, estimatedRowHeight: 50, threshold: 40, scroll: 'window' })
+      })
+      const list = document.createElement('div')
+      main.appendChild(list)
+      act(() => result.current.containerRef(list))
+      const before = renders
+      act(() => { main.dispatchEvent(new Event('scroll')) })
+      expect(addSpy.mock.calls.filter(c => c[0] === 'scroll')).toHaveLength(0)
+      expect(renders).toBe(before)
+      addSpy.mockRestore()
+    })
+
+    test('Scrollen innerhalb einer Zeile rendert nicht neu, ein Zeilenwechsel schon', () => {
+      const el = document.createElement('div')
+      Object.defineProperty(el, 'clientHeight', { configurable: true, value: 500 })
+      let renders = 0
+      const { result } = renderHook(() => {
+        renders++
+        return useWindowedList({ count: 100, estimatedRowHeight: 50, threshold: 40, overscan: 0 })
+      })
+      act(() => result.current.containerRef(el))
+      expect(result.current.windowed).toBe(true)
+      expect(result.current.start).toBe(0)
+
+      const scrollTo = (top: number) => act(() => {
+        el.scrollTop = top
+        el.dispatchEvent(new Event('scroll'))
+      })
+      const before = renders
+      scrollTo(10)
+      scrollTo(30)
+      scrollTo(49)
+      expect(renders).toBe(before) // dieselbe Zeile 0
+      scrollTo(120)
+      expect(renders).toBe(before + 1)
+      expect(result.current.start).toBe(2)
+    })
+  })
 })
+

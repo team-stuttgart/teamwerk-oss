@@ -645,7 +645,7 @@ func (h *Handler) UpdateSeries(w http.ResponseWriter, r *http.Request) {
 	// Ein PUT auf die Serie löscht und erzeugt alle Einheiten ab genFrom neu —
 	// das verschiebt potenziell Dutzende Termine im Kalender des Teams. Der Link
 	// ist /termine ohne focus: eine Serie ist kein einzelner Termin.
-	notify.Send(h.db, h.cfg, notify.KaderAudience(h.db, kader.ID),
+	notify.SendAsync(h.db, h.cfg, notify.KaderAudience(h.db, kader.ID),
 		"trainings", "Trainingsserie geändert",
 		notify.ChangeBody(seriesSubject(req.Name),
 			seriesPeriod(genFrom.Format("2006-01-02"), req.ValidUntil),
@@ -808,7 +808,7 @@ func (h *Handler) DeleteSeries(w http.ResponseWriter, r *http.Request) {
 	if !silent {
 		// Kein Direktlink: die Serie existiert nicht mehr, /termine hätte dem
 		// Empfänger nur eine Lücke gezeigt.
-		notify.Send(h.db, h.cfg, notify.KaderAudience(h.db, kaderID),
+		notify.SendAsync(h.db, h.cfg, notify.KaderAudience(h.db, kaderID),
 			"trainings", "Trainingsserie beendet",
 			notify.CancellationBody(seriesName, seriesPeriod(affectedFrom, validUntil),
 				notify.ActorName(h.db, claims.UserID), reason), "")
@@ -858,7 +858,7 @@ func (h *Handler) DeleteSession(w http.ResponseWriter, r *http.Request) {
 	if !silent {
 		// Kein Direktlink: die Einheit existiert nicht mehr, /termine hätte dem
 		// Empfänger nur eine Lücke gezeigt.
-		notify.Send(h.db, h.cfg, notify.KaderAudience(h.db, kaderID),
+		notify.SendAsync(h.db, h.cfg, notify.KaderAudience(h.db, kaderID),
 			"trainings", "Training abgesagt",
 			notify.CancellationBody(sessionSubject(title), cancellationWhen(date),
 				notify.ActorName(h.db, claims.UserID), reason), "")
@@ -1140,7 +1140,7 @@ func (h *Handler) UpdateSession(w http.ResponseWriter, r *http.Request) {
 		notifyBody = notify.CancellationBody(sessionSubject(req.Title), cancellationWhen(req.Date),
 			actor, req.CancelReason)
 	}
-	notify.Send(h.db, h.cfg, notify.KaderAudience(h.db, kaderID),
+	notify.SendAsync(h.db, h.cfg, notify.KaderAudience(h.db, kaderID),
 		"trainings", notifyTitle, notifyBody, fmt.Sprintf("/termine?focus=training-%d", sessionID))
 	w.WriteHeader(http.StatusNoContent)
 }

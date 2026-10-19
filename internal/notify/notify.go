@@ -97,8 +97,12 @@ var Send = func(db *sql.DB, cfg *appconfig.Config, userIDs []int, category, titl
 // nicht mehr — wie vor diesem Change — einen unbehandelten Panic riskieren
 // dürfen, der den ganzen Prozess mitreißt.
 func SendAsync(db *sql.DB, cfg *appconfig.Config, userIDs []int, category, title, body, url string, opts ...Option) {
+	// Send ist eine austauschbare Variable (Test-Doubles); im Request greifen,
+	// nicht erst im Hintergrund — sonst konkurriert der Lesezugriff mit dem
+	// Zurücksetzen im Test-Cleanup.
+	send := Send
 	background.Go("notify.Send", func() {
-		Send(db, cfg, userIDs, category, title, body, url, opts...)
+		send(db, cfg, userIDs, category, title, body, url, opts...)
 	})
 }
 

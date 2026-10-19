@@ -61,7 +61,7 @@ func NewStore(ctx context.Context, database *sql.DB) *Store {
 		slog.Warn("settings: initial reload failed", "error", err)
 	}
 	if ctx != nil {
-		background.Go("settings.pollLoop", func() { s.pollLoop(ctx) })
+		background.GoDaemon("settings.pollLoop", func() { s.pollLoop(ctx) })
 	}
 	return s
 }

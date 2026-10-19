@@ -67,6 +67,9 @@ func TestGo_FolgeGoroutineLaeuftNachPanicWeiter(t *testing.T) {
 	case <-time.After(1 * time.Second):
 		t.Fatal("Folge-Goroutine hat nicht signalisiert")
 	}
+	// Den Panic der ersten Goroutine abwarten, sonst zählt er erst im nächsten
+	// Test (PanicsTotal ist prozessweit).
+	background.Wait()
 }
 
 // TestGo_OhnePanicLaeuftFnDurch stellt sicher, dass der Wrapper den
@@ -81,4 +84,77 @@ func TestGo_OhnePanicLaeuftFnDurch(t *testing.T) {
 	case <-time.After(1 * time.Second):
 		t.Fatal("fn wurde nicht ausgeführt")
 	}
+}
+
+// TestWait_WartetAufLaufendeJobs: Wait kehrt erst zurück, wenn alle über Go
+// gestarteten Jobs fertig sind — Grundlage für das Herunterfahren und für Tests,
+// die das Ergebnis eines asynchronen Versands prüfen.
+func TestWait_WartetAufLaufendeJobs(t *testing.T) {
+	release := make(chan struct{})
+	var finished bool
+	background.Go("test.slow", func() {
+		<-release
+		finished = true
+	})
+	returned := make(chan struct{})
+	go func() { background.Wait(); close(returned) }()
+	select {
+	case <-returned:
+		t.Fatal("Wait kehrte zurück, obwohl ein Job noch lief")
+	case <-time.After(50 * time.Millisecond):
+	}
+	close(release)
+	select {
+	case <-returned:
+	case <-time.After(1 * time.Second):
+		t.Fatal("Wait kehrte nach Ende des Jobs nicht zurück")
+	}
+	if !finished {
+		t.Error("Job war bei Rückkehr von Wait nicht fertig")
+	}
+}
+
+// TestGoDaemon_ZaehltNichtFuerWait: eine dauerhafte Schleife blockiert Wait
+// nicht, ihr Panic wird trotzdem abgefangen.
+func TestGoDaemon_ZaehltNichtFuerWait(t *testing.T) {
+	stop := make(chan struct{})
+	t.Cleanup(func() { close(stop) })
+	background.GoDaemon("test.daemon", func() { <-stop })
+
+	returned := make(chan struct{})
+	go func() { background.Wait(); close(returned) }()
+	select {
+	case <-returned:
+	case <-time.After(1 * time.Second):
+		t.Fatal("Wait wartete auf einen Daemon")
+	}
+
+	before := background.PanicsTotal()
+	background.GoDaemon("test.daemon-panic", func() { panic("boom") })
+	waitFor(t, func() bool { return background.PanicsTotal() > before })
+}
+
+// TestWait_NebenlaeufigZuGo: Wait und Go dürfen sich beliebig überschneiden —
+// auch wenn der Zähler zwischendurch 0 erreicht (mit sync.WaitGroup wäre das
+// ein Vertragsbruch und könnte paniken).
+func TestWait_NebenlaeufigZuGo(t *testing.T) {
+	stop := make(chan struct{})
+	starter := make(chan struct{})
+	go func() {
+		defer close(starter)
+		for {
+			select {
+			case <-stop:
+				return
+			default:
+				background.Go("test.flood", func() {})
+			}
+		}
+	}()
+	for i := 0; i < 200; i++ {
+		background.Wait()
+	}
+	close(stop)
+	<-starter
+	background.Wait()
 }

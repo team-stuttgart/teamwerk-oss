@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"github.com/UlrichFrank/teamwerk-oss/internal/background"
 	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
 	"log/slog"
 	"net/http"
@@ -1179,7 +1180,7 @@ func (h *Handler) CreateGame(w http.ResponseWriter, r *http.Request) {
 	// Anlage-Meldung: derselbe Zeitpunkt-Baustein wie bei Änderung und Absage.
 	// Vorher stand hier das rohe ISO-Datum aus dem Request ("am 2026-09-14"),
 	// ohne Uhrzeit und ohne Aktor.
-	notify.Send(h.db, h.cfg, notify.TeamAudience(h.db, req.TeamIDs...),
+	notify.SendAsync(h.db, h.cfg, notify.TeamAudience(h.db, req.TeamIDs...),
 		"games", creationTitle(req.EventType),
 		notify.CreationBody(eventName, notify.EventWhen(req.Date, req.Time),
 			notify.ActorName(h.db, claims.UserID)),
@@ -1422,14 +1423,22 @@ func (h *Handler) UpdateGame(w http.ResponseWriter, r *http.Request) {
 		notify.EventWhen(req.Date, req.Time),
 		notify.PreviousMoment(oldDate, oldTime, req.Date, req.Time),
 		notify.ActorName(h.db, claims.UserID))
-	notify.Send(h.db, h.cfg,
-		notify.TeamAudience(h.db, h.gameTeamIDs(gameIDInt)...),
-		"games", changeTitle, changeBody, fmt.Sprintf("/termine?focus=game-%d", gameIDInt))
+	audience := notify.TeamAudience(h.db, h.gameTeamIDs(gameIDInt)...)
+	var removedAudience []int
 	if len(removedTeamIDs) > 0 {
-		notify.Send(h.db, h.cfg,
-			notify.TeamAudience(h.db, removedTeamIDs...),
-			"games", changeTitle, changeBody, fmt.Sprintf("/termine?focus=game-%d", gameIDInt))
+		removedAudience = notify.TeamAudience(h.db, removedTeamIDs...)
 	}
+	changeURL := fmt.Sprintf("/termine?focus=game-%d", gameIDInt)
+	// Beide Meldungen in einem Hintergrund-Job, nacheinander: die Antwort wartet
+	// nicht auf den Fan-out, die Reihenfolge bleibt fest. notify.Send ist ein
+	// austauschbares Test-Double — im Request greifen, nicht im Hintergrund.
+	send := notify.Send
+	background.Go("games.notifyChange", func() {
+		send(h.db, h.cfg, audience, "games", changeTitle, changeBody, changeURL)
+		if len(removedAudience) > 0 {
+			send(h.db, h.cfg, removedAudience, "games", changeTitle, changeBody, changeURL)
+		}
+	})
 	h.dispatchRegenNotifications(summary)
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"regen_summary": summary})
 }
@@ -1552,18 +1561,25 @@ func (h *Handler) DeleteGame(w http.ResponseWriter, r *http.Request) {
 		// und bleibt deshalb unverändert; angehängt werden nur Aktor und Grund.
 		// Der Link bleibt /dienste — die Dienstbörse existiert nach der Löschung
 		// weiter, der Empfänger kann sich dort neu eintragen.
-		if len(assignedUIDs) > 0 {
-			body := fmt.Sprintf("Dein Dienst zum %s am %s wurde gelöscht. %s",
-				eventName, eventDay, notify.ActorClause(actor, reason))
-			notify.Send(h.db, h.cfg, assignedUIDs, "duties", "Dienst entfällt", body, "/dienste")
-		}
+		dutyBody := fmt.Sprintf("Dein Dienst zum %s am %s wurde gelöscht. %s",
+			eventName, eventDay, notify.ActorClause(actor, reason))
 
 		// Team-wide event-cancellation notification in "games" category. Das
 		// Linkziel ist bewusst leer: /termine zeigt den Termin nach
 		// der Löschung nicht mehr, ein Sprung dorthin wirkt wie ein Fehler.
-		notify.Send(h.db, h.cfg, notify.TeamAudience(h.db, teamIDs...),
-			"games", cancellationTitle(eventType),
-			notify.CancellationBody(eventName, "am "+eventDay, actor, reason), "")
+		audience := notify.TeamAudience(h.db, teamIDs...)
+		title := cancellationTitle(eventType)
+		body := notify.CancellationBody(eventName, "am "+eventDay, actor, reason)
+
+		// Erst die Dienst-, dann die Terminabsage — in einem Hintergrund-Job,
+		// damit die Reihenfolge fest bleibt und die Antwort nicht wartet.
+		send := notify.Send
+		background.Go("games.notifyDelete", func() {
+			if len(assignedUIDs) > 0 {
+				send(h.db, h.cfg, assignedUIDs, "duties", "Dienst entfällt", dutyBody, "/dienste")
+			}
+			send(h.db, h.cfg, audience, "games", title, body, "")
+		})
 	}
 
 	h.dispatchRegenNotifications(summary)
@@ -2533,17 +2549,13 @@ func (h *Handler) parentHasChild(ctx context.Context, parentUserID, memberID int
 	return count > 0, err
 }
 
-// GET /api/games/my
+// GET /api/games/my?from=&to=  (ohne Fenster: heute ± 365 Tage, höchstens 800 Tage)
 func (h *Handler) ListMyGames(w http.ResponseWriter, r *http.Request) {
 	claims := auth.ClaimsFromCtx(r.Context())
-	q := r.URL.Query()
-	from := q.Get("from")
-	to := q.Get("to")
-	if from == "" {
-		from = strings.Repeat("0", 10) // no lower bound: "0000-00-00"
-	}
-	if to == "" {
-		to = "9999-12-31"
+	from, to, code := myGamesWindow(r, time.Now())
+	if code != "" {
+		httpx.WriteError(w, r, http.StatusBadRequest, code, nil)
+		return
 	}
 
 	memberID, err := h.memberIDForUser(r.Context(), claims.UserID)

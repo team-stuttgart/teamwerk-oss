@@ -63,7 +63,7 @@ func Open(path string, mainDB *sql.DB, retentionDays int) *Log {
 	l.flushReq = make(chan chan struct{})
 	l.stop = make(chan struct{})
 	l.done = make(chan struct{})
-	background.Go("audit-writer", l.run)
+	background.GoDaemon("audit-writer", l.run)
 	return l
 }
 

@@ -16,6 +16,7 @@ import { getEventColors } from '../lib/eventColors'
 import { buildTeamOptions, effectiveTeamIds, matchesTeamFilter, parseTeamIds, serializeTeamIds, toggleTeamId, trainingFilterId } from '../lib/teamFilter'
 import { isoDaysFrom, terminLoadWindow, type SeasonWindow } from '../lib/terminWindow'
 import { useAuth } from '../contexts/AuthContext'
+import { useLatestRequest } from '../hooks/useLatestRequest'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import LineupBadge from '../components/LineupBadge'
 import type { LineupState } from '../lib/lineup'
@@ -265,6 +266,8 @@ export default function TerminePage() {
     [teams, practiceGroups],
   )
   const [loading, setLoading] = useState(true)
+  // Echter Ladefehler (Netz, 5xx, 400) — sonst bliebe die Liste still leer.
+  const [loadError, setLoadError] = useState(false)
   const [matrix, setMatrix] = useState<RsvpMatrix | null>(null)
   const [matrixLoading, setMatrixLoading] = useState(false)
   const [matrixError, setMatrixError] = useState(false)
@@ -347,13 +350,18 @@ export default function TerminePage() {
     [matrix, [...filterTypes].sort().join(',')],
   )
 
+  // Je Liste gilt nur die jüngste Anfrage (Team-/Fensterwechsel, Live-Update).
+  const beginMatrixRequest = useLatestRequest()
+  const beginListRequest = useLatestRequest()
+
   const loadMatrix = (silent = false) => {
     if (!matrixTeamId || !matrixWindow) return
     if (!silent) setMatrixLoading(true)
-    api.get(`/teams/${matrixTeamId}/rsvp-matrix?from=${matrixWindow.from}&to=${matrixWindow.to}`)
-      .then(r => { setMatrix(r.data); setMatrixError(false) })
-      .catch(() => { setMatrix(null); setMatrixError(true) })
-      .finally(() => setMatrixLoading(false))
+    const signal = beginMatrixRequest()
+    api.get(`/teams/${matrixTeamId}/rsvp-matrix?from=${matrixWindow.from}&to=${matrixWindow.to}`, { signal })
+      .then(r => { if (!signal.aborted) { setMatrix(r.data); setMatrixError(false) } })
+      .catch(() => { if (!signal.aborted) { setMatrix(null); setMatrixError(true) } })
+      .finally(() => { if (!signal.aborted) setMatrixLoading(false) })
   }
 
   useEffect(() => {
@@ -382,11 +390,14 @@ export default function TerminePage() {
   // „Vergangene"-Toggle, wo das Fenster (from/to) sich wirklich ändert.
   const load = (silent = false) => {
     if (!silent) setLoading(true)
+    const signal = beginListRequest()
     Promise.all([
-      api.get(`/training-sessions?from=${from}&to=${to}&limit=500`),
-      api.get(`/games/my?from=${from}&to=${to}`),
+      api.get(`/training-sessions?from=${from}&to=${to}&limit=500`, { signal }),
+      api.get(`/games/my?from=${from}&to=${to}`, { signal }),
     ])
       .then(([trainingsRes, gamesRes]) => {
+        if (signal.aborted) return
+        setLoadError(false)
         // /training-sessions liefert {items,total}; /games/my bleibt ein Array.
         const sessionItems: Session[] = Array.isArray(trainingsRes.data?.items)
           ? trainingsRes.data.items
@@ -396,7 +407,9 @@ export default function TerminePage() {
         const merged = [...trainings, ...games].sort((a, b) => sortKey(a).localeCompare(sortKey(b)))
         setTermine(merged)
       })
-      .finally(() => setLoading(false))
+      // Abgebrochene (überholte) Anfragen sind kein Fehler.
+      .catch(() => { if (!signal.aborted) setLoadError(true) })
+      .finally(() => { if (!signal.aborted) setLoading(false) })
   }
 
   // Saisonfenster zuerst holen — die Terminliste wird erst danach geladen, damit sie
@@ -701,6 +714,12 @@ export default function TerminePage() {
       {focusNotFound && (
         <div className="mb-4 p-3 bg-brand-info/10 border border-brand-info/30 rounded-lg text-sm text-brand-text">
           Dieser Termin ist nicht verfügbar.
+        </div>
+      )}
+
+      {loadError && (
+        <div role="alert" className="mb-4 p-3 bg-brand-danger-light border border-brand-danger/30 rounded-lg text-sm text-brand-danger">
+          Die Termine konnten nicht geladen werden.
         </div>
       )}
 

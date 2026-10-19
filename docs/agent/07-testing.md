@@ -8,6 +8,8 @@ Jeder OpenSpec-Proposal mit neuen Routen / geänderter Geschäftslogik braucht e
 
 **Fixtures** in `internal/testutil/`: `NewDB`, `NewServer`, `CreateUser`, `CreateMember`, `CreateSeason`, `CreateTeam`, `CreateGame`, `CreateKader`, `CreateDutyType`, `CreateDutySlot`, `CreateInvitationToken`, `CreatePasswordResetToken`, `CreateRefreshToken`.
 
+**Asynchroner Versand in Tests.** Handler verschicken Benachrichtigungen über `notify.SendAsync` im Hintergrund. Wer danach den Event-Log (`user_events`) oder ein eingehängtes `notify.Send`-Double prüft, ruft vorher `background.Wait()` — sonst ist der Test wacklig und der Race-Detector meldet ihn. `testutil.NewDB` wartet beim Aufräumen selbst auf laufende Jobs, bevor es die Datenbank schließt.
+
 **In-Memory-SQLite gilt pro Verbindung.** Test-Helfer mit `sql.Open("sqlite", ":memory:…")` funktionieren nur, solange alle Zugriffe über dieselbe Pool-Verbindung laufen. Sobald der Code unter Test eine Goroutine startet (`background.Go`, `notify.SendAsync`, Push-Fan-out), zieht diese eine zweite, leere Verbindung und meldet `no such table` — lokal oft zufällig grün, im CI rot. Für solche Tests eine Datei-DB unter `t.TempDir()` verwenden (`testutil.NewDB` oder ein lokaler Helfer wie `newFileTestDB` in `internal/notify`).
 
 `make coverage` → stdout + HTML nach `/tmp/teamwerk-coverage.html`. Coverage ist Indikator, kein Gate.

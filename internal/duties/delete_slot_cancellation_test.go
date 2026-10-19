@@ -2,6 +2,7 @@ package duties_test
 
 import (
 	"database/sql"
+	"github.com/UlrichFrank/teamwerk-oss/internal/background"
 	"net/http"
 	"strings"
 	"testing"
@@ -65,6 +66,7 @@ func TestDeleteSlot_CancellationBodyContainsDutyTypeEventDateAndActor(t *testing
 		t.Fatalf("expected 204, got %d", res.StatusCode)
 	}
 
+	background.Wait() // Versand läuft asynchron (notify.SendAsync)
 	select {
 	case n := <-sent:
 		if n.title != "Dienst abgesagt" {
@@ -106,6 +108,7 @@ func TestDeleteSlot_CancellationBodyContainsReason(t *testing.T) {
 		t.Fatalf("expected 204, got %d", res.StatusCode)
 	}
 
+	background.Wait() // Versand läuft asynchron (notify.SendAsync)
 	select {
 	case n := <-sent:
 		if !containsAll(n.body, "Dienst wird nicht mehr gebraucht") {
@@ -148,12 +151,14 @@ func TestDeleteSlot_VorstandSilent_SuppressesNotificationButBroadcasts(t *testin
 		t.Fatalf("expected 204, got %d", res.StatusCode)
 	}
 
+	background.Wait() // Versand läuft asynchron (notify.SendAsync)
 	select {
 	case n := <-sent:
 		t.Fatalf("erwartete keine Benachrichtigung, bekam %+v", n)
 	default:
 	}
 
+	background.Wait() // Versand läuft asynchron (notify.SendAsync)
 	select {
 	case ev := <-ch:
 		if ev != "duties" {
@@ -191,6 +196,7 @@ func TestDeleteSlot_TrainerSilent_NotificationStillSent(t *testing.T) {
 		t.Fatalf("expected 204, got %d", res.StatusCode)
 	}
 
+	background.Wait() // Versand läuft asynchron (notify.SendAsync)
 	select {
 	case n := <-sent:
 		if n.category != "duties" {
@@ -242,6 +248,7 @@ func TestDeleteSlot_UnknownID_404NoNotification(t *testing.T) {
 		t.Fatalf("expected 404, got %d", res.StatusCode)
 	}
 
+	background.Wait() // Versand läuft asynchron (notify.SendAsync)
 	select {
 	case n := <-sent:
 		t.Fatalf("erwartete keine Benachrichtigung bei unbekannter ID, bekam %+v", n)
@@ -282,6 +289,7 @@ func TestDeleteSlot_AushilfeErhaeltAbsage(t *testing.T) {
 	if res.StatusCode != http.StatusNoContent {
 		t.Fatalf("expected 204, got %d", res.StatusCode)
 	}
+	background.Wait() // Versand läuft asynchron (notify.SendAsync)
 	select {
 	case n := <-sent:
 		found := false

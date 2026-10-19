@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
 )
@@ -180,5 +181,63 @@ func TestListGames_Wochenfenster_Total(t *testing.T) {
 	w := decodeWindow(t, res)
 	if len(w.Items) != 2 || w.Total != 2 {
 		t.Errorf("erwartet 2 Spiele und total=2, got %d/%d", len(w.Items), w.Total)
+	}
+}
+
+// /api/games/my ohne Fenster liefert heute ± 365 Tage statt der ganzen Historie;
+// zu große oder kaputte Fenster werden abgewiesen. /termine fragt mindestens
+// zwei Jahre ab, bei veralteter Saison mehr (terminWindow.ts) — das bleibt erlaubt.
+func TestListMyGames_Zeitfenster(t *testing.T) {
+	db := testutil.NewDB(t)
+	seasonID := testutil.CreateSeason(t, db, "2026/27")
+	db.Exec(`UPDATE seasons SET is_active=1 WHERE id=?`, seasonID)
+	teamID := testutil.CreateTeam(t, db, "Team A")
+	now := time.Now()
+	alt := testutil.CreateGame(t, db, seasonID, teamID, now.AddDate(-2, 0, 0).Format(time.DateOnly))
+	aktuell := testutil.CreateGame(t, db, seasonID, teamID, now.AddDate(0, 0, 10).Format(time.DateOnly))
+	admin := testutil.CreateUser(t, db, "admin")
+	srv := testServer(t, db)
+	token := testutil.Token(t, admin, "admin", nil)
+
+	res := testutil.Get(t, srv, "/api/games/my", token)
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("ohne Fenster: erwartet 200, got %d", res.StatusCode)
+	}
+	var items []struct {
+		ID int `json:"id"`
+	}
+	json.NewDecoder(res.Body).Decode(&items)
+	res.Body.Close()
+	got := map[int]bool{}
+	for _, it := range items {
+		got[it.ID] = true
+	}
+	if !got[aktuell] || got[alt] {
+		t.Errorf("ohne Fenster: erwartet nur das aktuelle Spiel %d, got %v", aktuell, got)
+	}
+
+	for q, want := range map[string]string{
+		"from=2000-01-01&to=2100-12-31": "date_range_too_large",
+		"from=foobar":                   "invalid_date",
+		"from=2026-12-01&to=2026-01-01": "invalid_date",
+	} {
+		res := testutil.Get(t, srv, "/api/games/my?"+q, token)
+		body, _ := io.ReadAll(res.Body)
+		res.Body.Close()
+		if res.StatusCode != http.StatusBadRequest || !strings.Contains(string(body), want) {
+			t.Errorf("%s: erwartet 400 %s, got %d %s", q, want, res.StatusCode, body)
+		}
+	}
+
+	twoYears := testutil.Get(t, srv, "/api/games/my?from="+now.AddDate(-1, 0, 0).Format(time.DateOnly)+"&to="+now.AddDate(1, 0, 0).Format(time.DateOnly), token)
+	twoYears.Body.Close()
+	if twoYears.StatusCode != http.StatusOK {
+		t.Errorf("Zwei-Jahres-Fenster wie /termine: erwartet 200, got %d", twoYears.StatusCode)
+	}
+	// Veraltete aktive Saison + „Vergangene“ (Review-Befund): 839 Tage bleiben erlaubt.
+	stale := testutil.Get(t, srv, "/api/games/my?from=2025-07-01&to=2027-10-18", token)
+	stale.Body.Close()
+	if stale.StatusCode != http.StatusOK {
+		t.Errorf("839-Tage-Fenster: erwartet 200, got %d", stale.StatusCode)
 	}
 }

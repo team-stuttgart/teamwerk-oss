@@ -35,7 +35,7 @@ func TestListMyGames_ParentAltSeasonKader_DoesNotLeak(t *testing.T) {
 	srv := testServer(t, db)
 	token := testutil.TokenWithIsParent(t, parentUserID, "standard", nil, true)
 
-	res := testutil.Get(t, srv, "/api/games/my?from=2025-01-01&to=2027-12-31", token)
+	res := testutil.Get(t, srv, "/api/games/my?from=2026-01-01&to=2027-12-31", token)
 	if res.StatusCode != http.StatusOK {
 		t.Fatalf("expected 200, got %d", res.StatusCode)
 	}
@@ -80,7 +80,7 @@ func TestListMyGames_OwnAltSeasonKader_DoesNotLeak(t *testing.T) {
 	srv := testServer(t, db)
 	token := testutil.TokenWithIsParent(t, userID, "standard", nil, false)
 
-	res := testutil.Get(t, srv, "/api/games/my?from=2025-01-01&to=2027-12-31", token)
+	res := testutil.Get(t, srv, "/api/games/my?from=2026-01-01&to=2027-12-31", token)
 	if res.StatusCode != http.StatusOK {
 		t.Fatalf("expected 200, got %d", res.StatusCode)
 	}

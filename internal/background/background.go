@@ -13,6 +13,7 @@ package background
 import (
 	"log/slog"
 	"runtime/debug"
+	"sync"
 	"sync/atomic"
 )
 
@@ -22,24 +23,69 @@ import (
 // getrennte Zähler für zwei getrennte Pfade.
 var panicsTotal atomic.Int64
 
+// running zählt laufende Jobs, damit Tests und das Herunterfahren auf sie
+// warten können (Wait). Bewusst keine sync.WaitGroup: deren Add bei Stand 0
+// darf nicht nebenläufig zu Wait passieren — beim Herunterfahren oder in Tests
+// starten aber noch Jobs, während jemand wartet.
+var (
+	runningMu   sync.Mutex
+	runningCond = sync.NewCond(&runningMu)
+	running     int
+)
+
 // Go startet fn in einer eigenen Goroutine. Ein Panic in fn wird abgefangen,
 // strukturiert geloggt (inkl. Stacktrace) und in panicsTotal gezählt statt den
 // Prozess zu beenden. name identifiziert den Job in Log und Metrik (z. B.
 // "notify.Send", "chat.pushFn") — konventionell "<Paket>.<Zweck>".
 func Go(name string, fn func()) {
+	runningMu.Lock()
+	running++
+	runningMu.Unlock()
 	go func() {
 		defer func() {
-			if r := recover(); r != nil {
-				slog.Error("background panic",
-					"job", name,
-					"panic", r,
-					"stack", string(debug.Stack()),
-				)
-				panicsTotal.Add(1)
+			runningMu.Lock()
+			running--
+			if running == 0 {
+				runningCond.Broadcast()
 			}
+			runningMu.Unlock()
 		}()
-		fn()
+		run(name, fn)
 	}()
+}
+
+// GoDaemon startet eine dauerhafte Schleife (Poller, Writer, Verbraucher), die
+// mit ihrem eigenen Context endet. Panic-Schutz wie bei Go, aber nicht in Wait
+// gezählt — sonst warteten Tests und Herunterfahren auf ein Ende, das erst der
+// Context bringt.
+func GoDaemon(name string, fn func()) {
+	go run(name, fn)
+}
+
+func run(name string, fn func()) {
+	defer func() {
+		if r := recover(); r != nil {
+			slog.Error("background panic",
+				"job", name,
+				"panic", r,
+				"stack", string(debug.Stack()),
+			)
+			panicsTotal.Add(1)
+		}
+	}()
+	fn()
+}
+
+// Wait blockiert, bis kein über Go gestarteter Job mehr läuft — auch solche,
+// die währenddessen weitere Jobs starten. Für Tests, die nach einem Request das
+// Ergebnis eines asynchronen Versands prüfen, und für das Herunterfahren.
+// Jederzeit nebenläufig zu Go aufrufbar.
+func Wait() {
+	runningMu.Lock()
+	for running > 0 {
+		runningCond.Wait()
+	}
+	runningMu.Unlock()
 }
 
 // PanicsTotal liefert die Anzahl bisher abgefangener Background-Job-Panics.

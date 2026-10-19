@@ -2,6 +2,7 @@ package trainings_test
 
 import (
 	"database/sql"
+	"github.com/UlrichFrank/teamwerk-oss/internal/background"
 	"net/http"
 	"strconv"
 	"strings"
@@ -39,10 +40,11 @@ func captureTrainingNotifications(t *testing.T) chan sentTraining {
 	return ch
 }
 
-// drainTraining liest alle bereits gesendeten Benachrichtigungen ab. Die
-// Handler rufen notify.Send synchron vor dem Response auf — was nach der
-// Antwort im Kanal liegt, ist also vollständig.
+// drainTraining liest alle gesendeten Benachrichtigungen ab. Die Handler
+// versenden im Hintergrund (notify.SendAsync); nach background.Wait liegt alles
+// im Kanal.
 func drainTraining(ch chan sentTraining) []sentTraining {
+	background.Wait()
 	var out []sentTraining
 	for {
 		select {
@@ -195,6 +197,7 @@ func TestDeleteSession_VorstandSilent_KeineBenachrichtigungAberBroadcast(t *test
 	if got := drainTraining(sent); len(got) != 0 {
 		t.Fatalf("erwartete keine Benachrichtigung, bekam %+v", got)
 	}
+	background.Wait() // Versand läuft asynchron (notify.SendAsync)
 	select {
 	case ev := <-ch:
 		if ev != "trainings" {
@@ -386,6 +389,7 @@ func TestDeleteSeries_VorstandSilent_KeineBenachrichtigungAberBroadcast(t *testi
 	if got := drainTraining(sent); len(got) != 0 {
 		t.Fatalf("erwartete keine Benachrichtigung, bekam %+v", got)
 	}
+	background.Wait() // Versand läuft asynchron (notify.SendAsync)
 	select {
 	case ev := <-ch:
 		if ev != "trainings" {

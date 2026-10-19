@@ -206,11 +206,10 @@ func (h *Handler) RequestPairing(w http.ResponseWriter, r *http.Request) {
 	h.hub.Broadcast("mitfahrgelegenheiten")
 	w.WriteHeader(http.StatusNoContent)
 
-	// Synchron (kein go func) — konsistent mit den übrigen notify.Send-Aufrufstellen
-	// im Repo (games/duties/trainings/auth rufen ebenfalls synchron nach dem
-	// Response-Write). notify.Send schreibt den Event-Log per DB-Write; asynchron
-	// entkoppelt vom Request-Lebenszyklus lief das gegen Test-Teardown (TempDir-
-	// Cleanup schließt die DB, während die Goroutine noch schreibt).
+	// Versand im Hintergrund (notify.SendAsync), wie überall im HTTP-Pfad. Den
+	// früheren Grund für synchronen Versand (Test-Teardown schloss die DB, während
+	// die Goroutine noch schrieb) behebt testutil.NewDB: es wartet vor dem
+	// Schließen auf background.Wait().
 	opponent, date := h.gameInfo(gameID)
 	var msg string
 	if initiertVon == "suche" {
@@ -220,7 +219,7 @@ func (h *Handler) RequestPairing(w http.ResponseWriter, r *http.Request) {
 	}
 	// Präferenz respektieren — konsistent mit ConfirmPairing/RejectPairing.
 	// notify.NoEmail(): bewusst push-only, die Fassade übernimmt Log-Fan-out + Präferenz.
-	notify.Send(h.db, h.cfg, []int{oppositeUserID}, "carpooling", "Mitfahranfrage", msg, "/mitfahrgelegenheiten", notify.NoEmail())
+	notify.SendAsync(h.db, h.cfg, []int{oppositeUserID}, "carpooling", "Mitfahranfrage", msg, "/mitfahrgelegenheiten", notify.NoEmail())
 }
 
 // getOrCreateSuche liefert die ID eines Suche-Eintrags für (gameID, userID) ohne
@@ -369,10 +368,10 @@ func (h *Handler) ConfirmPairing(w http.ResponseWriter, r *http.Request) {
 	h.hub.Broadcast("mitfahrgelegenheiten")
 	w.WriteHeader(http.StatusNoContent)
 
-	// Synchron — Begründung siehe RequestPairing.
+	// Versand im Hintergrund — siehe RequestPairing.
 	opponent, date := h.gameInfo(gameID)
 	msg := fmt.Sprintf("%s hat die Mitfahrt bestätigt — %s, %s", actorName, opponent, date)
-	notify.Send(h.db, h.cfg, []int{initiatorUserID}, "carpooling", "Mitfahrt bestätigt", msg, "/mitfahrgelegenheiten", notify.NoEmail())
+	notify.SendAsync(h.db, h.cfg, []int{initiatorUserID}, "carpooling", "Mitfahrt bestätigt", msg, "/mitfahrgelegenheiten", notify.NoEmail())
 }
 
 // POST /api/mitfahrt-paarungen/{id}/reject
@@ -443,7 +442,7 @@ func (h *Handler) RejectPairing(w http.ResponseWriter, r *http.Request) {
 	h.hub.Broadcast("mitfahrgelegenheiten")
 	w.WriteHeader(http.StatusNoContent)
 
-	// Synchron — Begründung siehe RequestPairing.
+	// Versand im Hintergrund — siehe RequestPairing.
 	opponent, date := h.gameInfo(gameID)
 	var title, msg string
 	if status == "confirmed" {
@@ -453,5 +452,5 @@ func (h *Handler) RejectPairing(w http.ResponseWriter, r *http.Request) {
 		title = "Mitfahranfrage abgelehnt"
 		msg = fmt.Sprintf("%s hat die Mitfahranfrage abgelehnt — %s, %s", actorName, opponent, date)
 	}
-	notify.Send(h.db, h.cfg, []int{oppositeUserID}, "carpooling", title, msg, "/mitfahrgelegenheiten", notify.NoEmail())
+	notify.SendAsync(h.db, h.cfg, []int{oppositeUserID}, "carpooling", title, msg, "/mitfahrgelegenheiten", notify.NoEmail())
 }

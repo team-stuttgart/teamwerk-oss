@@ -3,6 +3,7 @@ package testutil
 import (
 	"database/sql"
 	"fmt"
+	"github.com/UlrichFrank/teamwerk-oss/internal/background"
 	"os"
 	"path/filepath"
 	"sync"
@@ -112,7 +113,9 @@ func NewDB(t *testing.T) *sql.DB {
 		database.Close()
 		t.Fatalf("testutil.NewDB pragma: %v", err)
 	}
-	t.Cleanup(func() { database.Close() })
+	// Erst laufende Hintergrund-Jobs (notify.SendAsync) abwarten, dann schließen —
+	// sonst schreiben sie in eine geschlossene oder gelöschte Datei.
+	t.Cleanup(func() { background.Wait(); database.Close() })
 	return database
 }
 
