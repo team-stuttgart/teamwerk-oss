@@ -243,7 +243,7 @@ function VideoPlayer({ id, title }: { id: number; title: string }) {
         // master.m3u8 (siehe worker.go writeMasterManifest) sorgt das dafür,
         // dass AirPlay auf AppleTV Bild + Ton zeigt (nicht nur Ton).
         {...{ 'x-webkit-airplay': 'allow' }}
-        className="w-full rounded-lg bg-brand-ink aspect-video"
+        className="w-full rounded-lg bg-brand-ink aspect-video ui-vplayer"
       />
       {masterURL && (
         <div className="mt-2 flex justify-end items-center gap-2">
@@ -251,7 +251,7 @@ function VideoPlayer({ id, title }: { id: number; title: string }) {
             type="button"
             onClick={handleDownload}
             disabled={downloadPhase !== 'idle'}
-            className={`${BTN_SMALL} inline-flex items-center gap-1.5`}
+            className={`${BTN_SMALL} inline-flex items-center gap-1.5 ui-vdl`}
           >
             <Download className="w-4 h-4" />
             {downloadPhase === 'building' ? 'Baue Archiv…' : downloadPhase === 'downloading' ? 'Lädt herunter…' : 'Herunterladen'}
@@ -382,7 +382,7 @@ export default function VideoDetailPage() {
   }
 
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-3xl ui-vdetail">
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4">
         <div className="min-w-0">
           <h1 className={`${PAGE_TITLE} wrap-break-word`}>{video.title}</h1>
@@ -428,7 +428,7 @@ export default function VideoDetailPage() {
             </div>
           </div>
         ) : (
-          <div className="p-3 bg-brand-info/10 border border-brand-info/30 rounded-lg text-sm text-brand-text flex items-start gap-2">
+          <div className="p-3 bg-brand-info/10 border border-brand-info/30 rounded-lg text-sm text-brand-text flex items-start gap-2 ui-vwait">
             <Clock className="w-4 h-4 mt-0.5 shrink-0 text-brand-info" />
             Das Video wird verarbeitet… Sobald es bereit ist, kannst du es hier abspielen.
           </div>
@@ -436,7 +436,7 @@ export default function VideoDetailPage() {
       </div>
 
       {/* Metadaten */}
-      <div className={`${CARD} p-6 space-y-3`}>
+      <div className={`${CARD} p-6 space-y-3 ui-vmeta-card`}>
         <div>
           <div className="text-xs uppercase text-brand-text-muted mb-1">Beschreibung</div>
           <div className="text-sm text-brand-text whitespace-pre-wrap">
@@ -461,7 +461,7 @@ export default function VideoDetailPage() {
             <div className="text-sm text-brand-text">{fmtBytes(video.disk_bytes)}</div>
           </div>
           {video.game_id != null && (
-            <div>
+            <div className="ui-vgame">
               <div className="text-xs uppercase text-brand-text-muted mb-1">Verknüpftes Spiel</div>
               <button
                 onClick={() => navigate(`/termine/spiel/${video.game_id}`)}
