@@ -110,7 +110,7 @@ function StatTable({ title, members, averages, onMember, showGames = true, avgLa
 }) {
   if (members.length === 0) return null
   return (
-    <div className={`${CARD} overflow-hidden`}>
+    <div className={`${CARD} overflow-hidden ui-att-events`}>
       <div className="px-6 py-4 border-b border-brand-border-subtle">
         <h2 className={SECTION_TITLE}>{title}</h2>
       </div>
@@ -155,7 +155,7 @@ function StatTable({ title, members, averages, onMember, showGames = true, avgLa
             tabIndex={0}
             onClick={() => onMember(m.member_id)}
             onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') onMember(m.member_id) }}
-            className="w-full text-left px-4 py-3 flex items-start justify-between gap-2 hover:bg-brand-table-select transition-colors cursor-pointer"
+            className="w-full text-left px-4 py-3 flex items-start justify-between gap-2 hover:bg-brand-table-select transition-colors cursor-pointer ui-att-row"
           >
             <div className="min-w-0">
               <div className="font-medium text-brand-text mb-1">

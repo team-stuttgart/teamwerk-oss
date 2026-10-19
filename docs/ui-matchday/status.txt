@@ -12,3 +12,4 @@
 2.1 | umgesetzt | Avatar-Kopf mit Initialen, weiße Abschnitte, eckige Schalter (Schalter nicht im Bildpaar sichtbar)
 3.4 | umgesetzt | Einstiegsseiten auf vollem Spielfeld, Logo groß, Formular in weißer Box; Passwortfeld über Marker angeglichen. Offen: roter Text auf Gelb bei ungültiger Einladung
 2.4 | in-arbeit | Tabelle, Spielkarten, Ranglisten umgesetzt; Bildprüfung mit Staffeldaten im Demo-Verein steht aus
+2.5 | in-arbeit | Zähler-Kacheln, Stempel, Tagebuch-Balken und Eintragskarten umgesetzt; Bildprüfung mit Tagebuchdaten steht aus

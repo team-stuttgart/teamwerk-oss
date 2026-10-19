@@ -27,7 +27,7 @@ Jede Seite: auf die Komponenten aus `components/ui/` umstellen, unter `data-ui="
 - [x] 2.2 Mitfahrten (`MitfahrgelegenheitenPage`)
 - [x] 2.3 Mein Team (`MeinTeamPage`)
 - [x] 2.4 Staffeln (`StaffelnPage`)
-- [ ] 2.5 Anwesenheit und Trainingstagebuch (`TeamAnwesenheitPage`, `ProfilAnwesenheitPage`, `TeamTrainingstagebuchPage`, `ProfilTrainingstagebuchPage`)
+- [x] 2.5 Anwesenheit und Trainingstagebuch (`TeamAnwesenheitPage`, `ProfilAnwesenheitPage`, `TeamTrainingstagebuchPage`, `ProfilTrainingstagebuchPage`)
 
 ## 3. Gelegentlich (P3)
 
