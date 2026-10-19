@@ -4,7 +4,9 @@ import { PASSWORD_ROTATION_REASON } from '../lib/passwordTexts'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { useRegisterSW } from 'virtual:pwa-register/react'
-import { Menu, X, Eye, RefreshCw, ChevronDown, ChevronRight, ChevronLeft, AlertTriangle } from 'lucide-react'
+import { Menu, X, Eye, RefreshCw, ChevronDown, ChevronRight, ChevronLeft, AlertTriangle, Home, CalendarDays, ClipboardList, MessageSquare } from 'lucide-react'
+import { BottomNav, type BottomNavItem } from './ui'
+import { useUiVariant } from '../lib/uiVariant'
 import ChangelogModal from './ChangelogModal'
 import MaintenanceBanner from './MaintenanceBanner'
 import { useAuth } from '../contexts/AuthContext'
@@ -351,6 +353,19 @@ export default function AppShell() {
   // die navRoutes-Filterung umgehen, daher der Weg über die Modul-Summen.
   const navBadgeTotal = visibleModules.reduce((s, m) => s + m.badge, 0)
 
+  // Variante „matchday“ auf dem Handy: Tab-Leiste unten statt Hamburger
+  // (Change ui-matchday, mobile-navigation). Einträge nur, wenn die Route nach
+  // Rechten sichtbar ist; „Mehr“ öffnet die volle Navigation.
+  const matchdayNav = useUiVariant() === 'matchday' && isMobile
+  const canSee = (to: string) => navRoutes.size === 0 || navRoutes.has(to)
+  const bottomItems: BottomNavItem[] = [
+    { key: 'start', label: 'Start', to: '/', icon: <Home className="w-5 h-5" />, match: ['/'] },
+    ...(canSee('/termine') ? [{ key: 'kalender', label: 'Kalender', to: '/termine', icon: <CalendarDays className="w-5 h-5" />, match: ['/termine', '/kalender'] }] : []),
+    ...(canSee('/dienste') ? [{ key: 'dienste', label: 'Dienste', to: '/dienste', icon: <ClipboardList className="w-5 h-5" />, match: ['/dienste'] }] : []),
+    ...(canSee('/chat') ? [{ key: 'chat', label: 'Chat', to: '/chat', icon: <MessageSquare className="w-5 h-5" />, match: ['/chat'], badge: navBadges['/chat'] }] : []),
+    { key: 'mehr', label: 'Mehr', icon: <Menu className="w-5 h-5" />, onClick: () => setSidebarOpen(true) },
+  ]
+
   const sidebar = (
     <aside className="w-56 bg-brand-gray text-brand-ink flex flex-col overflow-y-auto">
       <div className="px-4 py-5 border-b border-brand-ink/10 flex items-center justify-between">
@@ -484,8 +499,8 @@ export default function AppShell() {
 
       <div className="flex-1 flex flex-col min-h-0 min-w-0">
         {/* Mobile header */}
-        <header className="sm:hidden bg-brand-white border-b border-brand-ink/10 px-4 py-4 flex items-center gap-3">
-          <button
+        <header className={`sm:hidden bg-brand-white border-b border-brand-ink/10 px-4 flex items-center gap-3 ${matchdayNav ? 'py-2.5 ui-appbar' : 'py-4'}`}>
+          {!matchdayNav && <button
             onClick={() => setSidebarOpen(!sidebarOpen)}
             aria-label={navBadgeTotal > 0
               ? `Menü öffnen, ${navBadgeTotal} ungelesene ${navBadgeTotal === 1 ? 'Nachricht' : 'Nachrichten'}`
@@ -503,7 +518,7 @@ export default function AppShell() {
                 className="absolute top-0 right-0 w-2.5 h-2.5 rounded-full bg-brand-accent ring-1 ring-brand-ink/30"
               />
             )}
-          </button>
+          </button>}
           {canGoBack && (
             <button
               onClick={() => navigate(-1)}
@@ -514,7 +529,9 @@ export default function AppShell() {
               <span className="text-sm">Zurück</span>
             </button>
           )}
-          <span className="font-bold text-lg">TeamWERK</span>
+          {matchdayNav
+            ? <span className="flex items-center gap-2 min-w-0"><img src={instance.logo_url} alt="" className="w-8 h-8 shrink-0" /><span className="ui-appbar-name truncate">{instance.short_name}</span></span>
+            : <span className="font-bold text-lg">TeamWERK</span>}
         </header>
 
         {/* Update banner */}
@@ -621,6 +638,7 @@ export default function AppShell() {
           </HistoryBaseContext.Provider>
         </main>
         </div>
+        {matchdayNav && <BottomNav items={bottomItems} fallbackActive="mehr" />}
       </div>
 
       {showChangelog && <ChangelogModal onClose={() => setShowChangelog(false)} />}
