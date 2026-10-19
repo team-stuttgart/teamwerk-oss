@@ -35,9 +35,12 @@
 2.2 | trainer-mobil  | /mitfahrgelegenheiten              | p2-mitfahrten
 2.3 | trainer-mobil  | /mein-team?team={trainer_team}     | p2-mein-team
 2.4 | trainer-mobil  | /staffeln                          | p2-staffeln
+2.4 | trainer-mobil  | /staffeln                          | p2-staffeln-spielplan    | Spielplan
+2.4 | trainer-mobil  | /staffeln                          | p2-staffeln-ranglisten   | Ranglisten
 2.5 | trainer-mobil  | /anwesenheit                       | p2-anwesenheit
 2.5 | trainer-mobil  | /trainingstagebuch                 | p2-trainingstagebuch
 2.5 | trainer-mobil  | /profil/trainingstagebuch          | p2-mein-trainingstagebuch
+2.5 | trainer-mobil  | /profil/anwesenheit                | p2-mein-anwesenheit
 
 # P3 gelegentlich
 3.1 | trainer-mobil  | /videos                            | p3-videos

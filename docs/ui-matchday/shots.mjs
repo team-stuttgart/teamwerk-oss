@@ -38,8 +38,8 @@ const browser = await chromium.launch()
 async function context(base, persona) {
   const { email, mobile } = PERSONAS[persona]
   const ctx = await browser.newContext(mobile
-    ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'de-DE', timezoneId: 'Europe/Berlin' }
-    : { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, locale: 'de-DE', timezoneId: 'Europe/Berlin' })
+    ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block', locale: 'de-DE', timezoneId: 'Europe/Berlin' }
+    : { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, serviceWorkers: 'block', locale: 'de-DE', timezoneId: 'Europe/Berlin' })
   const page = await ctx.newPage()
   if (email) {
     await page.goto(base + '/login')
@@ -48,7 +48,8 @@ async function context(base, persona) {
     await page.locator('input[type="password"]').press('Enter')
     await page.waitForFunction(() => !location.pathname.startsWith('/login'), null, { timeout: 15000 })
   }
-  return { ctx, page }
+  await page.close() // jede Aufnahme bekommt eine frische Seite: offene SSE-Streams (Limit 6 je Host) blockieren sonst spätere Abrufe
+  return { ctx }
 }
 
 // Warten, bis die Seite steht. Nicht auf „networkidle“: die App hält SSE-Streams
@@ -56,7 +57,17 @@ async function context(base, persona) {
 async function settle(page) {
   await page.waitForLoadState('load').catch(() => {})
   await page.waitForFunction(() => !document.querySelector('.animate-pulse, .animate-spin'), null, { timeout: 8000 }).catch(() => {})
+  // Textplatzhalter („Laden…“) ohne Pulse-Klasse: ebenfalls abwarten
+  await page.waitForFunction(() => !/^\s*Laden…?\s*$/m.test(document.querySelector('main')?.innerText ?? ''), null, { timeout: 10000 }).catch(() => {})
   await page.waitForTimeout(400)
+  // Hängt die Seite trotzdem in „Laden…“ (Race beim ersten Abruf nach Token-Refresh), einmal neu laden
+  for (let i = 0; i < 2; i++) {
+    const stuck = await page.evaluate(() => /^\s*Laden…?\s*$/m.test(document.querySelector('main')?.innerText ?? ''))
+    if (!stuck) break
+    await page.reload()
+    await page.waitForLoadState('load').catch(() => {})
+    await page.waitForTimeout(2500)
+  }
 }
 
 async function shoot(page, base, s, file) {
@@ -86,7 +97,7 @@ async function shoot(page, base, s, file) {
     }
     await settle(page)
   }
-  await page.waitForTimeout(900)
+  await page.waitForTimeout(2500)
   if (s.crop) {
     const el = page.locator(s.crop).first()
     if (await el.count()) { await el.screenshot({ path: file, type: 'jpeg', quality: 80 }); return }
@@ -99,7 +110,9 @@ for (const persona of [...new Set(shots.map(s => s.persona))]) {
   const sessions = { alt: await context(BASE_ALT, persona), neu: await context(BASE_NEU, persona) }
   for (const s of shots.filter(x => x.persona === persona)) {
     for (const [which, base] of [['alt', BASE_ALT], ['neu', BASE_NEU]]) {
-      await shoot(sessions[which].page, base, s, `${outDir}/${which}/${s.name}.jpg`)
+      const page = await sessions[which].ctx.newPage()
+      await shoot(page, base, s, `${outDir}/${which}/${s.name}.jpg`)
+      await page.close()
     }
     console.log(`  ${s.task.padEnd(4)} ${s.name}  ←  ${persona} ${s.route}${s.click ? ` [${s.click}]` : ''}`)
   }

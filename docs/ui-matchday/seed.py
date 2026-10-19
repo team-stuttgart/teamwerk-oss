@@ -366,6 +366,103 @@ def _():
     ins("message_reads", message_id=first, user_id=trainer_u, read_at=ts("2026-10-18", "13:00"))
 
 
+# --- BWHV-Staffel (alles erfunden, kein Abruf beim Verband) -----------------
+STAFFEL = "M-OL-DEMO"
+
+
+@section("BWHV-Staffel")
+def _():
+    import random
+    rnd = random.Random(2026)
+    me = "Team Stuttgart"
+    # Gegner in Runde 1..7 (Runde 5-7 = die verknüpften eigenen Spiele)
+    opps = ["TSV Waldheim", "FC Fiktivdorf", "SV Beispielhausen", "TV Musterbach",
+            "SG Beispielhausen", "TSV Probstadt", "HSG Nordhausen"]
+    n = len(opps)
+    rounds = [date(2026, 9, 5) + timedelta(days=7 * i) for i in range(n)]
+    st = ins("bwhv_staffeln", season_id=season, code=STAFFEL, name="Oberliga Herren Demo",
+             org_id=216, period_id="demo")
+    db.execute("UPDATE kader SET staffel=? WHERE id=?", (STAFFEL, kader["h1"]))
+    own_games = {"2026-10-03": games["h1_p1"], "2026-10-10": games["h1_p2"], "2026-10-17": games["h1_p3"],
+                 "2026-10-24": games["h1_n1"], "2026-10-31": games["h1_n2"],
+                 "2026-11-07": games["h1_n3"], "2026-11-14": games["h1_n4"]}
+    for dd, gid in own_games.items():
+        db.execute("UPDATE games SET external_id=? WHERE id=?", ("D" + dd.replace("-", ""), gid))
+    fixtures = []  # (date, time, home, guest, played)
+    for r, dd in enumerate(rounds):
+        rest = [opps[(r + k) % n] for k in range(1, n)]
+        pairs = [(me, opps[r])] + [(rest[i], rest[-1 - i]) for i in range(3)]
+        for i, (a_, b_) in enumerate(pairs):
+            h, g = (a_, b_) if (r + i) % 2 == 0 else (b_, a_)
+            fixtures.append((dd.isoformat(), "19:30" if me in (h, g) else "18:00", h, g, True))
+    future = [("2026-10-24", "19:30", me, "TV Musterbach"), ("2026-10-31", "18:00", "SV Beispielhausen", me),
+              ("2026-11-07", "19:30", me, "TSV Probstadt"), ("2026-11-14", "20:00", "TV Musterbach", me)]
+    for dd, tm, h, g in future:
+        others = [t for t in opps if t not in (h, g)]
+        fixtures.append((dd, tm, h, g, False))
+        for i in range(3):
+            fixtures.append((dd, "18:00", others[i], others[-1 - i], False))
+    bw = {}
+    for no, (dd, tm, h, g, played) in enumerate(fixtures):
+        gid = own_games.get(dd) if me in (h, g) else None
+        hg = ag = hht = aht = None
+        if played:
+            hg, ag = rnd.randint(24, 33), rnd.randint(22, 31)
+            if me == h:
+                hg = max(hg, ag + rnd.randint(-2, 6))
+            elif me == g:
+                ag = max(ag, hg + rnd.randint(-2, 6))
+            if dd == "2026-10-17" and me in (h, g):
+                hg, ag = 31, 27
+            hht, aht = hg // 2 - rnd.randint(0, 2), ag // 2 + rnd.randint(-1, 1)
+        no_s = "D" + dd.replace("-", "") if gid else f"D9{no:03d}"
+        bid = ins("bwhv_games", staffel_id=st, game_no=no_s, sgid=str(7000 + no) if played else "",
+                  game_id=gid, date=dd, time=tm, home_team=h, guest_team=g, home_goals=hg, guest_goals=ag,
+                  home_goals_ht=hht, guest_goals_ht=aht)
+        bw[bid] = (dd, h, g, hg, ag, played)
+    tab = {t: dict(g=0, w=0, d=0, l=0, gf=0, ga=0) for t in opps + [me]}
+    for dd, h, g, hg, ag, played in bw.values():
+        if not played:
+            continue
+        for t, f, a_ in ((h, hg, ag), (g, ag, hg)):
+            x = tab[t]
+            x["g"] += 1; x["gf"] += f; x["ga"] += a_
+            x["w" if f > a_ else "d" if f == a_ else "l"] += 1
+    order = sorted(tab, key=lambda t: (-(2 * tab[t]["w"] + tab[t]["d"]), -(tab[t]["gf"] - tab[t]["ga"]), t))
+    rows = [{"Position": i + 1, "TeamName": t, "Games": tab[t]["g"], "Won": tab[t]["w"],
+             "Drawn": tab[t]["d"], "Lost": tab[t]["l"], "GoalsFor": tab[t]["gf"],
+             "GoalsAgainst": tab[t]["ga"], "PointsPlus": 2 * tab[t]["w"] + tab[t]["d"],
+             "PointsMinus": 2 * (tab[t]["g"] - tab[t]["w"]) - tab[t]["d"]} for i, t in enumerate(order)]
+    db.execute("UPDATE bwhv_staffeln SET table_json=?, polled_at=? WHERE id=?",
+               (json.dumps(rows), "2026-10-19T06:00:00Z", st))
+    FN = ["Jan", "Tobias", "Marcel", "Dennis", "Sven", "Kai", "Lars", "Nils", "Timo", "Ole"]
+    LN = ["Albrecht", "Brandl", "Conrad", "Dreher", "Ebert", "Fiedler", "Gruber", "Heller", "Ihle", "Jahn"]
+    roster = {me: []}
+    for mid in M["h1"][1:9]:
+        fn, ln = name_of(mid)
+        roster[me].append(ins("bwhv_players", staffel_id=st, team_name=me, name=f"{fn} {ln}", member_id=mid))
+    for ti, t in enumerate(opps):
+        roster[t] = [ins("bwhv_players", staffel_id=st, team_name=t,
+                         name=f"{FN[(ti + i) % 10]} {LN[(ti * 3 + i) % 10]}") for i in range(7)]
+    shares = (0.30, 0.20, 0.16, 0.12, 0.08, 0.05, 0.03, 0.02)
+    for bid, (dd, h, g, hg, ag, played) in bw.items():
+        if not played:
+            continue
+        rid = ins("bwhv_reports", bwhv_game_id=bid, sgid=str(bid), state="parsed",
+                  spectators=str(80 + bid * 7 % 120), parsed_at="2026-10-19 06:10:00")
+        for side, team, goals in (("home", h, hg), ("guest", g, ag)):
+            ps = roster[team]
+            left = goals
+            for i, pid in enumerate(ps):
+                share = left if i == len(ps) - 1 else min(left, max(0, round(goals * shares[i]) + rnd.randint(-1, 1)))
+                left -= share
+                att = min(share, rnd.randint(0, 3)) if i < 4 else 0
+                ins("bwhv_player_games", report_id=rid, player_id=pid, side=side, jersey_number=2 + i,
+                    goals=share, seven_m_attempts=att + (1 if att and rnd.random() < .4 else 0),
+                    seven_m_goals=att, two_min=1 if rnd.random() < .22 else 0,
+                    yellow=1 if rnd.random() < .12 else 0, red=0)
+
+
 # --- Fahrgemeinschaften, Tagebuch, Abwesenheit ------------------------------
 @section("Fahrgemeinschaften")
 def _():
@@ -380,12 +477,19 @@ def _():
 
 @section("Trainingstagebuch")
 def _():
-    for off, kind, mins, rpe, note in ((-12, "kraft", 60, 7, "Beine und Rumpf"),
-                                       (-9, "ausdauer", 45, 6, "Intervalle"),
-                                       (-5, "technik", 40, 5, "Wurfserien"),
-                                       (-2, "athletik", 50, 8, None)):
+    kinds = ("kraft", "ausdauer", "technik", "athletik", "beweglichkeit", "reha", "sonstiges")
+    notes = ("Beine und Rumpf", "Intervalle 4x4", "Wurfserien", None, "Mobility und Dehnen",
+             "Lockerer Lauf", "Sprungkraft", "Schulter stabilisieren")
+    # Trainer-Persona: sieben Einheiten in den letzten drei Wochen
+    for i, off in enumerate((-20, -17, -14, -12, -9, -5, -2)):
         ins("training_diary_entries", member_id=trainer_m, season_id=season, trained_on=d(off),
-            kind=kind, duration_min=mins, rpe=rpe, note=note)
+            kind=kinds[i % 4], duration_min=40 + (i * 7) % 35, rpe=5 + (i * 3) % 5, note=notes[i % len(notes)])
+    # weitere Herren-1-Spieler für die Mannschaftsübersicht
+    for j, mid in enumerate(M["h1"][2:6]):
+        for k in range(3 + j):
+            ins("training_diary_entries", member_id=mid, season_id=season, trained_on=d(-1 - 4 * k - j),
+                kind=kinds[(j + k) % len(kinds)], duration_min=35 + (j * 10 + k * 5) % 40,
+                rpe=4 + (j + k * 2) % 6, note=notes[(j + k) % len(notes)])
 
 
 @section("Abwesenheit")
