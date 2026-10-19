@@ -6,3 +6,4 @@
 1.3 | umgesetzt | Kopf mit KW, Navigation und Filtern; Wochenraster in Vereinsfarben (Heim Ink, Auswärts Rahmen, Training Ink-Kante, Event gelb). Folgepunkte: Kombi Monat/Woche/Tag, Ansichts-Chips, Rollen-Voreinstellungen, Dienst-Kachel
 1.4 | umgesetzt | Matrix: feste Namensspalte, Heimspiel-Spalte Ink, Trenner Bisher/Geplant, Anwesenheit als Quadrate, Aufstellung gelb, eigene Zeile gelb, Fußzeile „dabei“
 1.5 | umgesetzt | Dienste nach Spiel gruppiert, „Dein Dienst“-Stempel, Eintragen/Austragen direkt; Rangliste mit Rang, Balken, eigener Zeile gelb. Folgepunkte: Dienstkonto im Kopf (API), Link zur Rangliste
+1.6 | umgesetzt | Liste mit Avataren und Badges, Unterhaltung mit kompaktem Spielfeld-Kopf, eigene Blasen gelb, eckige Eingabezeile; Scroll-/Bildlogik unverändert. Prüfen auf echtem iPhone (Blasentext 16 px). Folgepunkte: Suchfeld, Zurück-Pfeil, „Gelesen von“

@@ -28,6 +28,7 @@
 1.5 | trainer-mobil  | /dienste                           | p1-dienste
 1.5 | trainer-mobil  | /dienste/rangliste                 | p1-dienst-rangliste
 1.6 | trainer-mobil  | /chat                              | p1-chat-liste
+1.6 | trainer-mobil  | /chat                              | p1-chat-verlauf          | Herren 1
 
 # P2 wöchentlich
 2.1 | trainer-mobil  | /profil                            | p2-profil

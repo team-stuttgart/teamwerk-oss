@@ -82,8 +82,8 @@ export default function ChatPollCard({ poll, question, messageId, isOwn, onOpenV
   }
 
   return (
-    <div className="min-w-[220px] max-w-full">
-      <p className="font-medium whitespace-pre-wrap wrap-break-word">{question}</p>
+    <div className="min-w-[220px] max-w-full ui-chat-poll">
+      <p className="font-medium whitespace-pre-wrap wrap-break-word ui-chat-poll-q">{question}</p>
       <p className="mt-0.5 text-xs opacity-70">
         {closed
           ? 'Beendet'
@@ -108,7 +108,7 @@ export default function ChatPollCard({ poll, question, messageId, isOwn, onOpenV
               type="button"
               onClick={() => vote(opt.id)}
               disabled={closed}
-              className={`w-full text-left rounded-md border border-brand-border-subtle px-2 py-2.5 sm:py-1.5 transition-colors disabled:cursor-default ${
+              className={`w-full text-left rounded-md border border-brand-border-subtle px-2 py-2.5 sm:py-1.5 transition-colors disabled:cursor-default ui-chat-poll-opt ${
                 closed ? '' : 'hover:bg-brand-table-select'
               }`}
             >
@@ -117,8 +117,8 @@ export default function ChatPollCard({ poll, question, messageId, isOwn, onOpenV
                 <span className="flex-1 min-w-0 truncate">{opt.label}</span>
                 <span className="shrink-0 font-medium">{opt.count}</span>
               </span>
-              <span className="mt-1 block h-1.5 rounded-full overflow-hidden bg-brand-border-subtle">
-                <span className="block h-full bg-brand-accent" style={{ width: `${pct}%` }} />
+              <span className="mt-1 block h-1.5 rounded-full overflow-hidden bg-brand-border-subtle ui-chat-poll-track">
+                <span className="block h-full bg-brand-accent ui-chat-poll-fill" style={{ width: `${pct}%` }} />
               </span>
             </button>
           )

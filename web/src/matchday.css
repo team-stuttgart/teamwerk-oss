@@ -500,3 +500,131 @@
 [data-ui='matchday'] .ui-duty-leer { margin: 2.5rem 0.5rem 0; text-align: left; max-width: 32rem; }
 [data-ui='matchday'] .ui-duty-leer p { font-size: 1.0625rem; color: var(--color-brand-text-muted); }
 [data-ui='matchday'] p.ui-duty-leer { margin-left: 0.5rem; margin-right: 0; }
+
+/* ---------- Chat (ui-matchday 1.6) ---------- */
+/* Nur Farbe, Form und Schrift. Die Box der Bilder (width/aspect-ratio aus
+   AuthImage, feste Raster-Geometrie) und das DOM, an dem die Scroll-Logik hängt,
+   bleiben unberührt (Gotchas in docs/agent/domains/chat.md). */
+
+/* Seitenkopf „Nachrichten": Spielfeld wie .ui-page-header, randlos über das Padding von <main> */
+[data-ui='matchday'] :is(.ui-chat-head, .ui-chat-conv-head) {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--color-brand-accent);
+  color: var(--color-brand-ink);
+}
+[data-ui='matchday'] .ui-chat-head { margin: -0.75rem -1rem 0.75rem; padding: 0.75rem 1rem 1.75rem; }
+[data-ui='matchday'] :is(.ui-chat-head, .ui-chat-conv-head)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: color-mix(in srgb, var(--color-brand-ink) 28%, transparent);
+  -webkit-mask: var(--md-court) center bottom / max(100%, 375px) auto no-repeat;
+  mask: var(--md-court) center bottom / max(100%, 375px) auto no-repeat;
+  pointer-events: none;
+}
+[data-ui='matchday'] :is(.ui-chat-head, .ui-chat-conv-head)::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: -1px;
+  height: 16px;
+  background: var(--md-surface);
+  clip-path: polygon(0 100%, 100% 0, 100% 100%);
+  pointer-events: none;
+}
+
+/* Liste: Tabs in Condensed, Zeilen weiß mit Haarlinie, Avatar aus data-initials */
+[data-ui='matchday'] .ui-chat-list { background: var(--color-brand-white); border: 1px solid var(--md-hair); }
+[data-ui='matchday'] .ui-chat-tabs { border-bottom: 2px solid var(--color-brand-ink); }
+[data-ui='matchday'] .ui-chat-tab {
+  font-family: var(--md-display); font-style: italic; font-weight: 800; text-transform: uppercase; font-size: 1rem;
+  border-bottom-width: 0; color: var(--color-brand-text-muted);
+}
+[data-ui='matchday'] .ui-chat-tab-on { color: var(--color-brand-ink); box-shadow: inset 0 -5px 0 var(--color-brand-accent); }
+[data-ui='matchday'] .ui-chat-row { background: var(--color-brand-white); border-color: var(--md-hair); }
+[data-ui='matchday'] .ui-chat-row:hover, [data-ui='matchday'] .ui-chat-row-on { background: var(--md-surface); }
+[data-ui='matchday'] .ui-chat-row-main[data-initials] {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  column-gap: 0.75rem;
+  align-items: center;
+  min-height: 68px;
+  padding-left: 0.75rem;
+}
+[data-ui='matchday'] .ui-chat-row-main[data-initials]::before {
+  content: attr(data-initials);
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  width: 2.5rem; height: 2.5rem;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  box-sizing: border-box;
+  font: italic 800 0.9375rem/1 var(--md-display);
+  background: var(--color-brand-ink);
+  color: var(--color-brand-accent);
+}
+[data-ui='matchday'] .ui-chat-av-group::before { background: var(--color-brand-accent); color: var(--color-brand-ink); border: 2px solid var(--color-brand-ink); }
+[data-ui='matchday'] .ui-chat-row-main[data-initials] > div { grid-column: 2; }
+[data-ui='matchday'] .ui-chat-name { font-size: 1rem; font-weight: 700; color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-chat-last { font-size: 0.875rem; color: var(--color-brand-text-muted); }
+[data-ui='matchday'] .ui-chat-time { font-size: 0.875rem; color: var(--color-brand-text-muted); font-variant-numeric: tabular-nums; }
+[data-ui='matchday'] .ui-chat-badge {
+  min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px;
+  border: 1.5px solid var(--color-brand-ink);
+  font-size: 0.8125rem; font-weight: 700; line-height: 19px; text-align: center;
+}
+
+/* Gespräch: kompakter Spielfeld-Kopf, Verlauf auf grauem Grund */
+[data-ui='matchday'] .ui-chat-pane { background: var(--color-brand-white); border: 1px solid var(--md-hair); }
+[data-ui='matchday'] .ui-chat-conv-head { border-bottom: 0; padding-bottom: 1.5rem; }
+[data-ui='matchday'] .ui-chat-conv-head :is(button, span) { color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-chat-conv-name { font: italic 900 1.5rem/1 var(--md-display); text-transform: uppercase; }
+[data-ui='matchday'] .ui-chat-conv-count { font-size: 0.875rem; font-weight: 600; }
+[data-ui='matchday'] .ui-chat-msgs { background: var(--md-surface); }
+[data-ui='matchday'] .ui-chat-system { border-radius: 0; background: var(--color-brand-white); }
+
+/* Tagestrenner: Condensed, Linien als Haarlinie */
+[data-ui='matchday'] .ui-chat-day { color: var(--color-brand-text-muted); }
+[data-ui='matchday'] .ui-chat-day > div { background: var(--md-hair); }
+[data-ui='matchday'] .ui-chat-day > span { font: italic 800 0.875rem/1 var(--md-display); text-transform: uppercase; letter-spacing: 0.04em; }
+
+/* Blasen: eckig; fremde weiß, eigene gelb mit Ink-Rahmen (als Inset-Schatten, ändert keine Box) */
+[data-ui='matchday'] .ui-chat-bubble { border-radius: 0; font-size: 1rem; }
+[data-ui='matchday'] .ui-chat-in { background: var(--color-brand-white); border-color: var(--md-hair); color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-chat-own { box-shadow: inset 0 0 0 2px var(--color-brand-ink); }
+[data-ui='matchday'] .ui-chat-sender { font-weight: 700; color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-chat-meta, [data-ui='matchday'] .ui-chat-meta :is(span, button) { color: var(--color-brand-text-muted); }
+[data-ui='matchday'] .ui-chat-meta svg { color: var(--color-brand-ink); }
+[data-ui='matchday'] :is(.ui-chat-img, .ui-chat-tile) { border-radius: 0; }
+
+/* Umfrage: Akzentkante links, Balken Ink */
+[data-ui='matchday'] .ui-chat-poll { border-left: 4px solid var(--color-brand-accent); padding-left: 0.75rem; }
+[data-ui='matchday'] .ui-chat-own .ui-chat-poll { border-left-color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-chat-poll-q { font-weight: 600; }
+[data-ui='matchday'] .ui-chat-poll-opt { border-radius: 0; border-color: var(--md-hair); background: var(--color-brand-white); color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-chat-poll-opt > span:first-child { font-size: 0.875rem; }
+[data-ui='matchday'] .ui-chat-poll-track { border-radius: 0; background: var(--md-hair); }
+[data-ui='matchday'] .ui-chat-poll-fill { background: var(--color-brand-ink); }
+
+/* Eingabe: quadratische Werkzeuge, eckiges Feld, Senden gelb */
+[data-ui='matchday'] .ui-chat-composer { background: var(--color-brand-white); border-top: 2px solid var(--color-brand-ink); align-items: flex-end; }
+[data-ui='matchday'] .ui-chat-tool {
+  width: 48px; height: 48px; padding: 0; display: grid; place-items: center;
+  border: 2px solid var(--color-brand-ink); color: var(--color-brand-ink); background: var(--color-brand-white);
+}
+[data-ui='matchday'] .ui-chat-send {
+  min-width: 48px; height: 48px; padding: 0 0.5rem; display: grid; place-items: center; border-radius: 0;
+  border: 2px solid var(--color-brand-ink);
+}
+[data-ui='matchday'] .ui-chat-send svg { width: 1.25rem; height: 1.25rem; }
+
+@media (min-width: 640px) {
+  [data-ui='matchday'] .ui-chat-head { margin: -0.75rem -2rem 1.25rem; padding: 0.75rem 2rem 1.75rem; }
+}
+@media (max-width: 639px) {
+  /* Handy: Liste und Gespräch randlos; offenes Gespräch ersetzt den Seitenkopf */
+  [data-ui='matchday'] .ui-chat-list { width: calc(100% + 2rem); margin: 0 -1rem -1rem; border: 0; }
+  [data-ui='matchday'] .ui-chat-open > .ui-chat-head { display: none; }
+  [data-ui='matchday'] .ui-chat-open .ui-chat-pane { margin: -1rem; border: 0; }
+}

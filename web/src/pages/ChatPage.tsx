@@ -298,6 +298,18 @@ function smoothScrollToBottom(
   requestAnimationFrame(step);
 }
 
+// Initialen für den Avatar der Variante matchday (per CSS aus data-initials):
+// erster Buchstabe der ersten beiden Wörter, „Herren 1" → „H1".
+function convInitials(name: string): string {
+  return name
+    .split(/[\s,]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase();
+}
+
 // ConversationRow rendert eine Zeile der Chat-Liste. Der Drag-Handle (nur für
 // gepinnte Zeilen sichtbar) ist ein eigenes, dediziertes Icon statt „ganze
 // Zeile ziehen" — sonst kollidiert Drag mit dem Öffnen der Konversation per
@@ -334,7 +346,7 @@ function ConversationRow({
     <div
       ref={draggable ? sortable.setNodeRef : undefined}
       style={style}
-      className={`flex items-center border-b border-brand-border-subtle hover:bg-brand-table-select transition-colors ${active ? "bg-brand-table-select" : ""}`}
+      className={`flex items-center border-b border-brand-border-subtle hover:bg-brand-table-select transition-colors ui-chat-row ${active ? "bg-brand-table-select ui-chat-row-on" : ""}`}
     >
       {draggable && (
         <button
@@ -348,17 +360,18 @@ function ConversationRow({
       )}
       <button
         onClick={() => onOpen(conv)}
-        className="flex-1 min-w-0 text-left px-4 py-3"
+        data-initials={convInitials(convName(conv))}
+        className={`flex-1 min-w-0 text-left px-4 py-3 ui-chat-row-main ${conv.type === "group" ? "ui-chat-av-group" : "ui-chat-av-person"}`}
       >
         <div className="flex items-center justify-between gap-2">
-          <span className="flex items-center gap-1 min-w-0 text-sm font-medium text-brand-text">
+          <span className="flex items-center gap-1 min-w-0 text-sm font-medium text-brand-text ui-chat-name">
             {conv.pinned && (
               <Pin className="w-3 h-3 shrink-0 text-brand-text-subtle" />
             )}
             <span className="truncate">{convName(conv)}</span>
           </span>
           {conv.lastMessage && (
-            <span className="text-xs text-brand-text-muted shrink-0">
+            <span className="text-xs text-brand-text-muted shrink-0 ui-chat-time">
               {conversationTimeLabel(
                 new Date(conv.lastMessage.sentAt),
                 new Date(),
@@ -368,14 +381,14 @@ function ConversationRow({
         </div>
         {conv.lastMessage && (
           <div className="flex items-center justify-between gap-2 mt-0.5">
-            <p className="flex items-center gap-1 min-w-0 text-xs text-brand-text-muted">
+            <p className="flex items-center gap-1 min-w-0 text-xs text-brand-text-muted ui-chat-last">
               {conv.lastMessage.isPoll && (
                 <BarChart3 className="w-3 h-3 shrink-0" />
               )}
               <span className="truncate">{conv.lastMessage.body}</span>
             </p>
             {conv.unreadCount > 0 && (
-              <span className="bg-brand-accent text-brand-ink text-xs font-bold rounded-full px-1.5 shrink-0">
+              <span className="bg-brand-accent text-brand-ink text-xs font-bold rounded-full px-1.5 shrink-0 ui-chat-badge">
                 {conv.unreadCount}
               </span>
             )}
@@ -1689,8 +1702,10 @@ export default function ChatPage() {
     msg.senderId === user?.id || hasCapability("moderate_chat");
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex items-center justify-between mb-4">
+    <div
+      className={`flex flex-col h-full ui-chat ${isMobile && mobileShowChat ? "ui-chat-open" : ""}`}
+    >
+      <div className="flex items-center justify-between mb-4 ui-chat-head">
         <h1 className={`${PAGE_TITLE} flex items-center gap-2`}>
           Nachrichten
         </h1>
@@ -1707,30 +1722,30 @@ export default function ChatPage() {
       <div className="flex flex-1 min-h-0 gap-4">
         {/* Left panel: list */}
         <div
-          className={`${isMobile && mobileShowChat ? "hidden" : "flex"} flex-col w-full sm:w-72 ${CARD} overflow-hidden`}
+          className={`${isMobile && mobileShowChat ? "hidden" : "flex"} flex-col w-full sm:w-72 ${CARD} overflow-hidden ui-chat-list`}
         >
           {/* Tabs */}
-          <div className="flex border-b border-brand-border-subtle">
+          <div className="flex border-b border-brand-border-subtle ui-chat-tabs">
             <button
               onClick={() => setTab("chats")}
-              className={`flex-1 py-3 text-sm font-medium flex items-center justify-center gap-1.5 transition-colors ${tab === "chats" ? "text-brand-text border-b-2 border-brand-accent" : "text-brand-text-muted hover:text-brand-text"}`}
+              className={`flex-1 py-3 text-sm font-medium flex items-center justify-center gap-1.5 transition-colors ui-chat-tab ${tab === "chats" ? "text-brand-text border-b-2 border-brand-accent ui-chat-tab-on" : "text-brand-text-muted hover:text-brand-text"}`}
             >
               <MessageSquare className="w-4 h-4" />
               Chats
               {unread.conversations > 0 && (
-                <span className="bg-brand-accent text-brand-ink text-xs font-bold rounded-full px-1.5">
+                <span className="bg-brand-accent text-brand-ink text-xs font-bold rounded-full px-1.5 ui-chat-badge">
                   {unread.conversations}
                 </span>
               )}
             </button>
             <button
               onClick={() => setTab("broadcasts")}
-              className={`flex-1 py-3 text-sm font-medium flex items-center justify-center gap-1.5 transition-colors ${tab === "broadcasts" ? "text-brand-text border-b-2 border-brand-accent" : "text-brand-text-muted hover:text-brand-text"}`}
+              className={`flex-1 py-3 text-sm font-medium flex items-center justify-center gap-1.5 transition-colors ui-chat-tab ${tab === "broadcasts" ? "text-brand-text border-b-2 border-brand-accent ui-chat-tab-on" : "text-brand-text-muted hover:text-brand-text"}`}
             >
               <Megaphone className="w-4 h-4" />
               Mitteilungen
               {unread.broadcasts > 0 && (
-                <span className="bg-brand-accent text-brand-ink text-xs font-bold rounded-full px-1.5">
+                <span className="bg-brand-accent text-brand-ink text-xs font-bold rounded-full px-1.5 ui-chat-badge">
                   {unread.broadcasts}
                 </span>
               )}
@@ -1817,7 +1832,7 @@ export default function ChatPage() {
                 {broadcasts.map((bc) => (
                   <div
                     key={bc.id}
-                    className={`flex items-center border-b border-brand-border-subtle hover:bg-brand-table-select transition-colors ${activeBroadcast?.id === bc.id ? "bg-brand-table-select" : ""}`}
+                    className={`flex items-center border-b border-brand-border-subtle hover:bg-brand-table-select transition-colors ui-chat-row ${activeBroadcast?.id === bc.id ? "bg-brand-table-select ui-chat-row-on" : ""}`}
                   >
                     <button
                       onClick={() => openBroadcast(bc)}
@@ -1853,11 +1868,11 @@ export default function ChatPage() {
 
         {/* Right panel: active chat or broadcast */}
         <div
-          className={`${isMobile && !mobileShowChat ? "hidden" : "flex"} flex-col flex-1 min-w-0 ${CARD} overflow-hidden`}
+          className={`${isMobile && !mobileShowChat ? "hidden" : "flex"} flex-col flex-1 min-w-0 ${CARD} overflow-hidden ui-chat-pane`}
         >
           {activeConv && tab === "chats" && (
             <>
-              <div className="flex items-center justify-between px-4 py-3 border-b border-brand-border-subtle">
+              <div className="flex items-center justify-between px-4 py-3 border-b border-brand-border-subtle ui-chat-conv-head">
                 <div className="flex items-center gap-2 min-w-0">
                   {isMobile && (
                     <button
@@ -1868,13 +1883,13 @@ export default function ChatPage() {
                       <X className="w-5 h-5" />
                     </button>
                   )}
-                  <span className="font-semibold text-brand-text truncate">
+                  <span className="font-semibold text-brand-text truncate ui-chat-conv-name">
                     {convName(activeConv)}
                   </span>
                   {activeConv.type === "group" && (
                     <button
                       onClick={() => setShowParticipants(true)}
-                      className="text-xs text-brand-text-subtle hover:text-brand-text shrink-0 inline-flex items-center"
+                      className="text-xs text-brand-text-subtle hover:text-brand-text shrink-0 inline-flex items-center ui-chat-conv-count"
                       aria-label="Teilnehmer anzeigen"
                     >
                       <Users className="w-3.5 h-3.5 mr-0.5" />
@@ -1961,7 +1976,7 @@ export default function ChatPage() {
                   items={messages}
                   estimatedRowHeight={64}
                   threshold={Number.MAX_SAFE_INTEGER}
-                  className="flex-1 overflow-y-auto overflow-x-hidden p-4 flex flex-col gap-2"
+                  className="flex-1 overflow-y-auto overflow-x-hidden p-4 flex flex-col gap-2 ui-chat-msgs"
                   footer={<div ref={messagesEndRef} />}
                   renderRow={(msg, index) => {
                     const now = new Date();
@@ -2008,7 +2023,7 @@ export default function ChatPage() {
                           {sep}
                           {unread}
                           <div className="flex justify-center my-1">
-                            <span className="text-xs text-brand-text-muted bg-brand-surface-card px-3 py-1 rounded-full">
+                            <span className="text-xs text-brand-text-muted bg-brand-surface-card px-3 py-1 rounded-full ui-chat-system">
                               {msg.senderName} {msg.preview}
                             </span>
                           </div>
@@ -2095,7 +2110,7 @@ export default function ChatPage() {
                 />
               )}
 
-              <div className="px-4 py-3 border-t border-brand-border-subtle flex gap-2 items-end">
+              <div className="px-4 py-3 border-t border-brand-border-subtle flex gap-2 items-end ui-chat-composer">
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -2113,7 +2128,7 @@ export default function ChatPage() {
                   <button
                     onClick={() => fileInputRef.current?.click()}
                     disabled={sending}
-                    className="text-brand-text-muted hover:text-brand-text transition-colors shrink-0 py-2 disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="text-brand-text-muted hover:text-brand-text transition-colors shrink-0 py-2 disabled:opacity-40 disabled:cursor-not-allowed ui-chat-tool"
                     aria-label="Bild anhängen"
                   >
                     <Paperclip className="w-5 h-5" />
@@ -2123,7 +2138,7 @@ export default function ChatPage() {
                   <button
                     onClick={() => setShowPollCreate(true)}
                     disabled={sending}
-                    className="text-brand-text-muted hover:text-brand-text transition-colors shrink-0 py-2 disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="text-brand-text-muted hover:text-brand-text transition-colors shrink-0 py-2 disabled:opacity-40 disabled:cursor-not-allowed ui-chat-tool"
                     aria-label="Umfrage erstellen"
                   >
                     <BarChart3 className="w-5 h-5" />
@@ -2168,14 +2183,14 @@ export default function ChatPage() {
                   maxLength={2000}
                   rows={1}
                   enterKeyHint={isMobile ? "enter" : "send"}
-                  className={`${INPUT} resize-none overflow-y-auto leading-5`}
+                  className={`${INPUT} resize-none overflow-y-auto leading-5 ui-chat-input`}
                 />
                 <button
                   onClick={sendMessage}
                   disabled={
                     (!msgInput.trim() && pendingImages.length === 0) || sending
                   }
-                  className="bg-brand-accent text-brand-ink rounded-md px-3 py-2 hover:bg-brand-ink hover:text-brand-accent transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="bg-brand-accent text-brand-ink rounded-md px-3 py-2 hover:bg-brand-ink hover:text-brand-accent transition-colors disabled:opacity-40 disabled:cursor-not-allowed ui-chat-send"
                   aria-label={editingMessage ? "Speichern" : "Senden"}
                 >
                   {editingMessage ? (
@@ -2683,13 +2698,13 @@ function MessageBubble({
         onTouchEnd={onTouchEnd}
       >
         {!isOwn && (
-          <span className="text-xs text-brand-text-muted mb-0.5">
+          <span className="text-xs text-brand-text-muted mb-0.5 ui-chat-sender">
             {msg.senderName}
           </span>
         )}
 
         <div
-          className={`max-w-xs sm:max-w-sm rounded-xl px-3 py-2 text-sm select-text ${isOwn ? "bg-brand-accent text-brand-ink" : "bg-white border border-brand-border text-brand-text"}`}
+          className={`max-w-xs sm:max-w-sm rounded-xl px-3 py-2 text-sm select-text ui-chat-bubble ${isOwn ? "bg-brand-accent text-brand-ink ui-chat-own" : "bg-white border border-brand-border text-brand-text ui-chat-in"}`}
         >
           {/* Reply quote */}
           {msg.replyToId && (
@@ -2763,7 +2778,7 @@ function MessageBubble({
           </div>
         )}
 
-        <div className="flex items-center gap-1 mt-0.5">
+        <div className="flex items-center gap-1 mt-0.5 ui-chat-meta">
           <span className="text-xs text-brand-text-subtle">
             {new Date(msg.sentAt).toLocaleTimeString("de-DE", {
               hour: "2-digit",
