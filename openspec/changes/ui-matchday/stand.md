@@ -19,11 +19,12 @@ Zum Weitermachen nach einer Unterbrechung: diese Datei, `tasks.md` und `git log 
 
 - 0.1 Variante `matchday` (Go) · 0.2 Schriften · 0.3 Marker + Gate · 0.4 `matchday.css` · 0.5 Komponenten · 0.6 Tab-Leiste + Seitenleiste
 - 0.7 Abnahme-Werkzeug mit synthetischem Demo-Verein (`seed.py`), Board befüllt für 0.6 und 1.1
-- 1.1 Start
+- 1.1 Start · 1.2 Termine-Liste/-Detail/Absage
+- Abnahme-Board vollständig befüllt (43 Paare, alle Tasks; Stand nach 1.2)
 
 ## Offen / nächster Schritt
 
-- 1.2 Termine (Agent, Sonnet) → danach Gesamtlauf aller Paare, Board für alle Tasks befüllen
+- 1.3 Kalender (Agent, Opus) läuft → prüfen, committen, Paare 1.3 aufs Board
 - Danach Seiten nach `tasks.md` §1–4 in Reihenfolge; Kalender/Chat mit Opus, Listen/Formulare Sonnet, Kleines Haiku
 - Demo zum Durchklicken: `scratchpad/demo/start.sh` (neu :18095, alt :18096) bzw. `KEEP=1 make ui-vergleich`
 
