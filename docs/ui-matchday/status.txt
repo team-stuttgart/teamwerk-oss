@@ -9,3 +9,4 @@
 1.6 | umgesetzt | Liste mit Avataren und Badges, Unterhaltung mit kompaktem Spielfeld-Kopf, eigene Blasen gelb, eckige Eingabezeile; Scroll-/Bildlogik unverändert. Prüfen auf echtem iPhone (Blasentext 16 px). Folgepunkte: Suchfeld, Zurück-Pfeil, „Gelesen von“
 2.2 | umgesetzt | Spielkarten weiß, Angebote/Gesuche als Tabs, freie Plätze als große Zahl, Anfragen als Outline-Button
 2.3 | umgesetzt | Tabs mit gelber Unterkante (scrollend), Kasse mit großem Saldo und Buchungszeilen, Stempel für Aufgaben, eigene Strafen rot markiert. Folgepunkte: Saison im Kopf, Kassenwart neben Saldo
+2.1 | umgesetzt | Avatar-Kopf mit Initialen, weiße Abschnitte, eckige Schalter (Schalter nicht im Bildpaar sichtbar)

@@ -689,3 +689,20 @@
 [data-ui='matchday'] .ui-team-amt.text-brand-danger { color: var(--color-brand-ink); }
 /* Eigene Strafen: Hinweis mit Danger-Kante links */
 [data-ui='matchday'] .ui-team-fine-mine { border-left: 4px solid var(--color-brand-danger); background: var(--color-brand-white); padding-left: 0.75rem; }
+
+/* ---------- Profil (ui-matchday 2.1) ---------- */
+[data-ui='matchday'] .ui-profile-head { display: flex; align-items: center; gap: 0.875rem; margin: 0.25rem 0 1.25rem; min-width: 0; }
+[data-ui='matchday'] .ui-avatar {
+  width: 4rem; height: 4rem; flex: none; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--color-brand-ink); color: var(--color-brand-accent);
+  font: italic 900 1.625rem/1 var(--md-display); text-transform: uppercase;
+}
+[data-ui='matchday'] .ui-profile-name { font: italic 900 1.75rem/1 var(--md-display); text-transform: uppercase; color: var(--color-brand-ink); min-width: 0; overflow-wrap: anywhere; }
+/* Benachrichtigungs-Schalter: eckig, Ink an mit gelbem Knopf, aus: weiß mit Ink-Knopf */
+[data-ui='matchday'] .ui-toggle { width: 3.25rem; height: 1.875rem; border-radius: 0; border: 2px solid var(--color-brand-ink); background: var(--color-brand-white); box-sizing: border-box; }
+[data-ui='matchday'] .ui-toggle.bg-brand-accent { background: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-toggle > span { width: 18px; height: 18px; border-radius: 0; box-shadow: none; background: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-toggle.bg-brand-accent > span { background: var(--color-brand-accent); }
+[data-ui='matchday'] .ui-toggle > span.translate-x-6 { translate: 26px 0; }
+[data-ui='matchday'] .ui-toggle > span.translate-x-1 { translate: 4px 0; }

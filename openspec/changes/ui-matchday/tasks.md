@@ -23,7 +23,7 @@ Jede Seite: auf die Komponenten aus `components/ui/` umstellen, unter `data-ui="
 
 ## 2. Wöchentlich (P2)
 
-- [ ] 2.1 Profil und Kind-Profil (`ProfilePage`, `ChildProfilePage`, `components/profile/*`)
+- [x] 2.1 Profil und Kind-Profil (`ProfilePage`, `ChildProfilePage`, `components/profile/*`)
 - [x] 2.2 Mitfahrten (`MitfahrgelegenheitenPage`)
 - [x] 2.3 Mein Team (`MeinTeamPage`)
 - [ ] 2.4 Staffeln (`StaffelnPage`)
