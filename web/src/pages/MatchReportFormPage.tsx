@@ -308,10 +308,10 @@ export default function MatchReportFormPage() {
     }
 
     return (
-        <div className="space-y-4 sm:space-y-6">
+        <div className="space-y-4 sm:space-y-6 ui-mr">
             <div className="flex items-center justify-between gap-4 flex-wrap">
                 <h1 className={PAGE_TITLE}>Spielbericht</h1>
-                <span className="inline-flex rounded-full px-2 py-0.5 text-xs font-medium bg-brand-border-subtle text-brand-text-muted">
+                <span className="inline-flex rounded-full px-2 py-0.5 text-xs font-medium bg-brand-border-subtle text-brand-text-muted ui-mr-state">
                     {MATCH_REPORT_STATE_LABEL[report.state] ?? report.state}
                 </span>
             </div>
@@ -348,7 +348,7 @@ export default function MatchReportFormPage() {
             )}
 
             {report.photo_consent_missing && report.photo_consent_missing.length > 0 && (
-                <div className="p-3 bg-brand-danger-light border border-brand-danger/30 rounded-lg text-sm text-brand-danger flex gap-2">
+                <div className="p-3 bg-brand-danger-light border border-brand-danger/30 rounded-lg text-sm text-brand-danger flex gap-2 ui-mr-note">
                     <AlertTriangle className="w-5 h-5 shrink-0" />
                     <div>
                         <strong>Foto-Freigabe fehlt bei:</strong>{' '}
@@ -393,7 +393,7 @@ export default function MatchReportFormPage() {
                         disabled={readOnly}
                         placeholder="Kurzer Anriss für Kachel-Ansicht auf der Homepage."
                     />
-                    <div className="text-xs text-brand-text-muted text-right">{abstract.length}/500</div>
+                    <div className="text-xs text-brand-text-muted text-right ui-mr-count">{abstract.length}/500</div>
                 </div>
 
                 <div className="space-y-2">
@@ -527,7 +527,7 @@ function ScoreFieldset(props: {
     readOnly: boolean
 }) {
     return (
-        <fieldset className="space-y-3 p-4 border border-brand-border-subtle rounded-lg">
+        <fieldset className="space-y-3 p-4 border border-brand-border-subtle rounded-lg ui-mr-score">
             <legend className="px-2 text-sm font-medium text-brand-text">Ergebnis</legend>
             <label className="flex items-center gap-2 text-sm text-brand-text">
                 <input
@@ -542,22 +542,22 @@ function ScoreFieldset(props: {
                 <div className="grid grid-cols-2 gap-3">
                     <div>
                         <label className="block text-xs text-brand-text-muted mb-1">Endstand Heim</label>
-                        <input className={INPUT} type="number" min={0} value={props.homeGoals}
+                        <input className={`${INPUT} ui-mr-goal`} type="number" min={0} value={props.homeGoals}
                             onChange={e => props.onChange.setHomeGoals(e.target.value)} disabled={props.readOnly} />
                     </div>
                     <div>
                         <label className="block text-xs text-brand-text-muted mb-1">Endstand Gast</label>
-                        <input className={INPUT} type="number" min={0} value={props.awayGoals}
+                        <input className={`${INPUT} ui-mr-goal`} type="number" min={0} value={props.awayGoals}
                             onChange={e => props.onChange.setAwayGoals(e.target.value)} disabled={props.readOnly} />
                     </div>
                     <div>
                         <label className="block text-xs text-brand-text-muted mb-1">Halbzeit Heim (optional)</label>
-                        <input className={INPUT} type="number" min={0} value={props.homeGoalsHT}
+                        <input className={`${INPUT} ui-mr-ht`} type="number" min={0} value={props.homeGoalsHT}
                             onChange={e => props.onChange.setHomeGoalsHT(e.target.value)} disabled={props.readOnly} />
                     </div>
                     <div>
                         <label className="block text-xs text-brand-text-muted mb-1">Halbzeit Gast (optional)</label>
-                        <input className={INPUT} type="number" min={0} value={props.awayGoalsHT}
+                        <input className={`${INPUT} ui-mr-ht`} type="number" min={0} value={props.awayGoalsHT}
                             onChange={e => props.onChange.setAwayGoalsHT(e.target.value)} disabled={props.readOnly} />
                     </div>
                 </div>
@@ -766,7 +766,7 @@ function ImageTile(props: {
     }, [props.image.id, props.image.url])
 
     return (
-        <div className="border border-brand-border-subtle rounded-md p-2 bg-white space-y-2">
+        <div className="border border-brand-border-subtle rounded-md p-2 bg-white space-y-2 ui-mr-tile">
             {previewError ? (
                 <div className="aspect-square w-full bg-brand-surface-card rounded-sm overflow-hidden flex flex-col items-center justify-center text-brand-danger gap-1">
                     <ImageOff className="w-6 h-6" />

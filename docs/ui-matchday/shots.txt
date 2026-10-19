@@ -47,6 +47,7 @@
 3.2 | trainer-mobil  | /dokumente                         | p3-dokumente
 3.3 | vorstand-mobil | /spielberichte                     | p3-spielberichte
 3.3 | vorstand-mobil | /spielberichte/pruefen             | p3-spielberichte-pruefen
+3.3 | vorstand-mobil | /spielberichte/{match_report}      | p3-spielbericht-formular
 3.4 | anonym-mobil   | /login                             | p3-login
 3.4 | anonym-mobil   | /register                          | p3-registrieren
 3.4 | anonym-mobil   | /passwort-vergessen                | p3-passwort-vergessen

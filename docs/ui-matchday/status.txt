@@ -13,3 +13,6 @@
 3.4 | umgesetzt | Einstiegsseiten auf vollem Spielfeld, Logo groß, Formular in weißer Box; Passwortfeld über Marker angeglichen. Offen: roter Text auf Gelb bei ungültiger Einladung
 2.4 | umgesetzt | Tabelle mit eigener Mannschaft gelb, Spielkarten mit Tagesblock (Namen umbrechend), Ranglisten; Demo-Verein hat jetzt Staffeldaten
 2.5 | umgesetzt | Zähler-Kacheln, Stempel, Tagebuch-Balken, Eintragskarten mit Tagesblock; Demo-Verein hat jetzt Tagebuch und Anwesenheit
+3.1 | in-arbeit | Videoliste als Zeilen mit dunkler Kachel und Stempel, Detail mit dunklem Player, Outline-Download; nur aus Code und Leerzustand geprüft (Demo ohne Videos)
+3.2 | umgesetzt | Zeilen mit quadratischem Typ-Symbol, eckiges Aktionsmenü, Breadcrumb; Demo-Ordner leer, Zeilen nur aus Code geprüft
+3.3 | in-arbeit | Karten mit Tagesblock (Listen leer im Demo, nur aus Code), Formular mit großen Ergebnisfeldern geprüft; Foto-Hinweis nur aus Code

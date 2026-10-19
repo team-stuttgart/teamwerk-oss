@@ -31,9 +31,9 @@ Jede Seite: auf die Komponenten aus `components/ui/` umstellen, unter `data-ui="
 
 ## 3. Gelegentlich (P3)
 
-- [ ] 3.1 Videos (`VideosPage`, `VideoDetailPage`)
-- [ ] 3.2 Dokumente (`DocumentsPage`)
-- [ ] 3.3 Spielberichte (`MatchReportListPage`, `MatchReportFormPage`, `MatchReportPendingListPage`)
+- [x] 3.1 Videos (`VideosPage`, `VideoDetailPage`)
+- [x] 3.2 Dokumente (`DocumentsPage`)
+- [x] 3.3 Spielberichte (`MatchReportListPage`, `MatchReportFormPage`, `MatchReportPendingListPage`)
 - [x] 3.4 Einstieg (`LoginPage`, `RegisterPage`, `ForgotPasswordPage`, `ResetPasswordPage`, `RequestMembershipPage`)
 
 ## 4. Verwaltung (P4)
