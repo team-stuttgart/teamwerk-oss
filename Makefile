@@ -109,7 +109,7 @@ NAME       ?= $(shell grep '^NAME=' .env 2>/dev/null | cut -d= -f2-)
 TS         := $(shell date +%Y-%m-%dT%H-%M-%S)
 BACKUP_DIR := $(BACKUP_ROOT)/$(TS)
 
-.PHONY: _check-base-url-new _check-branch _check-env _check-new-remote _check-prebuilt _check-prod-only _check-remote _smoke backup backup-files backup-videos beispiel-run beispiel-setup build clean coverage create-admin create-admin-remote deploy deploy-beta deploy-new deploy-rollback dev dev-remote env folien geo geo-test hallen-koordinaten hallen-pruefen help hooks init lint local-admin local-build local-demo local-run local-setup measure metrics metrics-gate migrate-down migrate-remote-up migrate-up mirror-beta pii-denylist publish-encoder pull-db pull-files pull-videos push-test-remote release release-status restore-local restore-local-files restore-local-videos schulung seed-beta server-bootstrap server-cutover server-sync-data setup-beta setup-vps test test-e2e test-race vulncheck harden-host
+.PHONY: _check-base-url-new _check-branch _check-env _check-new-remote _check-prebuilt _check-prod-only _check-remote _smoke backup backup-files backup-videos beispiel-run beispiel-setup build clean coverage create-admin create-admin-remote deploy deploy-beta deploy-new deploy-rollback dev dev-remote env folien geo geo-test hallen-koordinaten hallen-pruefen help hooks init lint local-admin local-build local-demo local-run local-setup measure metrics metrics-gate migrate-down migrate-remote-up migrate-up mirror-beta pii-denylist publish-encoder pull-db pull-files pull-videos push-test-remote release release-status restore-local restore-local-files restore-local-videos schulung seed-beta ui-vergleich server-bootstrap server-cutover server-sync-data setup-beta setup-vps test test-e2e test-race vulncheck harden-host
 
 .DEFAULT_GOAL := help
 
@@ -865,6 +865,9 @@ folien: ## Schulungsfolien erzeugen → docs/schulung/folien/
 
 schulung: folien ## Folien + Screenshots aus anonymisierter lokaler DB
 	@GO="$(GO)" bash docs/schulung/tools/build.sh
+
+ui-vergleich: ## Bildpaare alt/neu (UI_VARIANT=matchday) aus anonymisierter lokaler DB; FILTER=<task>
+	@GO="$(GO)" bash scripts/ui-vergleich.sh
 
 
 # ════════════════════════════════════════════════════════════════════════════

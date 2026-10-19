@@ -1,0 +1,83 @@
+// Bildpaare für die Abnahme von ui-matchday: dieselbe Route einmal klassisch
+// (Server A) und einmal mit UI_VARIANT=matchday (Server B).
+// Aufruf: node shots.mjs <ids.json> <shots.txt> <ausgabe> <base-alt> <base-neu> [filter]
+// filter: optionaler Task-Präfix (z. B. "1.2"), nimmt nur passende Zeilen auf.
+import { mkdirSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+
+const require = createRequire(new URL('../../web/package.json', import.meta.url))
+const { chromium } = require('@playwright/test')
+
+const [idsFile, listFile, outDir, BASE_ALT, BASE_NEU, filter = ''] = process.argv.slice(2)
+const ids = JSON.parse(readFileSync(idsFile, 'utf8'))
+const PASSWORD = 'Schulung2026!'
+const PERSONAS = {
+  vorstand: { email: 'vorstand@beispiel.de', mobile: false },
+  trainer: { email: 'trainer@beispiel.de', mobile: false },
+  'vorstand-mobil': { email: 'vorstand@beispiel.de', mobile: true },
+  'trainer-mobil': { email: 'trainer@beispiel.de', mobile: true },
+  'anonym-mobil': { email: null, mobile: true },
+}
+
+const shots = readFileSync(listFile, 'utf8').split('\n')
+  .map(l => l.trim()).filter(l => l && !l.startsWith('#'))
+  .map(l => {
+    const [task, persona, route, name, click, crop] = l.split('|').map(s => (s ?? '').trim())
+    if (!PERSONAS[persona]) throw new Error(`Unbekannte Persona "${persona}" in: ${l}`)
+    const resolved = route.replace(/\{(\w+)\}/g, (_, k) => {
+      if (ids[k] == null) throw new Error(`Platzhalter {${k}} ohne Wert (ids.json)`)
+      return ids[k]
+    })
+    return { task, persona, route: resolved, name, click, crop }
+  })
+  .filter(s => !filter || s.task === filter || s.task.startsWith(filter + '.'))
+
+for (const d of ['alt', 'neu']) mkdirSync(`${outDir}/${d}`, { recursive: true })
+const browser = await chromium.launch()
+
+async function context(base, persona) {
+  const { email, mobile } = PERSONAS[persona]
+  const ctx = await browser.newContext(mobile
+    ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'de-DE', timezoneId: 'Europe/Berlin' }
+    : { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, locale: 'de-DE', timezoneId: 'Europe/Berlin' })
+  const page = await ctx.newPage()
+  if (email) {
+    await page.goto(base + '/login')
+    await page.locator('input[autocomplete="username"]').fill(email)
+    await page.locator('input[type="password"]').fill(PASSWORD)
+    await page.locator('input[type="password"]').press('Enter')
+    await page.waitForFunction(() => !location.pathname.startsWith('/login'), null, { timeout: 15000 })
+  }
+  return { ctx, page }
+}
+
+async function shoot(page, base, s, file) {
+  await page.goto(base + s.route)
+  await page.waitForLoadState('networkidle').catch(() => {})
+  if (s.click) {
+    const target = page.getByRole('button', { name: s.click, exact: true })
+      .or(page.getByRole('tab', { name: s.click, exact: true }))
+      .or(page.getByRole('link', { name: s.click, exact: true })).first()
+    await target.click({ timeout: 5000 }).catch(e => console.warn(`  ! Klick „${s.click}“ fehlgeschlagen: ${e.message.split('\n')[0]}`))
+    await page.waitForLoadState('networkidle').catch(() => {})
+  }
+  await page.waitForTimeout(900)
+  if (s.crop) {
+    const el = page.locator(s.crop).first()
+    if (await el.count()) { await el.screenshot({ path: file, type: 'jpeg', quality: 80 }); return }
+    console.warn(`  ! Ausschnitt ${s.crop} nicht gefunden – ganzer Bildschirm`)
+  }
+  await page.screenshot({ path: file, type: 'jpeg', quality: 80 })
+}
+
+for (const persona of [...new Set(shots.map(s => s.persona))]) {
+  const sessions = { alt: await context(BASE_ALT, persona), neu: await context(BASE_NEU, persona) }
+  for (const s of shots.filter(x => x.persona === persona)) {
+    for (const [which, base] of [['alt', BASE_ALT], ['neu', BASE_NEU]]) {
+      await shoot(sessions[which].page, base, s, `${outDir}/${which}/${s.name}.jpg`)
+    }
+    console.log(`  ${s.task.padEnd(4)} ${s.name}  ←  ${persona} ${s.route}${s.click ? ` [${s.click}]` : ''}`)
+  }
+  await sessions.alt.ctx.close(); await sessions.neu.ctx.close()
+}
+await browser.close()

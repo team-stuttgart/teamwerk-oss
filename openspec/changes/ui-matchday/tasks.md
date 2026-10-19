@@ -4,12 +4,12 @@ Jede Seite: auf die Komponenten aus `components/ui/` umstellen, unter `data-ui="
 
 ## 0. Fundament (P0)
 
-- [ ] 0.1 Variante `matchday` in `internal/app/ui_variant.go` + Test. Prüfen: `go test ./internal/app/ -run UIVariant`.
-- [ ] 0.2 Schrift: Barlow (400/600/700) und Barlow Condensed Italic (600/800/900) als woff2 + OFL unter `web/public/fonts`, `@font-face` in `index.css`, Tokens `--font-matchday-*`. Prüfen: Schrift lädt unter `data-ui="matchday"`, CSP unverändert.
-- [ ] 0.3 Marker an allen Konstanten in `buttonStyles.ts`/`typography.ts` (design.md §2) + `matchday.gate.test.ts`. Prüfen: alle Gates grün, klassisches DOM nur um Marker erweitert.
-- [ ] 0.4 Aussehen der Variante in `index.css` (design.md §3): Buttons, Header-Controls, Felder, Tabs, Karten/Modals, Typografie-Rollen, Spielfeld-Kopf. Prüfen: Bildpaare Start, Mitglieder, ein Modal.
-- [ ] 0.5 `lib/uiVariant.ts` (`useUiVariant`) und Komponenten in `components/ui/` (design.md §4) mit Tests. Prüfen: `vitest run src/components/ui`.
-- [ ] 0.6 `AppShell`: Tab-Leiste unten in der Variante (design.md §5) + Test. Prüfen: Bildpaar Start mobil, Test grün.
+- [x] 0.1 Variante `matchday` in `internal/app/ui_variant.go` + Test. Prüfen: `go test ./internal/app/ -run UIVariant`.
+- [x] 0.2 Schrift: Barlow (400/600/700) und Barlow Condensed Italic (600/800/900) als woff2 + OFL unter `web/public/fonts`, `@font-face` in `index.css`, Tokens `--font-matchday-*`. Prüfen: Schrift lädt unter `data-ui="matchday"`, CSP unverändert.
+- [x] 0.3 Marker an allen Konstanten in `buttonStyles.ts`/`typography.ts` (design.md §2) + `matchday.gate.test.ts`. Prüfen: alle Gates grün, klassisches DOM nur um Marker erweitert.
+- [x] 0.4 Aussehen der Variante in `index.css` (design.md §3): Buttons, Header-Controls, Felder, Tabs, Karten/Modals, Typografie-Rollen, Spielfeld-Kopf. Prüfen: Bildpaare Start, Mitglieder, ein Modal.
+- [x] 0.5 `lib/uiVariant.ts` (`useUiVariant`) und Komponenten in `components/ui/` (design.md §4) mit Tests. Prüfen: `vitest run src/components/ui`.
+- [x] 0.6 `AppShell`: Tab-Leiste unten in der Variante (design.md §5) + Test. Prüfen: Bildpaar Start mobil, Test grün.
 - [ ] 0.7 Abnahme-Werkzeug: `scripts/ui-vergleich.sh`, `docs/ui-matchday/shots.mjs`, `docs/ui-matchday/shots.txt`, `make ui-vergleich`; vboard-Board „TeamWERK 5D – Abnahme“ mit Priorisierung. Prüfen: Lauf erzeugt Bildpaare, Board zeigt sie.
 
 ## 1. Täglich, alle (P1)

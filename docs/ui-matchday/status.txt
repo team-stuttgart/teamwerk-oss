@@ -1,0 +1,3 @@
+# Abnahme-Status je Task: task | status | Notiz
+# status: offen, in-arbeit, abgenommen
+0.6 | in-arbeit | Tab-Leiste und App-Leiste auf dem Handy
