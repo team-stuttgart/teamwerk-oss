@@ -12,7 +12,7 @@ Das Frontend SHALL für jedes Bedienelement eine zentrale Komponente unter `web/
 - **THEN** spiegelt `aria-pressed` den Zustand
 
 ### Requirement: Marker-Klassen an den Klassen-Konstanten
-Jede exportierte Konstante für Bedienelemente und Typografie-Rollen SHALL genau eine Marker-Klasse mit Präfix `ui-` tragen, über die eine Oberflächen-Variante ihr Aussehen ändert. Ohne Variante SHALL zu keinem Marker eine CSS-Regel greifen. Ein automatischer Test SHALL prüfen, dass jede Konstante ihren Marker trägt.
+Jede exportierte Konstante für Bedienelemente und Typografie-Rollen SHALL mindestens eine Marker-Klasse mit Präfix `ui-` tragen (Grundform plus Ausprägung, z. B. `ui-btn ui-btn-primary`), über die eine Oberflächen-Variante ihr Aussehen ändert. Ohne Variante SHALL zu keinem Marker eine CSS-Regel greifen. Ein automatischer Test SHALL prüfen, dass jede Konstante ihren Marker trägt.
 
 #### Scenario: Neue Konstante ohne Marker
 - **WHEN** jemand in `buttonStyles.ts` eine neue Button-Konstante ohne `ui-`-Marker ergänzt

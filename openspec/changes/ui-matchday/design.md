@@ -11,7 +11,7 @@ Verworfen: eigene Seiten-Dateien je Variante (doppelter Code, driftet) und ein B
 
 ## 2. Marker an den Konstanten
 
-Jede Konstante in `buttonStyles.ts` und `typography.ts` bekommt genau einen Marker, z. B.
+Jede Konstante in `buttonStyles.ts` und `typography.ts` bekommt Marker (Grundform + Ausprägung), z. B.
 
 | Konstante | Marker |
 |---|---|
