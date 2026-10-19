@@ -13,9 +13,11 @@ import WindowedTableBody from './WindowedTableBody'
 import PersonChip from './PersonChip'
 import ActionMenu from './ActionMenu'
 import type { ProxyChild } from '../pages/DutyPage'
-import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, BTN_SMALL, BTN_SMALL_DANGER, INPUT, MODAL } from '../lib/buttonStyles'
+import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, INPUT, MODAL } from '../lib/buttonStyles'
 import { MODAL_TITLE } from '../lib/typography'
 import { useClubFunctions } from '../hooks/useClubFunctions'
+import { useUiVariant } from '../lib/uiVariant'
+import { Button, Stamp } from './ui'
 
 // Bewusst schlank: Board liefert nur Namen inline; Avatar/Kontakt lädt
 // PersonChip on-demand über GET /api/users/{id}/contact (Sichtbarkeitsregeln
@@ -77,6 +79,7 @@ interface DutySlotListProps {
 
 export default function DutySlotList({ slots, isPast, canEdit, onReload, onEdit, proxyChildren = [], hideClaimActions = false, onFocusSlot }: DutySlotListProps) {
   const clubFunctions = useClubFunctions()
+  const matchday = useUiVariant() === 'matchday'
   const { user } = useAuth()
   const navigate = useNavigate()
   // Windowing der Slot-Zeilen: bei sehr vielen Slots nur sichtbare im DOM.
@@ -219,7 +222,7 @@ export default function DutySlotList({ slots, isPast, canEdit, onReload, onEdit,
 
   return (
     <>
-      <div ref={slotContainerRef}>
+      <div ref={slotContainerRef} className="ui-duty-slots">
       <table className="w-full text-sm table-fixed">
         <colgroup>
           {/* Mobile enger (nur Uhrzeit-Ziffern), Desktop etwas großzügiger. */}
@@ -240,8 +243,8 @@ export default function DutySlotList({ slots, isPast, canEdit, onReload, onEdit,
           className="divide-y divide-brand-border-subtle"
           renderRow={s => (
               <tr key={s.id} id={`duty-slot-${s.id}`}>
-                <td className="pl-4 pr-1 sm:px-4 py-2.5 text-brand-text-muted whitespace-nowrap">{formatTimeSpan(s.event_time, s.hours_value)}</td>
-                <td className="pl-4 pr-4 sm:px-4 py-2.5 font-medium text-brand-text">
+                <td className="ui-duty-zeit pl-4 pr-1 sm:px-4 py-2.5 text-brand-text-muted whitespace-nowrap">{formatTimeSpan(s.event_time, s.hours_value)}</td>
+                <td className="ui-duty-name pl-4 pr-4 sm:px-4 py-2.5 font-medium text-brand-text">
                   <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 max-w-full">
                     <span className="min-w-0 wrap-break-word">{s.duty_type}</span>
                     {s.has_instruction ? (
@@ -279,8 +282,9 @@ export default function DutySlotList({ slots, isPast, canEdit, onReload, onEdit,
                     )}
                   </span>
                   {s.role_desc ? <span className="text-brand-text-subtle font-normal"> · {s.role_desc}</span> : null}
+                  {matchday && s.claimed_by_me && <div className="mt-1"><Stamp tone="accent">Dein Dienst</Stamp></div>}
                 </td>
-                <td className="px-4 py-2.5 text-brand-text-muted text-right">
+                <td className="ui-duty-info px-4 py-2.5 text-brand-text-muted text-right">
                   <div className="flex flex-col items-end gap-1.5">
                     {s.vacancies > 0 && <div><span className="text-xs">{s.vacancies} frei</span></div>}
                     {s.audiences && s.audiences.length > 0 && (
@@ -303,20 +307,20 @@ export default function DutySlotList({ slots, isPast, canEdit, onReload, onEdit,
                     )}
                   </div>
                 </td>
-                <td className="px-4 py-2.5 text-right">
+                <td className="ui-duty-act px-4 py-2.5 text-right">
                   {/* Desktop: Eintragen/Austragen bleiben direkt sichtbare
                       Primärbuttons; alles Weitere (Bearbeiten/Anleitung/
                       Kommentieren) wandert ins ⋮-Menü — bisher nur mobile. */}
-                  <div className="hidden sm:flex items-center justify-end gap-2">
+                  <div className="ui-duty-act-d hidden sm:flex items-center justify-end gap-2">
                     {!hideClaimActions && s.claimed_by_me && !isPast && (
-                      <button onClick={() => unclaim(s.id)} className={BTN_SMALL_DANGER}>
+                      <Button variant="smallDanger" onClick={() => unclaim(s.id)}>
                         Austragen
-                      </button>
+                      </Button>
                     )}
                     {!hideClaimActions && !s.claimed_by_me && s.vacancies > 0 && (
-                      <button onClick={() => claim(s.id)} className={BTN_SMALL}>
+                      <Button variant="small" onClick={() => claim(s.id)}>
                         {isPast ? 'Nachtragen' : 'Eintragen'}
-                      </button>
+                      </Button>
                     )}
                     {(() => {
                       const menuActions = [
@@ -332,7 +336,7 @@ export default function DutySlotList({ slots, isPast, canEdit, onReload, onEdit,
                       Dienste werden ausschließlich über das Kalender-Modal
                       (Bearbeiten-Dialog) gelöscht, nie versehentlich aus dieser
                       Liste heraus. */}
-                  <div className="sm:hidden">
+                  <div className="ui-duty-act-m sm:hidden">
                     {(() => {
                       const actions = [
                         ...(!hideClaimActions && !s.claimed_by_me && s.vacancies > 0 ? [{ label: isPast ? 'Nachtragen' : 'Eintragen', onClick: () => claim(s.id) }] : []),
