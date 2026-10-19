@@ -25,7 +25,7 @@ Jede Seite: auf die Komponenten aus `components/ui/` umstellen, unter `data-ui="
 
 - [ ] 2.1 Profil und Kind-Profil (`ProfilePage`, `ChildProfilePage`, `components/profile/*`)
 - [x] 2.2 Mitfahrten (`MitfahrgelegenheitenPage`)
-- [ ] 2.3 Mein Team (`MeinTeamPage`)
+- [x] 2.3 Mein Team (`MeinTeamPage`)
 - [ ] 2.4 Staffeln (`StaffelnPage`)
 - [ ] 2.5 Anwesenheit und Trainingstagebuch (`TeamAnwesenheitPage`, `ProfilAnwesenheitPage`, `TeamTrainingstagebuchPage`, `ProfilTrainingstagebuchPage`)
 
