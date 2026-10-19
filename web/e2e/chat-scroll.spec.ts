@@ -20,16 +20,29 @@ async function openChat(page: Page) {
   await page.goto('/chat')
 }
 
-// Wartet, bis die erwarteten Chat-Bild-<img> im DOM UND vollständig dekodiert sind.
-// AuthImage lädt das Bild per XHR als Blob → der <img> erscheint erst nach dem Fetch.
-async function waitAllImagesLoaded(page: Page, expected: number) {
-  await expect(page.locator(`${BOX} img[alt="Bild"]`)).toHaveCount(expected)
-  await page.waitForFunction((min) => {
-    const imgs = Array.from(
-      document.querySelectorAll('[data-windowed-scroll] img[alt="Bild"]'),
-    ) as HTMLImageElement[]
-    return imgs.length >= min && imgs.every((i) => i.complete && i.naturalHeight > 0)
-  }, expected)
+// Wartet, bis die Chat-Bilder in Sichtnähe geladen UND dekodiert sind. AuthImage lädt
+// ein Bild mit bekannter Box erst in der Ladezone (1,5 Containerhöhen um den Sichtbereich,
+// chat-lesestand) und gibt weit entfernte wieder frei — Platzhalter außerhalb zählen
+// deshalb nicht. Liefert die Zahl der geladenen <img>.
+async function waitImagesSettled(page: Page, atLeast = 1): Promise<number> {
+  await page.waitForFunction(
+    (min) => {
+      const box = document.querySelector('[data-windowed-scroll]')
+      if (!box) return false
+      const b = box.getBoundingClientRect()
+      const zone = b.height * 1.4
+      const nearBusy = Array.from(box.querySelectorAll('[aria-busy="true"]')).some((p) => {
+        const r = p.getBoundingClientRect()
+        return r.bottom > b.top - zone && r.top < b.bottom + zone
+      })
+      if (nearBusy) return false
+      const imgs = Array.from(box.querySelectorAll('img[alt="Bild"]')) as HTMLImageElement[]
+      return imgs.length >= min && imgs.every((i) => i.complete && i.naturalHeight > 0)
+    },
+    atLeast,
+    { timeout: 20_000 },
+  )
+  return page.locator(`${BOX} img[alt="Bild"]`).count()
 }
 
 test('gelesene Bild-Konversation öffnet am Ende (nach Bild-Decode)', async ({ page }) => {
@@ -39,9 +52,9 @@ test('gelesene Bild-Konversation öffnet am Ende (nach Bild-Decode)', async ({ p
 
   const box = page.locator(BOX)
   await expect(box).toBeVisible()
-  await waitAllImagesLoaded(page, BILDER_CHAT_IMAGES)
+  await waitImagesSettled(page)
 
-  // Nach allen Bild-Loads am Ende (Sub-Pixel-Toleranz).
+  // Nach den Bild-Loads am Ende (Sub-Pixel-Toleranz).
   await expect
     .poll(
       async () =>
@@ -98,25 +111,6 @@ async function emulateNoScrollAnchoring(page: Page) {
   })
 }
 
-// Wartet, bis KEINE AuthImage-Platzhalter (aria-busy) mehr im Container sind UND alle
-// vorhandenen <img> dekodiert sind — count-unabhängig, deshalb robust gegen die genaue
-// Bildzahl auf der geladenen 100er-Seite (die von der Seed-Verteilung abhängt).
-async function waitImagesSettled(page: Page) {
-  await page.waitForFunction(
-    () => {
-      const box = document.querySelector('[data-windowed-scroll]')
-      if (!box) return false
-      if (box.querySelector('[aria-busy="true"]')) return false
-      const imgs = Array.from(
-        box.querySelectorAll('img[alt="Bild"]'),
-      ) as HTMLImageElement[]
-      return imgs.every((i) => i.complete && i.naturalHeight > 0)
-    },
-    undefined,
-    { timeout: 20_000 },
-  )
-}
-
 // KERN-REGRESSION: In einem langen, bildlastigen Thread mit tief liegender Ungelesen-
 // Grenze decoden Bilder ÜBER dem Divider erst nach dem Öffnungs-Scroll und schieben den
 // Divider aus dem Viewport. Vor dem Fix (einmaliger scrollIntoView) driftet der Divider
@@ -136,7 +130,6 @@ test('lange unread-Konversation: Divider bleibt oben NACH Bild-Decode', async ({
   await expect(divider).toBeVisible()
 
   // Erst nach vollständigem Bild-Decode prüfen — genau das ist der Bug-Vector.
-  await expect(page.locator(`${BOX} img[alt="Bild"]`).first()).toBeVisible()
   await waitImagesSettled(page)
 
   // Divider sitzt weiterhin am oberen Rand des Scroll-Containers (block:"start").
@@ -168,7 +161,6 @@ test('lange gelesene Konversation öffnet am Ende (nach Bild-Decode)', async ({
 
   const box = page.locator(BOX)
   await expect(box).toBeVisible()
-  await expect(page.locator(`${BOX} img[alt="Bild"]`).first()).toBeVisible()
   await waitImagesSettled(page)
 
   await expect
@@ -180,6 +172,10 @@ test('lange gelesene Konversation öffnet am Ende (nach Bild-Decode)', async ({
       { timeout: 10_000 },
     )
     .toBeLessThanOrEqual(4)
+
+  // Speicher (chat-lesestand): Bilder weit oberhalb bleiben Platzhalter, statt alle
+  // dekodiert im Speicher zu liegen.
+  await expect(page.locator(`${BOX} [aria-busy="true"]`).first()).toBeAttached()
 })
 
 // Chip-Fall: erste Ungelesene liegt VOR der geladenen 100er-Seite → Chip statt Divider,
@@ -199,8 +195,7 @@ test('viele-ungelesen-Konversation: Chip oben, „Ältere laden" erhält Positio
     page.getByText(/80 weitere\s+ungelesene Nachrichten älter/),
   ).toBeVisible()
 
-  await expect(page.locator(`${BOX} img[alt="Bild"]`).first()).toBeVisible()
-  await waitImagesSettled(page)
+  await waitImagesSettled(page, 0)
 
   // Container steht oben (divider-chip-Anker), auch nach Bild-Decode.
   await expect
@@ -227,7 +222,7 @@ test('viele-ungelesen-Konversation: Chip oben, „Ältere laden" erhält Positio
     before.height,
     { timeout: 15_000 },
   )
-  await waitImagesSettled(page)
+  await waitImagesSettled(page, 0)
 
   await expect
     .poll(
@@ -333,8 +328,9 @@ test('Bild-Platzhalter mit Dims: Inhaltshöhe bleibt beim Decode stabil', async 
 
   // Medien-Antworten anhalten, bis die Ausgangshöhe gemessen ist.
   const pending: Array<() => void> = []
+  let hold = true
   await page.route('**/api/media/*', async (route) => {
-    await new Promise<void>((resolve) => pending.push(resolve))
+    if (hold) await new Promise<void>((resolve) => pending.push(resolve))
     await route.continue()
   })
 
@@ -380,8 +376,10 @@ test('Bild-Platzhalter mit Dims: Inhaltshöhe bleibt beim Decode stabil', async 
   })
 
   // Routen freigeben → Blobs kommen, <img> ersetzen die Platzhalter.
+  // Ab jetzt eintreffende Anfragen (Ladezone) gleich durchlassen.
+  hold = false
   pending.splice(0).forEach((release) => release())
-  await waitAllImagesLoaded(page, BILDER_CHAT_IMAGES)
+  const loaded = await waitImagesSettled(page)
 
   const after = await box.evaluate((el: HTMLElement) => ({
     height: el.scrollHeight,
@@ -411,7 +409,8 @@ test('Bild-Platzhalter mit Dims: Inhaltshöhe bleibt beim Decode stabil', async 
   // sofort seine Zielhöhe (nicht 0),
   // und der Scroll-Inhalt ist zwischendurch nie unter die Ausgangshöhe gefallen.
   // Ohne explizite <img>-Breite: h=0 für jeden Eintrag, scrollHeight um 4 × Bildhöhe kleiner.
-  expect(after.inserted).toHaveLength(BILDER_CHAT_IMAGES)
+  expect(loaded).toBeGreaterThan(0)
+  expect(after.inserted).toHaveLength(loaded)
   for (const ins of after.inserted) {
     expect(ins.h).toBeGreaterThanOrEqual(after.minImgHeight - 1)
     expect(before.height - ins.scrollHeight).toBeLessThanOrEqual(4)
