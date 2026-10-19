@@ -154,11 +154,11 @@ export default function UebungsgruppenPage() {
       )}
 
       {groups.map(g => (
-        <div key={g.id} className={`${CARD} mb-3`}>
+        <div key={g.id} className={`${CARD} mb-3 ui-kcard`}>
           <div className="px-5 py-3 border-b border-brand-border-subtle flex items-center justify-between gap-2">
             <button
               onClick={() => { setRenaming(g); setRenameValue(g.name) }}
-              className="font-semibold text-sm truncate text-brand-text hover:text-brand-text-muted transition-colors text-left"
+              className="ui-kcard-title font-semibold text-sm truncate text-brand-text hover:text-brand-text-muted transition-colors text-left"
               title="Umbenennen"
             >
               {g.name}

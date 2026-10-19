@@ -175,7 +175,7 @@ export default function ClubFunctionsPage() {
       {!data ? null : (
         <>
           {/* Desktop: Matrix */}
-          <div className={`${CARD} overflow-hidden hidden sm:block`}>
+          <div className={`${CARD} overflow-hidden hidden sm:block ui-fmatrix`}>
             <div className="overflow-x-auto">
               <table className="text-sm" lang="de">
                 <thead>
@@ -213,7 +213,7 @@ export default function ClubFunctionsPage() {
           {/* Mobile: eine Karte je Funktion */}
           <div className="sm:hidden space-y-3">
             {functions.map(fn => (
-              <div key={fn.id} className={`${CARD} p-4`}>
+              <div key={fn.id} className={`${CARD} p-4 ui-fmatrix`}>
                 <div className="mb-3"><FunctionName fn={fn} isAdmin={isAdmin} onOpen={() => setEditing(fn)} /></div>
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5">
                   {blocks.map(b => (
@@ -265,7 +265,7 @@ function levelTone(level: Level): string {
 
 function LevelChip({ level }: { level: Level }) {
   return (
-    <span aria-hidden="true" className={`inline-flex items-center justify-center w-6 h-6 rounded-md border text-xs font-semibold ${levelTone(level)}`}>
+    <span aria-hidden="true" className={`ui-level ui-level-${level || 'none'} inline-flex items-center justify-center w-6 h-6 rounded-md border text-xs font-semibold ${levelTone(level)}`}>
       {level ? LEVEL_SHORT[level] : '–'}
     </span>
   )
@@ -439,7 +439,7 @@ function LevelCell({ fn, block, level, canSet, onSet }: {
       onClick={() => onSet(next)}
       aria-label={`${fn.label}: ${block.label}: ${name(level)}`}
       title={locked ? `${name(level)} (nicht änderbar)` : `${name(level)}, Klick: ${name(next)}`}
-      className={`w-7 h-7 rounded-md border text-xs font-semibold ${tone} ${locked ? 'cursor-not-allowed opacity-60' : ''}`}
+      className={`ui-level ui-level-${level || 'none'} w-7 h-7 rounded-md border text-xs font-semibold ${tone} ${locked ? 'cursor-not-allowed opacity-60' : ''}`}
     >
       {level ? LEVEL_SHORT[level] : '–'}
     </button>

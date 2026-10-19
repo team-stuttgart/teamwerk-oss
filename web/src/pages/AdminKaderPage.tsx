@@ -80,7 +80,7 @@ function KaderMemberRow({ member: m, actions }: { member: Member; actions: Compo
           ({m.birth_year}/{GENDER_SHORT[m.gender] ?? m.gender})
         </span>
         {m.status === 'anwaerter' && (
-          <span className="inline-flex rounded-full px-2 py-0.5 text-xs font-medium bg-brand-green/10 text-brand-green">
+          <span className="inline-flex rounded-full px-2 py-0.5 text-xs font-medium bg-brand-green/10 text-brand-green ui-stamp ui-stamp-muted">
             Anwärter
           </span>
         )}
@@ -529,13 +529,13 @@ export default function AdminKaderPage() {
               const title = buildTeamLongName(k, group.length)
 
               return (
-                <div key={k.id} className={`${CARD} mb-3`}>
+                <div key={k.id} className={`${CARD} mb-3 ui-kcard`}>
                   {/* Card header */}
-                  <div className="px-5 py-3 border-b border-brand-border-subtle flex items-center justify-between gap-2">
+                  <div className="ui-kcard-head px-5 py-3 border-b border-brand-border-subtle flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <h2 className={`${SUBSECTION_TITLE} truncate`}>{title}</h2>
                       {k.birth_years.length > 0 && (
-                        <span className="text-xs bg-brand-accent text-brand-ink px-2 py-0.5 rounded-full whitespace-nowrap font-medium">
+                        <span className="text-xs bg-brand-accent text-brand-ink px-2 py-0.5 rounded-full whitespace-nowrap font-medium ui-stamp ui-stamp-accent">
                           {birthYearLabel(k.birth_years)}
                         </span>
                       )}
@@ -560,10 +560,10 @@ export default function AdminKaderPage() {
                   {/* Mode toggle */}
                   <div className="px-5 pt-2 pb-2 flex items-center gap-3 flex-wrap">
                     <span className="text-xs text-brand-text-muted font-medium">Jahrgänge:</span>
-                    <div className="flex rounded-md border border-brand-border-subtle overflow-hidden text-xs">
+                    <div className="ui-seg flex rounded-md border border-brand-border-subtle overflow-hidden text-xs">
                       <button
                         onClick={() => handleSetMixed(k)}
-                        className={`px-3 py-1 transition-colors ${!showDedicatedDropdown
+                        className={`px-3 py-1 transition-colors ${!showDedicatedDropdown ? 'ui-on' : ''} ${!showDedicatedDropdown
                           ? 'bg-brand-accent text-brand-ink font-medium'
                           : 'bg-white text-brand-text-muted hover:bg-brand-border-subtle'}`}
                       >
@@ -575,7 +575,7 @@ export default function AdminKaderPage() {
                             setPendingDedicated(prev => new Set(prev).add(k.id))
                           }
                         }}
-                        className={`px-3 py-1 transition-colors border-l border-brand-border-subtle ${showDedicatedDropdown
+                        className={`px-3 py-1 transition-colors border-l border-brand-border-subtle ${showDedicatedDropdown ? 'ui-on' : ''} ${showDedicatedDropdown
                           ? 'bg-brand-accent text-brand-ink font-medium'
                           : 'bg-white text-brand-text-muted hover:bg-brand-border-subtle'}`}
                       >
@@ -590,7 +590,7 @@ export default function AdminKaderPage() {
                           const yr = parseInt(e.target.value)
                           if (!isNaN(yr)) handleSetDedicatedYear(k, yr)
                         }}
-                        className="border border-brand-border-subtle rounded-sm px-2 py-1 text-xs bg-white text-brand-text focus:outline-hidden focus:ring-1 focus:ring-brand-accent"
+                        className="ui-fld border border-brand-border-subtle rounded-sm px-2 py-1 text-xs bg-white text-brand-text focus:outline-hidden focus:ring-1 focus:ring-brand-accent"
                       >
                         <option value="">Jahrgang wählen…</option>
                         {k.bracket_years.map(yr => (
@@ -604,7 +604,7 @@ export default function AdminKaderPage() {
                         <select
                           value={k.age_class}
                           onChange={e => handleSetAgeClass(k, e.target.value)}
-                          className="border border-brand-border-subtle rounded-sm px-2 py-1 text-xs bg-white text-brand-text focus:outline-hidden focus:ring-1 focus:ring-brand-accent w-28"
+                          className="ui-fld border border-brand-border-subtle rounded-sm px-2 py-1 text-xs bg-white text-brand-text focus:outline-hidden focus:ring-1 focus:ring-brand-accent w-28"
                         >
                           <optgroup label="Wettkampf">
                             {ageClassOptions.map(ac => (
@@ -627,7 +627,7 @@ export default function AdminKaderPage() {
                           value={gpsValues[k.id] ?? k.games_per_season}
                           onChange={e => setGpsValues(prev => ({ ...prev, [k.id]: Math.max(0, parseInt(e.target.value) || 0) }))}
                           onBlur={e => handlePatchGamesPerSeason(k.id, Math.max(0, parseInt(e.target.value) || 0))}
-                          className="border border-brand-border-subtle rounded-sm px-2 py-2.5 sm:py-1 text-xs bg-white text-brand-text focus:outline-hidden focus:ring-1 focus:ring-brand-accent w-16 min-h-[44px] sm:min-h-0"
+                          className="ui-fld border border-brand-border-subtle rounded-sm px-2 py-2.5 sm:py-1 text-xs bg-white text-brand-text focus:outline-hidden focus:ring-1 focus:ring-brand-accent w-16 min-h-[44px] sm:min-h-0"
                           aria-label="Spiele pro Saison"
                         />
                       </div>
