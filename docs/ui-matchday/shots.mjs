@@ -16,6 +16,8 @@ const PERSONAS = {
   trainer: { email: 'trainer@beispiel.de', mobile: false },
   'vorstand-mobil': { email: 'vorstand@beispiel.de', mobile: true },
   'trainer-mobil': { email: 'trainer@beispiel.de', mobile: true },
+  eltern: { email: 'eltern.musterfrau@beispiel.de', mobile: false },
+  'eltern-mobil': { email: 'eltern.musterfrau@beispiel.de', mobile: true },
   'anonym-mobil': { email: null, mobile: true },
 }
 

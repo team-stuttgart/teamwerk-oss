@@ -987,6 +987,47 @@
 [data-ui='matchday'] .ui-back-btn:focus-visible { outline: 3px solid var(--color-brand-ink); outline-offset: 3px; }
 @media (min-width: 640px) { [data-ui='matchday'] .ui-back-btn { left: 2rem; } }
 /* Platz für den Knopf: im Kopf rückt die Titelzeile ein, im großen Kopf (Start, Termin) rückt der Inhalt nach unten */
-[data-ui='matchday'] .ui-page-header:has(> .ui-back-btn) .ui-t-page { padding-left: 56px; min-height: 44px; }
-[data-ui='matchday'] .ui-hero:has(> .ui-back-btn) { padding-top: 4.25rem; }
-[data-ui='matchday'] .ui-hero > .ui-back-btn { top: 1rem; }
+/* Kopf, der selbst die Titelzeile ist (Flex: Symbol + Titel, z. B. Tresor): Symbol steht rechts
+   neben dem Titel, der Titel rückt neben den Zurück-Knopf. */
+[data-ui='matchday'] .ui-page-header.flex > svg { order: 1; }
+[data-ui='matchday'] .ui-page-header.flex:has(> .ui-back-btn) > .ui-t-page { padding-left: 56px; min-height: 44px; }
+/* Titel in einer eigenen Flex-Zeile (Titel + Aktionen/Symbol): diese Zeile rückt ein */
+[data-ui='matchday'] .ui-page-header:has(> .ui-back-btn) :not(.ui-page-header).flex:has(> .ui-t-page) { padding-left: 56px; min-height: 44px; }
+/* Titel direkt im Kopf oder in einem Block (Tabs darunter bleiben breit): nur der Titel rückt ein */
+[data-ui='matchday'] .ui-page-header:has(> .ui-back-btn) :not(.flex) > .ui-t-page,
+[data-ui='matchday'] .ui-page-header:not(.flex):has(> .ui-back-btn) > .ui-t-page { padding-left: 56px; min-height: 44px; }
+[data-ui='matchday'] .ui-hero > .ui-back-btn { top: 0.375rem; }
+[data-ui='matchday'] .ui-hero:has(> .ui-back-btn) .ui-hero-tag { margin-left: 56px; }
+
+
+/* ---------- Seitenkopf bis an den oberen Rand ---------- */
+/* Steht der Kopf als erstes in der Seite, reicht er über das Polster von <main> bis oben
+   (sonst bleibt ein heller Streifen über dem Gelb). Sticky-Versatz bleibt wie in PAGE_HEADER. */
+[data-ui='matchday'] .inhalt-rahmen > :first-child > .ui-page-header:first-child { margin-top: -1rem; padding-top: 1rem; }
+@media (min-width: 640px) {
+  [data-ui='matchday'] .inhalt-rahmen > :first-child > .ui-page-header:first-child { margin-top: -2rem; padding-top: 1.25rem; }
+}
+
+/* ---------- Farbcodierung der Ereignistypen (Kalender, Termine, Dienste) ---------- */
+/* Typfarben wie klassisch (eventColors.ts): Training grün, Heim Akzent, Auswärts grau,
+   Sonstiges blau. In der Variante als Streifen links statt als Oberkante. */
+[data-ui='matchday'] .border-brand-green { --md-type: var(--color-brand-green); }
+[data-ui='matchday'] .border-brand-accent { --md-type: var(--color-brand-accent); }
+[data-ui='matchday'] .border-brand-text-muted { --md-type: var(--color-brand-text-muted); }
+[data-ui='matchday'] .border-brand-blue { --md-type: var(--color-brand-blue); }
+[data-ui='matchday'] .kachel:not(.ui-card):not(.ui-modal) { border-left: 6px solid var(--md-type, transparent); }
+[data-ui='matchday'] .ui-termin-karte { border-left: 6px solid var(--md-type, var(--md-hair)); }
+[data-ui='matchday'] .ui-duty-group.kachel { border-left: 6px solid var(--md-type, transparent); padding-left: 0.75rem; }
+[data-ui='matchday'] .ui-duty-group.opacity-60 { --md-type: var(--md-hair); }
+/* Wochenraster: Typfarbe als Streifen links */
+[data-ui='matchday'] .ui-kal-heim { border-left: 4px solid var(--color-brand-accent); }
+[data-ui='matchday'] .ui-kal-aus { border-left: 4px solid var(--color-brand-text-muted); }
+[data-ui='matchday'] .ui-kal-tr { border-left: 4px solid var(--color-brand-green); }
+[data-ui='matchday'] .ui-kal-ev { background: var(--color-brand-white); border-left: 4px solid var(--color-brand-blue); }
+
+/* ---------- Typ-Filter: aktiv in Typfarbe, inaktiv umrahmt und durchgestrichen ---------- */
+[data-ui='matchday'] .ui-type-on.ui-type-training { --_bg: var(--color-brand-green); --_bd: var(--color-brand-green); --_fg: var(--color-brand-white); }
+[data-ui='matchday'] .ui-type-on.ui-type-heim { --_bg: var(--color-brand-accent); --_bd: var(--color-brand-ink); --_fg: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-type-on.ui-type-auswaerts { --_bg: var(--color-brand-gray); --_bd: var(--color-brand-ink); --_fg: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-type-on.ui-type-generisch { --_bg: var(--color-brand-blue); --_bd: var(--color-brand-blue); --_fg: var(--color-brand-white); }
+[data-ui='matchday'] .ui-type-off { text-decoration: line-through; text-decoration-thickness: 2px; opacity: 0.7; }

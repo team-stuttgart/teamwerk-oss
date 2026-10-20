@@ -14,6 +14,11 @@ interface Props {
   ariaLabel?: string
 }
 
+/** CSS-taugliche Kurzform des Typs für die Marker der Variante matchday (`auswärts` → `auswaerts`). */
+function typeSlug(type: string): string {
+  return type.replace('ä', 'ae')
+}
+
 export default function EventTypeFilter({ types, active, onToggle, compact, ariaLabel = 'Typ-Filter' }: Props) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -30,8 +35,9 @@ export default function EventTypeFilter({ types, active, onToggle, compact, aria
             key={type}
             onClick={() => onToggle(type)}
             aria-label={label}
+            aria-pressed={active.has(type)}
             className={`${HEADER_CTRL} ${
-              active.has(type) ? getEventColors(type).filter : HEADER_NEUTRAL
+              active.has(type) ? `${getEventColors(type).filter} ui-type-on ui-type-${typeSlug(type)}` : `${HEADER_NEUTRAL} ui-type-off`
             }`}
           >
             {icon}

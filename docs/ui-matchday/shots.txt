@@ -3,7 +3,7 @@
 #   task | persona | route | name | klick | ausschnitt
 #
 # task       Task in openspec/changes/ui-matchday/tasks.md (Zuordnung für die Abnahme)
-# persona    vorstand-mobil, trainer-mobil, vorstand (Desktop), trainer (Desktop)
+# persona    vorstand-mobil, trainer-mobil, eltern-mobil, vorstand/trainer/eltern (Desktop)
 # route      Pfad; {platzhalter} aus .build/ids.json (vorstand_member, trainer_team,
 #            trainer_game, video, match_report, folder, training, child_member)
 # klick      optional: Beschriftung eines Buttons/Tabs/Links, der vorher geklickt wird;
@@ -18,23 +18,29 @@
 0.6 | trainer-mobil  | /                                  | p0-zurueck-profil        | Mehr;Menü öffnen > Mein Profil
 0.6 | trainer        | /                                  | p0-zurueck-profil-desktop | Mein Profil
 0.6 | trainer-mobil  | /                                  | p0-zurueck-termin        | Zu- oder absagen;Training
+0.6 | trainer-mobil  | /termine                           | p0-zurueck-start         | Start
+0.6 | vorstand       | /                                  | p0-zurueck-tresor        | Verwaltung > Tresor
 
 # P1 täglich
 1.1 | trainer-mobil  | /                                  | p1-start
 1.1 | vorstand       | /                                  | p1-start-desktop
 1.2 | trainer-mobil  | /termine                           | p1-termine-liste
+1.2 | trainer        | /termine?types=generisch           | p1-termine-filter-desktop
 1.2 | trainer-mobil  | /termine/spiel/{trainer_game}      | p1-termin-detail
 1.2 | trainer-mobil  | /termine/spiel/{trainer_game}      | p1-termin-absage         | Aktionen > Absagen
 1.3 | trainer-mobil  | /kalender                          | p1-kalender-woche
 1.3 | vorstand       | /kalender                          | p1-kalender-woche-desktop
 1.4 | trainer-mobil  | /termine?view=tabelle&team={trainer_team} | p1-termine-tabelle
 1.5 | trainer-mobil  | /dienste                           | p1-dienste
+1.5 | trainer        | /dienste                           | p1-dienste-desktop
 1.5 | trainer-mobil  | /dienste/rangliste                 | p1-dienst-rangliste
 1.6 | trainer-mobil  | /chat                              | p1-chat-liste
 1.6 | trainer-mobil  | /chat                              | p1-chat-verlauf          | Herren 1
 
 # P2 wöchentlich
 2.1 | trainer-mobil  | /profil                            | p2-profil
+2.1 | eltern-mobil   | /profil/kind/{child_member}        | p2-kind-profil
+2.1 | eltern         | /profil/kind/{child_member}        | p2-kind-profil-desktop
 2.2 | trainer-mobil  | /mitfahrgelegenheiten              | p2-mitfahrten
 2.3 | trainer-mobil  | /mein-team?team={trainer_team}     | p2-mein-team
 2.4 | trainer-mobil  | /staffeln                          | p2-staffeln
@@ -86,7 +92,6 @@
 #   /anfragen                          = AdminUsersPage (p4-nutzer)
 #   /dokumente/:folderId               = DocumentsPage (p3-dokumente-ordner)
 #   /uebungsgruppe/:id/anwesenheit     = TeamAnwesenheitPage kind=group (p2-team-anwesenheit)
-#   /profil/kind/:memberId             = ChildProfilePage, nur für Eltern; keine Eltern-Persona im Bildvergleich, Stil wie p2-profil
 #   /dienste/anleitung/:typeId         = DutyInstructionPage, Markdown-Ansicht, Demo-Verein hat keine Anleitung
 #   /reset-password                    = ResetPasswordPage braucht gültigen Token; Form wie p3-passwort-vergessen
 #   /dokumente/anzeigen/:fileId, /dokumente/datei/:fileId, /mitglieder/:memberId/sepa-mandat/anzeigen
