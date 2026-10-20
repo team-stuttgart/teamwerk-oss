@@ -1145,16 +1145,31 @@ func (h *Handler) broadcastNewMessage(r *http.Request, convID, senderID int, con
 	if convType == "group" && strings.TrimSpace(convName.String) != "" {
 		title = title + " (" + strings.TrimSpace(convName.String) + ")"
 	}
-	for _, uid := range pushRecipients {
-		badge, err := ComputeUnreadForUser(h.db, uid)
-		if err != nil {
-			slog.Error("chat compute unread failed", "user", uid, "error", err)
-			badge = 0
-		}
-		background.Go("chat.pushFn", func() {
-			h.pushFn(h.db, h.cfg, uid, title, preview, fmt.Sprintf("/chat?conv=%d", convID), badge)
-		})
+	h.pushWithBadges(pushRecipients, title, preview, fmt.Sprintf("/chat?conv=%d", convID))
+}
+
+// chatPushParallel begrenzt gleichzeitige Chat-Pushes je Nachricht.
+const chatPushParallel = 8
+
+// pushWithBadges verschickt den Chat-Push samt App-Badge an alle Empfänger —
+// komplett nach der Antwort. Vorher rechnete der Request je Empfänger den
+// Badge (eine Query pro Person) und startete je Empfänger eine Goroutine; bei
+// einer vereinsweiten Mitteilung Hunderte Queries vor dem 201 und Hunderte
+// gleichzeitige Push-Requests.
+func (h *Handler) pushWithBadges(recipients []int, title, preview, url string) {
+	if len(recipients) == 0 {
+		return
 	}
+	background.Go("chat.push", func() {
+		badges, err := ComputeUnreadForUsers(h.db, recipients)
+		if err != nil {
+			slog.Error("chat compute unread failed", "recipients", len(recipients), "error", err)
+		}
+		background.Each("chat.pushFn", len(recipients), chatPushParallel, func(i int) {
+			uid := recipients[i]
+			h.pushFn(h.db, h.cfg, uid, title, preview, url, badges[uid])
+		})
+	})
 }
 
 // PUT /api/chat/messages/{id}
@@ -1690,13 +1705,8 @@ func (h *Handler) SendBroadcast(w http.ResponseWriter, r *http.Request) {
 		writeAlbumInsertError(w, r, err)
 		return
 	}
-	if err := tx.Commit(); err != nil {
-		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
-		return
-	}
-
 	for _, t := range body.Targets {
-		if _, err := h.db.ExecContext(r.Context(),
+		if _, err := tx.ExecContext(r.Context(),
 			`INSERT OR IGNORE INTO broadcast_targets (broadcast_id, kind, team_id) VALUES (?, ?, ?)`,
 			broadcastID, t.Kind, t.TeamID); err != nil {
 			slog.Error("broadcast target insert failed", "broadcast", broadcastID, "kind", t.Kind, "error", err)
@@ -1705,6 +1715,9 @@ func (h *Handler) SendBroadcast(w http.ResponseWriter, r *http.Request) {
 
 	recipientIDs := h.resolveBroadcastRecipients(r, body.Targets)
 
+	// Ziele und Lesestatus in derselben Transaktion wie die Mitteilung: einzeln
+	// committet waren das bei ~500 Empfängern ~500 fsyncs, und ein Abbruch
+	// mittendrin hinterließ eine Mitteilung ohne vollständige Empfängerliste.
 	// Mark as read for sender immediately, unread for others
 	senderIncluded := false
 	for _, uid := range recipientIDs {
@@ -1714,19 +1727,24 @@ func (h *Handler) SendBroadcast(w http.ResponseWriter, r *http.Request) {
 			senderIncluded = true
 		}
 		if readAt.Valid {
-			h.db.ExecContext(r.Context(),
+			tx.ExecContext(r.Context(),
 				`INSERT OR IGNORE INTO broadcast_reads (broadcast_id, user_id, read_at) VALUES (?, ?, CURRENT_TIMESTAMP)`,
 				broadcastID, uid)
 		} else {
-			h.db.ExecContext(r.Context(),
+			tx.ExecContext(r.Context(),
 				`INSERT OR IGNORE INTO broadcast_reads (broadcast_id, user_id) VALUES (?, ?)`,
 				broadcastID, uid)
 		}
 	}
 	if !senderIncluded {
-		h.db.ExecContext(r.Context(),
+		tx.ExecContext(r.Context(),
 			`INSERT OR IGNORE INTO broadcast_reads (broadcast_id, user_id, read_at) VALUES (?, ?, CURRENT_TIMESTAMP)`,
 			broadcastID, claims.UserID)
+	}
+
+	if err := tx.Commit(); err != nil {
+		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
+		return
 	}
 
 	// SSE + Push for non-sender recipients
@@ -1743,16 +1761,7 @@ func (h *Handler) SendBroadcast(w http.ResponseWriter, r *http.Request) {
 	if preview == "" {
 		preview = imagePreview(len(mediaIDs))
 	}
-	for _, uid := range pushRecipients {
-		badge, err := ComputeUnreadForUser(h.db, uid)
-		if err != nil {
-			slog.Error("chat compute unread failed", "user", uid, "error", err)
-			badge = 0
-		}
-		background.Go("chat.pushFn", func() {
-			h.pushFn(h.db, h.cfg, uid, title, preview, "/chat?tab=broadcasts", badge)
-		})
-	}
+	h.pushWithBadges(pushRecipients, title, preview, "/chat?tab=broadcasts")
 
 	// Der Empfängerzähler macht den Fan-out sichtbar. Ohne ihn sieht eine
 	// Mitteilung, die niemanden erreicht, für den Absender exakt aus wie eine
