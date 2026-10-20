@@ -30,6 +30,18 @@ func NewHandler(db *sql.DB, cfg *appconfig.Config, h *hub.EventHub) *Handler {
 	return &Handler{db: db, cfg: cfg, hub: h}
 }
 
+// broadcastGame meldet eine Mitfahr-Änderung nur denen, die das Spiel sehen
+// (hub.Audience.GameViewers), statt allen Clients. Jede offene Startseite lädt
+// bei diesem Event /api/dashboard neu — vorher löste eine Eintragung das bei
+// jedem verbundenen Nutzer aus. Ohne auflösbares Team bleibt es global.
+func (h *Handler) broadcastGame(ctx context.Context, gameID int, extraUserIDs ...int) {
+	if ids, ok := hub.NewAudience(h.db).GameViewers(ctx, gameID, extraUserIDs...); ok {
+		h.hub.BroadcastToUsers(ids, "mitfahrgelegenheiten")
+		return
+	}
+	h.hub.Broadcast("mitfahrgelegenheiten")
+}
+
 type GameEntry struct {
 	ID        int    `json:"id"`
 	Date      string `json:"date"`
@@ -428,7 +440,7 @@ func (h *Handler) Upsert(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	h.hub.Broadcast("mitfahrgelegenheiten")
+	h.broadcastGame(r.Context(), body.GameID, userID, claims.UserID)
 	w.WriteHeader(http.StatusNoContent)
 
 	oppositeTyp := "suche"
@@ -537,7 +549,7 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.hub.Broadcast("mitfahrgelegenheiten")
+	h.broadcastGame(r.Context(), gameID, userID)
 	w.WriteHeader(http.StatusNoContent)
 
 	if len(pushUserIDs) > 0 {
