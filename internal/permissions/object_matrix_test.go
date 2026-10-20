@@ -522,6 +522,7 @@ func objectFixtures() map[string]objFixture {
 	// ── Dokumente ────────────────────────────────────────────────────────────
 	folderFixture := func(w *objWorld) map[string]string { return p("id", w.newFolder()) }
 	add("GET /api/folders/{id}/contents", objFixture{params: folderFixture})
+	add("GET /api/folders/{id}/download", objFixture{params: folderFixture})
 	add("PUT /api/folders/{id}", objFixture{params: folderFixture, body: map[string]any{"name": "Neu"}})
 	add("DELETE /api/folders/{id}", objFixture{params: folderFixture})
 	add("GET /api/folders/{id}/permissions", objFixture{params: folderFixture})

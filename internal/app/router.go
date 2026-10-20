@@ -405,6 +405,7 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 		r.Get("/api/folders", h.Files.ListRootFolders)
 		r.Post("/api/folders", h.Files.CreateFolder)
 		r.Get("/api/folders/{id}/contents", h.Files.FolderContents)
+		r.Get("/api/folders/{id}/download", h.Files.DownloadFolder)
 		r.Put("/api/folders/{id}", h.Files.RenameFolder)
 		r.Delete("/api/folders/{id}", h.Files.DeleteFolder)
 		r.Get("/api/folders/{id}/permissions", h.Files.ListPermissions)

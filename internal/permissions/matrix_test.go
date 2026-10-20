@@ -487,6 +487,7 @@ var matrix = []endpointCase{
 	{method: "GET", path: "/api/folders", expected: exAuth},
 	{method: "POST", path: "/api/folders", expected: exAuth},
 	{method: "GET", path: "/api/folders/{id}/contents", expected: exAuth},
+	{method: "GET", path: "/api/folders/{id}/download", expected: exAuth},
 	{method: "PUT", path: "/api/folders/{id}", expected: exAuth},
 	{method: "DELETE", path: "/api/folders/{id}", expected: exAuth},
 	{method: "GET", path: "/api/folders/{id}/permissions", expected: exAuth},

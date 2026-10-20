@@ -709,6 +709,26 @@ export default function DocumentsPage() {
     }
   }
 
+  // Ordner samt lesbarer Unterordner als unkomprimiertes ZIP speichern.
+  async function downloadFolder(folder: { id: number; name: string }) {
+    setFileError('')
+    try {
+      const res = await api.get<Blob>(`/folders/${folder.id}/download`, { responseType: 'blob' })
+      const url = URL.createObjectURL(res.data)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `${folder.name}.zip`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      URL.revokeObjectURL(url)
+    } catch (e) {
+      const status = errorStatus(e)
+      if (status === 403) setFileError('Du hast keinen Zugriff auf diesen Ordner.')
+      else setFileError('Ordner konnte nicht heruntergeladen werden.')
+    }
+  }
+
   // „files" sendet der Server nach dem Markieren eines Begrüßungs-Anhangs.
   useLiveUpdates(event => {
     if (event === 'files' && currentFolderId) loadContents(currentFolderId)
@@ -843,6 +863,7 @@ export default function DocumentsPage() {
                         <div className="pr-2">
                           <ActionMenu items={[
                             { label: 'Öffnen', icon: <Folder className="w-4 h-4" />, onClick: () => navigateTo(folder) },
+                            { label: 'Herunterladen (ZIP)', icon: <Download className="w-4 h-4" />, onClick: () => downloadFolder(folder) },
                             ...(folder.can_write ? [{ label: 'Umbenennen', icon: <Pencil className="w-4 h-4" />, onClick: () => setRenaming({ type: 'folder', id: folder.id, name: folder.name }) }] : []),
                             ...(folder.can_write ? [{ label: 'Berechtigungen', icon: <Lock className="w-4 h-4" />, onClick: () => setShowPermissions(folder.id) }] : []),
                             ...(folder.can_write ? [{ label: 'Löschen', icon: <Trash2 className="w-4 h-4" />, danger: true, onClick: () => setConfirmDelete({ type: 'folder', id: folder.id, name: folder.name }) }] : []),
@@ -899,13 +920,14 @@ export default function DocumentsPage() {
                           <td className="px-4 py-3 text-sm text-brand-text-muted">{folder.created_at ? formatDate(folder.created_at) : '—'}</td>
                           <td className="px-4 py-3 text-sm text-brand-text-muted">{folder.created_by_name ?? '—'}</td>
                           <td className="px-4 py-3 text-right">
-                            {folder.can_write && (
-                              <ActionMenu items={[
+                            <ActionMenu items={[
+                              { label: 'Herunterladen (ZIP)', icon: <Download className="w-4 h-4" />, onClick: () => downloadFolder(folder) },
+                              ...(folder.can_write ? [
                                 { label: 'Umbenennen', icon: <Pencil className="w-4 h-4" />, onClick: () => setRenaming({ type: 'folder', id: folder.id, name: folder.name }) },
                                 { label: 'Berechtigungen', icon: <Lock className="w-4 h-4" />, onClick: () => setShowPermissions(folder.id) },
                                 { label: 'Löschen', icon: <Trash2 className="w-4 h-4" />, danger: true, onClick: () => setConfirmDelete({ type: 'folder', id: folder.id, name: folder.name }) },
-                              ]} />
-                            )}
+                              ] : []),
+                            ]} />
                           </td>
                         </tr>
                       ))}
