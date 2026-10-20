@@ -176,24 +176,22 @@ func GameVisibilityClause(ctx context.Context, db *sql.DB, userID int) (clause s
 	if bypass {
 		return "1=1", nil, true, nil
 	}
+	// Die Kader des Nutzers und seiner Kinder hängen nicht vom Spiel ab: als
+	// unkorreliertes IN materialisiert SQLite sie einmal. Korreliert je Spiel
+	// und Kader geprüft kostete die Spielliste eines Spielers ~1 s.
 	clause = `EXISTS (
 		SELECT 1 FROM game_teams gt_vis
 		JOIN kader k_vis ON k_vis.team_id = gt_vis.team_id AND k_vis.season_id = g.season_id
-		WHERE gt_vis.game_id = g.id AND (
-			EXISTS (
-				SELECT 1 FROM kader_members km_vis
-				JOIN members m_vis ON m_vis.id = km_vis.member_id
-				WHERE km_vis.kader_id = k_vis.id
-				  AND (m_vis.user_id = ?
-				       OR m_vis.id IN (SELECT member_id FROM family_links WHERE parent_user_id = ?))
-			)
-			OR EXISTS (
-				SELECT 1 FROM kader_extended_members kem_vis
-				JOIN members m_vis2 ON m_vis2.id = kem_vis.member_id
-				WHERE kem_vis.kader_id = k_vis.id
-				  AND (m_vis2.user_id = ?
-				       OR m_vis2.id IN (SELECT member_id FROM family_links WHERE parent_user_id = ?))
-			)
+		WHERE gt_vis.game_id = g.id AND k_vis.id IN (
+			SELECT km_vis.kader_id FROM kader_members km_vis
+			JOIN members m_vis ON m_vis.id = km_vis.member_id
+			WHERE m_vis.user_id = ?
+			   OR m_vis.id IN (SELECT member_id FROM family_links WHERE parent_user_id = ?)
+			UNION
+			SELECT kem_vis.kader_id FROM kader_extended_members kem_vis
+			JOIN members m_vis2 ON m_vis2.id = kem_vis.member_id
+			WHERE m_vis2.user_id = ?
+			   OR m_vis2.id IN (SELECT member_id FROM family_links WHERE parent_user_id = ?)
 		)
 	)`
 	return clause, []any{userID, userID, userID, userID}, false, nil
