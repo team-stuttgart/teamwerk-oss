@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   Trophy, CalendarDays, ListOrdered, FileText, Home, MapPin, RefreshCw,
-  Grid3x3, TrendingUp, Swords, Scale, PieChart, Users, UserRound, ChevronDown, ChevronUp,
+  Grid3x3, TrendingUp, Swords, Scale, PieChart, UserRound, ChevronDown, ChevronUp,
 } from 'lucide-react'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import { useAuth } from '../contexts/AuthContext'
@@ -10,9 +10,9 @@ import { api } from '../lib/api'
 import { CARD, CARD_FRAME, HEADER_CTRL, HEADER_FIELD, HEADER_NEUTRAL, PAGE_HEADER, PAGE_HEADER_TABS, TAB, TAB_ACTIVE, TAB_BAR, TAB_INACTIVE } from '../lib/buttonStyles'
 import {
   Staffel, TableRow, ScheduleGame, PlayerStat,
-  CrossTable as CrossTableData, ProgressionDay, TeamStats, RefereeStat, Affiliation, TeamMatrix,
+  CrossTable as CrossTableData, ProgressionDay, TeamStats, Affiliation, TeamMatrix,
   fetchStaffeln, fetchTable, fetchSchedule, fetchRanglisten, syncStaffeln,
-  fetchCrossTable, fetchProgression, fetchTeamStats, fetchRefereeStats, fetchAffiliation,
+  fetchCrossTable, fetchProgression, fetchTeamStats, fetchAffiliation,
   fetchPlayerGames,
   goalRatio, pointsLabel, sevenMeterRate, matchesSearch, gameSearchFields,
 } from '../lib/staffeln'
@@ -24,13 +24,12 @@ import CrossTable from '../components/staffeln/CrossTable'
 import StandingsChart from '../components/staffeln/StandingsChart'
 import Spielmatrix from '../components/staffeln/Spielmatrix'
 import { GoalTablesView, FairPlayView, DistributionView } from '../components/staffeln/TeamStatsViews'
-import RefereeView from '../components/staffeln/RefereeView'
 import { PAGE_TITLE, SUBSECTION_TITLE } from '../lib/typography'
 import { useUiVariant } from '../lib/uiVariant'
 
 type Tab =
   | 'tabelle' | 'spielplan' | 'kreuztabelle' | 'verlauf'
-  | 'spieler' | 'tore' | 'fairplay' | 'verteilung' | 'ranglisten' | 'schiedsrichter'
+  | 'spieler' | 'tore' | 'fairplay' | 'verteilung' | 'ranglisten'
 
 // Zehn Reiter sind viel fuer eine Seite, auf Mobile besonders - deshalb
 // scrollt die Leiste waagerecht statt umzubrechen, und der gewaehlte Reiter
@@ -50,7 +49,6 @@ const TABS: { id: Tab; label: string; icon: typeof Trophy }[] = [
   { id: 'fairplay', label: 'Fair-Play', icon: Scale },
   { id: 'verteilung', label: 'Verteilung', icon: PieChart },
   { id: 'ranglisten', label: 'Ranglisten', icon: ListOrdered },
-  { id: 'schiedsrichter', label: 'Schiedsrichter', icon: Users },
 ]
 
 // Hinweis fuer einen Reiter, dessen Daten noch gar nicht abgerufen wurden.
@@ -69,7 +67,6 @@ export default function StaffelnPage() {
   const [cross, setCross] = useState<CrossTableData | null>(null)
   const [progression, setProgression] = useState<ProgressionDay[]>([])
   const [teamStats, setTeamStats] = useState<TeamStats | null>(null)
-  const [referees, setReferees] = useState<RefereeStat[]>([])
   const [matrices, setMatrices] = useState<TeamMatrix[]>([])
   const [affiliation, setAffiliation] = useState<Affiliation>({ teamNames: [], playerIds: [] })
   const [loading, setLoading] = useState(true)
@@ -107,7 +104,7 @@ export default function StaffelnPage() {
   const reload = () => {
     if (!selected || selected.id === 0) {
       setTable([]); setGames([]); setStats([])
-      setCross(null); setProgression([]); setTeamStats(null); setReferees([])
+      setCross(null); setProgression([]); setTeamStats(null)
       setAffiliation({ teamNames: [], playerIds: [] }); setMatrices([])
       return
     }
@@ -115,11 +112,11 @@ export default function StaffelnPage() {
     Promise.all([
       fetchTable(id), fetchSchedule(id), fetchRanglisten(id),
       fetchCrossTable(id), fetchProgression(id), fetchTeamStats(id),
-      fetchRefereeStats(id), fetchAffiliation(id), fetchPlayerGames(id),
+      fetchAffiliation(id), fetchPlayerGames(id),
     ])
-      .then(([t, g, s, ct, pr, ts, ref, aff, mx]) => {
+      .then(([t, g, s, ct, pr, ts, aff, mx]) => {
         setTable(t); setGames(g); setStats(s)
-        setCross(ct); setProgression(pr); setTeamStats(ts); setReferees(ref); setAffiliation(aff)
+        setCross(ct); setProgression(pr); setTeamStats(ts); setAffiliation(aff)
         setMatrices(mx)
       })
       .catch(() => setError('Staffeldaten konnten nicht geladen werden.'))
@@ -327,7 +324,6 @@ export default function StaffelnPage() {
             teamStats ? <DistributionView data={teamStats} ownTeams={affiliation.teamNames} /> : <Empty text={NOCH_NICHTS} />
           )}
           {tab === 'ranglisten' && <RanglistenView stats={stats} ownPlayers={affiliation.playerIds} />}
-          {tab === 'schiedsrichter' && <RefereeView rows={referees} />}
         </>
       )}
     </div>

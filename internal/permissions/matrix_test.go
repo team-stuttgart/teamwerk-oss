@@ -779,7 +779,6 @@ var matrix = []endpointCase{
 	{method: "GET", path: "/api/staffeln/{id}/kreuztabelle", expected: exAuth},
 	{method: "GET", path: "/api/staffeln/{id}/tabellenverlauf", expected: exAuth},
 	{method: "GET", path: "/api/staffeln/{id}/teamstatistik", expected: exAuth},
-	{method: "GET", path: "/api/staffeln/{id}/schiedsrichter", expected: exAuth},
 	{method: "GET", path: "/api/staffeln/{id}/affiliation", expected: exAuth},
 	{method: "GET", path: "/api/staffeln/{id}/player-games", expected: exAuth},
 	{method: "GET", path: "/api/bwhv-games/{id}/report", expected: exAuth},

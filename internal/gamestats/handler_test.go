@@ -30,7 +30,6 @@ func newHandlerServer(t *testing.T) (*httptest.Server, *Store, int, int) {
 		r.Get("/api/staffeln/{id}/kreuztabelle", h.GetCrossTable)
 		r.Get("/api/staffeln/{id}/tabellenverlauf", h.GetProgression)
 		r.Get("/api/staffeln/{id}/teamstatistik", h.GetTeamStats)
-		r.Get("/api/staffeln/{id}/schiedsrichter", h.GetRefereeStats)
 		r.Get("/api/staffeln/{id}/affiliation", h.GetAffiliation)
 		r.Get("/api/staffeln/{id}/player-games", h.GetPlayerGames)
 		r.Get("/api/bwhv-games/{id}/report", h.GetReport)
@@ -382,7 +381,7 @@ func newStatsServer(t *testing.T) (*httptest.Server, *Store, int, int) {
 // Staffel-ID 404. Eine Tabelle statt fünf Kopien.
 func TestStatistikRouten_TierUndUnbekannteStaffel(t *testing.T) {
 	srv, _, _, staffelID := newStatsServer(t)
-	for _, suffix := range []string{"kreuztabelle", "tabellenverlauf", "teamstatistik", "schiedsrichter", "affiliation"} {
+	for _, suffix := range []string{"kreuztabelle", "tabellenverlauf", "teamstatistik", "affiliation"} {
 		if code, _ := get(t, srv, "/api/staffeln/"+itoa(staffelID)+"/"+suffix, ""); code != http.StatusUnauthorized {
 			t.Errorf("%s ohne Token: Status = %d, erwartet 401", suffix, code)
 		}
@@ -467,17 +466,6 @@ func TestGetTeamStats_ToreOhneBericht(t *testing.T) {
 	}
 	if ts.FairPlayWeights.TwoMin == 0 {
 		t.Error("Gewichtung fehlt in der Antwort — sie muss ausgewiesen werden")
-	}
-}
-
-func TestGetRefereeStats_LeerOhneBerichte(t *testing.T) {
-	srv, _, _, staffelID := newStatsServer(t)
-	code, body := get(t, srv, "/api/staffeln/"+itoa(staffelID)+"/schiedsrichter", userToken(t))
-	if code != http.StatusOK {
-		t.Fatalf("Status = %d: %s", code, body)
-	}
-	if string(body) != "[]\n" && string(body) != "[]" {
-		t.Errorf("Antwort = %s, erwartet ein leeres Array", body)
 	}
 }
 

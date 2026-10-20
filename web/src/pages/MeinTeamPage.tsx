@@ -516,17 +516,18 @@ function RosterSection({ roster, teamId, penalties, penaltyHidden, penaltyUnit, 
           {/* Strafen-Einheit (Euro | Striche) */}
           <div>
             <p className="text-xs font-semibold text-brand-text-muted uppercase tracking-wide mb-2">Einheit</p>
-            <div className="flex gap-2">
+            <div role="radiogroup" aria-label="Einheit" className="flex gap-4">
               {(['euro', 'striche'] as PenaltyUnit[]).map(u => (
-                <button
-                  key={u}
-                  onClick={() => openUnitPreview(u)}
-                  className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
-                    penaltyUnit === u ? 'bg-brand-accent text-brand-ink' : 'text-brand-text-muted hover:text-brand-text border border-brand-border'
-                  }`}
-                >
+                <label key={u} className="flex items-center gap-1.5 text-sm text-brand-text cursor-pointer select-none">
+                  <input
+                    type="radio"
+                    name="penalty-unit"
+                    checked={penaltyUnit === u}
+                    onChange={() => openUnitPreview(u)}
+                    className="accent-brand-accent"
+                  />
                   {u === 'euro' ? 'Euro' : 'Striche'}
-                </button>
+                </label>
               ))}
             </div>
           </div>

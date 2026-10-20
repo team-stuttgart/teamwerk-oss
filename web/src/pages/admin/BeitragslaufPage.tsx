@@ -8,7 +8,7 @@ import { formatBetrag, isValidIBAN, normalizeIBAN } from '../../lib/sepa'
 import { decryptBankData, decryptClubSepa } from '../../lib/bankCrypto'
 import { buildPainXML, saisonStamp, type SepaItem } from '../../lib/sepaXml'
 import { loadInstance } from '../../lib/instance'
-import { BTN_PRIMARY, BTN_SECONDARY, CARD, CARD_FRAME, HEADER_CTRL, HEADER_NEUTRAL, HEADER_PRIMARY, MODAL, PAGE_HEADER } from '../../lib/buttonStyles'
+import { BTN_PRIMARY, BTN_SECONDARY, CARD, CARD_FRAME, HEADER_CTRL, HEADER_FIELD, HEADER_NEUTRAL, HEADER_PRIMARY, MODAL, PAGE_HEADER } from '../../lib/buttonStyles'
 import { MODAL_TITLE, PAGE_TITLE } from '../../lib/typography'
 
 
@@ -307,7 +307,7 @@ export default function BeitragslaufPage() {
         <select
           value={saisonId ?? ''}
           onChange={e => setSaisonId(Number(e.target.value))}
-          className="border border-brand-border rounded-md pl-3 pr-8 py-2 text-sm text-brand-text focus:outline-hidden focus:ring-2 focus:ring-brand-accent"
+          className={HEADER_FIELD}
         >
           {seasons.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
@@ -316,7 +316,7 @@ export default function BeitragslaufPage() {
         <select
           value={kategorieFilter}
           onChange={e => setKategorieFilter(e.target.value)}
-          className="border border-brand-border rounded-md pl-3 pr-8 py-2 text-sm text-brand-text focus:outline-hidden focus:ring-2 focus:ring-brand-accent"
+          className={HEADER_FIELD}
         >
           {KATEGORIE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
@@ -325,7 +325,7 @@ export default function BeitragslaufPage() {
         <select
           value={hinweisFilter}
           onChange={e => setHinweisFilter(e.target.value)}
-          className="border border-brand-border rounded-md pl-3 pr-8 py-2 text-sm text-brand-text focus:outline-hidden focus:ring-2 focus:ring-brand-accent"
+          className={HEADER_FIELD}
         >
           {HINWEIS_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
