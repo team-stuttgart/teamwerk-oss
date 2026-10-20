@@ -357,15 +357,18 @@
 /* eigene Rückmeldung (durch Abwesenheit gesetzt): kleines rotes Quadrat */
 [data-ui='matchday'] .ui-kal-tile .ui-kal-mine { width: 12px; height: 12px; justify-content: center; background: var(--color-brand-danger); color: var(--color-brand-white); }
 
-[data-ui='matchday'] .ui-kal-heim { background: var(--color-brand-ink); border: 1.5px solid var(--color-brand-ink); color: var(--color-brand-white); }
-[data-ui='matchday'] .ui-kal-heim :is(.ui-kal-label, .ui-kal-icon) { color: var(--color-brand-accent); }
-[data-ui='matchday'] .ui-kal-heim .ui-kal-open { color: color-mix(in srgb, var(--color-brand-danger) 45%, var(--color-brand-white)); }
-[data-ui='matchday'] .ui-kal-heim .ui-kal-yes { color: color-mix(in srgb, var(--color-brand-green) 45%, var(--color-brand-white)); }
-[data-ui='matchday'] .ui-kal-heim .ui-kal-no { color: color-mix(in srgb, var(--color-brand-danger) 45%, var(--color-brand-white)); }
-[data-ui='matchday'] .ui-kal-heim .ui-kal-dur { background: var(--color-brand-accent); }
-[data-ui='matchday'] .ui-kal-aus { background: var(--color-brand-white); border: 2px solid var(--color-brand-ink); color: var(--color-brand-ink); }
-[data-ui='matchday'] .ui-kal-tr { background: var(--color-brand-white); border: 1.5px solid var(--color-brand-ink); border-left-width: 4px; color: var(--color-brand-ink); }
-[data-ui='matchday'] .ui-kal-ev { background: var(--color-brand-accent); border: 1.5px solid var(--color-brand-ink); color: var(--color-brand-ink); }
+/* Typ als vollflächige Trikotfarbe: Heim Gelb/Ink, Auswärts Ink/Gelb, Training Grün/Weiß,
+   Sonstiges Blau/Weiß. Zähler auf dunklem Grund aufgehellt. */
+[data-ui='matchday'] .ui-kal-heim { background: var(--color-brand-accent); border: 1.5px solid var(--color-brand-ink); color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-kal-heim .ui-kal-dur { background: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-kal-aus { background: var(--color-brand-ink); border: 1.5px solid var(--color-brand-ink); color: var(--color-brand-white); }
+[data-ui='matchday'] .ui-kal-aus :is(.ui-kal-label, .ui-kal-icon) { color: var(--color-brand-accent); }
+[data-ui='matchday'] .ui-kal-aus .ui-kal-dur { background: var(--color-brand-accent); }
+[data-ui='matchday'] .ui-kal-tr { background: var(--color-brand-green); border: 1.5px solid var(--color-brand-green); color: var(--color-brand-white); }
+[data-ui='matchday'] .ui-kal-ev { background: var(--color-brand-blue); border: 1.5px solid var(--color-brand-blue); color: var(--color-brand-white); }
+[data-ui='matchday'] :is(.ui-kal-tr, .ui-kal-ev) .ui-kal-dur { background: var(--color-brand-white); }
+[data-ui='matchday'] :is(.ui-kal-aus, .ui-kal-tr, .ui-kal-ev) .ui-kal-yes { color: color-mix(in srgb, var(--color-brand-green) 35%, var(--color-brand-white)); }
+[data-ui='matchday'] :is(.ui-kal-aus, .ui-kal-tr, .ui-kal-ev) :is(.ui-kal-no, .ui-kal-open) { color: color-mix(in srgb, var(--color-brand-danger) 35%, var(--color-brand-white)); }
 [data-ui='matchday'] .ui-kal-tile.ui-kal-cancelled { background: var(--md-surface); border: 1.5px solid var(--md-hair); color: var(--color-brand-text-muted); }
 [data-ui='matchday'] .ui-kal-cancelled :is(.ui-kal-label, .ui-kal-icon) { color: var(--color-brand-text-muted); }
 
@@ -509,15 +512,14 @@
    AuthImage, feste Raster-Geometrie) und das DOM, an dem die Scroll-Logik hängt,
    bleiben unberührt (Gotchas in docs/agent/domains/chat.md). */
 
-/* Seitenkopf „Nachrichten": Spielfeld wie .ui-page-header, randlos über das Padding von <main> */
-[data-ui='matchday'] :is(.ui-chat-head, .ui-chat-conv-head) {
+/* Kopf einer geöffneten Unterhaltung: Spielfeld wie .ui-page-header (der Seitenkopf „Nachrichten“ ist selbst einer) */
+[data-ui='matchday'] .ui-chat-conv-head {
   position: relative;
   isolation: isolate;
   background-color: var(--color-brand-accent);
   color: var(--color-brand-ink);
 }
-[data-ui='matchday'] .ui-chat-head { margin: -0.75rem -1rem 0.75rem; padding: 0.75rem 1rem 1.75rem; }
-[data-ui='matchday'] :is(.ui-chat-head, .ui-chat-conv-head)::before {
+[data-ui='matchday'] .ui-chat-conv-head::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -527,7 +529,7 @@
   mask: var(--md-court) center bottom / max(100%, 375px) auto no-repeat;
   pointer-events: none;
 }
-[data-ui='matchday'] :is(.ui-chat-head, .ui-chat-conv-head)::after {
+[data-ui='matchday'] .ui-chat-conv-head::after {
   content: '';
   position: absolute;
   left: 0; right: 0; bottom: -1px;
@@ -622,9 +624,6 @@
 }
 [data-ui='matchday'] .ui-chat-send svg { width: 1.25rem; height: 1.25rem; }
 
-@media (min-width: 640px) {
-  [data-ui='matchday'] .ui-chat-head { margin: -0.75rem -2rem 1.25rem; padding: 0.75rem 2rem 1.75rem; }
-}
 @media (max-width: 639px) {
   /* Handy: Liste und Gespräch randlos; offenes Gespräch ersetzt den Seitenkopf */
   [data-ui='matchday'] .ui-chat-list { width: calc(100% + 2rem); margin: 0 -1rem -1rem; border: 0; }
@@ -1019,11 +1018,6 @@
 [data-ui='matchday'] .ui-termin-karte { border-left: 6px solid var(--md-type, var(--md-hair)); }
 [data-ui='matchday'] .ui-duty-group.kachel { border-left: 6px solid var(--md-type, transparent); padding-left: 0.75rem; }
 [data-ui='matchday'] .ui-duty-group.opacity-60 { --md-type: var(--md-hair); }
-/* Wochenraster: Typfarbe als Streifen links */
-[data-ui='matchday'] .ui-kal-heim { border-left: 4px solid var(--color-brand-accent); }
-[data-ui='matchday'] .ui-kal-aus { border-left: 4px solid var(--color-brand-text-muted); }
-[data-ui='matchday'] .ui-kal-tr { border-left: 4px solid var(--color-brand-green); }
-[data-ui='matchday'] .ui-kal-ev { background: var(--color-brand-white); border-left: 4px solid var(--color-brand-blue); }
 
 /* ---------- Typ-Filter: aktiv in Typfarbe, inaktiv umrahmt und durchgestrichen ---------- */
 [data-ui='matchday'] .ui-type-on.ui-type-training { --_bg: var(--color-brand-green); --_bd: var(--color-brand-green); --_fg: var(--color-brand-white); }

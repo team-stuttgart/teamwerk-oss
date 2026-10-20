@@ -79,7 +79,8 @@ import CreatorExitChoiceModal from "../components/CreatorExitChoiceModal";
 import ChatPollCreateModal from "../components/ChatPollCreateModal";
 import ChatPollCard from "../components/ChatPollCard";
 import ChatPollVotesModal from "../components/ChatPollVotesModal";
-import { BTN_PRIMARY, BTN_SMALL, CARD, HEADER_CTRL_ICON, HEADER_NEUTRAL, INPUT, LABEL, MODAL } from '../lib/buttonStyles'
+import { BTN_PRIMARY, BTN_SMALL, CARD, HEADER_CTRL_ICON, HEADER_NEUTRAL, INPUT, LABEL, MODAL, PAGE_HEADER } from '../lib/buttonStyles'
+import { useUiVariant } from '../lib/uiVariant'
 import ChatSearchModal, { type SearchHit } from "../components/ChatSearchModal";
 import ActionMenu from "../components/ActionMenu";
 import { MODAL_TITLE } from '../lib/typography';
@@ -674,6 +675,7 @@ export default function ChatPage() {
   }, [msgInput]);
 
   const isMobile = window.innerWidth < 640;
+  const matchday = useUiVariant() === "matchday";
   const [mobileShowChat, setMobileShowChat] = useState(false);
 
   const canBroadcast = hasCapability("broadcast_messages");
@@ -1705,7 +1707,8 @@ export default function ChatPage() {
     <div
       className={`flex flex-col h-full ui-chat ${isMobile && mobileShowChat ? "ui-chat-open" : ""}`}
     >
-      <div className="flex items-center justify-between mb-4 ui-chat-head">
+      {/* matchday: gewöhnlicher Seitenkopf (Spielfeld, Zurück-Knopf wie überall); klassisch unverändert */}
+      <div className={`${matchday ? `${PAGE_HEADER} ` : ""}flex items-center justify-between mb-4 ui-chat-head`}>
         <h1 className={`${PAGE_TITLE} flex items-center gap-2`}>
           Nachrichten
         </h1>
