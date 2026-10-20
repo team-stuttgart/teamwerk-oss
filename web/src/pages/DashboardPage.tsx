@@ -19,6 +19,8 @@ import { BTN_PRIMARY, BTN_SECONDARY, CARD } from '../lib/buttonStyles'
 import { PAGE_TITLE } from '../lib/typography'
 import { Button } from '../components/ui'
 import { useUiVariant } from '../lib/uiVariant'
+import { getEventColors } from '../lib/eventColors'
+import TerminDayBlock, { dayKindOf } from '../components/TerminDayBlock'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -26,6 +28,8 @@ interface Season { id: number; name: string; isActive: boolean }
 
 interface NextEvent {
   id: number
+  /** Typfarbe wie auf /termine: training | heim | auswärts | generisch. */
+  kind?: string
   eventType: 'training' | 'spiel'
   date: string
   time: string
@@ -49,6 +53,8 @@ interface DiensteSlot {
 
 interface NextDiensteGame {
   id: number
+  /** Spieltyp für die Typfarbe: heim | auswärts | generisch. */
+  kind?: string
   date: string
   opponent: string
 }
@@ -222,23 +228,29 @@ function Accordion({
 }
 
 function DashboardRow({
-  to, dateISO, timeLabel, icon, title, subtitle, badge,
+  to, dateISO, kind, timeLabel, icon, title, subtitle, badge,
 }: {
   to?: string
   dateISO?: string
+  /** Typ des Termins: färbt den Datumsblock wie auf /termine. */
+  kind?: string
   timeLabel?: string
   icon: React.ReactNode
   title: string
   subtitle?: string | React.ReactNode
   badge?: React.ReactNode
 }) {
-  const dateBlock = dateISO ? (() => {
+  const matchday = useUiVariant() === 'matchday'
+  const colors = kind ? getEventColors(kind) : null
+  const dateBlock = dateISO && matchday && kind ? (
+    <TerminDayBlock iso={dateISO} kind={kind === 'training' ? 'training' : dayKindOf(kind)} />
+  ) : dateISO ? (() => {
     const d = new Date(dateISO.slice(0, 10) + 'T12:00:00')
     const weekday = d.toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '')
     const dayMonth = d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })
     return (
       <div className="shrink-0 w-10 text-center ui-dayblock">
-        <p className="text-xs font-semibold text-brand-text-muted leading-tight">{weekday}</p>
+        <p className={`text-xs font-semibold leading-tight ${colors ? colors.card.icon : 'text-brand-text-muted'}`}>{weekday}</p>
         <p className="text-xs text-brand-text-subtle leading-tight">{dayMonth}</p>
       </div>
     )
@@ -294,6 +306,7 @@ function MeineTermineSection({ events }: { events: NextEvent[] }) {
             <DashboardRow
               to={e.detailUrl}
               dateISO={e.date}
+              kind={e.kind}
               icon={e.eventType === 'training'
                 ? <Dumbbell className="w-4 h-4" />
                 : e.isHome ? <Home className="w-4 h-4" /> : <Plane className="w-4 h-4" />}
@@ -402,6 +415,7 @@ function AushilfeDiensteBlock({ aushilfe }: { aushilfe: MeineDiensteAushilfe }) 
             <DashboardRow
               to={gameUrl(nextGame.id)}
               dateISO={nextGame.date}
+              kind={nextGame.kind}
               icon={<Info className="w-4 h-4" />}
               title={`${openSlotsCount} offene Dienst${openSlotsCount !== 1 ? 'e' : ''} verfügbar`}
               subtitle={teamLabel ? `${nextGame.opponent} · ${teamLabel}` : nextGame.opponent}
@@ -454,6 +468,7 @@ function MeineDiensteSection({ dienste }: { dienste: MeineDienste | null }) {
                 <DashboardRow
                   to={slotUrl(s.slotId)}
                   dateISO={nextGame.date}
+                  kind={nextGame.kind}
                   icon={<Check className="w-4 h-4 text-brand-success" />}
                   title={s.dutyTypeName}
                   subtitle={[nextGame.opponent, s.teamLabel, s.eventTime].filter(Boolean).join(' · ')}
@@ -465,6 +480,7 @@ function MeineDiensteSection({ dienste }: { dienste: MeineDienste | null }) {
           <DashboardRow
             to={gameUrl(nextGame.id)}
             dateISO={nextGame.date}
+            kind={nextGame.kind}
             icon={<Info className="w-4 h-4" />}
             title={`${openSlotsCount} offene Dienst${openSlotsCount !== 1 ? 'e' : ''} verfügbar`}
             subtitle={teamLabel ? `${nextGame.opponent} · ${teamLabel}` : nextGame.opponent}

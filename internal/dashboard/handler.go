@@ -38,6 +38,8 @@ type NextEvent struct {
 	IsHome     *bool  `json:"isHome"` // nil for training, true/false for games
 	IsExtended bool   `json:"isExtended"`
 	Note       string `json:"note"`
+	// Kind ist die Typfarbe wie auf /termine: "training", "heim", "auswärts" oder "generisch".
+	Kind string `json:"kind"`
 	// MeetTime/MeetDate: Treffzeit eines Spiels (spiel-treffpunkt), abgeleitet
 	// aus Anwurf minus gespeichertem Abstand; nil ohne Treffzeit und bei Trainings.
 	MeetTime *string `json:"meetTime"`
@@ -55,6 +57,8 @@ type NextDiensteGame struct {
 	ID       int    `json:"id"`
 	Date     string `json:"date"`
 	Opponent string `json:"opponent"`
+	// Kind ist der Spieltyp (games.event_type: "heim", "auswärts", "generisch") für die Typfarbe.
+	Kind string `json:"kind"`
 }
 
 type MeineDienste struct {
@@ -309,7 +313,8 @@ func (h *Handler) queryNextEvents(r *http.Request, userID int, seasonID int) []N
 			       NULL AS is_home,
 			       CASE WHEN ts.team_id IN (SELECT team_id FROM extended_teams) THEN 1 ELSE 0 END AS is_extended,
 			       ts.note AS note,
-			       NULL AS meet_offset
+			       NULL AS meet_offset,
+			       'training' AS kind
 			FROM training_sessions ts
 			JOIN teams t ON t.id = ts.team_id
 			WHERE ts.team_id IN (%s)
@@ -338,7 +343,8 @@ func (h *Handler) queryNextEvents(r *http.Request, userID int, seasonID int) []N
 			             AND gt3.team_id IN (SELECT team_id FROM primary_teams)
 			       ) THEN 1 ELSE 0 END,
 			       g.note,
-			       g.meet_offset_minutes
+			       g.meet_offset_minutes,
+			       g.event_type
 			FROM games g
 			JOIN game_teams gt ON g.id = gt.game_id
 			JOIN teams t ON t.id = gt.team_id
@@ -348,7 +354,7 @@ func (h *Handler) queryNextEvents(r *http.Request, userID int, seasonID int) []N
 			GROUP BY g.id
 		),
 		min_date AS (SELECT MIN(date) AS d FROM upcoming)
-		SELECT event_id, event_type, date, time, title, team_name, detail_url, is_home, is_extended, note, meet_offset
+		SELECT event_id, event_type, date, time, title, team_name, detail_url, is_home, is_extended, note, meet_offset, kind
 		FROM upcoming
 		WHERE date = (SELECT d FROM min_date)
 		ORDER BY time ASC`, teamSubquery, teamSubquery),
@@ -365,7 +371,7 @@ func (h *Handler) queryNextEvents(r *http.Request, userID int, seasonID int) []N
 		var isHome sql.NullInt64
 		var isExtended int
 		var meetOffset sql.NullInt64
-		rows.Scan(&e.ID, &e.EventType, &e.Date, &e.Time, &e.Title, &e.TeamName, &e.DetailURL, &isHome, &isExtended, &e.Note, &meetOffset)
+		rows.Scan(&e.ID, &e.EventType, &e.Date, &e.Time, &e.Title, &e.TeamName, &e.DetailURL, &isHome, &isExtended, &e.Note, &meetOffset, &e.Kind)
 		if d, hm, ok := timez.MeetTime(e.Date, e.Time, meetOffset); ok {
 			e.MeetTime, e.MeetDate = &hm, &d
 		}
@@ -427,7 +433,7 @@ func (h *Handler) queryMeineDienste(r *http.Request, userID int, roles []string,
 	var game NextDiensteGame
 	var teamLabel string
 	err := h.db.QueryRowContext(r.Context(), fmt.Sprintf(`
-		SELECT g.id, g.date, g.opponent,
+		SELECT g.id, g.date, g.opponent, g.event_type,
 		       COALESCE((SELECT GROUP_CONCAT(COALESCE(`+appdb.TeamDisplayShort("t")+`, t.name), ', ')
 		                 FROM game_teams gt2 JOIN teams t ON t.id = gt2.team_id
 		                 WHERE gt2.game_id = g.id AND gt2.team_id IN (%[1]s)), '')
@@ -451,7 +457,7 @@ func (h *Handler) queryMeineDienste(r *http.Request, userID int, roles []string,
 			[]any{seasonID, seasonID},
 			audienceArgs(userID),
 		)...,
-	).Scan(&game.ID, &game.Date, &game.Opponent, &teamLabel)
+	).Scan(&game.ID, &game.Date, &game.Opponent, &game.Kind, &teamLabel)
 	if err != nil {
 		return result
 	}
@@ -548,7 +554,7 @@ func (h *Handler) queryMeineDiensteAushilfe(ctx context.Context, userID, seasonI
 	var game NextDiensteGame
 	var teamLabel string
 	err = h.db.QueryRowContext(ctx, `
-		SELECT g.id, g.date, g.opponent,
+		SELECT g.id, g.date, g.opponent, g.event_type,
 		       COALESCE((SELECT GROUP_CONCAT(COALESCE(`+appdb.TeamDisplayShort("t")+`, t.name), ', ')
 		                 FROM game_teams gt2 JOIN teams t ON t.id = gt2.team_id
 		                 WHERE gt2.game_id = g.id AND gt2.team_id IN (`+dutyExtTeamQuery+`)), '')
@@ -573,7 +579,7 @@ func (h *Handler) queryMeineDiensteAushilfe(ctx context.Context, userID, seasonI
 			[]any{seasonID},
 			audienceArgs(userID),
 		)...,
-	).Scan(&game.ID, &game.Date, &game.Opponent, &teamLabel)
+	).Scan(&game.ID, &game.Date, &game.Opponent, &game.Kind, &teamLabel)
 	if err == nil {
 		res.NextGame = &game
 		res.TeamLabel = teamLabel

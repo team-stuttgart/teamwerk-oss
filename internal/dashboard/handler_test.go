@@ -59,6 +59,9 @@ func TestDashboard_MeineTermine_IsExtended(t *testing.T) {
 	if events[0]["isExtended"] != true {
 		t.Errorf("expected isExtended=true for extended kader training event, got %v", events[0]["isExtended"])
 	}
+	if events[0]["kind"] != "training" {
+		t.Errorf("kind = %v, erwartet \"training\" (Typfarbe wie auf /termine)", events[0]["kind"])
+	}
 }
 
 // TestDashboard_CarpoolingConfirmed_KindPaarung verifies that a parent sees their child's
