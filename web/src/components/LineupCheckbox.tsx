@@ -31,7 +31,7 @@ export default function LineupCheckbox({ state, memberName, onToggle }: {
       tabIndex={onToggle ? 0 : undefined}
       onClick={onToggle ? toggle : undefined}
       onKeyDown={onToggle ? onKeyDown : undefined}
-      className={`inline-flex w-5 h-5 items-center justify-center align-middle ${LINEUP_SHAPE} ${LINEUP_SURFACE[state]} ${
+      className={`ui-lcb ui-lcb-${state} inline-flex w-5 h-5 items-center justify-center align-middle ${LINEUP_SHAPE} ${LINEUP_SURFACE[state]} ${
         onToggle ? 'cursor-pointer hover:ring-2 hover:ring-brand-accent focus:outline-hidden focus:ring-2 focus:ring-brand-accent' : ''
       }`}
     >

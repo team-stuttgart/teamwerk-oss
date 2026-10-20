@@ -855,10 +855,11 @@ function ParticipantRow({ row, a }: { row: TableRow; a: RowActions }) {
                 <button
                   onClick={() => a.setShowReasonId(row.member_id === a.showReasonId ? null : row.member_id)}
                   aria-label="Kommentar anzeigen"
+                  className="ui-rsvp-note"
                 >
                   <MessageCircle className="w-3 h-3 text-brand-text-muted" />
                 </button>
-                <div className="hidden group-hover:block absolute left-0 top-full z-10 mt-1 w-48 rounded-md bg-brand-text px-2 py-1 text-xs text-white shadow-lg pointer-events-none">
+                <div className="ui-rsvp-tip hidden group-hover:block absolute left-0 top-full z-10 mt-1 w-48 rounded-md bg-brand-text px-2 py-1 text-xs text-white shadow-lg pointer-events-none">
                   {row.reason}
                 </div>
               </>

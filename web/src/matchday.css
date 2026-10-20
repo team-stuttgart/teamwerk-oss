@@ -483,12 +483,22 @@
 [data-ui='matchday'] .ui-mx-pn { background: var(--color-brand-danger); color: var(--color-brand-white); }
 [data-ui='matchday'] .ui-mx-legend :is(.ui-mx-pa, .ui-mx-pn) { width: 0.75rem; height: 0.75rem; padding: 0.125rem; }
 
-/* Rückmeldung in der Teilnehmertabelle: eckige Symbolfelder wie in der Matrix */
-[data-ui='matchday'] .ui-rsvp-ic { box-sizing: content-box; padding: 0.25rem; flex: none; }
-[data-ui='matchday'] .ui-rsvp-ic-yes { background: var(--color-brand-ink); color: var(--color-brand-accent); }
-[data-ui='matchday'] .ui-rsvp-ic-no { background: var(--color-brand-danger); color: var(--color-brand-white); }
-[data-ui='matchday'] .ui-rsvp-ic-maybe { background: transparent; color: var(--color-brand-ink); border: 1.5px dashed var(--color-brand-text-muted); padding: 0.1875rem; }
+/* Rückmeldung und Aufstellung in der Teilnehmertabelle: Parallelogramm-Kästchen wie die Checkbox (Anwesend) */
+[data-ui='matchday'] .ui-rsvp-ic { box-sizing: border-box; width: 1.125rem; height: 1.125rem; padding: 0.125rem; flex: none; transform: skewX(var(--md-skew)); border: 2px solid transparent; }
+[data-ui='matchday'] .ui-rsvp-ic-yes { background: var(--color-brand-ink); border-color: var(--color-brand-ink); color: var(--color-brand-white); }
+[data-ui='matchday'] .ui-rsvp-ic-no { background: var(--color-brand-danger); border-color: var(--color-brand-danger); color: var(--color-brand-white); }
+[data-ui='matchday'] .ui-rsvp-ic-maybe { background: var(--color-brand-white); border: 2px dashed var(--color-brand-ink); color: var(--color-brand-ink); }
+/* Kommentar-Sprechblase neben der Rückmeldung: eckiges Kästchen mit Ink-Rahmen, Tooltip eckig in Ink */
+[data-ui='matchday'] .ui-rsvp-note { display: inline-grid; place-items: center; width: 1.125rem; height: 1.125rem; padding: 0; border: 2px solid var(--color-brand-ink); background: var(--color-brand-white); transform: skewX(var(--md-skew)); }
+[data-ui='matchday'] .ui-rsvp-note > svg { width: 0.625rem; height: 0.625rem; color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-rsvp-tip { border-radius: 0; background: var(--color-brand-ink); color: var(--color-brand-white); box-shadow: none; }
+[data-ui='matchday'] .ui-lcb { width: 1.125rem; height: 1.125rem; border-radius: 0; transform: skewX(var(--md-skew)); border: 2px solid var(--color-brand-ink); }
+[data-ui='matchday'] .ui-lcb-in { background: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-lcb-out { background: var(--color-brand-white); border-style: dashed; border-color: var(--color-brand-text-muted); }
+[data-ui='matchday'] .ui-lcb-open { background: var(--color-brand-white); border-style: dashed; border-color: var(--color-brand-text-muted); }
+[data-ui='matchday'] .ui-lcb > svg { width: 0.75rem; height: 0.75rem; }
 [data-ui='matchday'] .ui-rsvp-pill { border-radius: 0; transform: skewX(var(--md-skew)); background: transparent; border: 1.5px solid var(--color-brand-ink); color: var(--color-brand-ink); }
+
 /* Aufstellung: aufgestellt = Gelb mit Ink-Rahmen, offen gestrichelt, nicht aufgestellt diagonal */
 [data-ui='matchday'] :is(.ui-mx-box, .ui-mx-sw) { border-radius: 0; }
 [data-ui='matchday'] .ui-mx-box { min-width: 2rem; height: 1.75rem; }
