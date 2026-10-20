@@ -640,7 +640,7 @@ func (h *Handler) ListGames(w http.ResponseWriter, r *http.Request) {
 	// rsvp_default_extended als confirmed/declined gezählt; 'none' zählt nirgends,
 	// Trainer sind stets ausgeschlossen (siehe gameRsvpCountCols).
 	const base = `
-		SELECT g.id, g.date, g.time, g.end_time, g.end_date, g.opponent, g.event_type, g.template_id,
+		SELECT g.id, g.date, g.time, g.end_time, g.end_date, g.opponent, g.event_type, g.is_training, g.template_id,
 		       COUNT(DISTINCT ds.id), COALESCE(SUM(ds.slots_filled),0), COALESCE(SUM(ds.slots_total),0),
 		       ` + gameRsvpCountCols + `,
 		       g.rsvp_default_players, g.rsvp_default_extended, g.rsvp_require_reason, g.note,
@@ -710,6 +710,7 @@ func (h *Handler) ListGames(w http.ResponseWriter, r *http.Request) {
 		EndDate             *string `json:"end_date"`
 		Opponent            string  `json:"opponent"`
 		EventType           string  `json:"event_type"`
+		IsTraining          bool    `json:"is_training"`
 		TemplateID          *int    `json:"template_id"`
 		Teams               []team  `json:"teams"`
 		TeamDisplayShortCSV string  `json:"team_display_short_csv"`
@@ -740,7 +741,7 @@ func (h *Handler) ListGames(w http.ResponseWriter, r *http.Request) {
 		var vLat, vLon sql.NullFloat64
 		var meetOffset sql.NullInt64
 		var meetPlace string
-		if err := rows.Scan(&g.ID, &g.Date, &g.Time, &endTimeNull, &endDateNull, &g.Opponent, &g.EventType, &templateIDNull,
+		if err := rows.Scan(&g.ID, &g.Date, &g.Time, &endTimeNull, &endDateNull, &g.Opponent, &g.EventType, &g.IsTraining, &templateIDNull,
 			&g.SlotCount, &g.FilledCount, &g.TotalCount,
 			&g.ConfirmedCount, &g.DeclinedCount, &g.MaybeCount,
 			&g.RsvpDefaultPlayers, &g.RsvpDefaultExtended, &g.RsvpRequireReason, &g.Note,
@@ -843,6 +844,7 @@ func (h *Handler) GetGame(w http.ResponseWriter, r *http.Request) {
 		EndDate             *string `json:"end_date"`
 		Opponent            string  `json:"opponent"`
 		EventType           string  `json:"event_type"`
+		IsTraining          bool    `json:"is_training"`
 		IsHome              bool    `json:"is_home"`
 		SeasonID            int     `json:"season_id"`
 		TemplateID          *int    `json:"template_id"`
@@ -877,14 +879,14 @@ func (h *Handler) GetGame(w http.ResponseWriter, r *http.Request) {
 	var meetOffset sql.NullInt64
 	var meetPlace string
 	err := h.db.QueryRowContext(r.Context(),
-		`SELECT g.id, g.date, g.time, g.end_time, g.end_date, g.opponent, g.event_type, g.is_home, g.season_id, g.template_id,
+		`SELECT g.id, g.date, g.time, g.end_time, g.end_date, g.opponent, g.event_type, g.is_training, g.is_home, g.season_id, g.template_id,
 		        g.rsvp_default_players, g.rsvp_default_extended, g.rsvp_require_reason, g.note,
 		        g.meet_offset_minutes, g.meet_place,
 		        `+gameRsvpCountCols+`,
 		        g.attendance_tracked,
 		        v.id, v.name, v.street, v.city, v.postal_code, v.note, v.latitude, v.longitude
 		 FROM games g LEFT JOIN venues v ON v.id = g.venue_id WHERE g.id=?`, id).
-		Scan(&g.ID, &g.Date, &g.Time, &endTimeNull, &endDateNull, &g.Opponent, &g.EventType, &g.IsHome, &g.SeasonID, &templateIDNull,
+		Scan(&g.ID, &g.Date, &g.Time, &endTimeNull, &endDateNull, &g.Opponent, &g.EventType, &g.IsTraining, &g.IsHome, &g.SeasonID, &templateIDNull,
 			&g.RsvpDefaultPlayers, &g.RsvpDefaultExtended, &g.RsvpRequireReason, &g.Note,
 			&meetOffset, &meetPlace,
 			&g.ConfirmedCount, &g.DeclinedCount, &g.MaybeCount,
@@ -1022,6 +1024,7 @@ func (h *Handler) CreateGame(w http.ResponseWriter, r *http.Request) {
 		Opponent            string  `json:"opponent"`
 		TeamIDs             []int   `json:"team_ids"`
 		EventType           string  `json:"event_type"`
+		IsTraining          bool    `json:"is_training"`
 		SeasonID            int     `json:"season_id"`
 		TemplateID          *int    `json:"template_id"`
 		VenueID             *int    `json:"venue_id"`
@@ -1048,6 +1051,12 @@ func (h *Handler) CreateGame(w http.ResponseWriter, r *http.Request) {
 
 	if req.EventType != "heim" && req.EventType != "auswärts" && req.EventType != "generisch" {
 		httpx.WriteError(w, r, http.StatusBadRequest, "invalid_event_type", nil)
+		return
+	}
+
+	// Trainingsspiel gibt es nur für Heim/Auswärts; „Sonstiges“ ist kein Spiel.
+	if req.IsTraining && req.EventType == "generisch" {
+		httpx.WriteError(w, r, http.StatusBadRequest, "training_not_for_generic", nil)
 		return
 	}
 
@@ -1118,8 +1127,8 @@ func (h *Handler) CreateGame(w http.ResponseWriter, r *http.Request) {
 		endDateVal = *req.EndDate
 	}
 	res, err := tx.ExecContext(r.Context(),
-		`INSERT INTO games (season_id, opponent, date, time, end_time, end_date, is_home, event_type, template_id, venue_id, rsvp_default_players, rsvp_default_extended, rsvp_require_reason) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-		req.SeasonID, req.Opponent, req.Date, req.Time, endTimeVal, endDateVal, isHome, req.EventType, templateIDVal, venueIDVal, req.RsvpDefaultPlayers, req.RsvpDefaultExtended, rsvpRequireReason)
+		`INSERT INTO games (season_id, opponent, date, time, end_time, end_date, is_home, event_type, template_id, venue_id, rsvp_default_players, rsvp_default_extended, rsvp_require_reason, is_training) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		req.SeasonID, req.Opponent, req.Date, req.Time, endTimeVal, endDateVal, isHome, req.EventType, templateIDVal, venueIDVal, req.RsvpDefaultPlayers, req.RsvpDefaultExtended, rsvpRequireReason, req.IsTraining)
 	if err != nil {
 		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
 		return
@@ -1208,6 +1217,7 @@ func (h *Handler) UpdateGame(w http.ResponseWriter, r *http.Request) {
 		Opponent            string          `json:"opponent"`
 		TeamIDs             []int           `json:"team_ids"`
 		EventType           string          `json:"event_type"`
+		IsTraining          *bool           `json:"is_training,omitempty"`
 		VenueID             *int            `json:"venue_id"`
 		RsvpDefaultPlayers  *string         `json:"rsvp_default_players,omitempty"`
 		RsvpDefaultExtended *string         `json:"rsvp_default_extended,omitempty"`
@@ -1261,6 +1271,15 @@ func (h *Handler) UpdateGame(w http.ResponseWriter, r *http.Request) {
 	}
 	if !mayMutate {
 		httpx.WriteError(w, r, http.StatusForbidden, httpx.CodeForbidden, nil)
+		return
+	}
+	// Trainingsspiel nur für Heim/Auswärts: der Ziel-Typ entscheidet.
+	targetEventType := storedEventType
+	if req.EventType == "heim" || req.EventType == "auswärts" || req.EventType == "generisch" {
+		targetEventType = req.EventType
+	}
+	if req.IsTraining != nil && *req.IsTraining && targetEventType == "generisch" {
+		httpx.WriteError(w, r, http.StatusBadRequest, "training_not_for_generic", nil)
 		return
 	}
 	// Hängt der Request die Mannschaften um, gilt die Typ-Regel für den ZIEL-Typ:
@@ -1333,6 +1352,14 @@ func (h *Handler) UpdateGame(w http.ResponseWriter, r *http.Request) {
 		isHome := req.EventType == "heim"
 		setCols = append(setCols, "event_type=?", "is_home=?")
 		setArgs = append(setArgs, req.EventType, isHome)
+	}
+	switch {
+	case targetEventType == "generisch":
+		// Ein zu „Sonstiges“ umgestellter Termin ist kein Trainingsspiel mehr.
+		setCols = append(setCols, "is_training=0")
+	case req.IsTraining != nil:
+		setCols = append(setCols, "is_training=?")
+		setArgs = append(setArgs, *req.IsTraining)
 	}
 	if tplSet {
 		if tplToNull {

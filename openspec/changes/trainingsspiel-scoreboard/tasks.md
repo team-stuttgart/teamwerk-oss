@@ -4,7 +4,7 @@
 
 ## 2. Trainingsspiel-Kennzeichen (games)
 
-- [ ] 2.1 `internal/games`: `is_training` in Create/Update/Liste/Detail lesen und schreiben, `generisch` + Kennzeichen → 400, Feld in allen Spiel-Antworten. Verifikation: Tests Happy-Path (anlegen/ändern, Dienste werden wie bei Heimspiel erzeugt) und Fehlerfall (400) grün.
+- [x] 2.1 `internal/games`: `is_training` in Create/Update/Liste/Detail lesen und schreiben, `generisch` + Kennzeichen → 400, Feld in allen Spiel-Antworten. Verifikation: Tests Happy-Path (anlegen/ändern, Dienste werden wie bei Heimspiel erzeugt) und Fehlerfall (400) grün.
 - [ ] 2.2 `GameEditModal`: Schalter „Trainingsspiel“ mit Erklärung, nur für Heim/Auswärts. Verifikation: Vitest für Sichtbarkeit und gesendetes Feld.
 - [ ] 2.3 Stempel „Trainingsspiel“ in Kalender, Terminliste und Kopf-Tag der Detailseite (`Stamp`, Marker für matchday). Verifikation: Vitest; Bildpaar via `make ui-vergleich FILTER=…`.
 
