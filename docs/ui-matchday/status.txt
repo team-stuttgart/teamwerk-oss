@@ -18,3 +18,4 @@
 3.3 | in-arbeit | Karten mit Tagesblock (Listen leer im Demo, nur aus Code), Formular mit großen Ergebnisfeldern geprüft; Foto-Hinweis nur aus Code
 4.1 | umgesetzt | Mitglieder/Nutzer: Tabellenkopf Condensed mit Ink-Linie, Status als Stempel, Detail mit Condensed-Beschriftungen. Folgepunkte: Unterzeile Jg./seit/Team, Anfragen als Karten
 4.2 | umgesetzt | Kader/Übungsgruppen: eckige Karten, Stempel, Segment-Umschalter; Vereinsfunktionen: Stufen als Quadrate (L gelb, S Ink). Offen: handgebaute Suchfelder in Kader/Übungsgruppen
+4.3 | umgesetzt | Diensttypen, Vorlagen, Orte, Trainings: Tabellen/Listen weiß mit Ink-Linie, Stempel für Spieltag/Typ. Offen: handgebaute Felder (INPUT_SM)

@@ -948,3 +948,16 @@
 [data-ui='matchday'] .ui-level-write { background: var(--color-brand-ink); color: var(--color-brand-accent); }
 /* Mitglied bearbeiten: kleine Condensed-Beschriftung über den Feldern */
 [data-ui='matchday'] .ui-mform .ui-label { font: italic 800 0.8125rem var(--md-display); text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-brand-text-muted); }
+
+/* ---------- Verwaltung: Diensttypen, Vorlagen, Orte, Trainings (ui-matchday 4.3) ---------- */
+[data-ui='matchday'] .ui-admtable { background: var(--color-brand-white); }
+[data-ui='matchday'] .ui-admtable :is(tbody > tr, .divide-y > *, .border-t) { border-color: var(--md-hair); }
+[data-ui='matchday'] .ui-admtable tr:hover > td { background: var(--md-surface); }
+[data-ui='matchday'] .ui-admtable th {
+  background: var(--color-brand-white);
+  font: italic 800 0.875rem var(--md-display);
+  letter-spacing: 0.04em;
+  color: var(--color-brand-text-muted);
+  border-bottom: 2px solid var(--color-brand-ink);
+}
+[data-ui='matchday'] .ui-admtable td.font-medium { font-weight: 600; }

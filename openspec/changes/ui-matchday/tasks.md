@@ -40,7 +40,7 @@ Jede Seite: auf die Komponenten aus `components/ui/` umstellen, unter `data-ui="
 
 - [x] 4.1 Mitglieder, Mitglied-Detail, Nutzer (`MembersPage`, `MemberDetailPage`, `AdminUsersPage`)
 - [x] 4.2 Kader, Übungsgruppen, Vereinsfunktionen (`AdminKaderPage`, `UebungsgruppenPage`, `ClubFunctionsPage`)
-- [ ] 4.3 Diensttypen, Dienstplan-Vorlagen, Veranstaltungsorte (`AdminDutyTypesPage`, `AdminDutyTemplatesPage`, `AdminVenuesPage`, `AdminTrainingsPage`)
+- [x] 4.3 Diensttypen, Dienstplan-Vorlagen, Veranstaltungsorte (`AdminDutyTypesPage`, `AdminDutyTemplatesPage`, `AdminVenuesPage`, `AdminTrainingsPage`)
 - [ ] 4.4 Beitragslauf, Tresor, Einstellungen, Wartung, Protokoll (`admin/*`, `AdminSettingsPage`)
 
 ## 5. Abschluss
