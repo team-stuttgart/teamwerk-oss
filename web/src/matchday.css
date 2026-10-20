@@ -277,8 +277,19 @@
 [data-ui='matchday'] .ui-termin-karte .ui-termin-titel { order: -1; font-family: var(--md-display); font-style: italic; font-weight: 900; text-transform: uppercase; font-size: 1.375rem; line-height: 1.05; color: var(--color-brand-ink); margin-top: 0; }
 [data-ui='matchday'] .ui-termin-karte .ui-termin-zeit { font-weight: 600; font-size: 1rem; color: var(--color-brand-ink); }
 [data-ui='matchday'] .ui-termin-karte .ui-termin-datum + .ui-termin-zeit { font-family: var(--md-display); font-style: italic; font-weight: 900; text-transform: uppercase; font-size: 1.375rem; line-height: 1.05; }
+[data-ui='matchday'] .ui-rsvp-btn {
+  position: relative; isolation: isolate; border-radius: 0; border-color: transparent; background: transparent;
+  --_bg: var(--color-brand-white); --_bd: var(--color-brand-ink);
+}
+[data-ui='matchday'] .ui-rsvp-btn::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; transform: skewX(var(--md-skew));
+  background: var(--_bg); border: 2px solid var(--_bd);
+}
+[data-ui='matchday'] .ui-rsvp-btn.bg-brand-green { --_bg: var(--color-brand-green); --_bd: var(--color-brand-green); }
+[data-ui='matchday'] .ui-rsvp-btn.bg-brand-danger { --_bg: var(--color-brand-danger); --_bd: var(--color-brand-danger); }
+[data-ui='matchday'] .ui-rsvp-btn.bg-brand-accent { --_bg: var(--color-brand-accent); --_bd: var(--color-brand-accent); }
 [data-ui='matchday'] .ui-termin-karte .ui-rsvp-btn {
-  width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 0; border-width: 2px; border-color: var(--color-brand-ink);
+  width: 44px; height: 44px; padding: 0; justify-content: center;
 }
 [data-ui='matchday'] .ui-termin-karte .ui-rsvp-btn:not(.bg-brand-green, .bg-brand-danger, .bg-brand-accent) { color: var(--color-brand-ink); }
 [data-ui='matchday'] .ui-termin-karte .ui-rsvp-btn > span { display: none; }

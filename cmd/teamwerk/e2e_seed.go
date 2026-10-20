@@ -90,6 +90,7 @@ func seedE2E(database *sql.DB) e2eSeedResult {
 	// Golden-Path-Daten für Dienstbörse, Tresor/Bank und Chat-Bilder/-Scroll.
 	dutySlotID := seedDienstboerse(database)
 	memberID := seedClubAndMember(database)
+	seedTrainingsspiel(database, userIDs[0])
 	mediaDir := seedChatMedia(database, adminID, userIDs)
 
 	// Sehr lange, bildlastige Threads für die Scroll-/Divider-/Chip-Regressionstests.
@@ -180,6 +181,47 @@ func seedDienstboerse(database *sql.DB) int {
 	}
 	slotID, _ := slotRes.LastInsertId()
 	return int(slotID)
+}
+
+// seedTrainingsspiel legt für die Scoreboard-E2E ein Trainingsspiel von heute an
+// (Heimspiel mit is_training=1) für das Team aus seedDienstboerse. user1 steht im
+// Kader der Mannschaft und liest die Tafel mit; der Admin bedient sie.
+func seedTrainingsspiel(database *sql.DB, readerUserID int) {
+	var seasonID, teamID int
+	if err := database.QueryRow(`SELECT id FROM seasons WHERE is_active = 1`).Scan(&seasonID); err != nil {
+		fatal("e2e-seed: active season missing", "error", err)
+	}
+	if err := database.QueryRow(`SELECT id FROM teams WHERE name = 'E2E Team'`).Scan(&teamID); err != nil {
+		fatal("e2e-seed: team missing", "error", err)
+	}
+	kaderRes, err := database.Exec(
+		`INSERT INTO kader (season_id, age_class, gender, team_id, team_number) VALUES (?, 'Erwachsene', 'mixed', ?, 1)`,
+		seasonID, teamID)
+	if err != nil {
+		fatal("e2e-seed: insert kader failed", "error", err)
+	}
+	kaderID, _ := kaderRes.LastInsertId()
+	memRes, err := database.Exec(
+		`INSERT INTO members (first_name, last_name, status, join_date, user_id) VALUES ('Uwe', 'Eins', 'aktiv', '2025-09-01', ?)`,
+		readerUserID)
+	if err != nil {
+		fatal("e2e-seed: insert reader member failed", "error", err)
+	}
+	memberID, _ := memRes.LastInsertId()
+	if _, err := database.Exec(`INSERT INTO kader_members (kader_id, member_id) VALUES (?, ?)`, kaderID, memberID); err != nil {
+		fatal("e2e-seed: insert kader member failed", "error", err)
+	}
+	gameRes, err := database.Exec(
+		`INSERT INTO games (season_id, opponent, date, time, event_type, is_home, is_training)
+		 VALUES (?, 'E2E Auswahl', ?, '18:00', 'heim', 1, 1)`,
+		seasonID, time.Now().Format("2006-01-02"))
+	if err != nil {
+		fatal("e2e-seed: insert training game failed", "error", err)
+	}
+	gameID, _ := gameRes.LastInsertId()
+	if _, err := database.Exec(`INSERT INTO game_teams (game_id, team_id) VALUES (?, ?)`, gameID, teamID); err != nil {
+		fatal("e2e-seed: insert game team failed", "error", err)
+	}
 }
 
 // seedClubAndMember legt (falls nötig) eine minimale clubs-Zeile an — der Tresor-Setup

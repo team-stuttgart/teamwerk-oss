@@ -26,7 +26,7 @@ import { useDebouncedQueryParam } from '../hooks/useDebouncedQueryParam'
 import EventSearchInput from '../components/EventSearchInput'
 import FilterEmptyState from '../components/FilterEmptyState'
 import { parseQuery, matchesQuery } from '../lib/eventFilter'
-import { BTN_SECONDARY, CARD, CARD_FRAME, HEADER_CTRL, HEADER_CTRL_ICON, HEADER_FIELD, HEADER_GROUP, HEADER_NEUTRAL, HEADER_PRIMARY, INPUT, MODAL, PAGE_HEADER } from '../lib/buttonStyles'
+import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, CARD_FRAME, HEADER_CTRL, HEADER_CTRL_ICON, HEADER_FIELD, HEADER_GROUP, HEADER_NEUTRAL, HEADER_PRIMARY, INPUT, MODAL, PAGE_HEADER } from '../lib/buttonStyles'
 import { MODAL_TITLE, PAGE_TITLE } from '../lib/typography'
 import { useUiVariant } from '../lib/uiVariant'
 import { Stamp } from '../components/ui'
@@ -1175,11 +1175,7 @@ export default function TerminePage() {
               <button
                 onClick={confirmModal}
                 disabled={modalReason.trim() === ''}
-                className={`rounded-md px-4 py-2 text-sm font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
-                  pendingRSVP.status === 'declined'
-                    ? 'bg-brand-danger text-white hover:bg-brand-danger/90'
-                    : 'bg-brand-accent text-brand-ink hover:bg-brand-ink hover:text-brand-accent'
-                }`}
+                className={pendingRSVP.status === 'declined' ? BTN_DANGER : BTN_PRIMARY}
               >
                 OK
               </button>
