@@ -32,18 +32,27 @@ for r in shots:
     if r[0] not in tasks:
         tasks.append(r[0])
 
-def img(which, name):
+def img(which, name, quality=62):
     src = os.path.join(build, which, name + '.jpg')
     if not os.path.exists(src):
         return None
     small = os.path.join(build, 'klein', which, name + '.jpg')
     os.makedirs(os.path.dirname(small), exist_ok=True)
-    subprocess.run(['sips', '-s', 'format', 'jpeg', '-s', 'formatOptions', '62', '--resampleWidth', '390', src, '--out', small],
+    subprocess.run(['sips', '-s', 'format', 'jpeg', '-s', 'formatOptions', str(quality), '--resampleWidth', '390', src, '--out', small],
                    check=True, capture_output=True)
     return 'data:image/jpeg;base64,' + base64.b64encode(open(small, 'rb').read()).decode()
 
 def pair_html(task, name, route, click):
-    a, b = img('alt', name), img('neu', name)
+    # vboard nimmt höchstens 192 KiB je HTML-Kachel: bei langen Seiten die Qualität senken.
+    for q in (62, 48, 36, 26):
+        h = _pair_html(task, name, route, click, q)
+        if h is None or len(h.encode()) <= 186 * 1024:
+            return h
+    return h
+
+
+def _pair_html(task, name, route, click, q):
+    a, b = img('alt', name, q), img('neu', name, q)
     if not a and not b:
         return None
     cell = lambda label, src: (f'<figure><figcaption>{label}</figcaption>'
