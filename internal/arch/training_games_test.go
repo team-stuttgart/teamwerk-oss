@@ -45,6 +45,7 @@ var trainingAllowlist = map[string]string{
 	"absences/handler.go:collectPreviewEvents":                  "Abwesenheit zieht Zusagen ab, auch bei Trainingsspielen",
 	"absences/handler.go:Create":                                "Abwesenheit setzt automatische Absagen, auch bei Trainingsspielen",
 	"absences/handler.go:Update":                                "Abwesenheit setzt automatische Absagen, auch bei Trainingsspielen",
+	"matchreports/archive.go:copyImagesToDocuments":             "Ablage der Berichtsbilder je Bericht, kein Zählen",
 	"matchreports/create.go:Create":                             "Bericht-Ablauf je Bericht, kein Zählen",
 	"matchreports/list.go:loadMyReports":                        "Bericht-Ablauf je Bericht, kein Zählen",
 	"matchreports/list.go:loadMyOpenSlots":                      "Bericht-Ablauf je Dienst, kein Zählen",

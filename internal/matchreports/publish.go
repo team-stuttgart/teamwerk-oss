@@ -173,6 +173,8 @@ func (h *Handler) Publish(w http.ResponseWriter, r *http.Request) {
 
 	// Erfolgs-Finalisierung. Reviewer_user_id wird auf den aktuellen Requester
 	// gesetzt (letzter Publisher gewinnt — siehe design.md D-6).
+	// Bilder vor dem Aufräumen unter Dokumente ablegen (Best-Effort).
+	h.archiveImages(id, claims.UserID)
 	if err := h.finalizePublished(id, claims.UserID, result); err != nil {
 		// Report ist auf TYPO3 live, aber Nachbereitung schlug fehl.
 		// State geht trotzdem auf 'published' — der Bericht steht ja online.
