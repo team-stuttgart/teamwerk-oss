@@ -211,4 +211,46 @@ describe('useEventStream', () => {
     expect(FakeEventSource.instances).toHaveLength(1)
     expect(es.closed).toBe(true)
   })
+
+  test('Aufrufe mit gleichem Kanal teilen sich eine Verbindung', () => {
+    const a = vi.fn()
+    const b = vi.fn()
+    renderHook(() => useEventStream('/api/events', a, 1))
+    renderHook(() => useEventStream('/api/events', b, 1))
+    expect(FakeEventSource.instances).toHaveLength(1)
+
+    act(() => { FakeEventSource.last.emit('games') })
+    expect(a).toHaveBeenCalledWith('games')
+    expect(b).toHaveBeenCalledWith('games')
+  })
+
+  test('geteilte Verbindung schließt erst mit dem letzten Aufruf', () => {
+    const first = renderHook(() => useEventStream('/api/events', vi.fn(), 1))
+    const cb = vi.fn()
+    const second = renderHook(() => useEventStream('/api/events', cb, 1))
+    const es = FakeEventSource.last
+
+    first.unmount()
+    expect(es.closed).toBe(false)
+    act(() => { es.emit('duties') })
+    expect(cb).toHaveBeenCalledWith('duties')
+
+    second.unmount()
+    expect(es.closed).toBe(true)
+  })
+
+  test('verschiedene Kanäle und Identitäten bekommen eigene Verbindungen', () => {
+    renderHook(() => useEventStream('/api/events', vi.fn(), 1))
+    renderHook(() => useEventStream('/api/chat/events', vi.fn(), 1))
+    renderHook(() => useEventStream('/api/events', vi.fn(), 2))
+    expect(FakeEventSource.instances.map((e) => e.url)).toEqual(['/api/events', '/api/chat/events', '/api/events'])
+  })
+
+  test('nach dem Schließen öffnet ein neuer Aufruf wieder eine Verbindung', () => {
+    const { unmount } = renderHook(() => useEventStream('/api/events', vi.fn(), 1))
+    unmount()
+    renderHook(() => useEventStream('/api/events', vi.fn(), 1))
+    expect(FakeEventSource.instances).toHaveLength(2)
+    expect(FakeEventSource.last.closed).toBe(false)
+  })
 })
