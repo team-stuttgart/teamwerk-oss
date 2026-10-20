@@ -38,6 +38,7 @@ import FileViewerPage from './pages/FileViewerPage'
 import SepaMandatViewerPage from './pages/SepaMandatViewerPage'
 import TerminePage from './pages/TerminePage'
 import TermineDetailPage from './pages/TermineDetailPage'
+import ScoreboardPage from './pages/ScoreboardPage'
 import MeinTeamPage from './pages/MeinTeamPage'
 import AdminVenuesPage from './pages/AdminVenuesPage'
 import ClubFunctionsPage from './pages/ClubFunctionsPage'
@@ -101,6 +102,9 @@ export default function App() {
             <Route path="/passwort-vergessen" element={<ForgotPasswordPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/datenschutz" element={<DatenschutzPage />} />
+
+            {/* Anzeigetafel eines Trainingsspiels: Vollbild ohne App-Hülle (trainingsspiel-scoreboard) */}
+            <Route path="/termine/spiel/:id/tafel" element={<PrivateRoute><ScoreboardPage /></PrivateRoute>} />
 
             {/* Protected */}
             <Route path="/" element={<PrivateRoute><AppShell /></PrivateRoute>}>
