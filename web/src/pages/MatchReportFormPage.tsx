@@ -606,6 +606,9 @@ function ImagesSection(props: {
         try {
             const form = new FormData()
             form.append('file', blob, fileName)
+            // Unverkleinertes Original für die Ablage unter Dokumente (der Server
+            // verwirft Formate, die er nicht lesen kann, ohne den Upload abzulehnen).
+            if (blob !== file) form.append('original', file, file.name)
             form.append('caption', '')
             await api.post(`/match-reports/${props.reportID}/images`, form)
             return { ok: true }

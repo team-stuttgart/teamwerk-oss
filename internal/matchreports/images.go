@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
 	"github.com/google/uuid"
@@ -16,6 +17,10 @@ import (
 // maxImageBytes ist das Upload-Limit pro Bild — 8 MB matcht typische
 // Handy-JPGs nach Client-Downscale.
 const maxImageBytes int64 = 8 << 20
+
+// maxOriginalBytes ist das Limit für die unveränderte Originaldatei, die für
+// die Ablage unter Dokumente mitgeschickt wird.
+const maxOriginalBytes int64 = 25 << 20
 
 // imagesDir liefert das Verzeichnis, in dem Bilder eines Berichts liegen.
 func (h *Handler) imagesDir(reportID int) string {
@@ -59,8 +64,9 @@ func (h *Handler) UploadImage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	r.Body = http.MaxBytesReader(w, r.Body, maxImageBytes+1<<20)
-	if err := r.ParseMultipartForm(maxImageBytes + 1<<20); err != nil {
+	limit := maxImageBytes + maxOriginalBytes + 1<<20
+	r.Body = http.MaxBytesReader(w, r.Body, limit)
+	if err := r.ParseMultipartForm(limit); err != nil {
 		writeErr(w, http.StatusBadRequest, "bad_multipart")
 		return
 	}
@@ -137,14 +143,22 @@ func (h *Handler) UploadImage(w http.ResponseWriter, r *http.Request) {
 	}
 	dst.Close()
 
+	// Optionales Original (unverkleinert) für die Ablage unter Dokumente.
+	// Unlesbare oder zu große Originale werden still verworfen: das
+	// verkleinerte Bild trägt den Bericht.
+	originalPath := h.storeOriginal(r, dir, filename)
+
 	caption := r.FormValue("caption")
 	res, err := h.db.Exec(
-		`INSERT INTO match_report_images (report_id, position, caption, storage_path)
-		 VALUES (?, ?, ?, ?)`,
-		reportID, position, caption, storagePath,
+		`INSERT INTO match_report_images (report_id, position, caption, storage_path, original_path)
+		 VALUES (?, ?, ?, ?, ?)`,
+		reportID, position, caption, storagePath, nullStr(originalPath),
 	)
 	if err != nil {
 		os.Remove(storagePath)
+		if originalPath != "" {
+			os.Remove(originalPath)
+		}
 		logErr("matchreports.UploadImage insert", err, "id", reportID)
 		writeErr(w, http.StatusInternalServerError, "internal")
 		return
@@ -183,13 +197,14 @@ func (h *Handler) DeleteImage(w http.ResponseWriter, r *http.Request) {
 
 	var authorID int
 	var state, storagePath string
+	var originalPath sql.NullString
 	err := h.db.QueryRow(
-		`SELECT r.author_user_id, r.state, i.storage_path
+		`SELECT r.author_user_id, r.state, i.storage_path, i.original_path
 		 FROM match_reports r
 		 JOIN match_report_images i ON i.report_id = r.id
 		 WHERE r.id=? AND i.id=?`,
 		reportID, imageID,
-	).Scan(&authorID, &state, &storagePath)
+	).Scan(&authorID, &state, &storagePath, &originalPath)
 	if errors.Is(err, sql.ErrNoRows) {
 		writeErr(w, http.StatusNotFound, "not_found")
 		return
@@ -215,6 +230,9 @@ func (h *Handler) DeleteImage(w http.ResponseWriter, r *http.Request) {
 	if err := os.Remove(storagePath); err != nil && !errors.Is(err, os.ErrNotExist) {
 		// Nur loggen, DB ist konsistent.
 		logErr("matchreports.DeleteImage remove file", err, "path", storagePath)
+	}
+	if originalPath.Valid {
+		_ = os.Remove(originalPath.String)
 	}
 
 	h.broadcast()
@@ -314,4 +332,47 @@ func sniffedImageExt(head []byte) (string, bool) {
 		return "png", true
 	}
 	return "", false
+}
+
+func nullStr(s string) any {
+	if s == "" {
+		return nil
+	}
+	return s
+}
+
+// storeOriginal legt das optionale Formularfeld "original" neben dem
+// verkleinerten Bild ab und liefert den Pfad, sonst "". Typ aus dem Inhalt
+// (JPEG/PNG), Name zufällig.
+func (h *Handler) storeOriginal(r *http.Request, dir, baseName string) string {
+	f, hdr, err := r.FormFile("original")
+	if err != nil {
+		return ""
+	}
+	defer f.Close()
+	if hdr.Size > maxOriginalBytes {
+		return ""
+	}
+	head := make([]byte, 512)
+	n, _ := io.ReadFull(f, head)
+	ext, ok := sniffedImageExt(head[:n])
+	if !ok {
+		return ""
+	}
+	if _, err := f.Seek(0, io.SeekStart); err != nil {
+		return ""
+	}
+	path := filepath.Join(dir, "orig-"+strings.TrimSuffix(baseName, filepath.Ext(baseName))+"."+ext)
+	dst, err := os.Create(path)
+	if err != nil {
+		logErr("matchreports.storeOriginal create", err, "path", path)
+		return ""
+	}
+	if _, err := io.Copy(dst, f); err != nil {
+		dst.Close()
+		os.Remove(path)
+		return ""
+	}
+	dst.Close()
+	return path
 }

@@ -36,7 +36,12 @@ func TestPublish_LegtBilderUnterDokumenteAb(t *testing.T) {
 	if err := os.WriteFile(src, tinyPNG, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Exec(`INSERT INTO match_report_images (report_id, position, storage_path) VALUES (?, 1, ?)`, reportID, src); err != nil {
+	// Das Original ist größer als das verkleinerte Bild; abgelegt wird das Original.
+	orig := filepath.Join(imgDir, "orig.png")
+	if err := os.WriteFile(orig, append(append([]byte{}, tinyPNG...), make([]byte, 1000)...), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO match_report_images (report_id, position, storage_path, original_path) VALUES (?, 1, ?, ?)`, reportID, src, orig); err != nil {
 		t.Fatal(err)
 	}
 
@@ -64,6 +69,11 @@ func TestPublish_LegtBilderUnterDokumenteAb(t *testing.T) {
 	}
 	if name != "gE_2026-05-15_01.png" {
 		t.Errorf("Dateiname = %q", name)
+	}
+	var size int
+	db.QueryRow(`SELECT size FROM files WHERE original_name = 'gE_2026-05-15_01.png'`).Scan(&size)
+	if want := len(tinyPNG) + 1000; size != want {
+		t.Errorf("abgelegte Größe = %d, erwartet das Original mit %d Bytes", size, want)
 	}
 	var acl int
 	db.QueryRow(`SELECT COUNT(*) FROM folder_permissions fp JOIN file_folders f ON f.id = fp.folder_id

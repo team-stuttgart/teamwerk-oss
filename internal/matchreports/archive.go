@@ -36,7 +36,7 @@ func (h *Handler) archiveImages(reportID, reviewerUserID int) {
 
 func (h *Handler) copyImagesToDocuments(reportID, reviewerUserID int) error {
 	rows, err := h.db.Query(
-		`SELECT storage_path FROM match_report_images WHERE report_id=? ORDER BY position ASC`, reportID)
+		`SELECT COALESCE(original_path, storage_path) FROM match_report_images WHERE report_id=? ORDER BY position ASC`, reportID)
 	if err != nil {
 		return err
 	}
