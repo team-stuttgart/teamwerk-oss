@@ -16,6 +16,33 @@ interface DsgvoDraftValue {
   foto_veroeffentlichung?: boolean
 }
 
+/** Eine Einwilligung als Zeile: Text links, Schalter am Ende (wie die Sichtbarkeit). */
+function DsgvoRow({ title, description, since, requested, enabled, onToggle }: {
+  title: string
+  description: string
+  since?: string | null
+  /** Angefragter Wert, wenn eine Änderungsanfrage von der Einwilligung abweicht. */
+  requested: boolean | null
+  enabled: boolean
+  onToggle: () => void
+}) {
+  return (
+    <div className="flex items-start justify-between gap-4 px-6 py-4">
+      <div className="flex-1 min-w-0">
+        <p className="text-sm font-medium text-brand-text">
+          {title}
+          {requested !== null && (
+            <span className="ml-2 text-xs font-normal text-brand-text-muted">(angefragt: {requested ? 'Ja' : 'Nein'})</span>
+          )}
+        </p>
+        <p className="mt-1 text-xs text-brand-text-muted">{description}</p>
+        {since && <p className="mt-1 text-xs text-brand-text-muted">seit {since.slice(0, 10)}</p>}
+      </div>
+      <Toggle enabled={enabled} onToggle={onToggle} label={title} />
+    </div>
+  )
+}
+
 export default function ProfileDatenschutzTab({ ownMember, onUpdated }: Props) {
   const [crossTeamVisible, setCrossTeamVisible] = useState<boolean>(!!ownMember.cross_team_visible)
   const [savingVisibility, setSavingVisibility] = useState(false)
@@ -182,89 +209,50 @@ export default function ProfileDatenschutzTab({ ownMember, onUpdated }: Props) {
         </div>
       </div>
 
-      {/* DSGVO — Änderungen laufen über Change-Request */}
-      <div className={`${CARD} p-6`}>
-        <h2 className={`${SECTION_TITLE} mb-1`}>Datenschutz (DSGVO)</h2>
-        <p className="text-xs text-brand-text-subtle mb-4">
-          Diese Einwilligungen werden vom Verein dokumentiert. Änderungen musst du anfragen —
-          der Vorstand nimmt sie an oder lehnt sie ab.
-        </p>
-
-        {dsgvoDraft && (
-          <div className="mb-4 p-3 bg-brand-info/10 border border-brand-info/30 rounded-lg text-sm text-brand-text">
-            Änderungsanfrage ausstehend — wird beim erneuten „Änderung anfragen" aktualisiert.
-          </div>
-        )}
-
-        <div className="space-y-4">
-          <div>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={verarbeitung}
-                onChange={e => setVerarbeitung(e.target.checked)}
-                className="w-4 h-4 accent-brand-accent"
-                aria-label="Datenverarbeitung eingewilligt"
-              />
-              <span className="text-sm text-brand-text">Datenverarbeitung eingewilligt</span>
-              {draftNew && draftNew.verarbeitung !== !!ownMember.dsgvo_verarbeitung && (
-                <span className="text-xs text-brand-text-muted">(angefragt: {draftNew.verarbeitung ? 'Ja' : 'Nein'})</span>
-              )}
-            </label>
-            <p className="ml-6 text-xs text-brand-text-muted">
-              Erlaubt dem Verein, deine Mitgliedsdaten (Stammdaten, Kontakt) zur Vereinsverwaltung zu verarbeiten.
-            </p>
-            {ownMember.dsgvo_verarbeitung_date && (
-              <p className="ml-6 text-xs text-brand-text-muted">seit {ownMember.dsgvo_verarbeitung_date.slice(0, 10)}</p>
-            )}
-          </div>
-
-          <div>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={weitergabe}
-                onChange={e => setWeitergabe(e.target.checked)}
-                className="w-4 h-4 accent-brand-accent"
-                aria-label="Datenweitergabe eingewilligt"
-              />
-              <span className="text-sm text-brand-text">Datenweitergabe eingewilligt</span>
-              {draftNew && draftNew.weitergabe !== !!ownMember.dsgvo_weitergabe && (
-                <span className="text-xs text-brand-text-muted">(angefragt: {draftNew.weitergabe ? 'Ja' : 'Nein'})</span>
-              )}
-            </label>
-            <p className="ml-6 text-xs text-brand-text-muted">
-              Erlaubt die Weitergabe deiner Mitgliedsdaten an Dritte (z. B. Verband, Versicherung), soweit für den Vereinsbetrieb erforderlich.
-            </p>
-            {ownMember.dsgvo_weitergabe_date && (
-              <p className="ml-6 text-xs text-brand-text-muted">seit {ownMember.dsgvo_weitergabe_date.slice(0, 10)}</p>
-            )}
-          </div>
-
-          <div>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={fotoVeroeff}
-                onChange={e => setFotoVeroeff(e.target.checked)}
-                className="w-4 h-4 accent-brand-accent"
-                aria-label="Foto-Veröffentlichung eingewilligt"
-              />
-              <span className="text-sm text-brand-text">Foto-Veröffentlichung eingewilligt</span>
-              {draftNew && draftNew.foto_veroeffentlichung !== !!ownMember.foto_veroeffentlichung && (
-                <span className="text-xs text-brand-text-muted">(angefragt: {draftNew.foto_veroeffentlichung ? 'Ja' : 'Nein'})</span>
-              )}
-            </label>
-            <p className="ml-6 text-xs text-brand-text-muted">
-              Erlaubt die Veröffentlichung von Fotos auf öffentlichen Kanälen des Vereins (Vereins-Homepage, Spielberichte). Nicht zu verwechseln mit der internen Profilbild-Sichtbarkeit.
-            </p>
-            {ownMember.foto_veroeffentlichung_date && (
-              <p className="ml-6 text-xs text-brand-text-muted">seit {ownMember.foto_veroeffentlichung_date.slice(0, 10)}</p>
-            )}
-          </div>
+      {/* DSGVO — Änderungen laufen über Change-Request. Gleiche Zeilen wie die
+          Sichtbarkeit: Text links, Schalter am Zeilenende. */}
+      <div className={`${CARD} overflow-hidden`}>
+        <div className="p-6 pb-2">
+          <h2 className={`${SECTION_TITLE} mb-1`}>Datenschutz (DSGVO)</h2>
+          <p className="text-xs text-brand-text-subtle mb-3">
+            Diese Einwilligungen werden vom Verein dokumentiert. Änderungen musst du anfragen —
+            der Vorstand nimmt sie an oder lehnt sie ab.
+          </p>
+          {dsgvoDraft && (
+            <div className="mb-2 p-3 bg-brand-info/10 border border-brand-info/30 rounded-lg text-sm text-brand-text">
+              Änderungsanfrage ausstehend — wird beim erneuten „Änderung anfragen" aktualisiert.
+            </div>
+          )}
         </div>
 
-        <div className="flex items-center gap-3 mt-6">
+        <div className="divide-y divide-brand-border-subtle">
+          <DsgvoRow
+            title="Datenverarbeitung eingewilligt"
+            description="Erlaubt dem Verein, deine Mitgliedsdaten (Stammdaten, Kontakt) zur Vereinsverwaltung zu verarbeiten."
+            since={ownMember.dsgvo_verarbeitung_date}
+            requested={draftNew && draftNew.verarbeitung !== !!ownMember.dsgvo_verarbeitung ? !!draftNew.verarbeitung : null}
+            enabled={verarbeitung}
+            onToggle={() => setVerarbeitung(v => !v)}
+          />
+          <DsgvoRow
+            title="Datenweitergabe eingewilligt"
+            description="Erlaubt die Weitergabe deiner Mitgliedsdaten an Dritte (z. B. Verband, Versicherung), soweit für den Vereinsbetrieb erforderlich."
+            since={ownMember.dsgvo_weitergabe_date}
+            requested={draftNew && draftNew.weitergabe !== !!ownMember.dsgvo_weitergabe ? !!draftNew.weitergabe : null}
+            enabled={weitergabe}
+            onToggle={() => setWeitergabe(v => !v)}
+          />
+          <DsgvoRow
+            title="Foto-Veröffentlichung eingewilligt"
+            description="Erlaubt die Veröffentlichung von Fotos auf öffentlichen Kanälen des Vereins (Vereins-Homepage, Spielberichte). Nicht zu verwechseln mit der internen Profilbild-Sichtbarkeit."
+            since={ownMember.foto_veroeffentlichung_date}
+            requested={draftNew && draftNew.foto_veroeffentlichung !== !!ownMember.foto_veroeffentlichung ? !!draftNew.foto_veroeffentlichung : null}
+            enabled={fotoVeroeff}
+            onToggle={() => setFotoVeroeff(v => !v)}
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 px-6 py-4 border-t border-brand-border-subtle">
           <button
             onClick={requestDsgvoChange}
             disabled={!dsgvoChanged || savingDsgvo}
