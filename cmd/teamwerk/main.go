@@ -635,6 +635,10 @@ func runScheduler() {
 	scheduler.New(database, cfg, mailer.New(cfg.SMTP, cfg.BaseURL, cfg.ClubName, cfg.MailerDisabled)).
 		AddJob(gamestats.SchedulerJob(database, cfg)).
 		Run()
+	// notify.Send verschickt Mails im Hintergrund. Ohne Warten endete der
+	// Prozess vor dem Versand, obwohl notification_log die Meldung schon als
+	// verschickt verbucht hatte. Begrenzt durch die SMTP-Timeouts im mailer.
+	background.Wait()
 }
 
 func runMigrateForce() {

@@ -56,8 +56,9 @@ func SkipPushPref() Option { return func(o *options) { o.skipPushPref = true } }
 // Email goes to users with email_enabled=1 (default false).
 // Both default values match notification_preferences semantics.
 //
-// Send is fire-and-forget for email (one goroutine per recipient).
-// Push runs synchronously inside push.SendToUsers, matching prior behavior.
+// Send is fire-and-forget for email (one background job, at most mailParallel
+// SMTP connections at a time). Push runs synchronously inside push.SendToUsers
+// (bounded parallel per subscription).
 //
 // Send is a package var (not a plain func) so tests can capture which category
 // and recipients a domain handler dispatches, without standing up the full
@@ -85,10 +86,20 @@ var Send = func(db *sql.DB, cfg *appconfig.Config, userIDs []int, category, titl
 	if o.noEmail {
 		return
 	}
-	for _, uid := range filterByEmailPref(db, userIDs, category) {
-		background.Go("notify.sendCategoryEmail", func() { sendCategoryEmail(db, cfg, uid, title, body, url) })
+	mailUIDs := filterByEmailPref(db, userIDs, category)
+	if len(mailUIDs) == 0 {
+		return
 	}
+	background.Go("notify.sendCategoryEmail", func() {
+		background.Each("notify.sendCategoryEmail", len(mailUIDs), mailParallel, func(i int) {
+			sendCategoryEmail(db, cfg, mailUIDs[i], title, body, url)
+		})
+	})
 }
+
+// mailParallel begrenzt gleichzeitige SMTP-Verbindungen je Meldung. Vorher
+// öffnete jeder Empfänger seine eigene; Provider drosseln oder lehnen das ab.
+const mailParallel = 3
 
 // SendAsync ist die asynchrone Fassade über Send (2.1/2.2): sie feuert den
 // kompletten Fan-out (Event-Log, Push, Mail) in einer über internal/background
