@@ -7,6 +7,7 @@ import ActionMenu from '../components/ActionMenu'
 import PersonChip from '../components/PersonChip'
 import MapsLink from '../components/MapsLink'
 import SpielberichtPanel from '../components/SpielberichtPanel'
+import ScoreboardPanel from '../components/ScoreboardPanel'
 import EventNoteIndicator from '../components/EventNoteIndicator'
 import MeetingPointLine from '../components/MeetingPointLine'
 import { type RsvpDefault } from '../components/RsvpDefaultsEditor'
@@ -740,8 +741,11 @@ export default function TermineDetailPage() {
       <EventNoteSection note={g.note} />
 
       {/* Offizieller BWHV-Spielbericht. Das Panel meldet sich selbst ab, wenn
-          es keinen gibt — der Abruf läuft erst nach Freigabe durch den Verband. */}
-      {isPast && g.event_type !== 'generisch' && (
+          es keinen gibt — der Abruf läuft erst nach Freigabe durch den Verband.
+          Ein Trainingsspiel hat keinen Verbandsbericht: dort steht die Anzeigetafel. */}
+      {g.is_training ? (
+        <ScoreboardPanel gameId={g.id} />
+      ) : isPast && g.event_type !== 'generisch' && (
         <SpielberichtPanel gameId={g.id} />
       )}
 

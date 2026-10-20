@@ -30,7 +30,7 @@
 ## 6. Scoreboard-Frontend
 
 - [x] 6.1 API-Client und Hook `useScoreboard` (Laden, `useLiveUpdates('scoreboard-changed')`, Ereignis-Puffer mit Nachsenden bei Funkloch). Verifikation: Vitest mit gemocktem `api`.
-- [ ] 6.2 `ScoreboardPanel` auf der Detailseite: Lesesicht für alle, „Tafel öffnen“/„Abschnitte ändern“ nur mit `can.operate_scoreboard`, ersetzt bei Trainingsspielen die Spielbericht-Zone (kein „noch kein Spielbericht“-Hinweis). Verifikation: Vitest für beide Sichten; Bildpaar matchday.
+- [x] 6.2 `ScoreboardPanel` auf der Detailseite: Lesesicht für alle, „Tafel öffnen“/„Abschnitte ändern“ nur mit `can.operate_scoreboard`, ersetzt bei Trainingsspielen die Spielbericht-Zone (kein „noch kein Spielbericht“-Hinweis). Verifikation: Vitest für beide Sichten; Bildpaar matchday.
 - [x] 6.3 `ScoreboardPage` (`/termine/spiel/:id/tafel`) als Vollbild: Spieluhr lokal, Tor, 7m getroffen/nicht getroffen, Gelb, 2 min, Rot, Blau, Timeout, Zähler je Seite, Rückgängig, Abschnitt weiter, Wake Lock, 409-Meldung mit Übernahme-Knopf. Verifikation: Vitest für Uhr/Tor/409; Design-Token-, Typografie- und Button-Gates grün.
 - [x] 6.4 Konfig-Blatt mit der gemeinsamen `Sheet`-Komponente (abgedunkelter Hintergrund wie die Absage in 1.2; außerhalb des dunklen Tafel-Containers rendern, sonst erbt der Inhalt weiße Schrift): Vorlagen, beliebig viele Abschnitte, Mannschaftsnamen. Verifikation: Vitest für Vorlage und Hinzufügen.
 - [ ] 6.5 E2E (Playwright, klein): Zeitnehmer erfasst ein Tor, zweite Sitzung sieht es live. Verifikation: `make test-e2e` für diesen Fall grün.
