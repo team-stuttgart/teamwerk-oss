@@ -961,3 +961,13 @@
   border-bottom: 2px solid var(--color-brand-ink);
 }
 [data-ui='matchday'] .ui-admtable td.font-medium { font-weight: 600; }
+
+/* ---------- Verwaltung: Beitragslauf, Tresor, Wartung, Protokoll, Einstellungen (ui-matchday 4.4) ---------- */
+/* Kennzahlen: groß, Condensed, kursiv */
+[data-ui='matchday'] .ui-sumbar { background: var(--color-brand-white); border-radius: 0; }
+[data-ui='matchday'] .ui-num { font: italic 800 1.375rem var(--md-display); color: var(--color-brand-ink); }
+/* Gefahr-Aktion: Umriss statt Fläche */
+[data-ui='matchday'] .ui-btn-outline { --_bg: var(--color-brand-white); --_fg: var(--color-brand-danger); --_bd: var(--color-brand-danger); }
+/* Protokoll: Zeit und Methode Condensed, Status groß (Fehler Danger) */
+[data-ui='matchday'] .ui-auditlog .ui-logtime { font: italic 800 0.9375rem var(--md-display); letter-spacing: 0.03em; }
+[data-ui='matchday'] .ui-auditlog .ui-logstatus { font: italic 900 1.25rem var(--md-display); }

@@ -130,7 +130,7 @@ export default function AuditLogPage() {
             ))}
           </div>
 
-          <div className={`hidden sm:block ${CARD} overflow-hidden`}>
+          <div className={`hidden sm:block ${CARD} overflow-hidden ui-admtable ui-auditlog`}>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
@@ -143,14 +143,14 @@ export default function AuditLogPage() {
                 <tbody>
                   {items.map(e => (
                     <tr key={e.id} className="hover:bg-brand-table-select transition-colors">
-                      <td className="px-4 py-3 text-sm text-brand-text whitespace-nowrap">{formatTS(e.ts)}</td>
+                      <td className="px-4 py-3 text-sm text-brand-text whitespace-nowrap ui-logtime">{formatTS(e.ts)}</td>
                       <td className="px-4 py-3 text-sm text-brand-text">{who(e)}</td>
-                      <td className="px-4 py-3 text-sm text-brand-text">{e.method}</td>
+                      <td className="px-4 py-3 text-sm text-brand-text ui-logtime">{e.method}</td>
                       <td className="px-4 py-3 text-sm text-brand-text">
                         <span className="font-mono">{e.route}</span>
                         {e.params && <span className="text-brand-text-muted"> ({e.params})</span>}
                       </td>
-                      <td className={`px-4 py-3 text-sm ${statusClass(e.status)}`}>{e.status}</td>
+                      <td className={`px-4 py-3 text-sm ui-logstatus ${statusClass(e.status)}`}>{e.status}</td>
                       <td className="px-4 py-3 text-sm text-brand-text-muted whitespace-nowrap">{e.duration_ms} ms</td>
                       <td className="px-4 py-3 text-xs text-brand-text-muted font-mono">{e.request_id}</td>
                     </tr>
