@@ -214,8 +214,8 @@ function isoWeekOf(iso: string): { key: string; kw: number; label: string } {
   return { key: `${thu.getFullYear()}-${kw}`, kw, label }
 }
 
-/** Datumsblock links an der Karte (nur Variante matchday): Spiel Ink, Training weiß mit Ink-Rahmen. */
-function TerminDayBlock({ iso, kind, muted }: { iso: string; kind: 'game' | 'training'; muted?: boolean }) {
+/** Datumsblock links an der Karte (nur Variante matchday), gefärbt nach Typ: heim, auswaerts, training, generisch. */
+function TerminDayBlock({ iso, kind, muted }: { iso: string; kind: 'heim' | 'auswaerts' | 'training' | 'generisch'; muted?: boolean }) {
   const d = new Date(iso.slice(0, 10) + 'T12:00:00')
   return (
     <div className={`ui-termin-day ui-termin-day-${kind}${muted ? ' ui-termin-day-muted' : ''}`} aria-hidden="true">
@@ -928,7 +928,7 @@ export default function TerminePage() {
                 }}
                 className={`${CARD_FRAME} ui-termin-karte shadow-sm p-4 transition-shadow cursor-pointer hover:shadow-md ${getEventColors(g.event_type).card.bg} ${getEventColors(g.event_type).card.border}`}
               >
-                {matchday && <TerminDayBlock iso={g.date} kind="game" />}
+                {matchday && <TerminDayBlock iso={g.date} kind={g.event_type === 'heim' ? 'heim' : g.event_type === 'auswärts' ? 'auswaerts' : 'generisch'} />}
                 <div className="flex items-start gap-2 ui-termin-kopf">
                   <div className="flex-1 min-w-0 flex items-start justify-between gap-4 flex-wrap">
                     <div className="flex items-start gap-3 min-w-0">
