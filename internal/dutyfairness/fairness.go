@@ -319,7 +319,7 @@ func (s *Snapshot) loadSlots(ctx context.Context, db *sql.DB, seasonID int) (map
 		SELECT gt.game_id, gt.team_id
 		FROM game_teams gt
 		JOIN games g ON g.id = gt.game_id
-		WHERE g.season_id = ?`, seasonID)
+		WHERE g.season_id = ? AND g.is_training = 0`, seasonID)
 	if err != nil {
 		return nil, fmt.Errorf("dutyfairness game_teams: %w", err)
 	}
@@ -339,7 +339,8 @@ func (s *Snapshot) loadSlots(ctx context.Context, db *sql.DB, seasonID int) (map
 	rows, err := db.QueryContext(ctx, `
 		SELECT id, event_date, slots_total, game_id, team_id
 		FROM duty_slots
-		WHERE season_id = ?`, seasonID)
+		WHERE season_id = ?
+		  AND (game_id IS NULL OR game_id NOT IN (SELECT id FROM games WHERE is_training = 1))`, seasonID)
 	if err != nil {
 		return nil, fmt.Errorf("dutyfairness slots: %w", err)
 	}

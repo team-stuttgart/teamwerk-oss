@@ -161,6 +161,7 @@ func (h *Handler) loadCounts(ctx context.Context, teamID, seasonID int, startDat
 		                  AND g.season_id = k.season_id
 		                  AND g.event_type IN ('heim','auswärts')
 		                  AND g.attendance_excluded = 0
+		                  AND g.is_training = 0
 		                  AND date(g.date) BETWEEN date(?) AND date(?)
 		LEFT JOIN game_attendances ga ON ga.game_id = g.id AND ga.member_id = m.id AND g.attendance_tracked = 1
 		LEFT JOIN game_responses gr ON gr.game_id = g.id AND gr.member_id = m.id` +
@@ -553,6 +554,7 @@ func (h *Handler) loadMemberEvents(ctx context.Context, memberID, seasonID int, 
 		LEFT JOIN game_responses   gr ON gr.game_id = g.id AND gr.member_id = ?
 		WHERE g.season_id = ?
 		  AND g.event_type IN ('heim','auswärts')
+		  AND g.is_training = 0
 		  AND date(g.date) BETWEEN date(?) AND date(?)
 		  AND EXISTS (
 		    SELECT 1 FROM game_teams gt
@@ -729,6 +731,7 @@ func (h *Handler) GetTeamOpen(w http.ResponseWriter, r *http.Request) {
 		  AND date(g.date) >= date(?)
 		  AND date(g.date) < date('now')
 		  AND g.attendance_tracked = 0
+		  AND g.is_training = 0
 		ORDER BY g.date, g.id`,
 		teamID, seasonID, startDate)
 	if err != nil {

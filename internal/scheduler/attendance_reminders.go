@@ -122,6 +122,7 @@ func (s *Scheduler) loadOpenAttendanceEvents(seasonID int, startDate string) ([]
 		             AND date(g.date) < date('now')
 		             AND g.attendance_tracked = 0
 		             AND g.attendance_excluded = 0
+		             AND g.is_training = 0
 		ORDER BY user_id, 6, 5`, // user_id, date, event_id
 		seasonID, seasonID, startDate, seasonID, startDate)
 	if err != nil {

@@ -10,8 +10,8 @@
 
 ## 3. Auswertungen ausschließen
 
-- [ ] 3.1 Inventur: jede Abfrage auf `games` in `attendance`, `dutyfairness`, `dashboard`, `absences`, `gamestats` (Verknüpfung `games`), `matchreports`, `calendar`, `carpooling`, `scheduler` als „Auswertung“ oder „Planung“ klassifizieren und das Ergebnis in `design.md` unter Decisions eintragen. Verifikation: Liste vollständig, jede Abfrage hat ein Urteil.
-- [ ] 3.2 `AND g.is_training = 0` in allen als Auswertung eingestuften Abfragen; Tests je Package: Trainingsspiel erhöht weder Spielzahl noch Quote noch Dienst-Bilanz. Verifikation: `go test ./internal/attendance/... ./internal/dutyfairness/... ./internal/dashboard/...` grün.
+- [x] 3.1 Inventur: jede Abfrage auf `games` in `attendance`, `dutyfairness`, `dashboard`, `absences`, `gamestats` (Verknüpfung `games`), `matchreports`, `calendar`, `carpooling`, `scheduler` als „Auswertung“ oder „Planung“ klassifizieren und das Ergebnis in `design.md` unter Decisions eintragen. Verifikation: Liste vollständig, jede Abfrage hat ein Urteil.
+- [x] 3.2 `AND g.is_training = 0` in allen als Auswertung eingestuften Abfragen; Tests je Package: Trainingsspiel erhöht weder Spielzahl noch Quote noch Dienst-Bilanz. Verifikation: `go test ./internal/attendance/... ./internal/dutyfairness/... ./internal/dashboard/...` grün.
 - [ ] 3.3 Arch-Test `internal/arch/training_games_test.go` (Allowlist mit Begründung, Verwaist-Check, Poison-Test). Verifikation: `go test ./internal/arch/...` grün, Poison-Test beweist, dass der Filter fehlend gemeldet wird.
 
 ## 4. Dienst-Merkmal Zeitnehmer
