@@ -180,19 +180,6 @@ export interface TeamStats {
   teams: TeamStat[]
 }
 
-// --- Schiedsrichter -------------------------------------------------------
-
-export interface RefereeStat {
-  name: string
-  games: number
-  twoMin: number
-  yellow: number
-  red: number
-  blue: number
-  /** Der Name musste von dem des Gespannpartners geraten werden. */
-  uncertain: boolean
-}
-
 // --- Eigene Zugehörigkeit -------------------------------------------------
 
 /**
@@ -323,8 +310,6 @@ export const fetchProgression = (id: number) =>
   api.get<ProgressionDay[]>(`/staffeln/${id}/tabellenverlauf`).then((r) => r.data)
 export const fetchTeamStats = (id: number) =>
   api.get<TeamStats>(`/staffeln/${id}/teamstatistik`).then((r) => r.data)
-export const fetchRefereeStats = (id: number) =>
-  api.get<RefereeStat[]>(`/staffeln/${id}/schiedsrichter`).then((r) => r.data)
 export const fetchAffiliation = (id: number) =>
   api.get<Affiliation>(`/staffeln/${id}/affiliation`).then((r) => r.data)
 /** Ohne `team` die eigenen Mannschaften, mit `team` genau diese (eigene oder

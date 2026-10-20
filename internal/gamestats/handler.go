@@ -204,23 +204,6 @@ func (h *Handler) GetTeamStats(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, stats)
 }
 
-// GetRefereeStats liefert die Schiedsrichter-Rangliste einer Staffel.
-func (h *Handler) GetRefereeStats(w http.ResponseWriter, r *http.Request) {
-	st, ok := h.staffelOfRequest(w, r)
-	if !ok {
-		return
-	}
-	stats, err := h.store.RefereeStats(r.Context(), st.ID)
-	if err != nil {
-		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
-		return
-	}
-	if stats == nil {
-		stats = []RefereeStat{}
-	}
-	httpx.WriteJSON(w, http.StatusOK, stats)
-}
-
 // GetAffiliation liefert die eigene Zugehörigkeit zu einer Staffel.
 //
 // Die einzige nutzerabhängige der Statistik-Routen: die vier anderen bleiben

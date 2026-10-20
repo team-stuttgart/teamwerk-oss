@@ -682,7 +682,6 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 			r.Get("/api/staffeln/{id}/kreuztabelle", h.GameStats.GetCrossTable)
 			r.Get("/api/staffeln/{id}/tabellenverlauf", h.GameStats.GetProgression)
 			r.Get("/api/staffeln/{id}/teamstatistik", h.GameStats.GetTeamStats)
-			r.Get("/api/staffeln/{id}/schiedsrichter", h.GameStats.GetRefereeStats)
 			// Englisch nach der Namenskonvention für API-Routen, auch wenn die
 			// Ansicht unter einem deutschen Pfad liegt.
 			r.Get("/api/staffeln/{id}/affiliation", h.GameStats.GetAffiliation)

@@ -88,11 +88,6 @@ const teamStats = {
   ],
 }
 
-const referees = [
-  { name: 'Max Mustermann', games: 2, twoMin: 6, yellow: 2, red: 0, blue: 0, uncertain: false },
-  { name: 'Peter Mustermüller', games: 1, twoMin: 3, yellow: 1, red: 0, blue: 0, uncertain: true },
-]
-
 // Der Nutzer gehört zu Verein A und ist dort selbst Spieler 1.
 const affiliation = { teamNames: ['Verein A'], playerIds: [1] }
 
@@ -118,7 +113,6 @@ function mockStats(aff = affiliation, matrix: unknown[] = spielmatrix) {
   mock.onGet(/\/staffeln\/\d+\/kreuztabelle/).reply(200, cross)
   mock.onGet(/\/staffeln\/\d+\/tabellenverlauf/).reply(200, progression)
   mock.onGet(/\/staffeln\/\d+\/teamstatistik/).reply(200, teamStats)
-  mock.onGet(/\/staffeln\/\d+\/schiedsrichter/).reply(200, referees)
   mock.onGet(/\/staffeln\/\d+\/affiliation/).reply(200, aff)
   mock.onGet(/\/staffeln\/\d+\/player-games/).reply(200, { teams: matrix })
 }
@@ -310,7 +304,6 @@ describe('StaffelnPage', () => {
     ['tore', /Torverhältnis/],
     ['fairplay', /Fair-Play/],
     ['verteilung', /Torverteilung/],
-    ['schiedsrichter', /Strafen des Spiels/],
   ])('der Reiter %s wird aus der Adresse gewählt', async (tab, marker) => {
     mockAll()
     setup(`/staffeln?tab=${tab}`)
@@ -458,16 +451,6 @@ describe('StaffelnPage', () => {
       await waitFor(() => expect(screen.getByText('Torverteilung')).toBeInTheDocument())
       expect(screen.getByText(/Gini-Wert misst die Ungleichverteilung/)).toBeInTheDocument()
       expect(screen.getByText('0,31')).toBeInTheDocument()
-    })
-  })
-
-  describe('Schiedsrichter', () => {
-    test('kennzeichnet eine unsichere Trennung und nennt den Bezug der Strafen', async () => {
-      mockAll()
-      setup('/staffeln?tab=schiedsrichter')
-      await waitFor(() => expect(screen.getByText('Max Mustermann')).toBeInTheDocument())
-      expect(screen.getByText(/keine Bewertung der Person/)).toBeInTheDocument()
-      expect(screen.getAllByText('Trennung unsicher')).toHaveLength(1)
     })
   })
 
