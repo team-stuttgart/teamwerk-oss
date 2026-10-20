@@ -38,4 +38,4 @@
 ## 7. Abschluss
 
 - [x] 7.1 Dokumentation: `docs/agent/domains/` um `scoreboard.md` ergänzen und im Index von `06-gotchas.md` verlinken (Flag statt Typ, Auswertungs-Filter, Abschluss abgeleitet, Sperre); Benutzerhandbuch-Abschnitt. Verifikation: `grep -r scoreboard docs/agent/` findet die Datei, Handbuch rendert.
-- [ ] 7.2 `/verify-change` und `openspec validate trainingsspiel-scoreboard`. Verifikation: beide ohne Befund; pre-push-Gate lokal grün.
+- [x] 7.2 `/verify-change` und `openspec validate trainingsspiel-scoreboard`. Verifikation: beide ohne Befund; pre-push-Gate lokal grün.

@@ -99,21 +99,26 @@ export default function ScoreboardConfigSheet({ open, state, busy, onClose, onSa
       <ul className="divide-y divide-brand-border-subtle border-y border-brand-border-subtle">
         {rows.map((r, i) => (
           <li key={r.id ?? `neu-${i}`} className="flex items-center gap-2 py-2">
-            <input
-              aria-label={`Name Abschnitt ${i + 1}`}
-              value={r.name}
-              maxLength={40}
-              onChange={e => setRow(i, { name: e.target.value })}
-              className={`${INPUT} flex-1 min-w-0`}
-            />
-            <input
-              aria-label={`Minuten Abschnitt ${i + 1}`}
-              inputMode="numeric"
-              value={r.minutes}
-              placeholder="min"
-              onChange={e => setRow(i, { minutes: e.target.value })}
-              className={`${INPUT} w-20`}
-            />
+            {/* INPUT bringt w-full mit: die Breite regeln deshalb die Umhüllungen. */}
+            <div className="flex-1 min-w-0">
+              <input
+                aria-label={`Name Abschnitt ${i + 1}`}
+                value={r.name}
+                maxLength={40}
+                onChange={e => setRow(i, { name: e.target.value })}
+                className={INPUT}
+              />
+            </div>
+            <div className="w-24 shrink-0">
+              <input
+                aria-label={`Minuten Abschnitt ${i + 1}`}
+                inputMode="numeric"
+                value={r.minutes}
+                placeholder="min"
+                onChange={e => setRow(i, { minutes: e.target.value })}
+                className={INPUT}
+              />
+            </div>
             <button
               type="button"
               aria-label={`Abschnitt ${i + 1} entfernen`}

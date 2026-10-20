@@ -530,6 +530,48 @@ def _():
         abstract="", body_md="Entwurf: Starker Start in die Saison ...")
 
 
+@section("Trainingsspiele mit Anzeigetafel")
+def _():
+    from datetime import datetime, timezone
+    today = date.today().isoformat()  # die Tafel ist nur am Spieltag beschreibbar
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    dt_zeit = ins("duty_types", name="Zeitnehmer", hours_value=1.0, grants_scoreboard=1)
+    # (Schlüssel, Mannschaft, Gegner, Heimname, Gastname)
+    for key, team, opp, home_name, away_name in (
+            ("h1_ts", "h1", "Auswahl A-Jugend", "Herren 1", "Auswahl A-Jugend"),
+            ("dj_ts", "dj", "Auswahl C-Jugend", "D-Jugend", "Auswahl C-Jugend")):
+        gid = game(key, team, today, "18:00", opp, True, v_home, end="19:30")
+        db.execute("UPDATE games SET is_training = 1 WHERE id = ?", (gid,))
+        db.execute("UPDATE games SET attendance_tracked = 0 WHERE id = ?", (gid,))
+        ins("game_scoreboards", game_id=gid, home_name=home_name, away_name=away_name,
+            clock_sec=754, operator_user_id=trainer_u, operator_seen_at=now, created_by=trainer_u)
+        periods = [ins("scoreboard_periods", game_id=gid, position=i, name=f"Drittel {i + 1}", minutes=20)
+                   for i in range(3)]
+        db.execute("UPDATE game_scoreboards SET current_period_id = ? WHERE game_id = ?", (periods[1], gid))
+        seq = 0
+        # Drittel 1: 5:4, Drittel 2 (laufend): 4:3 -> Stand 9:7, dazu Karten und 7m
+        for period, home_goals, away_goals in ((periods[0], 5, 4), (periods[1], 4, 3)):
+            clock = 60
+            for side, n in (("home", home_goals), ("away", away_goals)):
+                for _i in range(n):
+                    seq += 1
+                    ins("scoreboard_events", game_id=gid, seq=seq, period_id=period, clock_sec=clock,
+                        side=side, kind="goal", created_by=trainer_u)
+                    clock += 70
+        for side, kind in (("home", "seven_m_miss"), ("away", "yellow"), ("away", "two_min"),
+                           ("home", "two_min"), ("away", "timeout")):
+            seq += 1
+            ins("scoreboard_events", game_id=gid, seq=seq, period_id=periods[1], clock_sec=300 + seq,
+                side=side, kind=kind, created_by=trainer_u)
+        # Zeitnehmer-Dienst am Spiel: der Trainer-Persona zugewiesen
+        slot = ins("duty_slots", event_name=opp, event_date=today, event_time="17:30", duty_type_id=dt_zeit,
+                   slots_total=1, slots_filled=1, team_id=teams[team], season_id=season, game_id=gid,
+                   hours_value=1.0)
+        ins("duty_assignments", duty_slot_id=slot, user_id=trainer_u, status="assigned")
+    ids["ts_game"] = games["h1_ts"]
+    ids["ts_game_dj"] = games["dj_ts"]
+
+
 @section("Dokumente")
 def _():
     import os

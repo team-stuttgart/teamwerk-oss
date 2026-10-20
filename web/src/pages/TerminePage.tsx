@@ -937,14 +937,16 @@ export default function TerminePage() {
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="ui-termin-datum font-semibold text-brand-text">{fmtDate(g.date)}</span>
                           <span className="ui-termin-zeit text-brand-text-muted text-sm">{g.time} Uhr</span>
-                          {g.is_training && <Stamp tone="muted">Trainingsspiel</Stamp>}
                           {(g.team_display_short_csv || g.team_names) && (
                             <span className="text-brand-text-subtle text-xs">
                               {g.team_display_short_csv || g.team_names}
                             </span>
                           )}
                         </div>
-                        <p className="ui-termin-titel text-sm text-brand-text-muted mt-0.5">{label}</p>
+                        <p className="ui-termin-titel text-sm text-brand-text-muted mt-0.5">
+                          {label}
+                          {g.is_training && <Stamp tone="muted" className="ml-2 align-middle">Trainingsspiel</Stamp>}
+                        </p>
                         <span onClick={e => e.stopPropagation()}>
                           <MapsLink venue={g.venue} className="mt-0.5" />
                         </span>
