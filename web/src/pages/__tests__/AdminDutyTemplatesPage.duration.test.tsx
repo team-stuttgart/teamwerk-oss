@@ -112,7 +112,7 @@ describe('AdminDutyTemplatesPage — Dauer je Zeile im Modal', () => {
 
     // Ein anderes Feld ändern (Zielgruppe) löst einen erneuten Render der Zeile
     // aus, ohne dass die Diensttyp-Auswahl erneut greift.
-    fireEvent.click(screen.getByText('Spieler'))
+    fireEvent.click(await screen.findByText('Spieler'))
     expect(hoursInput().value).toBe('2h')
 
     fireEvent.click(screen.getByText('Speichern'))
