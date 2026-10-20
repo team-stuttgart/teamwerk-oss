@@ -16,7 +16,7 @@
 
 ## 4. Dienst-Merkmal Zeitnehmer
 
-- [ ] 4.1 `internal/duties`: `grants_scoreboard` in Diensttyp lesen/anlegen/ändern (Spiegel von `grants_video_upload`); Diensttyp-Formular im Frontend mit Schalter. Verifikation: Handler-Tests (Happy-Path, 400/403) und Vitest für den Schalter.
+- [x] 4.1 `internal/duties`: `grants_scoreboard` in Diensttyp lesen/anlegen/ändern (Spiegel von `grants_video_upload`); Diensttyp-Formular im Frontend mit Schalter. Verifikation: Handler-Tests (Happy-Path, 400/403) und Vitest für den Schalter.
 
 ## 5. Scoreboard-Backend
 

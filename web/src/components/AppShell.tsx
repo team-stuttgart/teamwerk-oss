@@ -492,7 +492,7 @@ export default function AppShell() {
   )
 
   return (
-    <div className="h-screen overflow-hidden flex flex-col">
+    <div className="h-screen h-dvh overflow-hidden flex flex-col">
       <MaintenanceBanner />
       <div className="flex-1 min-h-0 overflow-hidden flex bg-brand-gray">
       {/* Desktop sidebar */}

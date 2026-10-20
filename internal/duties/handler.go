@@ -260,7 +260,7 @@ func (h *Handler) ListTypes(w http.ResponseWriter, r *http.Request) {
 		`SELECT id, name, hours_value, cash_substitute, default_anchor, default_offset_minutes,
 		        duration_mode, end_anchor, end_offset_minutes, end_at_next_duty,
 		        same_day_behavior, same_day_variant_id, adjacent_day_behavior, adjacent_day_variant_id, audiences,
-		        instruction_md <> '', instruction_updated_at, instruction_updated_by, grants_video_upload
+		        instruction_md <> '', instruction_updated_at, instruction_updated_by, grants_video_upload, grants_scoreboard
 		 FROM duty_types ORDER BY name`)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "ListTypes query error: %v\n", err)
@@ -288,6 +288,7 @@ func (h *Handler) ListTypes(w http.ResponseWriter, r *http.Request) {
 		InstructionUpdatedAt *string  `json:"instruction_updated_at,omitempty"`
 		InstructionUpdatedBy *int     `json:"instruction_updated_by,omitempty"`
 		GrantsVideoUpload    bool     `json:"grants_video_upload"`
+		GrantsScoreboard     bool     `json:"grants_scoreboard"`
 	}
 	result := []dt{}
 	for rows.Next() {
@@ -301,7 +302,7 @@ func (h *Handler) ListTypes(w http.ResponseWriter, r *http.Request) {
 		rows.Scan(&d.ID, &d.Name, &d.HoursValue, &cs, &d.DefaultAnchor, &d.DefaultOffsetMinutes,
 			&d.DurationMode, &d.EndAnchor, &d.EndOffsetMinutes, &d.EndAtNextDuty,
 			&d.SameDayBehavior, &sdvi, &d.AdjacentDayBehavior, &advi, &audiences,
-			&d.HasInstruction, &instrUpdatedAt, &instrUpdatedBy, &d.GrantsVideoUpload)
+			&d.HasInstruction, &instrUpdatedAt, &instrUpdatedBy, &d.GrantsVideoUpload, &d.GrantsScoreboard)
 		if cs.Valid {
 			d.CashSubstitute = &cs.Float64
 		}
@@ -385,6 +386,7 @@ func (h *Handler) CreateType(w http.ResponseWriter, r *http.Request) {
 		AdjacentDayVariantID *int     `json:"adjacent_day_variant_id"`
 		Audiences            []string `json:"audiences"`
 		GrantsVideoUpload    bool     `json:"grants_video_upload"`
+		GrantsScoreboard     bool     `json:"grants_scoreboard"`
 	}
 	json.NewDecoder(r.Body).Decode(&req)
 	if req.DefaultAnchor == "" {
@@ -433,12 +435,12 @@ func (h *Handler) CreateType(w http.ResponseWriter, r *http.Request) {
 		`INSERT INTO duty_types (name, hours_value, cash_substitute, default_anchor, default_offset_minutes,
 		                          duration_mode, end_anchor, end_offset_minutes, end_at_next_duty,
 		                          same_day_behavior, same_day_variant_id, adjacent_day_behavior, adjacent_day_variant_id, audiences,
-		                          grants_video_upload)
-		 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		                          grants_video_upload, grants_scoreboard)
+		 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		req.Name, hoursValue, req.CashSubstitute, req.DefaultAnchor, req.DefaultOffsetMinutes,
 		req.DurationMode, req.EndAnchor, req.EndOffsetMinutes, req.EndAtNextDuty,
 		req.SameDayBehavior, req.SameDayVariantID, req.AdjacentDayBehavior, req.AdjacentDayVariantID, audiencesToDB(req.Audiences),
-		req.GrantsVideoUpload)
+		req.GrantsVideoUpload, req.GrantsScoreboard)
 	h.hub.Broadcast("duties")
 	w.WriteHeader(http.StatusCreated)
 }
@@ -510,6 +512,7 @@ func (h *Handler) UpdateType(w http.ResponseWriter, r *http.Request) {
 		AdjacentDayVariantID *int     `json:"adjacent_day_variant_id"`
 		Audiences            []string `json:"audiences"`
 		GrantsVideoUpload    bool     `json:"grants_video_upload"`
+		GrantsScoreboard     bool     `json:"grants_scoreboard"`
 	}
 	json.NewDecoder(r.Body).Decode(&req)
 	if req.DefaultAnchor == "" {
@@ -559,12 +562,12 @@ func (h *Handler) UpdateType(w http.ResponseWriter, r *http.Request) {
 		`UPDATE duty_types SET name=?, hours_value=?, cash_substitute=?, default_anchor=?, default_offset_minutes=?,
 		                       duration_mode=?, end_anchor=?, end_offset_minutes=?, end_at_next_duty=?,
 		                       same_day_behavior=?, same_day_variant_id=?, adjacent_day_behavior=?, adjacent_day_variant_id=?,
-		                       audiences=?, grants_video_upload=?
+		                       audiences=?, grants_video_upload=?, grants_scoreboard=?
 		 WHERE id=?`,
 		req.Name, hoursValue, req.CashSubstitute, req.DefaultAnchor, req.DefaultOffsetMinutes,
 		req.DurationMode, req.EndAnchor, req.EndOffsetMinutes, req.EndAtNextDuty,
 		req.SameDayBehavior, req.SameDayVariantID, req.AdjacentDayBehavior, req.AdjacentDayVariantID,
-		audiencesToDB(req.Audiences), req.GrantsVideoUpload, id)
+		audiencesToDB(req.Audiences), req.GrantsVideoUpload, req.GrantsScoreboard, id)
 	h.hub.Broadcast("duties")
 	w.WriteHeader(http.StatusNoContent)
 }

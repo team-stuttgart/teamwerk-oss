@@ -34,6 +34,7 @@ interface DutyType {
   // video-download-duty-upload: wer für diesen Diensttyp eine Zuweisung für ein
   // konkretes Spiel hat, darf für genau dieses Spiel ein Video hochladen.
   grants_video_upload?: boolean
+  grants_scoreboard?: boolean
 }
 
 interface EditState {
@@ -51,6 +52,7 @@ interface EditState {
   adjacent_day_variant_id: string
   audiences: string[]
   grants_video_upload: boolean
+  grants_scoreboard: boolean
 }
 
 function toEditState(t: DutyType): EditState {
@@ -69,6 +71,7 @@ function toEditState(t: DutyType): EditState {
     adjacent_day_variant_id: t.adjacent_day_variant_id ? t.adjacent_day_variant_id.toString() : '',
     audiences: t.audiences ?? [],
     grants_video_upload: t.grants_video_upload ?? false,
+    grants_scoreboard: t.grants_scoreboard ?? false,
   }
 }
 
@@ -79,6 +82,7 @@ const emptyCreate = (): EditState => ({
   adjacent_day_behavior: 'normal', adjacent_day_variant_id: '',
   audiences: [],
   grants_video_upload: false,
+  grants_scoreboard: false,
 })
 
 // Feste Beispielwerte für die Vorschau im dynamischen Modus (5.3): eine
@@ -278,6 +282,24 @@ function DutyTypeForm({ state, onChange, types, excludeId }: {
         </span>
       </label>
 
+      {/* trainingsspiel-scoreboard: wer für einen so markierten Diensttyp (Zeitnehmer)
+          bei einem Trainingsspiel eingeteilt ist, bedient dessen Anzeigetafel. */}
+      <label className="flex items-start gap-2 text-sm cursor-pointer">
+        <input
+          type="checkbox"
+          checked={state.grants_scoreboard}
+          onChange={e => onChange({ ...state, grants_scoreboard: e.target.checked })}
+          className="mt-0.5 accent-brand-accent"
+        />
+        <span>
+          Bedient die Anzeigetafel
+          <span className="block text-xs text-brand-text-subtle">
+            Wer für diesen Diensttyp bei einem Trainingsspiel eingeteilt ist, bedient
+            dessen Anzeigetafel (Zeitnehmer).
+          </span>
+        </span>
+      </label>
+
       <div className="border-t border-brand-border-subtle pt-3 mt-1">
         <p className="text-xs font-semibold text-brand-text-muted mb-2">Spieltag-Verhalten</p>
         <div className="space-y-3">
@@ -353,6 +375,7 @@ export default function AdminDutyTypesPage() {
       adjacent_day_variant_id: create.adjacent_day_variant_id ? parseInt(create.adjacent_day_variant_id) : null,
       audiences: create.audiences.length > 0 ? create.audiences : null,
       grants_video_upload: create.grants_video_upload,
+      grants_scoreboard: create.grants_scoreboard,
     })
     setCreate(emptyCreate())
     setShowCreateModal(false)
@@ -381,6 +404,7 @@ export default function AdminDutyTypesPage() {
       adjacent_day_variant_id: edit.adjacent_day_variant_id ? parseInt(edit.adjacent_day_variant_id) : null,
       audiences: edit.audiences.length > 0 ? edit.audiences : null,
       grants_video_upload: edit.grants_video_upload,
+      grants_scoreboard: edit.grants_scoreboard,
     })
     setEdit(null); setModalId(null)
     load()
