@@ -29,6 +29,7 @@ import { parseQuery, matchesQuery } from '../lib/eventFilter'
 import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, CARD_FRAME, HEADER_CTRL, HEADER_CTRL_ICON, HEADER_FIELD, HEADER_GROUP, HEADER_NEUTRAL, HEADER_PRIMARY, INPUT, MODAL, PAGE_HEADER } from '../lib/buttonStyles'
 import { MODAL_TITLE, PAGE_TITLE } from '../lib/typography'
 import { useUiVariant } from '../lib/uiVariant'
+import TerminDayBlock, { dayKindOf } from '../components/TerminDayBlock'
 import { Stamp } from '../components/ui'
 
 
@@ -195,7 +196,6 @@ function fmtClockTime(iso?: string): string {
   return new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' }).format(d)
 }
 
-const WEEKDAYS_SHORT = ['SO', 'MO', 'DI', 'MI', 'DO', 'FR', 'SA']
 const MONTHS_SHORT = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sept.', 'Okt.', 'Nov.', 'Dez.']
 
 /** Montag der ISO-Woche und ISO-Kalenderwoche zu einem Datum (Variante matchday: Wochenüberschriften). */
@@ -212,17 +212,6 @@ function isoWeekOf(iso: string): { key: string; kw: number; label: string } {
     ? `${mon.getDate()}.–${sun.getDate()}. ${MONTHS_SHORT[sun.getMonth()]}`
     : `${mon.getDate()}. ${MONTHS_SHORT[mon.getMonth()]}–${sun.getDate()}. ${MONTHS_SHORT[sun.getMonth()]}`
   return { key: `${thu.getFullYear()}-${kw}`, kw, label }
-}
-
-/** Datumsblock links an der Karte (nur Variante matchday), gefärbt nach Typ: heim, auswaerts, training, generisch. */
-function TerminDayBlock({ iso, kind, muted }: { iso: string; kind: 'heim' | 'auswaerts' | 'training' | 'generisch'; muted?: boolean }) {
-  const d = new Date(iso.slice(0, 10) + 'T12:00:00')
-  return (
-    <div className={`ui-termin-day ui-termin-day-${kind}${muted ? ' ui-termin-day-muted' : ''}`} aria-hidden="true">
-      <small>{WEEKDAYS_SHORT[d.getDay()]}</small>
-      <span>{d.getDate()}</span>
-    </div>
-  )
 }
 
 function RsvpLockNotice({ locksAt, locked }: { locksAt?: string; locked: boolean }) {
@@ -928,7 +917,7 @@ export default function TerminePage() {
                 }}
                 className={`${CARD_FRAME} ui-termin-karte shadow-sm p-4 transition-shadow cursor-pointer hover:shadow-md ${getEventColors(g.event_type).card.bg} ${getEventColors(g.event_type).card.border}`}
               >
-                {matchday && <TerminDayBlock iso={g.date} kind={g.event_type === 'heim' ? 'heim' : g.event_type === 'auswärts' ? 'auswaerts' : 'generisch'} />}
+                {matchday && <TerminDayBlock iso={g.date} kind={dayKindOf(g.event_type)} />}
                 <div className="flex items-start gap-2 ui-termin-kopf">
                   <div className="flex-1 min-w-0 flex items-start justify-between gap-4 flex-wrap">
                     <div className="flex items-start gap-3 min-w-0">
