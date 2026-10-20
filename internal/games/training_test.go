@@ -166,3 +166,41 @@ func TestUpdateGame_TrainingsspielUmschalten(t *testing.T) {
 		t.Errorf("generisch + Kennzeichen: Status %d, erwartet 400", code)
 	}
 }
+
+// TestListMyGames_Trainingsspiel: auch „Meine Spiele“ (Terminliste) liefert das Kennzeichen.
+func TestListMyGames_Trainingsspiel(t *testing.T) {
+	db := testutil.NewDB(t)
+	seasonID := testutil.CreateSeason(t, db, "2025/26")
+	teamID := testutil.CreateTeam(t, db, "Team A")
+	adminID := testutil.CreateUser(t, db, "admin")
+	training := testutil.CreateGame(t, db, seasonID, teamID, "2026-06-15")
+	regular := testutil.CreateGame(t, db, seasonID, teamID, "2026-06-16")
+	if _, err := db.Exec(`UPDATE games SET is_training = 1 WHERE id = ?`, training); err != nil {
+		t.Fatal(err)
+	}
+	srv := testServer(t, db)
+	token := testutil.Token(t, adminID, "admin", nil)
+
+	res := testutil.Get(t, srv, "/api/games/my?from=2026-06-01&to=2026-06-30", token)
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("expected 200, got %d", res.StatusCode)
+	}
+	var list []struct {
+		ID         int  `json:"id"`
+		IsTraining bool `json:"is_training"`
+	}
+	if err := json.NewDecoder(res.Body).Decode(&list); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	got := map[int]bool{}
+	for _, g := range list {
+		got[g.ID] = g.IsTraining
+	}
+	if v, ok := got[training]; !ok || !v {
+		t.Errorf("Trainingsspiel %d: is_training = %v (vorhanden: %v), erwartet true", training, v, ok)
+	}
+	if v, ok := got[regular]; !ok || v {
+		t.Errorf("reguläres Spiel %d: is_training = %v (vorhanden: %v), erwartet false", regular, v, ok)
+	}
+}

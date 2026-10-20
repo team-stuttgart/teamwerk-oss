@@ -2529,6 +2529,7 @@ type gameListItem struct {
 	Time                string  `json:"time"`
 	Opponent            string  `json:"opponent"`
 	EventType           string  `json:"event_type"`
+	IsTraining          bool    `json:"is_training"`
 	IsHome              bool    `json:"is_home"`
 	SeasonID            int     `json:"season_id"`
 	TeamNames           string  `json:"team_names"`
@@ -2657,7 +2658,7 @@ func (h *Handler) ListMyGames(w http.ResponseWriter, r *http.Request) {
 	args = append(args, from, to)
 
 	query := fmt.Sprintf(`
-		SELECT DISTINCT g.id, g.date, g.time, g.opponent, g.event_type, g.is_home, g.season_id,
+		SELECT DISTINCT g.id, g.date, g.time, g.opponent, g.event_type, g.is_training, g.is_home, g.season_id,
 		       (SELECT GROUP_CONCAT(`+appdb.TeamLongName("t")+`, ', ') FROM game_teams gt2 JOIN teams t ON t.id = gt2.team_id WHERE gt2.game_id = g.id),
 		       (SELECT GROUP_CONCAT(gt3.team_id) FROM game_teams gt3 WHERE gt3.game_id = g.id),
 		       (SELECT GROUP_CONCAT(s, ', ') FROM (
@@ -2713,7 +2714,7 @@ func (h *Handler) ListMyGames(w http.ResponseWriter, r *http.Request) {
 		var vLat, vLon sql.NullFloat64
 		var meetOffset sql.NullInt64
 		var meetPlace string
-		if err := rows.Scan(&g.ID, &g.Date, &g.Time, &g.Opponent, &g.EventType, &isHome, &g.SeasonID,
+		if err := rows.Scan(&g.ID, &g.Date, &g.Time, &g.Opponent, &g.EventType, &g.IsTraining, &isHome, &g.SeasonID,
 			&teamNames, &teamIDsCSV, &teamShortCSV, &teamLongCSV, &g.ConfirmedCount, &g.DeclinedCount, &g.MaybeCount, &myRSVP, &myRSVPLocked, &myReason,
 			&g.RsvpDefaultPlayers, &g.RsvpDefaultExtended, &g.RsvpRequireReason, &g.Note, &meetOffset, &meetPlace, &myLineup, &inRegularKader, &inExtendedKader, &inTrainerKader,
 			&vID, &vName, &vStreet, &vCity, &vPostal, &vNote, &vLat, &vLon); err != nil {
