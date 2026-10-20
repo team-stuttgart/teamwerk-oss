@@ -173,6 +173,7 @@ interface GameDetail {
   time: string
   opponent: string
   event_type: string
+  is_training?: boolean
   is_home: boolean
   season_id: number
   venue?: VenueRef | null
@@ -639,6 +640,7 @@ export default function TermineDetailPage() {
   const Icon = g.event_type === 'heim' ? Home : g.event_type === 'auswärts' ? Plane : Calendar
   const gameLabel = g.event_type === 'generisch'
     ? g.opponent
+    : g.is_training ? `Trainingsspiel vs. ${g.opponent}`
     : (g.event_type === 'heim' ? `Heimspiel vs. ${g.opponent}` : `Auswärtsspiel vs. ${g.opponent}`)
 
   const toRow = (p: ParticipantItem): TableRow => ({
@@ -695,7 +697,7 @@ export default function TermineDetailPage() {
   return (
     <>
       {declineModal}
-      {matchday && <DetailHero tag={`${g.event_type === 'heim' ? 'Heimspiel' : g.event_type === 'auswärts' ? 'Auswärtsspiel' : 'Termin'} · ${fmtDate(g.date)}`} time={g.time} title={g.event_type === 'generisch' ? g.opponent : `gegen ${g.opponent}`} />}
+      {matchday && <DetailHero tag={`${g.is_training ? 'Trainingsspiel' : g.event_type === 'heim' ? 'Heimspiel' : g.event_type === 'auswärts' ? 'Auswärtsspiel' : 'Termin'} · ${fmtDate(g.date)}`} time={g.time} title={g.event_type === 'generisch' ? g.opponent : `gegen ${g.opponent}`} />}
     <div className="max-w-2xl space-y-4">
       <div className={`${CARD} p-6`}>
         <div className="flex items-start gap-3">

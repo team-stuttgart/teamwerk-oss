@@ -100,6 +100,7 @@ interface Game {
   opponent: string
   teams: Array<{ id: number; name: string; display_short?: string; display_long?: string }>
   event_type: string
+  is_training?: boolean
   template_id?: number | null
   slot_count: number
   filled_count: number
@@ -705,7 +706,8 @@ export default function KalenderPage() {
       }))
       const label = formatTeamList(teamsForRender, 'kalender') || '?'
       const tooltipLabel = g.teams.length > 1 ? 'Mehrere Teams' : label
-      const opponent = g.opponent || ''
+      // Trainingsspiele fallen im Raster auf (kein Verbandsspiel).
+      const opponent = (g.opponent || '') + (g.is_training ? ' (Trainingsspiel)' : '')
       const onClick = () => setInfoItem({ type: 'game', game: gameInfo(g) })
       const multiDay = !!g.end_date && g.end_date.slice(0, 10) !== g.date.slice(0, 10)
       if (multiDay) {

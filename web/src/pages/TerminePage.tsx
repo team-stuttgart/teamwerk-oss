@@ -29,6 +29,7 @@ import { parseQuery, matchesQuery } from '../lib/eventFilter'
 import { BTN_SECONDARY, CARD, CARD_FRAME, HEADER_CTRL, HEADER_CTRL_ICON, HEADER_FIELD, HEADER_GROUP, HEADER_NEUTRAL, HEADER_PRIMARY, INPUT, MODAL, PAGE_HEADER } from '../lib/buttonStyles'
 import { MODAL_TITLE, PAGE_TITLE } from '../lib/typography'
 import { useUiVariant } from '../lib/uiVariant'
+import { Stamp } from '../components/ui'
 
 
 const WEEKDAYS = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag']
@@ -93,6 +94,7 @@ interface Game {
   time: string
   opponent: string
   event_type: string
+  is_training?: boolean
   is_home: boolean
   season_id: number
   team_names: string
@@ -935,6 +937,7 @@ export default function TerminePage() {
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="ui-termin-datum font-semibold text-brand-text">{fmtDate(g.date)}</span>
                           <span className="ui-termin-zeit text-brand-text-muted text-sm">{g.time} Uhr</span>
+                          {g.is_training && <Stamp tone="muted">Trainingsspiel</Stamp>}
                           {(g.team_display_short_csv || g.team_names) && (
                             <span className="text-brand-text-subtle text-xs">
                               {g.team_display_short_csv || g.team_names}
