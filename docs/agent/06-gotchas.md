@@ -19,6 +19,7 @@ zugehörige Datei.** Gotcha-Titel sind dort unverändert, ein Verweis wie „Got
 | `domains/finanzen.md` | SEPA, Beitragslauf, Bankdaten, Tresor | SEPA-XML-Schema (DK-TVS), SEPA-Beitragslauf (Halbierung), Zero-Knowledge-Betrieb |
 | `domains/dokumente.md` | `internal/files`, `policy.FolderAccess` | Ordner-Rechte (Eigentümer-Vorrang, Team-Principals) |
 | `domains/trainingstagebuch.md` | `internal/trainingdiary` | Saison-Zuordnung, Nachweis-Retention (410), Lese-/Schreibrechte |
+| `domains/scoreboard.md` | `internal/scoreboard`, `games.is_training`, Anzeigetafel/Scoreboard, Auswertungen mit Spielzählung | Trainingsspiel (Flag statt Typ, Auswertungs-Filter und Gate), Tafel-Recht über Dienst-Merkmal, Schreibsperre, Abschluss am Tagesende, SSE-Verbindungen |
 
 ## Datum und Zeit
 

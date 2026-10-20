@@ -1,6 +1,7 @@
 package scoreboard_test
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -9,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/UlrichFrank/teamwerk-oss/internal/hub"
 	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
 	"github.com/UlrichFrank/teamwerk-oss/internal/testutil/prodserver"
 )
@@ -525,5 +527,23 @@ func TestScoreboard_SpielLoeschenRaeumtAuf(t *testing.T) {
 		if n != 0 {
 			t.Errorf("%s: %d Zeilen nach dem Löschen des Spiels", table, n)
 		}
+	}
+}
+
+// Live-Sicht: die Zielgruppe der Änderungsmeldung umfasst die Spieler des Kaders
+// und den Zeitnehmer, nicht aber Fremde.
+func TestScoreboard_BroadcastZielgruppe(t *testing.T) {
+	f := newFX(t, today())
+	got := map[int]bool{}
+	for _, id := range hub.NewAudience(f.db).GameAudience(context.Background(), f.gameID, f.timer) {
+		got[id] = true
+	}
+	for name, id := range map[string]int{"Spieler": f.player, "Zeitnehmer": f.timer, "Trainer": f.trainer, "admin": f.admin} {
+		if !got[id] {
+			t.Errorf("%s (user %d) fehlt in der Zielgruppe %v", name, id, got)
+		}
+	}
+	if got[f.outsider] {
+		t.Errorf("Fremder in der Zielgruppe: %v", got)
 	}
 }
