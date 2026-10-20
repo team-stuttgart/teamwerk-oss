@@ -36,6 +36,14 @@ const TYPE_LABEL = {
   generisch: 'Sonstiges',
 } as const
 
+/** Marker je Typ für die Variante matchday (Spaltenkopf in Trikotfarben, Regeln in matchday.css). */
+const TYPE_MARKER = {
+  training: 'ui-mx-t-tr',
+  heim: 'ui-mx-t-heim',
+  'auswärts': 'ui-mx-t-aus',
+  generisch: 'ui-mx-t-ev',
+} as const
+
 /**
  * Symbol + Beschriftung einer Zelle. Anwesenheit (Trainer-Sicht) geht vor der
  * Rückmeldung. Auf der grünen Fläche (aufgestellt + zugesagt) ist das Symbol weiß,
@@ -179,7 +187,7 @@ export default function TerminMatrix({ matrix, columns, today, onCellClick, canO
                     <th
                       key={`${ev.kind}-${ev.id}`}
                       scope="col"
-                      className={`ui-mx-th ui-mx-col${ev.event_type === 'heim' ? ' ui-mx-home' : ''}${ev.cancelled ? ' ui-mx-cancelled' : ''}${sepClass(i)} sticky top-0 z-20 bg-brand-surface-card px-1 py-2 border-b border-brand-border-subtle font-normal`}
+                      className={`ui-mx-th ui-mx-col ${TYPE_MARKER[ev.event_type] ?? ''}${ev.cancelled ? ' ui-mx-cancelled' : ''}${sepClass(i)} sticky top-0 z-20 bg-brand-surface-card px-1 py-2 border-b border-brand-border-subtle font-normal`}
                     >
                       <Link
                         to={terminDetailPath(ev)}

@@ -342,7 +342,7 @@
 [data-ui='matchday'] .ui-kal-col-today { background: color-mix(in srgb, var(--color-brand-accent) 12%, var(--color-brand-white)); }
 
 /* Kacheln: eckig, Typ über Fläche und Rahmen statt Tönung */
-/* Rahmen in Ink plus weißer Ring: grenzt auch direkt aneinanderstoßende Termine ab */
+/* Weißer Ring grenzt auch direkt aneinanderstoßende Termine ab; oben ein eckiger Balken in Kontrastfarbe */
 [data-ui='matchday'] .ui-kal-tile { border-radius: 0; box-shadow: 0 0 0 1px var(--color-brand-white); font-weight: 600; }
 [data-ui='matchday'] .ui-kal-tile.shadow-sm { box-shadow: 0 0 0 1px var(--color-brand-white), -2px 0 0 0 var(--color-brand-white); }
 [data-ui='matchday'] .ui-kal-tint { display: none; }
@@ -360,13 +360,13 @@
 
 /* Typ als vollflächige Trikotfarbe: Heim Gelb/Ink, Auswärts Ink/Gelb, Training Grün/Weiß,
    Sonstiges Blau/Weiß. Zähler auf dunklem Grund aufgehellt. */
-[data-ui='matchday'] .ui-kal-heim { background: var(--color-brand-accent); border: 1.5px solid var(--color-brand-ink); color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-kal-heim { background: var(--color-brand-accent); border: 0; border-top: 4px solid var(--color-brand-ink); color: var(--color-brand-ink); }
 [data-ui='matchday'] .ui-kal-heim .ui-kal-dur { background: var(--color-brand-ink); }
-[data-ui='matchday'] .ui-kal-aus { background: var(--color-brand-ink); border: 1.5px solid var(--color-brand-accent); color: var(--color-brand-white); }
+[data-ui='matchday'] .ui-kal-aus { background: var(--color-brand-ink); border: 0; border-top: 4px solid var(--color-brand-accent); color: var(--color-brand-white); }
 [data-ui='matchday'] .ui-kal-aus :is(.ui-kal-label, .ui-kal-icon) { color: var(--color-brand-accent); }
 [data-ui='matchday'] .ui-kal-aus .ui-kal-dur { background: var(--color-brand-accent); }
-[data-ui='matchday'] .ui-kal-tr { background: var(--color-brand-green); border: 1.5px solid var(--color-brand-ink); color: var(--color-brand-white); }
-[data-ui='matchday'] .ui-kal-ev { background: var(--color-brand-blue); border: 1.5px solid var(--color-brand-ink); color: var(--color-brand-white); }
+[data-ui='matchday'] .ui-kal-tr { background: var(--color-brand-green); border: 0; border-top: 4px solid var(--color-brand-ink); color: var(--color-brand-white); }
+[data-ui='matchday'] .ui-kal-ev { background: var(--color-brand-blue); border: 0; border-top: 4px solid var(--color-brand-ink); color: var(--color-brand-white); }
 [data-ui='matchday'] :is(.ui-kal-tr, .ui-kal-ev) .ui-kal-dur { background: var(--color-brand-white); }
 [data-ui='matchday'] :is(.ui-kal-aus, .ui-kal-tr, .ui-kal-ev) .ui-kal-yes { color: color-mix(in srgb, var(--color-brand-green) 35%, var(--color-brand-white)); }
 [data-ui='matchday'] :is(.ui-kal-aus, .ui-kal-tr, .ui-kal-ev) :is(.ui-kal-no, .ui-kal-open) { color: color-mix(in srgb, var(--color-brand-danger) 35%, var(--color-brand-white)); }
@@ -407,10 +407,18 @@
 [data-ui='matchday'] .ui-mx-col svg { width: 0.75rem; height: 0.75rem; color: inherit; }
 [data-ui='matchday'] .ui-mx-wd { font: italic 800 0.6875rem/1.05 var(--md-display); }
 [data-ui='matchday'] .ui-mx-date { font: italic 900 0.9375rem/1.05 var(--md-display); }
-[data-ui='matchday'] .ui-mx-home { background: var(--color-brand-ink); }
-[data-ui='matchday'] .ui-mx-home a { color: var(--color-brand-accent); }
+/* Spaltenkopf in den Trikotfarben wie im Kalender: Heim Gelb/Ink, Auswärts Ink/Gelb,
+   Training Grün/Weiß, Sonstiges Blau/Weiß; abgesagt bleibt grau */
+[data-ui='matchday'] .ui-mx-t-heim { background: var(--color-brand-accent); }
+[data-ui='matchday'] .ui-mx-t-heim a { color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-mx-t-aus { background: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-mx-t-aus a { color: var(--color-brand-accent); }
+[data-ui='matchday'] .ui-mx-t-tr { background: var(--color-brand-green); }
+[data-ui='matchday'] .ui-mx-t-ev { background: var(--color-brand-blue); }
+[data-ui='matchday'] :is(.ui-mx-t-tr, .ui-mx-t-ev) a { color: var(--color-brand-white); }
+[data-ui='matchday'] .ui-mx-col:is(.ui-mx-t-heim, .ui-mx-t-aus, .ui-mx-t-tr, .ui-mx-t-ev) svg { color: inherit; }
 [data-ui='matchday'] .ui-mx-cancelled a { color: var(--color-brand-text-muted); opacity: 1; text-decoration: line-through; }
-[data-ui='matchday'] .ui-mx-cancelled.ui-mx-home { background: var(--md-surface); }
+[data-ui='matchday'] .ui-mx-cancelled.ui-mx-col { background: var(--md-surface); }
 
 /* Namensspalte: klebt links, 2 px Ink-Kante; eigene Zeile gelb */
 [data-ui='matchday'] .ui-mx-name { background: var(--color-brand-white); border-right: 2px solid var(--color-brand-ink); font-weight: 600; }
