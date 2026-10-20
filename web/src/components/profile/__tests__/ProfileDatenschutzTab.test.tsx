@@ -64,30 +64,48 @@ describe('ProfileDatenschutzTab', () => {
     expect(onUpdated).toHaveBeenCalled()
   })
 
-  test('DSGVO-Status wird editierbar via Change-Request angezeigt', () => {
+  test('DSGVO-Status steht als Schalter am Zeilenende, wie die Sichtbarkeit', () => {
     render(<ProfileDatenschutzTab ownMember={baseMember} onUpdated={() => {}} />)
-    // Seit 7e1a91e sind die Schalter aktiv — Änderungen laufen aber weiterhin
-    // NICHT direkt aufs Member, sondern über einen Draft (POST /change-request).
-    const verarb = screen.getByLabelText('Datenverarbeitung eingewilligt') as HTMLInputElement
-    expect(verarb.checked).toBe(true)
-    expect(verarb.disabled).toBe(false)
+    // Gleiche Schalter wie bei der Sichtbarkeit (Toggle, aktiv = bg-brand-accent).
+    const verarb = screen.getByRole('button', { name: 'Datenverarbeitung eingewilligt' })
+    expect(verarb.className).toMatch(/bg-brand-accent/)
+    const weiter = screen.getByRole('button', { name: 'Datenweitergabe eingewilligt' })
+    expect(weiter.className).toMatch(/bg-brand-border/)
+    const foto = screen.getByRole('button', { name: 'Foto-Veröffentlichung eingewilligt' })
+    expect(foto.className).toMatch(/bg-brand-accent/)
 
-    const weiter = screen.getByLabelText('Datenweitergabe eingewilligt') as HTMLInputElement
-    expect(weiter.checked).toBe(false)
-    expect(weiter.disabled).toBe(false)
-
-    const foto = screen.getByLabelText('Foto-Veröffentlichung eingewilligt') as HTMLInputElement
-    expect(foto.checked).toBe(true)
-    expect(foto.disabled).toBe(false)
-
-    // Ohne lokale Änderung ist der Anfrage-Button gesperrt — sichert zu, dass die
-    // aktivierten Checkboxen NICHT zu direktem Schreiben ohne Draft führen.
+    // Ohne lokale Änderung ist der Anfrage-Button gesperrt — die Schalter führen
+    // NICHT zu direktem Schreiben, Änderungen laufen über einen Draft.
     const requestBtn = screen.getByRole('button', { name: /Änderung anfragen/i }) as HTMLButtonElement
     expect(requestBtn.disabled).toBe(true)
 
     // Datum sichtbar (slice auf 10 Zeichen)
     expect(screen.getByText(/seit 2024-03-12/)).toBeTruthy()
     expect(screen.getByText(/seit 2026-07-05/)).toBeTruthy()
+  })
+
+  test('Schalter ändern nur den lokalen Zustand, die Anfrage geht per change-request', async () => {
+    const mock = getApiMock()
+    mock.reset()
+    mock.onPost(/\/members\/42\/change-request/).reply(200, {})
+    mock.onAny().reply(200, { drafts: [] })
+
+    render(<ProfileDatenschutzTab ownMember={baseMember} onUpdated={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Datenweitergabe eingewilligt' }))
+    expect(screen.getByRole('button', { name: 'Datenweitergabe eingewilligt' }).className).toMatch(/bg-brand-accent/)
+    expect(mock.history.put).toHaveLength(0)
+
+    const requestBtn = screen.getByRole('button', { name: /Änderung anfragen/i }) as HTMLButtonElement
+    expect(requestBtn.disabled).toBe(false)
+    await act(async () => {
+      fireEvent.click(requestBtn)
+      await new Promise(r => setTimeout(r, 0))
+    })
+    const sent = mock.history.post.find(r => /change-request/.test(r.url ?? ''))!
+    expect(JSON.parse(sent.data)).toEqual({
+      field_name: 'dsgvo',
+      new_value: { verarbeitung: true, weitergabe: true, foto_veroeffentlichung: true },
+    })
   })
 
   test('Erklärtext zu jedem der drei DSGVO-Schalter', () => {
