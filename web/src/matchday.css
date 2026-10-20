@@ -107,6 +107,16 @@
   font-family: var(--font-sans);
 }
 [data-ui='matchday'] .ui-input { min-height: 48px; font-size: 1rem; }
+/* Parallelogramm wie die Buttons: das Feld selbst wird geschert (Rahmen, Fokus und Auswahlpfeil
+   laufen mit), der Text steht dadurch leicht kursiv. Mehrzeilige Felder bleiben rechteckig. */
+[data-ui='matchday'] :is(.ui-hfield, .ui-input):not(textarea) { transform: skewX(var(--md-skew)); }
+/* Auffangregel: handgeschriebene Felder (Klassenliste mit brand-border, ohne ui-Marker) bekommen
+   dieselbe Form wie die Konstanten: eckig, 2-px-Rahmen in Ink, geschert. Mehrzeilige Felder bleiben gerade. */
+[data-ui='matchday'] :is(input, select, textarea)[class*='border-brand-border']:not(.ui-input):not(.ui-hfield):not([type='checkbox']):not([type='radio']):not([type='file']):not([multiple]) {
+  border-radius: 0; border: 2px solid var(--color-brand-ink); background-color: var(--color-brand-white); color: var(--color-brand-ink);
+}
+[data-ui='matchday'] :is(input, select)[class*='border-brand-border']:not(.ui-input):not(.ui-hfield):not([type='checkbox']):not([type='radio']):not([type='file']):not([multiple]) { transform: skewX(var(--md-skew)); }
+[data-ui='matchday'] :is(input, select, textarea)[class*='border-brand-border']:not(.ui-input):not(.ui-hfield):focus { border-color: var(--color-brand-ink); outline: 3px solid var(--color-brand-accent); outline-offset: 0; box-shadow: none; }
 /* Header-Felder haben feste Höhe (32/30 px); mit 2-px-Rahmen und 16 px Schrift (iOS-Zoomschutz)
    bliebe für das Padding des Forms-Plugins kein Platz, der Text würde unten abgeschnitten. */
 [data-ui='matchday'] .ui-hfield { padding-top: 0; padding-bottom: 0; line-height: 1.2; }
@@ -1001,6 +1011,27 @@
 /* Protokoll: Zeit und Methode Condensed, Status groß (Fehler Danger) */
 [data-ui='matchday'] .ui-auditlog .ui-logtime { font: italic 800 0.9375rem var(--md-display); letter-spacing: 0.03em; }
 [data-ui='matchday'] .ui-auditlog .ui-logstatus { font: italic 900 1.25rem var(--md-display); }
+
+/* ---------- Checkbox und Radio als Parallelogramm (wie Buttons und Felder) ---------- */
+[data-ui='matchday'] :is(input[type='checkbox'], input[type='radio']) {
+  appearance: none; -webkit-appearance: none; flex: none;
+  width: 1.125rem; height: 1.125rem; margin: 0; padding: 0; border-radius: 0;
+  border: 2px solid var(--color-brand-ink); background-color: var(--color-brand-white);
+  background-position: center; background-repeat: no-repeat; background-size: 100% 100%;
+  transform: skewX(var(--md-skew)); cursor: pointer;
+}
+[data-ui='matchday'] input[type='checkbox']:checked {
+  background-color: var(--color-brand-ink);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='square'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E");
+}
+/* Radio: gewählt = kleineres, gefülltes Parallelogramm im Rahmen */
+[data-ui='matchday'] input[type='radio']:checked {
+  background-color: var(--color-brand-white);
+  background-image: linear-gradient(var(--color-brand-ink), var(--color-brand-ink));
+  background-size: 55% 55%;
+}
+[data-ui='matchday'] :is(input[type='checkbox'], input[type='radio']):focus-visible { outline: 3px solid var(--color-brand-ink); outline-offset: 2px; }
+[data-ui='matchday'] :is(input[type='checkbox'], input[type='radio']):disabled { opacity: 0.4; cursor: not-allowed; }
 
 /* ---------- Zurück-Knopf im Seitenkopf (alle Seiten) ---------- */
 [data-ui='matchday'] .ui-back-btn {

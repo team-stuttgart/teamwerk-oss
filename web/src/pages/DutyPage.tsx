@@ -436,11 +436,20 @@ export default function DutyPage() {
                   )}
                   <div>
                   {g.game_id ? (
-                    <span className="ui-duty-ov-title font-semibold text-sm text-brand-text">
-                      {g.date ? formatDate(g.date) : ''}
-                      {g.event_time ? ` · ${g.event_time} Uhr` : ''}
-                      {g.opponent ? ` · ${g.event_type === 'generisch' ? g.opponent : `Team vs ${g.opponent}`}` : ''}
-                    </span>
+                    // Bei Platzmangel bricht die Gegnerzeile um; ihr Punkt steht im -ml-3-Überstand und wird am Zeilenanfang abgeschnitten.
+                    <div className="ui-duty-ov-title font-semibold text-sm text-brand-text overflow-hidden">
+                      <div className="flex flex-wrap -ml-3">
+                        <span className="pl-3">
+                          {g.date ? formatDate(g.date) : ''}
+                          {g.event_time ? ` · ${g.event_time} Uhr` : ''}
+                        </span>
+                        {g.opponent && (
+                          <span className="pl-3 relative before:content-['·'] before:absolute before:left-1">
+                            {g.event_type === 'generisch' ? g.opponent : `Team vs ${g.opponent}`}
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   ) : (
                     <span className="ui-duty-ov-title font-semibold text-sm text-brand-text">
                       {g.date ? formatDate(g.date) : ''}{g.label ? ` · ${g.label}` : ''}
