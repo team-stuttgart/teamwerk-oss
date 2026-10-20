@@ -110,9 +110,20 @@ for (const persona of [...new Set(shots.map(s => s.persona))]) {
   const sessions = { alt: await context(BASE_ALT, persona), neu: await context(BASE_NEU, persona) }
   for (const s of shots.filter(x => x.persona === persona)) {
     for (const [which, base] of [['alt', BASE_ALT], ['neu', BASE_NEU]]) {
-      const page = await sessions[which].ctx.newPage()
-      await shoot(page, base, s, `${outDir}/${which}/${s.name}.jpg`)
-      await page.close()
+      // Ein hängender Aufruf (z. B. Warten auf Schriften) darf den Lauf nicht abbrechen:
+      // einmal mit frischer Seite wiederholen, dann melden und weitermachen.
+      let ok = false
+      for (let attempt = 1; attempt <= 2 && !ok; attempt++) {
+        const page = await sessions[which].ctx.newPage()
+        try {
+          await shoot(page, base, s, `${outDir}/${which}/${s.name}.jpg`)
+          ok = true
+        } catch (e) {
+          console.warn(`  ! ${s.name} (${which}) Versuch ${attempt}: ${e.message.split('\n')[0]}`)
+        } finally {
+          await page.close().catch(() => {})
+        }
+      }
     }
     console.log(`  ${s.task.padEnd(4)} ${s.name}  ←  ${persona} ${s.route}${s.click ? ` [${s.click}]` : ''}`)
   }
