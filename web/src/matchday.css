@@ -935,6 +935,8 @@
 /* ---------- Spielberichte (ui-matchday 3.3) ---------- */
 [data-ui='matchday'] .ui-rcard { display: grid; grid-template-columns: 60px 1fr; align-items: stretch; padding: 0; gap: 0; background: var(--color-brand-white); }
 [data-ui='matchday'] .ui-rcard > .ui-rcard-main { padding: 0.75rem; grid-column: 2; min-width: 0; }
+/* Aktion der Karte (Bericht schreiben): unter dem Text in Spalte 2, mit Abstand zum Datumsblock */
+[data-ui='matchday'] .ui-rcard:has(.ui-rday) > button { grid-column: 2; justify-self: start; margin: 0 0.75rem 0.75rem; white-space: nowrap; }
 [data-ui='matchday'] .ui-rcard:not(:has(.ui-rday)) { display: flex; padding: 1rem; }
 [data-ui='matchday'] .ui-rcard:not(:has(.ui-rday)) > .ui-rcard-main { padding: 0; }
 [data-ui='matchday'] .ui-rday {
