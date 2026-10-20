@@ -342,8 +342,9 @@
 [data-ui='matchday'] .ui-kal-col-today { background: color-mix(in srgb, var(--color-brand-accent) 12%, var(--color-brand-white)); }
 
 /* Kacheln: eckig, Typ über Fläche und Rahmen statt Tönung */
-[data-ui='matchday'] .ui-kal-tile { border-radius: 0; box-shadow: none; font-weight: 600; }
-[data-ui='matchday'] .ui-kal-tile.shadow-sm { box-shadow: -2px 0 0 0 var(--color-brand-white); }
+/* Rahmen in Ink plus weißer Ring: grenzt auch direkt aneinanderstoßende Termine ab */
+[data-ui='matchday'] .ui-kal-tile { border-radius: 0; box-shadow: 0 0 0 1px var(--color-brand-white); font-weight: 600; }
+[data-ui='matchday'] .ui-kal-tile.shadow-sm { box-shadow: 0 0 0 1px var(--color-brand-white), -2px 0 0 0 var(--color-brand-white); }
 [data-ui='matchday'] .ui-kal-tint { display: none; }
 [data-ui='matchday'] .ui-kal-tile .ui-kal-label { font-family: var(--md-display); font-style: italic; font-weight: 800; text-transform: uppercase; color: inherit; }
 [data-ui='matchday'] .ui-kal-tile div.ui-kal-label { font-size: 0.6875rem; line-height: 1.05; }
@@ -361,11 +362,11 @@
    Sonstiges Blau/Weiß. Zähler auf dunklem Grund aufgehellt. */
 [data-ui='matchday'] .ui-kal-heim { background: var(--color-brand-accent); border: 1.5px solid var(--color-brand-ink); color: var(--color-brand-ink); }
 [data-ui='matchday'] .ui-kal-heim .ui-kal-dur { background: var(--color-brand-ink); }
-[data-ui='matchday'] .ui-kal-aus { background: var(--color-brand-ink); border: 1.5px solid var(--color-brand-ink); color: var(--color-brand-white); }
+[data-ui='matchday'] .ui-kal-aus { background: var(--color-brand-ink); border: 1.5px solid var(--color-brand-accent); color: var(--color-brand-white); }
 [data-ui='matchday'] .ui-kal-aus :is(.ui-kal-label, .ui-kal-icon) { color: var(--color-brand-accent); }
 [data-ui='matchday'] .ui-kal-aus .ui-kal-dur { background: var(--color-brand-accent); }
-[data-ui='matchday'] .ui-kal-tr { background: var(--color-brand-green); border: 1.5px solid var(--color-brand-green); color: var(--color-brand-white); }
-[data-ui='matchday'] .ui-kal-ev { background: var(--color-brand-blue); border: 1.5px solid var(--color-brand-blue); color: var(--color-brand-white); }
+[data-ui='matchday'] .ui-kal-tr { background: var(--color-brand-green); border: 1.5px solid var(--color-brand-ink); color: var(--color-brand-white); }
+[data-ui='matchday'] .ui-kal-ev { background: var(--color-brand-blue); border: 1.5px solid var(--color-brand-ink); color: var(--color-brand-white); }
 [data-ui='matchday'] :is(.ui-kal-tr, .ui-kal-ev) .ui-kal-dur { background: var(--color-brand-white); }
 [data-ui='matchday'] :is(.ui-kal-aus, .ui-kal-tr, .ui-kal-ev) .ui-kal-yes { color: color-mix(in srgb, var(--color-brand-green) 35%, var(--color-brand-white)); }
 [data-ui='matchday'] :is(.ui-kal-aus, .ui-kal-tr, .ui-kal-ev) :is(.ui-kal-no, .ui-kal-open) { color: color-mix(in srgb, var(--color-brand-danger) 35%, var(--color-brand-white)); }
