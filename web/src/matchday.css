@@ -483,20 +483,23 @@
 [data-ui='matchday'] .ui-mx-pn { background: var(--color-brand-danger); color: var(--color-brand-white); }
 [data-ui='matchday'] .ui-mx-legend :is(.ui-mx-pa, .ui-mx-pn) { width: 0.75rem; height: 0.75rem; padding: 0.125rem; }
 
-/* Rückmeldung und Aufstellung in der Teilnehmertabelle: Parallelogramm-Kästchen wie die Checkbox (Anwesend) */
-[data-ui='matchday'] .ui-rsvp-ic { box-sizing: border-box; width: 1.125rem; height: 1.125rem; padding: 0.125rem; flex: none; transform: skewX(var(--md-skew)); border: 2px solid transparent; }
-[data-ui='matchday'] .ui-rsvp-ic-yes { background: var(--color-brand-ink); border-color: var(--color-brand-ink); color: var(--color-brand-white); }
-[data-ui='matchday'] .ui-rsvp-ic-no { background: var(--color-brand-danger); border-color: var(--color-brand-danger); color: var(--color-brand-white); }
-[data-ui='matchday'] .ui-rsvp-ic-maybe { background: var(--color-brand-white); border: 2px dashed var(--color-brand-ink); color: var(--color-brand-ink); }
-/* Kommentar-Sprechblase neben der Rückmeldung: eckiges Kästchen mit Ink-Rahmen, Tooltip eckig in Ink */
-[data-ui='matchday'] .ui-rsvp-note { display: inline-grid; place-items: center; width: 1.125rem; height: 1.125rem; padding: 0; border: 2px solid var(--color-brand-ink); background: var(--color-brand-white); transform: skewX(var(--md-skew)); }
-[data-ui='matchday'] .ui-rsvp-note > svg { width: 0.625rem; height: 0.625rem; color: var(--color-brand-ink); }
+/* Rückmeldung, Aufstellung und Anwesend teilen sich ein Kästchen: Parallelogramm, 2-px-Rahmen,
+   angehakt/zugesagt = Ink-Fläche mit weißem Haken (Maße wie input[type=checkbox] oben). */
+[data-ui='matchday'] :is(.ui-rsvp-ic, .ui-lcb) {
+  box-sizing: border-box; width: 1.125rem; height: 1.125rem; flex: none; border-radius: 0;
+  border: 2px solid var(--color-brand-ink); background: var(--color-brand-white); color: var(--color-brand-white);
+  transform: skewX(var(--md-skew));
+}
+[data-ui='matchday'] .ui-rsvp-ic { padding: 0.125rem; stroke-width: 3; }
+[data-ui='matchday'] .ui-lcb > svg { width: 0.625rem; height: 0.625rem; stroke-width: 3; }
+[data-ui='matchday'] :is(.ui-rsvp-ic-yes, .ui-lcb-in) { background: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-rsvp-ic-no { background: var(--color-brand-danger); border-color: var(--color-brand-danger); }
+[data-ui='matchday'] .ui-rsvp-ic-maybe { border-style: dashed; color: var(--color-brand-ink); }
+[data-ui='matchday'] :is(.ui-lcb-out, .ui-lcb-open) { border-style: dashed; border-color: var(--color-brand-text-muted); }
+/* Kommentar-Sprechblase: nur das Symbol, kräftig, ohne Rahmen; Tooltip eckig in Ink */
+[data-ui='matchday'] .ui-rsvp-note { display: inline-grid; place-items: center; padding: 0; border: 0; background: transparent; }
+[data-ui='matchday'] .ui-rsvp-note > svg { width: 0.875rem; height: 0.875rem; stroke-width: 3; color: var(--color-brand-ink); }
 [data-ui='matchday'] .ui-rsvp-tip { border-radius: 0; background: var(--color-brand-ink); color: var(--color-brand-white); box-shadow: none; }
-[data-ui='matchday'] .ui-lcb { width: 1.125rem; height: 1.125rem; border-radius: 0; transform: skewX(var(--md-skew)); border: 2px solid var(--color-brand-ink); }
-[data-ui='matchday'] .ui-lcb-in { background: var(--color-brand-ink); }
-[data-ui='matchday'] .ui-lcb-out { background: var(--color-brand-white); border-style: dashed; border-color: var(--color-brand-text-muted); }
-[data-ui='matchday'] .ui-lcb-open { background: var(--color-brand-white); border-style: dashed; border-color: var(--color-brand-text-muted); }
-[data-ui='matchday'] .ui-lcb > svg { width: 0.75rem; height: 0.75rem; }
 [data-ui='matchday'] .ui-rsvp-pill { border-radius: 0; transform: skewX(var(--md-skew)); background: transparent; border: 1.5px solid var(--color-brand-ink); color: var(--color-brand-ink); }
 
 /* Aufstellung: aufgestellt = Gelb mit Ink-Rahmen, offen gestrichelt, nicht aufgestellt diagonal */
