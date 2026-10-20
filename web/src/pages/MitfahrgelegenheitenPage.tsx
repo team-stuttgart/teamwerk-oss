@@ -145,7 +145,13 @@ function EntryCard({ entry, typ, paarungen, myBieteIds, mySucheIds, onDelete, on
                 <small>frei</small>
               </span>
             )}
-            {entry.plaetze != null && !(matchday && typ === 'biete') && (
+            {matchday && typ === 'suche' && entry.plaetze != null && (
+              <span className="ui-ride-free" aria-label={`${entry.plaetze} Person${entry.plaetze > 1 ? 'en' : ''}`}>
+                <b>{entry.plaetze}</b>
+                <small>{entry.plaetze > 1 ? 'Personen' : 'Person'}</small>
+              </span>
+            )}
+            {entry.plaetze != null && !matchday && (
               <span className="text-xs text-brand-text-muted">
                 {typ === 'biete'
                   ? `${free}/${entry.plaetze} Plätze frei`
@@ -336,14 +342,14 @@ function FormModal({ gameId, initialTyp, initialBiete, initialSuche, vehicleSeat
             <button
               type="button"
               onClick={() => switchTyp('biete')}
-              className={`flex-1 py-2.5 sm:py-2 text-sm font-medium rounded-md border transition-colors ${typ === 'biete' ? 'bg-brand-accent text-brand-ink border-brand-accent' : 'border-brand-border text-brand-text-muted hover:border-brand-text'}`}
+              className={`ui-seg ${typ === 'biete' ? 'ui-seg-on' : ''} flex-1 py-2.5 sm:py-2 text-sm font-medium rounded-md border transition-colors ${typ === 'biete' ? 'bg-brand-accent text-brand-ink border-brand-accent' : 'border-brand-border text-brand-text-muted hover:border-brand-text'}`}
             >
               Ich biete Mitfahrt
             </button>
             <button
               type="button"
               onClick={() => switchTyp('suche')}
-              className={`flex-1 py-2.5 sm:py-2 text-sm font-medium rounded-md border transition-colors ${typ === 'suche' ? 'bg-brand-accent text-brand-ink border-brand-accent' : 'border-brand-border text-brand-text-muted hover:border-brand-text'}`}
+              className={`ui-seg ${typ === 'suche' ? 'ui-seg-on' : ''} flex-1 py-2.5 sm:py-2 text-sm font-medium rounded-md border transition-colors ${typ === 'suche' ? 'bg-brand-accent text-brand-ink border-brand-accent' : 'border-brand-border text-brand-text-muted hover:border-brand-text'}`}
             >
               Ich suche Mitfahrt
             </button>

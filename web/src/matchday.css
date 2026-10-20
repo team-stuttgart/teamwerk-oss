@@ -723,6 +723,13 @@
 [data-ui='matchday'] .ui-ride-req:hover { background: var(--color-brand-ink); color: var(--color-brand-accent); }
 [data-ui='matchday'] .ui-ride-req :is(.hidden) { display: inline; }
 [data-ui='matchday'] .ui-ride-req svg { width: 1rem; height: 1rem; }
+/* Typ-Umschalter im Eintragen-Dialog (Biete/Suche): Parallelogramm, gewählt = Ink-Fläche */
+[data-ui='matchday'] .ui-seg { border-radius: 0; border: 2px solid var(--color-brand-ink); background: var(--color-brand-white); color: var(--color-brand-ink); transform: skewX(var(--md-skew)); font-family: var(--md-display); font-style: italic; font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; }
+[data-ui='matchday'] .ui-seg-on { background: var(--color-brand-ink); color: var(--color-brand-accent); }
+/* Zahlenfeld mit Spinner (Anzahl Personen, Freie Plätze) wie die übrigen Felder */
+[data-ui='matchday'] .ui-spin { border: 2px solid var(--color-brand-ink); border-radius: 0; background: var(--color-brand-white); transform: skewX(var(--md-skew)); }
+[data-ui='matchday'] .ui-spin:focus-within { outline: 3px solid var(--color-brand-accent); outline-offset: 0; border-color: var(--color-brand-ink); box-shadow: none; }
+[data-ui='matchday'] .ui-spin > div { border-radius: 0; }
 [data-ui='matchday'] .ui-ride-pair { background: var(--md-surface); border-radius: 0; border-left: 4px solid var(--color-brand-ink); }
 [data-ui='matchday'] .ui-ride-pairs { background: var(--color-brand-white); border-top: 1px solid var(--md-hair); }
 

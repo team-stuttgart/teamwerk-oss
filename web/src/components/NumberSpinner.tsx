@@ -17,7 +17,7 @@ export default function NumberSpinner({ value, min, max, step = 1, onChange, cla
   const btnColor = 'bg-brand-accent text-brand-ink hover:bg-brand-ink hover:text-brand-accent'
 
   return (
-    <div className={`relative inline-flex border border-brand-border rounded-md focus-within:ring-2 focus-within:ring-brand-accent focus-within:border-brand-accent ${className}`}>
+    <div className={`ui-spin relative inline-flex border border-brand-border rounded-md focus-within:ring-2 focus-within:ring-brand-accent focus-within:border-brand-accent ${className}`}>
       <input
         type="number"
         value={value}
