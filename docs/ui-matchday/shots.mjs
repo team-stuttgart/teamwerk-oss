@@ -2,7 +2,7 @@
 // (Server A) und einmal mit UI_VARIANT=matchday (Server B).
 // Aufruf: node shots.mjs <ids.json> <shots.txt> <ausgabe> <base-alt> <base-neu> [filter]
 // filter: optionale Task-Präfixe, kommagetrennt (z. B. "0.6,1.1"), nimmt nur passende Zeilen auf.
-import { mkdirSync, readFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 
 const require = createRequire(new URL('../../web/package.json', import.meta.url))
@@ -76,6 +76,27 @@ async function settle(page) {
   }
 }
 
+// KOPF_MESSUNG=<datei>: misst je Aufnahme (nur neu) Seitenkopf und Titel, eine JSON-Zeile pro Seite.
+// Grundlage, um abweichende Köpfe (Schriftgröße, Lage des Titels) zu finden.
+async function measureHeader(page, s) {
+  const m = await page.evaluate(() => {
+    const main = document.querySelector('main')?.getBoundingClientRect()
+    const h1 = document.querySelector('main h1')
+    if (!h1 || !main) return null
+    const head = h1.closest('.ui-page-header, .ui-hero, .ui-chat-head')
+    const r = h1.getBoundingClientRect(), cs = getComputedStyle(h1)
+    const hr = head?.getBoundingClientRect()
+    const textLeft = (() => { const rg = document.createRange(); rg.selectNodeContents(h1); return rg.getBoundingClientRect().left })()
+    return {
+      head: head ? [...head.classList].filter(c => c.startsWith('ui-') || c === 'flex').join(' ') : null,
+      headTop: hr ? Math.round(hr.top) : null, headH: hr ? Math.round(hr.height) : null,
+      titleLeft: Math.round(textLeft - main.left), titleTop: Math.round(r.top - (hr?.top ?? main.top)),
+      fontSize: cs.fontSize, lineHeight: cs.lineHeight, cls: h1.className,
+    }
+  })
+  appendFileSync(process.env.KOPF_MESSUNG, JSON.stringify({ name: s.name, route: s.route, ...m }) + '\n')
+}
+
 async function shoot(page, base, s, file) {
   // Die offene SPA hält sechs SSE-Streams (Limit pro Host: 6); ohne freie Verbindung hängt jede
   // weitere Navigation. about:blank gibt sie vorher frei.
@@ -104,6 +125,7 @@ async function shoot(page, base, s, file) {
     await settle(page)
   }
   await page.waitForTimeout(2500)
+  if (process.env.KOPF_MESSUNG && base === BASE_NEU) await measureHeader(page, s)
   if (s.crop) {
     const el = page.locator(s.crop).first()
     if (await el.count()) { await el.screenshot({ path: file, type: 'jpeg', quality: 80 }); return }
