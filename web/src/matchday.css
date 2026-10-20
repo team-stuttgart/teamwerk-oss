@@ -971,3 +971,22 @@
 /* Protokoll: Zeit und Methode Condensed, Status groß (Fehler Danger) */
 [data-ui='matchday'] .ui-auditlog .ui-logtime { font: italic 800 0.9375rem var(--md-display); letter-spacing: 0.03em; }
 [data-ui='matchday'] .ui-auditlog .ui-logstatus { font: italic 900 1.25rem var(--md-display); }
+
+/* ---------- Zurück-Knopf im Seitenkopf (alle Seiten) ---------- */
+[data-ui='matchday'] .ui-back-btn {
+  position: absolute; z-index: 2; top: 0.75rem; left: 1rem;
+  width: 44px; height: 44px; display: grid; place-items: center;
+  border: 0; background: transparent; color: var(--color-brand-ink); isolation: isolate; cursor: pointer;
+}
+[data-ui='matchday'] .ui-back-btn::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  transform: skewX(var(--md-skew)); border: 2px solid var(--color-brand-ink);
+}
+[data-ui='matchday'] .ui-back-btn:hover { color: var(--color-brand-accent); }
+[data-ui='matchday'] .ui-back-btn:hover::before { background: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-back-btn:focus-visible { outline: 3px solid var(--color-brand-ink); outline-offset: 3px; }
+@media (min-width: 640px) { [data-ui='matchday'] .ui-back-btn { left: 2rem; } }
+/* Platz für den Knopf: im Kopf rückt die Titelzeile ein, im großen Kopf (Start, Termin) rückt der Inhalt nach unten */
+[data-ui='matchday'] .ui-page-header:has(> .ui-back-btn) .ui-t-page { padding-left: 56px; min-height: 44px; }
+[data-ui='matchday'] .ui-hero:has(> .ui-back-btn) { padding-top: 4.25rem; }
+[data-ui='matchday'] .ui-hero > .ui-back-btn { top: 1rem; }

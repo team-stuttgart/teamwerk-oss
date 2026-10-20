@@ -15,6 +15,9 @@
 # P0 Fundament
 0.6 | trainer-mobil  | /                                  | p0-shell-start
 0.6 | trainer-mobil  | /                                  | p0-shell-mehr            | Mehr;Menü öffnen
+0.6 | trainer-mobil  | /                                  | p0-zurueck-profil        | Mehr;Menü öffnen > Mein Profil
+0.6 | trainer        | /                                  | p0-zurueck-profil-desktop | Mein Profil
+0.6 | trainer-mobil  | /                                  | p0-zurueck-termin        | Zu- oder absagen;Training
 
 # P1 täglich
 1.1 | trainer-mobil  | /                                  | p1-start

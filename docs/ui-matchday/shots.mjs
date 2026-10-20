@@ -40,6 +40,10 @@ async function context(base, persona) {
   const ctx = await browser.newContext(mobile
     ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block', locale: 'de-DE', timezoneId: 'Europe/Berlin' }
     : { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, serviceWorkers: 'block', locale: 'de-DE', timezoneId: 'Europe/Berlin' })
+  // Live-Update-Streams (SSE) bleiben offen und belegen die sechs Verbindungen je Host;
+  // spät nachgeladene Schriften hingen dann, und der Screenshot wartete darauf bis zum
+  // Timeout. Für Standbilder werden die Streams nicht gebraucht.
+  await ctx.route(/\/api\/(chat\/)?events(\?|$)/, route => route.abort())
   const page = await ctx.newPage()
   if (email) {
     await page.goto(base + '/login')

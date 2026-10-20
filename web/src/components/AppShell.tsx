@@ -3,6 +3,7 @@ import HowtoDetails from './HowtoDetails'
 import { PASSWORD_ROTATION_REASON } from '../lib/passwordTexts'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
+import { createPortal } from 'react-dom'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { Menu, X, Eye, RefreshCw, ChevronDown, ChevronRight, ChevronLeft, AlertTriangle, Home, CalendarDays, ClipboardList, MessageSquare } from 'lucide-react'
 import { BottomNav, type BottomNavItem } from './ui'
@@ -143,6 +144,11 @@ export default function AppShell() {
   const mainRef = useRef<HTMLElement>(null)
   useScrollRestoration(mainRef)
   const [canGoBack, setCanGoBack] = useState(false)
+  // Variante „matchday“: Der Zurück-Knopf sitzt im gelben Seitenkopf statt als
+  // Leiste darüber. Die Seiten rendern ihren Kopf selbst; AppShell hängt den
+  // Knopf per Portal hinein und sucht den Kopf nach jeder DOM-Änderung neu
+  // (Seiten laden asynchron). Ohne Kopf bleibt die bisherige Leiste.
+  const [backTarget, setBackTarget] = useState<Element | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [showChangelog, setShowChangelog] = useState(false)
   const [openModule, setOpenModule] = useState<string>(initOpenModule)
@@ -356,7 +362,17 @@ export default function AppShell() {
   // Variante „matchday“ auf dem Handy: Tab-Leiste unten statt Hamburger
   // (Change ui-matchday, mobile-navigation). Einträge nur, wenn die Route nach
   // Rechten sichtbar ist; „Mehr“ öffnet die volle Navigation.
-  const matchdayNav = useUiVariant() === 'matchday' && isMobile
+  const matchday = useUiVariant() === 'matchday'
+  const matchdayNav = matchday && isMobile
+  useEffect(() => {
+    const main = mainRef.current
+    if (!matchday || !main) return
+    const find = () => setBackTarget(main.querySelector('.ui-page-header, .ui-hero'))
+    find()
+    const mo = new MutationObserver(find)
+    mo.observe(main, { childList: true, subtree: true })
+    return () => mo.disconnect()
+  }, [matchday, location.pathname])
   const canSee = (to: string) => navRoutes.size === 0 || navRoutes.has(to)
   const bottomItems: BottomNavItem[] = [
     { key: 'start', label: 'Start', to: '/', icon: <Home className="w-5 h-5" />, match: ['/'] },
@@ -519,7 +535,7 @@ export default function AppShell() {
               />
             )}
           </button>}
-          {canGoBack && (
+          {canGoBack && !(matchday && backTarget) && (
             <button
               onClick={() => navigate(-1)}
               aria-label="Zurück"
@@ -578,7 +594,7 @@ export default function AppShell() {
         <div className="relative flex-1 flex flex-col min-h-0">
         <div aria-hidden="true" className="hidden pointer-events-none absolute top-0 left-[3px] z-30 w-11 h-11 inhalt-fahne" />
         <main ref={mainRef} className="flex-1 min-h-0 px-4 py-4 sm:p-8 overflow-auto bg-brand-white text-brand-text sm:rounded-tl-3xl sm:rounded-bl-3xl sm:border-l-4 sm:border-brand-accent inhalt-rahmen">
-          {canGoBack && (
+          {canGoBack && !(matchday && backTarget) && (
             <div className="hidden sm:block -mt-2 mb-3">
               <button
                 onClick={() => navigate(-1)}
@@ -587,6 +603,12 @@ export default function AppShell() {
                 <ChevronLeft className="w-4 h-4" /> Zurück
               </button>
             </div>
+          )}
+          {matchday && canGoBack && backTarget && createPortal(
+            <button type="button" onClick={() => navigate(-1)} aria-label="Zurück" className="ui-back-btn">
+              <ChevronLeft className="w-5 h-5" />
+            </button>,
+            backTarget,
           )}
           {passwordRotation && !rotationHintDismissed && (
             <div role="status" className="mb-4 p-3 bg-brand-danger-light border border-brand-danger/30 rounded-lg text-sm text-brand-text flex items-start gap-2">
