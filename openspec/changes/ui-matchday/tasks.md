@@ -47,4 +47,4 @@ Jede Seite: auf die Komponenten aus `components/ui/` umstellen, unter `data-ui="
 
 - [x] 5.1 Vollständigkeit: jede Zeile in `shots.txt` hat ein abgenommenes Paar auf dem Board; jede Seite aus `App.tsx` ist einer Zeile zugeordnet.
 - [x] 5.2 Doku: `docs/agent/05-frontend.md` (Komponenten, Variante), `08-verification.md` (Gate, Abnahme-Werkzeug).
-- [ ] 5.3 Volles Gate: `make test`, `pnpm -C web build/test/lint`, `openspec validate ui-matchday`.
+- [x] 5.3 Volles Gate: `make test`, `pnpm -C web build/test/lint`, `openspec validate ui-matchday`.
