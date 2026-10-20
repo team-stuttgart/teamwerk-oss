@@ -78,7 +78,7 @@ Das System SHALL je Seite und Abschnitt mit Spielzeit diese Ereignisarten speich
 
 ### Requirement: Bedienrecht über den Zeitnehmer-Dienst
 
-Das System SHALL das Bedienen (Einrichten, Ereignisse, Abschnitte, Namen) erlauben, wenn der Nutzer für genau dieses Spiel eine Dienst-Zuweisung auf einen Diensttyp mit `grants_scoreboard = 1` hat, unabhängig vom Zuweisungsstatus. Zusätzlich SHALL das Bedienen jeder Nutzer mit dem Recht erlauben, Spiele zu schreiben (vereinsweit oder als Trainer des beteiligten Kaders), sowie admin. Das System MUST das Recht am Merkmal des Diensttyps prüfen, nie am Namen „Zeitnehmer“. Der Diensttyp-Pflegeschalter `grants_scoreboard` SHALL in der Diensttyp-Verwaltung setzbar sein.
+Das System SHALL das Bedienen (Einrichten, Ereignisse, Abschnitte, Namen) erlauben, wenn der Nutzer für genau dieses Spiel eine Dienst-Zuweisung auf einen Diensttyp mit `grants_scoreboard = 1` hat, sofern die Zuweisung `assigned` oder `fulfilled` ist; eine durch Geld abgelöste Zuweisung (`cash_substitute`) zählt nicht. Zusätzlich SHALL das Bedienen jeder Nutzer mit dem Recht erlauben, Spiele zu schreiben (vereinsweit oder als Trainer des beteiligten Kaders), sowie admin. Das System MUST das Recht am Merkmal des Diensttyps prüfen, nie am Namen „Zeitnehmer“. Der Diensttyp-Pflegeschalter `grants_scoreboard` SHALL in der Diensttyp-Verwaltung setzbar sein.
 
 #### Scenario: Zeitnehmer bedient
 - **WHEN** ein Nutzer mit Dienst „Zeitnehmer“ (`grants_scoreboard = 1`) an Spiel 5 ein Tor erfasst
