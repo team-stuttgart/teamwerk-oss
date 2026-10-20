@@ -40,6 +40,8 @@
 2.5 | trainer-mobil  | /anwesenheit                       | p2-anwesenheit
 2.5 | trainer-mobil  | /trainingstagebuch                 | p2-trainingstagebuch
 2.5 | trainer-mobil  | /profil/trainingstagebuch          | p2-mein-trainingstagebuch
+2.5 | trainer-mobil  | /team/{trainer_team}/anwesenheit   | p2-team-anwesenheit
+2.5 | trainer-mobil  | /team/{trainer_team}/trainingstagebuch | p2-team-trainingstagebuch
 2.5 | trainer-mobil  | /profil/anwesenheit                | p2-mein-anwesenheit
 
 # P3 gelegentlich
@@ -53,6 +55,8 @@
 3.4 | anonym-mobil   | /login                             | p3-login
 3.4 | anonym-mobil   | /register                          | p3-registrieren
 3.4 | anonym-mobil   | /passwort-vergessen                | p3-passwort-vergessen
+3.4 | anonym-mobil   | /join                              | p3-beitrittsantrag
+3.4 | anonym-mobil   | /datenschutz                       | p3-datenschutz
 
 # P4 Verwaltung
 4.1 | vorstand-mobil | /mitglieder                        | p4-mitglieder
@@ -66,8 +70,22 @@
 4.3 | vorstand-mobil | /dienstplan-vorlagen               | p4-dienstplan-vorlagen
 4.3 | vorstand-mobil | /veranstaltungsorte                | p4-veranstaltungsorte
 4.3 | vorstand-mobil | /trainings                         | p4-trainings
+4.3 | vorstand-mobil | /trainings/{training}              | p4-training-detail
 4.4 | vorstand-mobil | /beitragslauf                      | p4-beitragslauf
 4.4 | vorstand-mobil | /tresor                            | p4-tresor
 4.4 | vorstand-mobil | /einstellungen                     | p4-einstellungen
 4.4 | vorstand-mobil | /wartung                           | p4-wartung
 4.4 | vorstand-mobil | /protokoll                         | p4-protokoll
+
+# Vollständigkeit (Task 5.1): jede Route aus web/src/App.tsx ist oben einer Zeile zugeordnet –
+# mit diesen begründeten Ausnahmen, die dieselbe Seite/Komponente wie eine Zeile oben rendern
+# oder eine Vollbild-Ansicht ohne App-Rahmen sind:
+#   /anfragen                          = AdminUsersPage (p4-nutzer)
+#   /dokumente/:folderId               = DocumentsPage (p3-dokumente-ordner)
+#   /uebungsgruppe/:id/anwesenheit     = TeamAnwesenheitPage kind=group (p2-team-anwesenheit)
+#   /profil/kind/:memberId             = ChildProfilePage, nur für Eltern; keine Eltern-Persona im Bildvergleich, Stil wie p2-profil
+#   /dienste/anleitung/:typeId         = DutyInstructionPage, Markdown-Ansicht, Demo-Verein hat keine Anleitung
+#   /reset-password                    = ResetPasswordPage braucht gültigen Token; Form wie p3-passwort-vergessen
+#   /dokumente/anzeigen/:fileId, /dokumente/datei/:fileId, /mitglieder/:memberId/sepa-mandat/anzeigen
+#                                      = Vollbild-Viewer (FileViewer/SepaMandatViewer) ohne App-Rahmen, nicht Teil des Designs
+#   *                                  = Fallback-Weiterleitung
