@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -545,5 +546,43 @@ func TestScoreboard_BroadcastZielgruppe(t *testing.T) {
 	}
 	if got[f.outsider] {
 		t.Errorf("Fremder in der Zielgruppe: %v", got)
+	}
+}
+
+// Ein durch Geld abgelöster Dienst (cash_substitute) berechtigt nicht zur Bedienung.
+func TestScoreboard_AbgeloesterDienstBedientNicht(t *testing.T) {
+	f := newFX(t, today())
+	f.setup()
+	f.exec(`UPDATE duty_assignments SET status = 'cash_substitute' WHERE user_id = ?`, f.timer)
+	f.expireLock()
+	if code, _ := f.event(f.tTimer, "home", "goal"); code != http.StatusForbidden {
+		t.Errorf("abgelöster Dienst: %d, erwartet 403", code)
+	}
+	if decode(t, testutil.Get(t, f.srv, f.path(""), f.tTimer)).CanOperate {
+		t.Error("can_operate = true trotz abgelöstem Dienst")
+	}
+	f.exec(`UPDATE duty_assignments SET status = 'fulfilled' WHERE user_id = ?`, f.timer)
+	if code, _ := f.event(f.tTimer, "home", "goal"); code != http.StatusCreated {
+		t.Errorf("erfüllter Dienst: %d, erwartet 201", code)
+	}
+}
+
+// Ohne Namen zeigt die Tafel „Zeitnehmer“, nie die E-Mail-Adresse des Bedieners.
+func TestScoreboard_BedienerOhneNamenZeigtKeineEmail(t *testing.T) {
+	f := newFX(t, today())
+	f.exec(`UPDATE users SET first_name = '', last_name = '' WHERE id = ?`, f.timer)
+	f.setup()
+	res := testutil.Get(t, f.srv, f.path(""), f.tPlayer)
+	defer res.Body.Close()
+	var raw map[string]any
+	json.NewDecoder(res.Body).Decode(&raw)
+	op, _ := raw["operator"].(map[string]any)
+	if op == nil || op["name"] != "Zeitnehmer" {
+		t.Errorf("operator = %v, erwartet Name „Zeitnehmer“", op)
+	}
+	var email string
+	f.db.QueryRow(`SELECT email FROM users WHERE id = ?`, f.timer).Scan(&email)
+	if b, _ := json.Marshal(raw); email != "" && strings.Contains(string(b), email) {
+		t.Errorf("Antwort enthält die E-Mail-Adresse %q", email)
 	}
 }

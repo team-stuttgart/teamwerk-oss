@@ -120,11 +120,11 @@ func (h *Handler) buildState(ctx context.Context, g *gameInfo, userID int, canOp
 	var current sql.NullInt64
 	var started, seen sql.NullString
 	var opUser sql.NullInt64
-	var opName sql.NullString
+	var opName sql.NullString // ohne Namen bleibt es leer: die E-Mail-Adresse geht nie an Mitleser
 	err := h.db.QueryRowContext(ctx, `
 		SELECT s.home_name, s.away_name, s.current_period_id, s.clock_sec, s.clock_started_at,
 		       s.operator_user_id, s.operator_seen_at,
-		       COALESCE(NULLIF(TRIM(u.first_name || ' ' || u.last_name), ''), u.email)
+		       NULLIF(TRIM(u.first_name || ' ' || u.last_name), '')
 		FROM game_scoreboards s LEFT JOIN users u ON u.id = s.operator_user_id
 		WHERE s.game_id = ?`, g.ID).
 		Scan(&st.HomeName, &st.AwayName, &current, &st.ClockSec, &started, &opUser, &seen, &opName)
@@ -146,7 +146,11 @@ func (h *Handler) buildState(ctx context.Context, g *gameInfo, userID int, canOp
 		st.ClockStartedAt = &s
 	}
 	if opUser.Valid {
-		op := &operatorOut{UserID: int(opUser.Int64), Name: opName.String, Mine: int(opUser.Int64) == userID}
+		name := opName.String
+		if name == "" {
+			name = "Zeitnehmer"
+		}
+		op := &operatorOut{UserID: int(opUser.Int64), Name: name, Mine: int(opUser.Int64) == userID}
 		if t, ok := parseDBTime(seen); ok && now.Sub(t) < operatorTTL {
 			op.Active = true
 		}
