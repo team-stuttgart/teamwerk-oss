@@ -5,54 +5,58 @@ import { PersonContactProvider } from './contexts/PersonContactContext'
 import { VersionProvider } from './contexts/VersionContext'
 import { VaultProvider } from './contexts/VaultContext'
 import LoginPage from './pages/LoginPage'
-import RegisterPage from './pages/RegisterPage'
-import RequestMembershipPage from './pages/RequestMembershipPage'
-import ForgotPasswordPage from './pages/ForgotPasswordPage'
-import ResetPasswordPage from './pages/ResetPasswordPage'
-import DatenschutzPage from './pages/DatenschutzPage'
 import AppShell from './components/AppShell'
 import PasswordChangeModal from './components/profile/PasswordChangeModal'
 import DashboardPage from './pages/DashboardPage'
-import MembersPage from './pages/MembersPage'
-import MemberDetailPage from './pages/MemberDetailPage'
-import ProfilePage from './pages/ProfilePage'
-import ChildProfilePage from './pages/ChildProfilePage'
-import DutyPage from './pages/DutyPage'
-import DienstRanglistePage from './pages/DienstRanglistePage'
+
+// Seiten laden als eigene Chunks: der Kaltstart parst nur Anmeldung, Hülle
+// und Startseite statt aller Seiten (Haupt-Chunk vorher 1,6 MB), und ein
+// Release lädt nur die geänderten Chunks neu statt des ganzen Bundles.
+const RegisterPage = lazy(() => import('./pages/RegisterPage'))
+const RequestMembershipPage = lazy(() => import('./pages/RequestMembershipPage'))
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'))
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
+const DatenschutzPage = lazy(() => import('./pages/DatenschutzPage'))
+const MembersPage = lazy(() => import('./pages/MembersPage'))
+const MemberDetailPage = lazy(() => import('./pages/MemberDetailPage'))
+const ProfilePage = lazy(() => import('./pages/ProfilePage'))
+const ChildProfilePage = lazy(() => import('./pages/ChildProfilePage'))
+const DutyPage = lazy(() => import('./pages/DutyPage'))
+const DienstRanglistePage = lazy(() => import('./pages/DienstRanglistePage'))
 const DutyInstructionPage = lazy(() => import('./pages/DutyInstructionPage'))
-import AdminSettingsPage from './pages/AdminSettingsPage'
-import BeitragslaufPage from './pages/admin/BeitragslaufPage'
-import TresorPage from './pages/admin/TresorPage'
-import WartungsmodusPage from './pages/admin/WartungsmodusPage'
-import AuditLogPage from './pages/admin/AuditLogPage'
-import AdminUsersPage from './pages/AdminUsersPage'
-import AdminDutyTypesPage from './pages/AdminDutyTypesPage'
-import KalenderPage from './pages/KalenderPage'
-import AdminDutyTemplatesPage from './pages/AdminDutyTemplatesPage'
-import AdminKaderPage from './pages/AdminKaderPage'
-import UebungsgruppenPage from './pages/UebungsgruppenPage'
-import MitfahrgelegenheitenPage from './pages/MitfahrgelegenheitenPage'
-import DocumentsPage from './pages/DocumentsPage'
-import DocumentFileLinkPage from './pages/DocumentFileLinkPage'
-import FileViewerPage from './pages/FileViewerPage'
-import SepaMandatViewerPage from './pages/SepaMandatViewerPage'
-import TerminePage from './pages/TerminePage'
-import TermineDetailPage from './pages/TermineDetailPage'
-import ScoreboardPage from './pages/ScoreboardPage'
-import MeinTeamPage from './pages/MeinTeamPage'
-import AdminVenuesPage from './pages/AdminVenuesPage'
-import ClubFunctionsPage from './pages/ClubFunctionsPage'
-import ChatPage from './pages/ChatPage'
-import MatchReportListPage from './pages/MatchReportListPage'
-import MatchReportFormPage from './pages/MatchReportFormPage'
-import MatchReportPendingListPage from './pages/MatchReportPendingListPage'
-import VideosPage from './pages/VideosPage'
-import StaffelnPage from './pages/StaffelnPage'
-import VideoDetailPage from './pages/VideoDetailPage'
-import TeamAnwesenheitPage from './pages/TeamAnwesenheitPage'
-import ProfilAnwesenheitPage from './pages/ProfilAnwesenheitPage'
-import ProfilTrainingstagebuchPage from './pages/ProfilTrainingstagebuchPage'
-import TeamTrainingstagebuchPage from './pages/TeamTrainingstagebuchPage'
+const AdminSettingsPage = lazy(() => import('./pages/AdminSettingsPage'))
+const BeitragslaufPage = lazy(() => import('./pages/admin/BeitragslaufPage'))
+const TresorPage = lazy(() => import('./pages/admin/TresorPage'))
+const WartungsmodusPage = lazy(() => import('./pages/admin/WartungsmodusPage'))
+const AuditLogPage = lazy(() => import('./pages/admin/AuditLogPage'))
+const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage'))
+const AdminDutyTypesPage = lazy(() => import('./pages/AdminDutyTypesPage'))
+const KalenderPage = lazy(() => import('./pages/KalenderPage'))
+const AdminDutyTemplatesPage = lazy(() => import('./pages/AdminDutyTemplatesPage'))
+const AdminKaderPage = lazy(() => import('./pages/AdminKaderPage'))
+const UebungsgruppenPage = lazy(() => import('./pages/UebungsgruppenPage'))
+const MitfahrgelegenheitenPage = lazy(() => import('./pages/MitfahrgelegenheitenPage'))
+const DocumentsPage = lazy(() => import('./pages/DocumentsPage'))
+const DocumentFileLinkPage = lazy(() => import('./pages/DocumentFileLinkPage'))
+const FileViewerPage = lazy(() => import('./pages/FileViewerPage'))
+const SepaMandatViewerPage = lazy(() => import('./pages/SepaMandatViewerPage'))
+const TerminePage = lazy(() => import('./pages/TerminePage'))
+const TermineDetailPage = lazy(() => import('./pages/TermineDetailPage'))
+const ScoreboardPage = lazy(() => import('./pages/ScoreboardPage'))
+const MeinTeamPage = lazy(() => import('./pages/MeinTeamPage'))
+const AdminVenuesPage = lazy(() => import('./pages/AdminVenuesPage'))
+const ClubFunctionsPage = lazy(() => import('./pages/ClubFunctionsPage'))
+const ChatPage = lazy(() => import('./pages/ChatPage'))
+const MatchReportListPage = lazy(() => import('./pages/MatchReportListPage'))
+const MatchReportFormPage = lazy(() => import('./pages/MatchReportFormPage'))
+const MatchReportPendingListPage = lazy(() => import('./pages/MatchReportPendingListPage'))
+const VideosPage = lazy(() => import('./pages/VideosPage'))
+const StaffelnPage = lazy(() => import('./pages/StaffelnPage'))
+const VideoDetailPage = lazy(() => import('./pages/VideoDetailPage'))
+const TeamAnwesenheitPage = lazy(() => import('./pages/TeamAnwesenheitPage'))
+const ProfilAnwesenheitPage = lazy(() => import('./pages/ProfilAnwesenheitPage'))
+const ProfilTrainingstagebuchPage = lazy(() => import('./pages/ProfilTrainingstagebuchPage'))
+const TeamTrainingstagebuchPage = lazy(() => import('./pages/TeamTrainingstagebuchPage'))
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
   const { user, loading, logout, passwordRotation } = useAuth()
@@ -94,6 +98,7 @@ export default function App() {
         <PersonContactProvider>
           <VaultProvider>
           <BrowserRouter>
+          <Suspense fallback={<div className="flex items-center justify-center h-screen">Laden…</div>}>
           <Routes>
             {/* Public */}
             <Route path="/login" element={<LoginPage />} />
@@ -165,6 +170,7 @@ export default function App() {
 
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          </Suspense>
         </BrowserRouter>
           </VaultProvider>
         </PersonContactProvider>

@@ -40,7 +40,14 @@ export default defineConfig({
         // Logo und Icons kann eine Instanz zur Laufzeit ersetzen
         // (INSTANCE_ASSETS_DIR); im Precache bliebe sonst der eingebaute Default.
         // sw.ts cacht sie stattdessen per StaleWhileRevalidate.
-        globIgnores: ['logo.svg', 'icons/**'],
+        globIgnores: [
+          'logo.svg', 'icons/**',
+          // Video-Player (hls.js) und PDF-Ansicht laden nur bei Bedarf, Barlow nur
+          // in der Variante matchday: zusammen ~1 MB, das sonst jedes Gerät bei
+          // jeder Hash-Änderung vorab lädt. Sie kommen aus dem HTTP-Cache
+          // (/assets/ ist immutable).
+          'assets/hls-*.js', 'assets/PdfRenderer-*.js', 'fonts/barlow-*',
+        ],
       },
       manifest: {
         name: 'TeamWERK',
