@@ -557,6 +557,17 @@ func objectFixtures() map[string]objFixture {
 	// ── Spiele ───────────────────────────────────────────────────────────────
 	gameFixture := func(w *objWorld) map[string]string { return p("id", w.newGame()) }
 	add("GET /api/games/{id}", objFixture{params: gameFixture})
+	// Anzeigetafel: Lesen für alle mit Zugriff aufs Spiel, Schreiben nur für den Bediener;
+	// B ist Spieler ohne Dienst, deshalb für die Schreibrouten keine Eigentümer-Gegenprobe.
+	trainingGameFixture := func(w *objWorld) map[string]string { return p("id", w.newTrainingGame()) }
+	add("GET /api/games/{id}/scoreboard", objFixture{params: trainingGameFixture})
+	add("PUT /api/games/{id}/scoreboard", objFixture{params: trainingGameFixture, noOwnerProbe: true})
+	add("POST /api/games/{id}/scoreboard/events", objFixture{params: trainingGameFixture, body: map[string]any{"side": "home", "kind": "goal"}, noOwnerProbe: true})
+	add("POST /api/games/{id}/scoreboard/clock", objFixture{params: trainingGameFixture, body: map[string]any{"action": "start"}, noOwnerProbe: true})
+	add("POST /api/games/{id}/scoreboard/claim", objFixture{params: trainingGameFixture, noOwnerProbe: true})
+	add("DELETE /api/games/{id}/scoreboard/events/{eventId}", objFixture{params: func(w *objWorld) map[string]string {
+		return map[string]string{"id": strconv.Itoa(w.newTrainingGame()), "eventId": "1"}
+	}, noOwnerProbe: true})
 	add("POST /api/games/{id}/respond", objFixture{params: gameFixture, body: map[string]any{"status": "zu"}})
 	add("GET /api/games/{id}/responses", objFixture{params: gameFixture})
 	add("GET /api/games/{id}/participants", objFixture{params: gameFixture})

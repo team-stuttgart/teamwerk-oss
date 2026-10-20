@@ -510,6 +510,15 @@ var matrix = []endpointCase{
 	// attendance: GET unter Authenticated (Handler-Authz: admin/sL/trainer);
 	// POST unter Trainer+sL (training: write-Gruppe).
 	{method: "GET", path: "/api/games/{id}/attendances", expected: exAuth},
+	// Anzeigetafel (trainingsspiel-scoreboard): Authenticated, Bedienrecht und
+	// Sichtbarkeit am Objekt (Dienst-Merkmal/Trainer/Spielbetrieb); Spiel 1 existiert
+	// auf der leeren Matrix-DB nicht → 404 für alle.
+	{method: "GET", path: "/api/games/{id}/scoreboard", expected: exAuth},
+	{method: "PUT", path: "/api/games/{id}/scoreboard", expected: exAuth},
+	{method: "POST", path: "/api/games/{id}/scoreboard/events", expected: exAuth},
+	{method: "DELETE", path: "/api/games/{id}/scoreboard/events/{eventId}", expected: exAuth},
+	{method: "POST", path: "/api/games/{id}/scoreboard/clock", expected: exAuth},
+	{method: "POST", path: "/api/games/{id}/scoreboard/claim", expected: exAuth},
 
 	// Anwesenheits-Statistik (Authenticated; Handler-Authz)
 	{method: "GET", path: "/api/teams/{id}/attendance-stats", expected: exAuth},

@@ -39,6 +39,7 @@ import (
 	"github.com/UlrichFrank/teamwerk-oss/internal/members"
 	"github.com/UlrichFrank/teamwerk-oss/internal/notifications"
 	"github.com/UlrichFrank/teamwerk-oss/internal/practicegroups"
+	"github.com/UlrichFrank/teamwerk-oss/internal/scoreboard"
 	"github.com/UlrichFrank/teamwerk-oss/internal/settings"
 	"github.com/UlrichFrank/teamwerk-oss/internal/stammvereine"
 	"github.com/UlrichFrank/teamwerk-oss/internal/teams"
@@ -91,6 +92,7 @@ func buildHandlers(t *testing.T, database *sql.DB) (*app.Handlers, *hub.EventHub
 		Calendar:       calendar.NewHandler(database),
 		Videos:         videos.NewHandler(database, hubInstance, cfg),
 		MatchReports:   matchreports.NewHandler(database, hubInstance, cfg),
+		Scoreboard:     scoreboard.NewHandler(database, hubInstance),
 		GameStats: gamestats.NewHandler(database, hubInstance, bwhv.NewClient(),
 			gamestats.NewReportStore(cfg.BwhvReportDir), cfg.BwhvOrgID),
 		// Media fehlte hier bis zur Objekt-Matrix: GET /api/media/{id} lief mit

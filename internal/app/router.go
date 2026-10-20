@@ -42,6 +42,7 @@ import (
 	"github.com/UlrichFrank/teamwerk-oss/internal/notifications"
 	"github.com/UlrichFrank/teamwerk-oss/internal/practicegroups"
 	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
+	"github.com/UlrichFrank/teamwerk-oss/internal/scoreboard"
 	"github.com/UlrichFrank/teamwerk-oss/internal/settings"
 	"github.com/UlrichFrank/teamwerk-oss/internal/stammvereine"
 	"github.com/UlrichFrank/teamwerk-oss/internal/teams"
@@ -84,6 +85,7 @@ type Handlers struct {
 	Health         *health.Handler
 	Videos         *videos.Handler
 	MatchReports   *matchreports.Handler
+	Scoreboard     *scoreboard.Handler
 	GameStats      *gamestats.Handler
 	Settings       *settings.Handler
 	SettingsStore  *settings.Store
@@ -422,6 +424,14 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 		r.Get("/api/games/{id}/participants", h.Games.GetParticipants)
 		r.Post("/api/games/{id}/lineup", h.Games.SaveLineup)
 		r.Get("/api/games/{id}/attendances", h.Games.GetAttendances)
+		// Anzeigetafel eines Trainingsspiels (trainingsspiel-scoreboard): lesen alle mit
+		// Zugriff aufs Spiel, schreiben Zeitnehmer-Dienst/Trainer — am Objekt geprüft.
+		r.Get("/api/games/{id}/scoreboard", h.Scoreboard.Get)
+		r.Put("/api/games/{id}/scoreboard", h.Scoreboard.Put)
+		r.Post("/api/games/{id}/scoreboard/events", h.Scoreboard.AddEvent)
+		r.Delete("/api/games/{id}/scoreboard/events/{eventId}", h.Scoreboard.UndoEvent)
+		r.Post("/api/games/{id}/scoreboard/clock", h.Scoreboard.Clock)
+		r.Post("/api/games/{id}/scoreboard/claim", h.Scoreboard.Claim)
 		r.Get("/api/teams/{id}/attendance-stats", h.Attendance.GetTeamStats)
 		r.Get("/api/teams/{id}/attendance-open", h.Attendance.GetTeamOpen)
 		// Rückmelde-Matrix (Tabellenansicht auf /termine, termin-matrix). Gate

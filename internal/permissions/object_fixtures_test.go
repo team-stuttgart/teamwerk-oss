@@ -237,6 +237,15 @@ func (w *objWorld) newGame() int {
 	return testutil.CreateGame(w.t, w.db, w.seasonID, w.bTeamID, "2026-03-14")
 }
 
+// newTrainingGame legt ein Trainingsspiel (games.is_training) in B's Mannschaft an.
+func (w *objWorld) newTrainingGame() int {
+	id := w.newGame()
+	if _, err := w.db.Exec(`UPDATE games SET is_training = 1 WHERE id = ?`, id); err != nil {
+		w.t.Fatalf("newTrainingGame: %v", err)
+	}
+	return id
+}
+
 // newTrainingSession legt einen Trainingstermin in B's Kader an.
 func (w *objWorld) newTrainingSession() int {
 	return testutil.CreateTrainingSession(w.t, w.db, w.bTeamID, w.seasonID, "2026-03-14")

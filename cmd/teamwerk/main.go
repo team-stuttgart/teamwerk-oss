@@ -60,6 +60,7 @@ import (
 	"github.com/UlrichFrank/teamwerk-oss/internal/practicegroups"
 	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
 	"github.com/UlrichFrank/teamwerk-oss/internal/scheduler"
+	"github.com/UlrichFrank/teamwerk-oss/internal/scoreboard"
 	"github.com/UlrichFrank/teamwerk-oss/internal/settings"
 	"github.com/UlrichFrank/teamwerk-oss/internal/stammvereine"
 	"github.com/UlrichFrank/teamwerk-oss/internal/teams"
@@ -385,6 +386,7 @@ func serve() {
 		Videos:         videosHandler,
 		VideosTus:      videosTus,
 		MatchReports:   matchreports.NewHandler(database, hubInstance, cfg),
+		Scoreboard:     scoreboard.NewHandler(database, hubInstance),
 		GameStats: gamestats.NewHandler(database, hubInstance, bwhv.NewClient(),
 			gamestats.NewReportStore(cfg.BwhvReportDir), cfg.BwhvOrgID),
 		Settings:            settings.NewHandler(database, settingsStore, hubInstance),

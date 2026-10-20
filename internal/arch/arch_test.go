@@ -68,7 +68,7 @@ var domain = map[string]bool{
 	"trainings": true, "venues": true, "beitragslauf": true, "beitragssaetze": true,
 	"chat": true, "carpooling": true, "absences": true, "dashboard": true,
 	"calendar": true, "stammvereine": true, "videos": true, "attendance": true,
-	"matchreports": true, "media": true, "trainingdiary": true,
+	"matchreports": true, "media": true, "trainingdiary": true, "scoreboard": true,
 	"practicegroups": true,
 	// clubfunctions: Verwaltung der Vereinsfunktionen und ihrer Rechte-Blöcke
 	// (vereinsfunktionen-rechte).

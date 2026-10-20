@@ -20,12 +20,12 @@
 
 ## 5. Scoreboard-Backend
 
-- [ ] 5.1 Package `internal/scoreboard` anlegen, in `internal/arch` klassifizieren; `CanOperate` (Dienst am Spiel mit `grants_scoreboard`, Trainer via `CanInKader`, admin), Abschluss-Prüfung (`timez.Berlin`, `date[:10]`). Verifikation: Tabellentests für Recht und Abschluss (Spieltag/Folgetag/fremdes Spiel).
-- [ ] 5.2 Routen `GET`/`PUT /api/games/{id}/scoreboard`, Einrichten mit Vorbelegung aus dem Termin, Abschnittsliste (Validierung der Dauer). Verifikation: Tests Happy-Path und 400/403/404; 404 bei `is_training = 0`.
-- [ ] 5.3 Ereignis-Routen (`POST …/events`, `DELETE …/events/{eventId}`), Arten `goal`, `seven_m_goal`, `seven_m_miss`, `yellow`, `two_min`, `red`, `blue`, `timeout`; Stand aus nicht zurückgenommenen `goal`/`seven_m_goal`, 7m-Bilanz und Zähler je Seite in der Antwort, `seq`. Verifikation: Tests Tor, 7m getroffen (Stand +1), 7m nicht getroffen (Stand unverändert), je Karte/Strafe, Rückgängig für jede Art, ungültige Art/Seite (400), Fremdobjekt (404).
-- [ ] 5.4 Bediener-Sperre (`operator_*`, 10 min, 409, `POST …/claim`). Verifikation: Tests zweiter Bediener (409), Übernahme, Ablauf.
-- [ ] 5.5 `h.hub.Broadcast("scoreboard-changed")` in jeder Mutation, Routen in `internal/app/router.go`, Eintrag in Objektrechte-Matrix (Fixture) und ggf. `broadcastAllowlist` nicht nötig. Verifikation: `go test ./internal/arch/... ./internal/permissions/...` grün; Test, dass kein `notify.Send`/Event-Log entsteht.
-- [ ] 5.6 Spiel-Detail-API liefert `can.operate_scoreboard` und `is_training`. Verifikation: Handler-Test für Zeitnehmer, Trainer, Mitglied.
+- [x] 5.1 Package `internal/scoreboard` anlegen, in `internal/arch` klassifizieren; `CanOperate` (Dienst am Spiel mit `grants_scoreboard`, Trainer via `CanInKader`, admin), Abschluss-Prüfung (`timez.Berlin`, `date[:10]`). Verifikation: Tabellentests für Recht und Abschluss (Spieltag/Folgetag/fremdes Spiel).
+- [x] 5.2 Routen `GET`/`PUT /api/games/{id}/scoreboard`, Einrichten mit Vorbelegung aus dem Termin, Abschnittsliste (Validierung der Dauer). Verifikation: Tests Happy-Path und 400/403/404; 404 bei `is_training = 0`.
+- [x] 5.3 Ereignis-Routen (`POST …/events`, `DELETE …/events/{eventId}`), Arten `goal`, `seven_m_goal`, `seven_m_miss`, `yellow`, `two_min`, `red`, `blue`, `timeout`; Stand aus nicht zurückgenommenen `goal`/`seven_m_goal`, 7m-Bilanz und Zähler je Seite in der Antwort, `seq`. Verifikation: Tests Tor, 7m getroffen (Stand +1), 7m nicht getroffen (Stand unverändert), je Karte/Strafe, Rückgängig für jede Art, ungültige Art/Seite (400), Fremdobjekt (404).
+- [x] 5.4 Bediener-Sperre (`operator_*`, 10 min, 409, `POST …/claim`). Verifikation: Tests zweiter Bediener (409), Übernahme, Ablauf.
+- [x] 5.5 `h.hub.Broadcast("scoreboard-changed")` in jeder Mutation, Routen in `internal/app/router.go`, Eintrag in Objektrechte-Matrix (Fixture) und ggf. `broadcastAllowlist` nicht nötig. Verifikation: `go test ./internal/arch/... ./internal/permissions/...` grün; Test, dass kein `notify.Send`/Event-Log entsteht.
+- [x] 5.6 Bedienrecht in der Antwort: `GET …/scoreboard` liefert `can_operate`/`can_take_over` (das Spiel-Detail liefert `is_training`, Task 2.1; `games` darf `scoreboard` nicht importieren). Verifikation: Handler-Test für Zeitnehmer, Trainer, admin (true) und Mitglied (false).
 
 ## 6. Scoreboard-Frontend
 

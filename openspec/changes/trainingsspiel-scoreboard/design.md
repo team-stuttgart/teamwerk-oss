@@ -32,6 +32,8 @@
 - `PUT /api/games/{id}/scoreboard` (Einrichten, Abschnitte, Namen)
 - `POST /api/games/{id}/scoreboard/events`, `DELETE /api/games/{id}/scoreboard/events/{eventId}` (Rückgängig)
 - `POST /api/games/{id}/scoreboard/claim` (Bedienung übernehmen)
+- `POST /api/games/{id}/scoreboard/clock` (Uhr starten/stoppen, Abschnitt weiter)
+Das Bedienrecht kommt aus `GET …/scoreboard` (`can_operate`, `can_take_over`), nicht aus dem Spiel-Detail: `games` und `scoreboard` sind getrennte Domänen und importieren sich nicht.
 Jede Mutation: Rolle/Dienst **und** `RowsAffected`, Fremd-Objekt 404, `h.hub.Broadcast("scoreboard-changed")`, Objektrechte-Matrix-Fixture.
 
 **5. Schreibsperre als Zeile, nicht als Verbindung.** `game_scoreboards.operator_user_id` + `operator_seen_at`. Schreiben setzt/verlängert die Sperre, wenn sie frei, abgelaufen (10 min) oder eigen ist; sonst 409 mit Name des Bedieners. `claim` setzt sie ausdrücklich. Alternative (WebSocket-Presence) verworfen: eine Binary, kein neuer Kanal, SQLite genügt.
