@@ -134,6 +134,7 @@ type CarpoolingConfirmed struct {
 	GameID    int                 `json:"gameId"`
 	Date      string              `json:"date"`
 	Opponent  string              `json:"opponent"`
+	Kind      string              `json:"kind"` // Spieltyp für die Typfarbe
 	Paarungen []CarpoolingPaarung `json:"paarungen"`
 }
 
@@ -148,6 +149,7 @@ type CarpoolingOpenGroup struct {
 	GameID   int                     `json:"gameId"`
 	Date     string                  `json:"date"`
 	Title    string                  `json:"title"`
+	Kind     string                  `json:"kind"` // Spieltyp für die Typfarbe
 	Requests []CarpoolingOpenRequest `json:"requests"`
 }
 
@@ -688,7 +690,7 @@ func (h *Handler) queryCarpoolingConfirmed(r *http.Request, userID int, seasonID
 	teamQuery := h.teamQueryForUser()
 
 	rows, err := h.db.QueryContext(r.Context(), fmt.Sprintf(`
-		SELECT g.id, g.date, g.opponent
+		SELECT g.id, g.date, g.opponent, g.event_type
 		FROM games g
 		JOIN game_teams gt ON g.id = gt.game_id
 		WHERE gt.team_id IN (%s)
@@ -709,7 +711,7 @@ func (h *Handler) queryCarpoolingConfirmed(r *http.Request, userID int, seasonID
 	for rows.Next() {
 		var g CarpoolingConfirmed
 		g.Paarungen = []CarpoolingPaarung{}
-		rows.Scan(&g.GameID, &g.Date, &g.Opponent)
+		rows.Scan(&g.GameID, &g.Date, &g.Opponent, &g.Kind)
 		games = append(games, g)
 	}
 
@@ -763,7 +765,7 @@ func (h *Handler) queryCarpoolingOpenRequests(r *http.Request, userID int, seaso
 	teamQuery := h.teamQueryForUser()
 
 	rows, err := h.db.QueryContext(r.Context(), fmt.Sprintf(`
-		SELECT g.id, g.date, g.opponent
+		SELECT g.id, g.date, g.opponent, g.event_type
 		FROM games g
 		JOIN game_teams gt ON g.id = gt.game_id
 		WHERE gt.team_id IN (%s)
@@ -783,7 +785,7 @@ func (h *Handler) queryCarpoolingOpenRequests(r *http.Request, userID int, seaso
 	for rows.Next() {
 		var g CarpoolingOpenGroup
 		g.Requests = []CarpoolingOpenRequest{}
-		rows.Scan(&g.GameID, &g.Date, &g.Title)
+		rows.Scan(&g.GameID, &g.Date, &g.Title, &g.Kind)
 		groups = append(groups, g)
 	}
 

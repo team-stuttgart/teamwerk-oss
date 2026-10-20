@@ -117,6 +117,7 @@ interface CarpoolingPaarung { paarungId: number; partnerName: string; partnerTre
 
 interface CarpoolingConfirmed {
   gameId: number
+  kind?: string
   date: string
   opponent: string
   paarungen: CarpoolingPaarung[]
@@ -131,6 +132,7 @@ interface CarpoolingOpenRequest {
 
 interface CarpoolingOpenGroup {
   gameId: number
+  kind?: string
   date: string
   title: string
   requests: CarpoolingOpenRequest[]
@@ -576,19 +578,19 @@ function MeinTeamSection() {
 }
 
 type FahrtRow =
-  | { kind: 'zusage'; date: string; key: string; paarungId: number; partnerName: string; partnerTreffpunkt: string; opponent: string }
-  | { kind: 'gesuch'; date: string; key: string; sucheId: number; requesterName: string; plaetze: number; treffpunkt: string; gameTitle: string }
+  | { kind: 'zusage'; gameKind?: string; date: string; key: string; paarungId: number; partnerName: string; partnerTreffpunkt: string; opponent: string }
+  | { kind: 'gesuch'; gameKind?: string; date: string; key: string; sucheId: number; requesterName: string; plaetze: number; treffpunkt: string; gameTitle: string }
 
 function FahrgemeinschaftenSection({ confirmed, openGroups }: { confirmed: CarpoolingConfirmed[] | undefined; openGroups: CarpoolingOpenGroup[] | undefined }) {
   const rows: FahrtRow[] = []
   for (const g of confirmed ?? []) {
     for (const p of g.paarungen ?? []) {
-      rows.push({ kind: 'zusage', date: g.date, key: `z-${p.paarungId}`, paarungId: p.paarungId, partnerName: p.partnerName, partnerTreffpunkt: p.partnerTreffpunkt ?? '', opponent: g.opponent })
+      rows.push({ kind: 'zusage', gameKind: g.kind, date: g.date, key: `z-${p.paarungId}`, paarungId: p.paarungId, partnerName: p.partnerName, partnerTreffpunkt: p.partnerTreffpunkt ?? '', opponent: g.opponent })
     }
   }
   for (const g of openGroups ?? []) {
     for (const req of g.requests ?? []) {
-      rows.push({ kind: 'gesuch', date: g.date, key: `g-${req.sucheId}`, sucheId: req.sucheId, requesterName: req.requesterName, plaetze: req.plaetze, treffpunkt: req.treffpunkt ?? '', gameTitle: g.title })
+      rows.push({ kind: 'gesuch', gameKind: g.kind, date: g.date, key: `g-${req.sucheId}`, sucheId: req.sucheId, requesterName: req.requesterName, plaetze: req.plaetze, treffpunkt: req.treffpunkt ?? '', gameTitle: g.title })
     }
   }
   rows.sort((a, b) => {
@@ -622,6 +624,7 @@ function FahrgemeinschaftenSection({ confirmed, openGroups }: { confirmed: Carpo
                 <DashboardRow
                   to={`/mitfahrgelegenheiten#paarung-${row.paarungId}`}
                   dateISO={row.date}
+                  kind={row.gameKind}
                   icon={<Check className="w-4 h-4 text-brand-success" />}
                   title={row.partnerName}
                   subtitle={subtitle}
@@ -638,6 +641,7 @@ function FahrgemeinschaftenSection({ confirmed, openGroups }: { confirmed: Carpo
               <DashboardRow
                 to={`/mitfahrgelegenheiten#suche-${row.sucheId}`}
                 dateISO={row.date}
+                kind={row.gameKind}
                 icon={<Search className="w-4 h-4" />}
                 title={row.requesterName}
                 subtitle={subtitle}
