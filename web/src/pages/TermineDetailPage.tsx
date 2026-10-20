@@ -93,9 +93,9 @@ function RsvpActionBar({ row, onSetRsvp, onMaybe, onDecline, error }: {
 }
 
 function RsvpIcon({ status }: { status: string | null }) {
-  if (status === 'confirmed') return <Check className="w-4 h-4 text-brand-green" />
-  if (status === 'declined') return <X className="w-4 h-4 text-brand-danger" />
-  if (status === 'maybe') return <HelpCircle className="w-4 h-4 text-brand-text-subtle" />
+  if (status === 'confirmed') return <Check className="ui-rsvp-ic ui-rsvp-ic-yes w-4 h-4 text-brand-green" />
+  if (status === 'declined') return <X className="ui-rsvp-ic ui-rsvp-ic-no w-4 h-4 text-brand-danger" />
+  if (status === 'maybe') return <HelpCircle className="ui-rsvp-ic ui-rsvp-ic-maybe w-4 h-4 text-brand-text-subtle" />
   return <span className="text-brand-text-muted text-sm">–</span>
 }
 
@@ -841,7 +841,7 @@ function ParticipantRow({ row, a }: { row: TableRow; a: RowActions }) {
           {row.unavailable && (
             <span
               title={row.unavailable.reason || undefined}
-              className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-brand-border-subtle text-brand-text-muted border border-brand-border align-middle"
+              className="ui-rsvp-pill ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-brand-border-subtle text-brand-text-muted border border-brand-border align-middle"
             >
               <Ban className="w-3 h-3" /> dauerhaft abgemeldet
             </span>

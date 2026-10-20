@@ -483,6 +483,12 @@
 [data-ui='matchday'] .ui-mx-pn { background: var(--color-brand-danger); color: var(--color-brand-white); }
 [data-ui='matchday'] .ui-mx-legend :is(.ui-mx-pa, .ui-mx-pn) { width: 0.75rem; height: 0.75rem; padding: 0.125rem; }
 
+/* Rückmeldung in der Teilnehmertabelle: eckige Symbolfelder wie in der Matrix */
+[data-ui='matchday'] .ui-rsvp-ic { box-sizing: content-box; padding: 0.25rem; flex: none; }
+[data-ui='matchday'] .ui-rsvp-ic-yes { background: var(--color-brand-ink); color: var(--color-brand-accent); }
+[data-ui='matchday'] .ui-rsvp-ic-no { background: var(--color-brand-danger); color: var(--color-brand-white); }
+[data-ui='matchday'] .ui-rsvp-ic-maybe { background: transparent; color: var(--color-brand-ink); border: 1.5px dashed var(--color-brand-text-muted); padding: 0.1875rem; }
+[data-ui='matchday'] .ui-rsvp-pill { border-radius: 0; transform: skewX(var(--md-skew)); background: transparent; border: 1.5px solid var(--color-brand-ink); color: var(--color-brand-ink); }
 /* Aufstellung: aufgestellt = Gelb mit Ink-Rahmen, offen gestrichelt, nicht aufgestellt diagonal */
 [data-ui='matchday'] :is(.ui-mx-box, .ui-mx-sw) { border-radius: 0; }
 [data-ui='matchday'] .ui-mx-box { min-width: 2rem; height: 1.75rem; }
@@ -493,6 +499,11 @@
 [data-ui='matchday'] .ui-mx-lu-frame { background: transparent; border: 2px solid var(--color-brand-ink); }
 [data-ui='matchday'] .ui-mx-lu-out { border: 1.5px dashed var(--color-brand-text-muted); background: transparent; }
 [data-ui='matchday'] .ui-mx-lu-open { border: 1.5px dashed var(--color-brand-text-muted); background: transparent; }
+/* Aufstellungs-Kennzeichen (LineupBadge) in Liste und Kartenkopf: wie die Matrix, als Parallelogramm */
+[data-ui='matchday'] .ui-lu { border-radius: 0; transform: skewX(var(--md-skew)); font-family: var(--md-display); font-style: italic; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; }
+[data-ui='matchday'] .ui-lu-in { background: var(--color-brand-accent); border: 1.5px solid var(--color-brand-ink); color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-lu-out { background: transparent; border: 1.5px dashed var(--color-brand-text-muted); color: var(--color-brand-text-muted); }
+[data-ui='matchday'] .ui-lu-open { background: transparent; border: 1.5px dashed var(--color-brand-text-muted); color: var(--color-brand-ink); }
 [data-ui='matchday'] .ui-mx-legend { font: italic 800 0.75rem/1.2 var(--md-display); text-transform: uppercase; letter-spacing: 0.03em; color: var(--color-brand-text-muted); }
 
 /* ---------- Dienste (ui-matchday 1.5) ---------- */
