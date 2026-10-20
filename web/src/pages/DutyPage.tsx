@@ -21,6 +21,7 @@ import { PAGE_TITLE } from '../lib/typography'
 import CalendarJumpButton from '../components/CalendarJumpButton'
 import { calendarLink } from '../lib/calendarLink'
 import { useUiVariant } from '../lib/uiVariant'
+import TerminDayBlock, { dayKindOf } from '../components/TerminDayBlock'
 import { Button } from '../components/ui'
 
 interface BoardGroup {
@@ -429,6 +430,7 @@ export default function DutyPage() {
             >
               <div className="ui-duty-ov px-4 py-3 border-b border-brand-border-subtle flex items-center justify-between">
                 <div className="flex items-center gap-3">
+                  {matchday && g.game_id && g.date && <TerminDayBlock iso={g.date} kind={dayKindOf(g.event_type)} />}
                   {g.game_id && (
                     <EventIcon className={`ui-duty-icon w-5 h-5 shrink-0 ${g.past ? 'text-brand-text-muted' : colors.card.icon}`} />
                   )}

@@ -21,6 +21,7 @@ import { errorMessage } from '../lib/errors'
 import { MODAL_TITLE, PAGE_TITLE, SECTION_TITLE } from '../lib/typography'
 import { useUiVariant } from '../lib/uiVariant'
 import { Button, Card } from '../components/ui'
+import { dayKindOf } from '../components/TerminDayBlock'
 
 const WEEKDAYS = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag']
 
@@ -40,10 +41,10 @@ function fmtDate(iso: string) {
 }
 
 /** Kopf des Termins in der Variante matchday (Change ui-matchday 1.2): Hallenboden mit Tag, Uhrzeit, Gegner. */
-function DetailHero({ tag, time, title, cancelled }: { tag: string; time: string; title: string; cancelled?: boolean }) {
+function DetailHero({ tag, kind, time, title, cancelled }: { tag: string; kind: 'heim' | 'auswaerts' | 'training' | 'generisch'; time: string; title: string; cancelled?: boolean }) {
   return (
     <section aria-label="Termin" className="ui-hero ui-termin-hero -mx-4 -mt-4 sm:-mx-8 sm:-mt-8 mb-4 px-4 sm:px-8 pt-4 pb-10">
-      <p className="ui-hero-tag">{tag}</p>
+      <p className={`ui-hero-tag ui-hero-tag-${kind}`}>{tag}</p>
       <p className={`ui-hero-time${cancelled ? ' line-through opacity-60' : ''}`}>{time}</p>
       <h1 className={`${PAGE_TITLE} ui-hero-title`}>{title}</h1>
     </section>
@@ -544,7 +545,7 @@ export default function TermineDetailPage() {
     return (
       <>
         {declineModal}
-      {matchday && <DetailHero tag={`Training · ${fmtDate(session.date)}`} time={session.start_time} title={session.team_name || 'Training'} cancelled={session.status === 'cancelled'} />}
+      {matchday && <DetailHero kind="training" tag={`Training · ${fmtDate(session.date)}`} time={session.start_time} title={session.team_name || 'Training'} cancelled={session.status === 'cancelled'} />}
       <div className="max-w-2xl space-y-4">
         <div className={`bg-brand-surface-card ${CARD_FRAME} shadow-sm p-6 ${session.status === 'cancelled' ? 'border-brand-border fahne-brand-border' : 'border-brand-accent'}`}>
           <div className="flex items-start gap-3">
@@ -698,7 +699,7 @@ export default function TermineDetailPage() {
   return (
     <>
       {declineModal}
-      {matchday && <DetailHero tag={`${g.is_training ? 'Trainingsspiel' : g.event_type === 'heim' ? 'Heimspiel' : g.event_type === 'auswärts' ? 'Auswärtsspiel' : 'Termin'} · ${fmtDate(g.date)}`} time={g.time} title={g.event_type === 'generisch' ? g.opponent : `gegen ${g.opponent}`} />}
+      {matchday && <DetailHero kind={dayKindOf(g.event_type)} tag={`${g.is_training ? 'Trainingsspiel' : g.event_type === 'heim' ? 'Heimspiel' : g.event_type === 'auswärts' ? 'Auswärtsspiel' : 'Termin'} · ${fmtDate(g.date)}`} time={g.time} title={g.event_type === 'generisch' ? g.opponent : `gegen ${g.opponent}`} />}
     <div className="max-w-2xl space-y-4">
       <div className={`${CARD} p-6`}>
         <div className="flex items-start gap-3">

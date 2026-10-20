@@ -715,7 +715,7 @@ export default function KalenderPage() {
           key: `game-${g.id}`,
           label: opponent ? `${label} · ${opponent}` : label,
           title: `${tooltipLabel} · ${opponent || '–'} · ${g.date.slice(0, 10)}–${g.end_date!.slice(0, 10)}`,
-          className: `${getEventColors(g.event_type).pill} text-brand-text`,
+          className: `${getEventColors(g.event_type).pill} text-brand-text ${g.event_type === 'heim' ? 'ui-kal-adi-heim' : g.event_type === 'auswärts' ? '' : 'ui-kal-adi-ev'}`,
           onClick,
         })
         continue

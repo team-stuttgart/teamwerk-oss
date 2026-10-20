@@ -16,6 +16,7 @@ import { BTN_PRIMARY, BTN_SMALL, CARD_FRAME, HEADER_CTRL, HEADER_CTRL_ICON, HEAD
 import { useCompactHeader } from '../hooks/useCompactHeader'
 import { MODAL_TITLE, PAGE_TITLE, SUBSECTION_TITLE } from '../lib/typography'
 import { useUiVariant } from '../lib/uiVariant'
+import TerminDayBlock, { dayKindOf } from '../components/TerminDayBlock'
 
 interface CarpoolEntry {
   id: number
@@ -540,6 +541,7 @@ function GameCard({ data, teamShortNames, focusTab, onDelete, onOpenForm, onRequ
   const entryCardProps = { paarungen: data.paarungen, myBieteIds, mySucheIds, onDelete, onRequest, onOpenQuickPair, onConfirm, onReject }
   const colors = getEventColors(data.game.eventType)
   const instance = useInstance()
+  const matchday = useUiVariant() === 'matchday'
   const Icon = data.game.eventType === 'heim' ? Home : data.game.eventType === 'auswärts' ? Plane : Calendar
 
   return (
@@ -547,7 +549,8 @@ function GameCard({ data, teamShortNames, focusTab, onDelete, onOpenForm, onRequ
       <div className="px-4 py-3 border-b border-brand-border-subtle ui-ride-head">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-start gap-3 min-w-0">
-            <Icon className={`w-5 h-5 mt-0.5 shrink-0 ${colors.card.icon}`} />
+            {matchday && <TerminDayBlock iso={data.game.date} kind={dayKindOf(data.game.eventType)} />}
+            <Icon className={`ui-ride-icon w-5 h-5 mt-0.5 shrink-0 ${colors.card.icon}`} />
             <div>
               <p className="text-xs text-brand-text-muted">{formatDate(data.game.date)}</p>
               <h2 className={SUBSECTION_TITLE}>{gameTitle(data.game, instance.short_name, teamShort)}</h2>
