@@ -63,7 +63,7 @@ func (h *Handler) copyImagesToDocuments(reportID, reviewerUserID int) error {
 		LEFT JOIN teams t ON t.id = gt.team_id
 		WHERE r.id = ? ORDER BY t.id LIMIT 1`, reportID).Scan(&date, &short)
 	if err != nil {
-		return fmt.Errorf("Spieldaten: %w", err)
+		return fmt.Errorf("spieldaten: %w", err)
 	}
 	if len(date) >= 10 {
 		date = date[:10] // DATE kommt als ISO-Timestamp
@@ -88,7 +88,7 @@ func (h *Handler) copyImagesToDocuments(reportID, reviewerUserID int) error {
 
 	for i, src := range paths {
 		if err := h.copyOne(src, teamFolder, reviewerUserID, fmt.Sprintf("%s_%s_%02d%s", team, date, i+1, filepath.Ext(src))); err != nil {
-			return fmt.Errorf("Bild %d: %w", i+1, err)
+			return fmt.Errorf("bild %d: %w", i+1, err)
 		}
 	}
 	return nil
@@ -129,7 +129,7 @@ func (h *Handler) ensureFolder(name string, parent *int, userID int, withACL boo
 			  JOIN club_function_permissions p ON p.function_id = cf.id
 			 WHERE cf.archived_at IS NULL AND p.block = ? AND p.level = ?`,
 			id, string(rights.Spielberichte), rights.Write.String()); err != nil {
-			return id, fmt.Errorf("Ordnerrechte: %w", err)
+			return id, fmt.Errorf("ordnerrechte: %w", err)
 		}
 	}
 	return id, nil
