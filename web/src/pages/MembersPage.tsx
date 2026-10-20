@@ -102,6 +102,15 @@ const statusBadgeStyles = (status: string) => {
   return 'bg-brand-border-subtle text-brand-text-muted'
 }
 
+// Marker für den Stempel der Variante matchday (Klassik bleibt bei statusBadgeStyles).
+const statusStampMarker = (status: string) => {
+  const tone = status === 'verletzt' || status === 'pausiert' ? 'warn'
+    : status === 'foerderkind' ? 'accent'
+    : status === 'ausgetreten' ? 'danger'
+    : status === 'aktiv' ? 'neutral' : 'muted'
+  return `ui-stamp ui-stamp-${tone}`
+}
+
 const STATUS_LABEL: Record<string, string> = {
   aktiv: 'Aktiv',
   verletzt: 'Verletzt',
@@ -508,7 +517,7 @@ export default function MembersPage() {
 
       {/* Table — always visible, columns drop off as screen shrinks.
           Windowing (memberWindow) rendert nur sichtbare Zeilen; Scroll-Quelle ist die Seite. */}
-      <div ref={memberContainerRef} className={`${CARD} overflow-hidden`}>
+      <div ref={memberContainerRef} className={`${CARD} overflow-hidden ui-members`}>
         <table className="w-full text-sm">
           <thead>
             <tr>
@@ -547,13 +556,13 @@ export default function MembersPage() {
                   )}
                   {/* Status badge inline on mobile */}
                   <div className="sm:hidden mt-0.5">
-                    <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${statusBadgeStyles(m.status)}`}>
+                    <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${statusBadgeStyles(m.status)} ${statusStampMarker(m.status)}`}>
                       {STATUS_LABEL[m.status] ?? m.status}
                     </span>
                   </div>
                 </td>
                 <td className="hidden sm:table-cell px-4 py-3">
-                  <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${statusBadgeStyles(m.status)}`}>
+                  <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${statusBadgeStyles(m.status)} ${statusStampMarker(m.status)}`}>
                     {STATUS_LABEL[m.status] ?? m.status}
                   </span>
                 </td>

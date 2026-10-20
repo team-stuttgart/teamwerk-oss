@@ -7,7 +7,7 @@ import { useInstance, type InstanceInfo } from '../lib/instance'
 
 const Sidebar = ({ instance }: { instance: InstanceInfo }) => (
   <div className="hidden sm:flex flex-col justify-center items-center sm:w-56 shrink-0 px-8 py-12 text-brand-ink">
-    <img src={instance.logo_url} alt={instance.name} className="h-20 w-20 mb-6" />
+    <img src={instance.logo_url} alt={instance.name} className="h-20 w-20 mb-6 ui-entry-logo" />
     <h1 className={`${PAGE_TITLE} mb-1`}>TeamWERK</h1>
     <p className="text-brand-ink/50 text-sm">{instance.name}</p>
   </div>
@@ -15,7 +15,7 @@ const Sidebar = ({ instance }: { instance: InstanceInfo }) => (
 
 const MobileLogo = ({ instance }: { instance: InstanceInfo }) => (
   <div className="sm:hidden flex flex-col items-center mb-8">
-    <img src={instance.logo_url} alt={instance.name} className="h-16 w-16 mb-4" />
+    <img src={instance.logo_url} alt={instance.name} className="h-16 w-16 mb-4 ui-entry-logo" />
     <h1 className={`${PAGE_TITLE} mb-1`}>TeamWERK</h1>
     <p className="text-brand-ink/50 text-sm">{instance.name}</p>
   </div>
@@ -48,12 +48,12 @@ export default function RequestMembershipPage() {
 
   if (sent) {
     return (
-      <div className="min-h-screen flex flex-col sm:flex-row bg-brand-gray">
+      <div className="min-h-screen flex flex-col sm:flex-row bg-brand-gray ui-entry">
         <Sidebar instance={instance} />
         <div className="flex-1 flex items-center justify-center bg-brand-white sm:rounded-l-3xl sm:border-l-4 sm:border-brand-accent inhalt-rahmen inhalt-rahmen-bg">
           <div className="w-full max-w-sm px-4 sm:px-8 py-8 sm:py-0">
             <MobileLogo instance={instance} />
-            <div className={`${CARD} p-8 text-center`}>
+            <div className={`${CARD} p-8 text-center ui-entry-box`}>
               <h2 className={`${ENTRY_TITLE} mb-2`}>Antrag gesendet!</h2>
               <p className="text-sm text-brand-text-muted">
                 Dein Antrag wurde weitergeleitet. Du erhältst eine E-Mail sobald er bearbeitet wurde.
@@ -71,12 +71,12 @@ export default function RequestMembershipPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col sm:flex-row bg-brand-gray">
+    <div className="min-h-screen flex flex-col sm:flex-row bg-brand-gray ui-entry">
       <Sidebar instance={instance} />
       <div className="flex-1 flex items-center justify-center bg-brand-white sm:rounded-l-3xl sm:border-l-4 sm:border-brand-accent inhalt-rahmen inhalt-rahmen-bg">
         <div className="w-full max-w-sm px-4 sm:px-8 py-8 sm:py-0">
           <MobileLogo instance={instance} />
-          <div className={`${CARD} p-8`}>
+          <div className={`${CARD} p-8 ui-entry-box`}>
             <h2 className={`${ENTRY_TITLE} mb-1`}>Beitrittsantrag</h2>
             <p className="text-sm text-brand-text-muted mb-6">{instance.name} – TeamWERK</p>
             <form onSubmit={handleSubmit} className="space-y-4">

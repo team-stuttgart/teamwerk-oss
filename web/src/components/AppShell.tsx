@@ -3,8 +3,11 @@ import HowtoDetails from './HowtoDetails'
 import { PASSWORD_ROTATION_REASON } from '../lib/passwordTexts'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
+import { createPortal } from 'react-dom'
 import { useRegisterSW } from 'virtual:pwa-register/react'
-import { Menu, X, Eye, RefreshCw, ChevronDown, ChevronRight, ChevronLeft, AlertTriangle } from 'lucide-react'
+import { Menu, X, Eye, RefreshCw, ChevronDown, ChevronRight, ChevronLeft, AlertTriangle, Home, CalendarDays, ClipboardList, MessageSquare } from 'lucide-react'
+import { BottomNav, type BottomNavItem } from './ui'
+import { useUiVariant } from '../lib/uiVariant'
 import ChangelogModal from './ChangelogModal'
 import MaintenanceBanner from './MaintenanceBanner'
 import { useAuth } from '../contexts/AuthContext'
@@ -141,6 +144,11 @@ export default function AppShell() {
   const mainRef = useRef<HTMLElement>(null)
   useScrollRestoration(mainRef)
   const [canGoBack, setCanGoBack] = useState(false)
+  // Variante „matchday“: Der Zurück-Knopf sitzt im gelben Seitenkopf statt als
+  // Leiste darüber. Die Seiten rendern ihren Kopf selbst; AppShell hängt den
+  // Knopf per Portal hinein und sucht den Kopf nach jeder DOM-Änderung neu
+  // (Seiten laden asynchron). Ohne Kopf bleibt die bisherige Leiste.
+  const [backTarget, setBackTarget] = useState<Element | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [showChangelog, setShowChangelog] = useState(false)
   const [openModule, setOpenModule] = useState<string>(initOpenModule)
@@ -351,8 +359,31 @@ export default function AppShell() {
   // die navRoutes-Filterung umgehen, daher der Weg über die Modul-Summen.
   const navBadgeTotal = visibleModules.reduce((s, m) => s + m.badge, 0)
 
+  // Variante „matchday“ auf dem Handy: Tab-Leiste unten statt Hamburger
+  // (Change ui-matchday, mobile-navigation). Einträge nur, wenn die Route nach
+  // Rechten sichtbar ist; „Mehr“ öffnet die volle Navigation.
+  const matchday = useUiVariant() === 'matchday'
+  const matchdayNav = matchday && isMobile
+  useEffect(() => {
+    const main = mainRef.current
+    if (!matchday || !main) return
+    const find = () => setBackTarget(main.querySelector('.ui-page-header, .ui-hero'))
+    find()
+    const mo = new MutationObserver(find)
+    mo.observe(main, { childList: true, subtree: true })
+    return () => mo.disconnect()
+  }, [matchday, location.pathname])
+  const canSee = (to: string) => navRoutes.size === 0 || navRoutes.has(to)
+  const bottomItems: BottomNavItem[] = [
+    { key: 'start', label: 'Start', to: '/', icon: <Home className="w-5 h-5" />, match: ['/'] },
+    ...(canSee('/termine') ? [{ key: 'kalender', label: 'Kalender', to: '/termine', icon: <CalendarDays className="w-5 h-5" />, match: ['/termine', '/kalender'] }] : []),
+    ...(canSee('/dienste') ? [{ key: 'dienste', label: 'Dienste', to: '/dienste', icon: <ClipboardList className="w-5 h-5" />, match: ['/dienste'] }] : []),
+    ...(canSee('/chat') ? [{ key: 'chat', label: 'Chat', to: '/chat', icon: <MessageSquare className="w-5 h-5" />, match: ['/chat'], badge: navBadges['/chat'] }] : []),
+    { key: 'mehr', label: 'Mehr', icon: <Menu className="w-5 h-5" />, onClick: () => setSidebarOpen(true) },
+  ]
+
   const sidebar = (
-    <aside className="w-56 bg-brand-gray text-brand-ink flex flex-col overflow-y-auto">
+    <aside className="w-56 bg-brand-gray text-brand-ink flex flex-col overflow-y-auto ui-sidebar">
       <div className="px-4 py-5 border-b border-brand-ink/10 flex items-center justify-between">
         <NavLink to="/" onClick={closeSidebar} className="flex items-center gap-3 hover:opacity-80 transition-opacity">
           <img src={instance.logo_url} alt={instance.name} className="h-8 w-8" />
@@ -484,8 +515,8 @@ export default function AppShell() {
 
       <div className="flex-1 flex flex-col min-h-0 min-w-0">
         {/* Mobile header */}
-        <header className="sm:hidden bg-brand-white border-b border-brand-ink/10 px-4 py-4 flex items-center gap-3">
-          <button
+        <header className={`sm:hidden bg-brand-white border-b border-brand-ink/10 px-4 flex items-center gap-3 ${matchdayNav ? 'py-2.5 ui-appbar' : 'py-4'}`}>
+          {!matchdayNav && <button
             onClick={() => setSidebarOpen(!sidebarOpen)}
             aria-label={navBadgeTotal > 0
               ? `Menü öffnen, ${navBadgeTotal} ungelesene ${navBadgeTotal === 1 ? 'Nachricht' : 'Nachrichten'}`
@@ -503,8 +534,8 @@ export default function AppShell() {
                 className="absolute top-0 right-0 w-2.5 h-2.5 rounded-full bg-brand-accent ring-1 ring-brand-ink/30"
               />
             )}
-          </button>
-          {canGoBack && (
+          </button>}
+          {canGoBack && !(matchday && backTarget) && (
             <button
               onClick={() => navigate(-1)}
               aria-label="Zurück"
@@ -514,7 +545,9 @@ export default function AppShell() {
               <span className="text-sm">Zurück</span>
             </button>
           )}
-          <span className="font-bold text-lg">TeamWERK</span>
+          {matchdayNav
+            ? <span className="flex items-center gap-2 min-w-0"><img src={instance.logo_url} alt="" className="w-8 h-8 shrink-0" /><span className="ui-appbar-name truncate">{instance.short_name}</span></span>
+            : <span className="font-bold text-lg">TeamWERK</span>}
         </header>
 
         {/* Update banner */}
@@ -561,7 +594,7 @@ export default function AppShell() {
         <div className="relative flex-1 flex flex-col min-h-0">
         <div aria-hidden="true" className="hidden pointer-events-none absolute top-0 left-[3px] z-30 w-11 h-11 inhalt-fahne" />
         <main ref={mainRef} className="flex-1 min-h-0 px-4 py-4 sm:p-8 overflow-auto bg-brand-white text-brand-text sm:rounded-tl-3xl sm:rounded-bl-3xl sm:border-l-4 sm:border-brand-accent inhalt-rahmen">
-          {canGoBack && (
+          {canGoBack && !(matchday && backTarget) && (
             <div className="hidden sm:block -mt-2 mb-3">
               <button
                 onClick={() => navigate(-1)}
@@ -570,6 +603,12 @@ export default function AppShell() {
                 <ChevronLeft className="w-4 h-4" /> Zurück
               </button>
             </div>
+          )}
+          {matchday && canGoBack && backTarget && createPortal(
+            <button type="button" onClick={() => navigate(-1)} aria-label="Zurück" className="ui-back-btn">
+              <ChevronLeft className="w-5 h-5" />
+            </button>,
+            backTarget,
           )}
           {passwordRotation && !rotationHintDismissed && (
             <div role="status" className="mb-4 p-3 bg-brand-danger-light border border-brand-danger/30 rounded-lg text-sm text-brand-text flex items-start gap-2">
@@ -621,6 +660,7 @@ export default function AppShell() {
           </HistoryBaseContext.Provider>
         </main>
         </div>
+        {matchdayNav && <BottomNav items={bottomItems} fallbackActive="mehr" />}
       </div>
 
       {showChangelog && <ChangelogModal onClose={() => setShowChangelog(false)} />}

@@ -803,7 +803,7 @@ export default function AdminUsersPage() {
       {/* Pending requests and invitations */}
       {(filteredRequests.length > 0 || filteredInvitations.length > 0) && (
         <div className="mb-8">
-          <div className={`${CARD} overflow-x-auto`}>
+          <div className={`${CARD} overflow-x-auto ui-members`}>
             <div className="px-6 py-4 border-b border-brand-border-subtle">
               <h2 className={SECTION_TITLE}>Ausstehende Anfragen & Einladungen ({filteredRequests.length + filteredInvitations.length})</h2>
             </div>
@@ -814,7 +814,7 @@ export default function AdminUsersPage() {
                     <td className="px-4 py-3 font-medium text-brand-text">
                       {req.first_name} {req.last_name}
                       {req.is_child && (
-                        <span className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-xs font-medium bg-brand-info/10 text-brand-info align-middle">
+                        <span className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-xs font-medium bg-brand-info/10 text-brand-info align-middle ui-stamp ui-stamp-accent">
                           <Baby className="w-3 h-3" />
                           Kind
                         </span>
@@ -826,7 +826,7 @@ export default function AdminUsersPage() {
                     </td>
                     <td className="hidden md:table-cell px-4 py-3 text-brand-text-subtle text-xs">{req.comment || '–'}</td>
                     <td className="px-4 py-3">
-                      <span className="inline-block px-2 py-0.5 rounded-sm text-xs font-medium bg-brand-accent text-brand-ink">Anfrage</span>
+                      <span className="inline-block px-2 py-0.5 rounded-sm text-xs font-medium bg-brand-accent text-brand-ink ui-stamp ui-stamp-accent">Anfrage</span>
                     </td>
                     <td className="px-4 py-3 text-right">
                       <ActionMenu actions={[
@@ -856,7 +856,7 @@ export default function AdminUsersPage() {
                         {feedback ? (
                           <span className={`text-xs font-medium ${feedback.ok ? 'text-brand-info' : 'text-brand-danger'}`}>{feedback.msg}</span>
                         ) : (
-                          <span className="inline-block px-2 py-0.5 rounded-sm text-xs font-medium bg-brand-border-subtle text-brand-text-muted">Einladung</span>
+                          <span className="inline-block px-2 py-0.5 rounded-sm text-xs font-medium bg-brand-border-subtle text-brand-text-muted ui-stamp ui-stamp-muted">Einladung</span>
                         )}
                       </td>
                       <td className="px-4 py-3 text-right">
@@ -881,7 +881,7 @@ export default function AdminUsersPage() {
       )}
 
       {/* Registered users */}
-      <div className={`${CARD} overflow-x-auto mt-6`}>
+      <div className={`${CARD} overflow-x-auto mt-6 ui-members`}>
         <div className="px-6 py-4 border-b border-brand-border-subtle">
           <h2 className={SECTION_TITLE}>Registrierte Nutzer ({total})</h2>
         </div>
@@ -894,7 +894,7 @@ export default function AdminUsersPage() {
                   <td className="px-4 py-3 font-medium text-brand-text">
                     {u.first_name} {u.last_name}
                     {u.proxy && (
-                      <span className="ml-2 inline-block px-1.5 py-0.5 rounded-sm text-xs font-medium bg-brand-border-subtle text-brand-text-muted">Proxy</span>
+                      <span className="ml-2 inline-block px-1.5 py-0.5 rounded-sm text-xs font-medium bg-brand-border-subtle text-brand-text-muted ui-stamp ui-stamp-muted">Proxy</span>
                     )}
                   </td>
                   <td className="hidden md:table-cell px-4 py-3 text-brand-text-muted">{u.email || '–'}</td>
@@ -903,7 +903,7 @@ export default function AdminUsersPage() {
                       <select
                         value={u.role}
                         onChange={e => handleRoleChange(u, e.target.value)}
-                        className="border border-brand-border rounded-md px-2 py-1 pr-6 text-xs text-brand-text bg-white focus:outline-hidden focus:ring-2 focus:ring-brand-accent focus:border-brand-accent"
+                        className="ui-fld border border-brand-border rounded-md px-2 py-1 pr-6 text-xs text-brand-text bg-white focus:outline-hidden focus:ring-2 focus:ring-brand-accent focus:border-brand-accent"
                       >
                         {allowedRoles(self?.role ?? '').map(r => (
                           <option key={r} value={r}>{ROLE_LABELS[r]}</option>

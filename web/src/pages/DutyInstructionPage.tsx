@@ -4,7 +4,7 @@ import { ChevronLeft } from 'lucide-react'
 import { api } from '../lib/api'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import MarkdownRenderer from '../components/MarkdownRenderer'
-import { PAGE_TITLE } from '../lib/typography'
+import { PageHeader } from '../components/ui'
 import { CARD } from '../lib/buttonStyles'
 
 interface DutyTypeItem {
@@ -82,12 +82,16 @@ export default function DutyInstructionPage() {
     : ''
 
   return (
-    <div className="max-w-3xl">
-      {coldStart && <FallbackBackButton />}
-      <h1 className={`${PAGE_TITLE} mb-1`}>Anleitung: {item.name}</h1>
-      {updatedLabel && (
-        <p className="text-xs text-brand-text-muted mb-6">Zuletzt geändert am {updatedLabel}</p>
-      )}
+    <div>
+      {coldStart && <div className="max-w-3xl"><FallbackBackButton /></div>}
+      <PageHeader
+        title={`Anleitung: ${item.name}`}
+        subtitle={updatedLabel && <span className="text-xs">Zuletzt geändert am {updatedLabel}</span>}
+        width="max-w-3xl"
+        plainInClassic
+        className="mb-6"
+      />
+      <div className="max-w-3xl">
 
       {item.instruction_md ? (
         <div className={`${CARD} p-6`}>
@@ -96,6 +100,7 @@ export default function DutyInstructionPage() {
       ) : (
         <p className="text-sm text-brand-text-muted italic">Für diesen Dienst gibt es noch keine Anleitung.</p>
       )}
+      </div>
     </div>
   )
 }

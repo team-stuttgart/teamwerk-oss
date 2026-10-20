@@ -14,6 +14,7 @@ import {
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import { BTN_PRIMARY, CARD, PAGE_HEADER } from '../lib/buttonStyles'
 import { PAGE_TITLE } from '../lib/typography'
+import { useUiVariant } from '../lib/uiVariant'
 
 // Nachweis-Darstellung. Der 'purged'-Zweig löst bewusst KEINEN Bildabruf aus —
 // er würde zwangsläufig 410 liefern und im UI als kaputtes Bild erscheinen.
@@ -55,12 +56,24 @@ function ProofBlock({
   )
 }
 
+// Tagesblock der Variante matchday (Wochentag und Tag), rein dekorativ.
+function DiaryDay({ date }: { date: string }) {
+  const d = new Date(`${date.slice(0, 10)}T12:00:00`)
+  return (
+    <div className="ui-diary-day" aria-hidden="true">
+      <small>{d.toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '')}</small>
+      {d.getDate()}
+    </div>
+  )
+}
+
 // forcedMemberId schaltet auf die Fremdsicht um (Eltern auf der Kind-Seite):
 // gelesen wird dann /members/{id}/training-diary und die Ansicht ist
 // schreibgeschützt — Schreibrecht hat serverseitig ausschließlich der
 // Eigentümer, die UI soll das nicht anders suggerieren.
 export function ProfilTrainingstagebuchContent({ forcedMemberId }: { forcedMemberId?: number } = {}) {
   const readOnly = forcedMemberId != null
+  const matchday = useUiVariant() === 'matchday'
   const [entries, setEntries] = useState<DiaryEntry[]>([])
   const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState('')
@@ -181,9 +194,10 @@ export function ProfilTrainingstagebuchContent({ forcedMemberId }: { forcedMembe
         {entries.map(entry => (
           <div
             key={entry.id}
-            className={`${CARD} p-4`}
+            className={`${CARD} p-4 ui-diary-entry`}
           >
-            <div className="flex items-start justify-between gap-2">
+            {matchday && <DiaryDay date={entry.trained_on} />}
+            <div className="flex items-start justify-between gap-2 ui-diary-main">
               <div>
                 <p className="text-sm font-medium text-brand-text">
                   {fmtDate(entry.trained_on)} · {kindLabel(entry)}

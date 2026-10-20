@@ -3,7 +3,7 @@ export function DaySeparator({ label }: { label: string }) {
     <div
       role="separator"
       aria-label={label}
-      className="flex items-center gap-3 my-3 text-xs text-brand-text-muted"
+      className="flex items-center gap-3 my-3 text-xs text-brand-text-muted ui-chat-day"
     >
       <div className="flex-1 h-px bg-brand-border-subtle" />
       <span>{label}</span>

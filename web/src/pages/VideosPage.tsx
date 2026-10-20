@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Upload, Video, ArrowUp, ChevronDown, Download } from 'lucide-react'
+import { Upload, Video, ArrowUp, ChevronDown, Download, Play } from 'lucide-react'
 import { api } from '../lib/api'
 import { useAuth } from '../contexts/AuthContext'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
@@ -13,6 +13,7 @@ import { fmtBytes, fmtDuration, fmtVideoDate } from '../lib/videoFormat'
 import { buildTeamShortNames } from '../lib/teamName'
 import { BTN_PRIMARY, CARD, HEADER_CTRL, HEADER_FIELD, HEADER_PRIMARY, PAGE_HEADER } from '../lib/buttonStyles'
 import { MENU_ITEM, PAGE_TITLE } from '../lib/typography'
+import { useUiVariant } from '../lib/uiVariant'
 
 interface VideoItem {
   id: number
@@ -65,6 +66,7 @@ export default function VideosPage() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const isMobile = useMediaQuery('(max-width: 639px)')
+  const matchday = useUiVariant() === 'matchday'
 
   // Der Button zeigt nur Download-Links fürs Encoder-Tool, kein Browser-Upload —
   // die eigentliche Upload-Berechtigung (Rolle ODER Dienst mit grants_video_upload)
@@ -352,7 +354,28 @@ export default function VideosPage() {
       )}
 
       {/* Mobile: Card-Layout */}
-      {isMobile ? (
+      {matchday ? (
+        <div className="ui-vlist">
+          {items.map(v => (
+            <button
+              key={v.id}
+              type="button"
+              className="ui-vrow"
+              onClick={() => navigate(`/videos/${v.id}`)}
+            >
+              <span className="ui-vthumb" aria-hidden="true">
+                <span className="ui-vplay"><Play className="w-4 h-4" /></span>
+                <span className="ui-vdur">{fmtDuration(v.duration_sec)}</span>
+              </span>
+              <span className="ui-vbody">
+                <span className="ui-vtitle">{v.title}</span>
+                <span className="ui-vmeta">{v.team_name} · {fmtVideoDate(v.created_at)} · {fmtBytes(v.disk_bytes)}</span>
+                <VideoStatusPill status={v.status} />
+              </span>
+            </button>
+          ))}
+        </div>
+      ) : isMobile ? (
         <div>
           {items.map(v => (
             <MobileCard

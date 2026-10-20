@@ -499,7 +499,7 @@ function ActionMenu({ items }: { items: { label: string; icon: React.ReactNode; 
         ref={buttonRef}
         onClick={toggle}
         aria-label="Aktionen"
-        className="p-1 rounded-sm hover:bg-brand-table-select transition-colors"
+        className="p-1 rounded-sm hover:bg-brand-table-select transition-colors ui-doc-menu"
       >
         <MoreVertical className="w-4 h-4 text-brand-text-muted" />
       </button>
@@ -769,7 +769,7 @@ export default function DocumentsPage() {
             <h1 className={PAGE_TITLE}>Dokumente</h1>
             {/* Breadcrumb only when inside a subfolder */}
             {breadcrumb.length > 1 && (
-              <nav className="flex items-center gap-1 flex-wrap text-sm mt-1">
+              <nav className="flex items-center gap-1 flex-wrap text-sm mt-1 ui-crumb">
                 {breadcrumb.map((entry, i) => (
                   <span key={i} className="flex items-center gap-1">
                     {i > 0 && <ChevronRight className="w-3 h-3 text-brand-text-muted" />}
@@ -826,7 +826,7 @@ export default function DocumentsPage() {
           ) : (
             <>
               {/* Mobile: single card with list */}
-              <div className={`sm:hidden ${CARD} overflow-hidden`}>
+              <div className={`sm:hidden ${CARD} overflow-hidden ui-docs`}>
                 {displayFolders.length === 0 && displayFiles.length === 0 ? (
                   <p className="text-sm text-brand-text-muted italic px-4 py-6 text-center">Dieser Ordner ist leer.</p>
                 ) : (
@@ -837,7 +837,7 @@ export default function DocumentsPage() {
                           onClick={() => navigateTo(folder)}
                           className="flex-1 flex items-center gap-3 px-4 py-3 text-left min-w-0"
                         >
-                          <Folder className="w-5 h-5 text-brand-text-muted shrink-0" />
+                          <Folder className="w-5 h-5 text-brand-text-muted shrink-0 ui-doc-ico ui-doc-folder" />
                           <p className="text-sm font-medium text-brand-text truncate">{folder.name}</p>
                         </button>
                         <div className="pr-2">
@@ -852,7 +852,7 @@ export default function DocumentsPage() {
                     ))}
                     {displayFiles.map(file => (
                       <div key={file.id} className="flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-brand-table-select transition-colors" onClick={() => openFile(file)}>
-                        <FileText className="w-5 h-5 text-brand-text-muted shrink-0" />
+                        <FileText className="w-5 h-5 text-brand-text-muted shrink-0 ui-doc-ico ui-doc-file" />
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium text-brand-text truncate flex items-center gap-1.5">{file.name}{welcomeBadge(file)}</p>
                           <p className="text-xs text-brand-text-muted">{formatBytes(file.size)} · {formatDate(file.created_at)}</p>
@@ -873,7 +873,7 @@ export default function DocumentsPage() {
               </div>
 
               {/* Desktop: Table */}
-              <div className={`hidden sm:block ${CARD} overflow-hidden`}>
+              <div className={`hidden sm:block ${CARD} overflow-hidden ui-docs`}>
                 {displayFolders.length === 0 && displayFiles.length === 0 ? (
                   <p className="text-sm text-brand-text-muted italic px-4 py-6 text-center">Dieser Ordner ist leer.</p>
                 ) : (
@@ -892,7 +892,7 @@ export default function DocumentsPage() {
                         <tr key={`f-${folder.id}`} className="hover:bg-brand-table-select transition-colors cursor-pointer" onClick={() => navigateTo(folder)}>
                           <td className="px-4 py-3 text-sm text-brand-text">
                             <span className="flex items-center gap-2">
-                              <Folder className="w-4 h-4 text-brand-text-muted" />{folder.name}
+                              <Folder className="w-4 h-4 text-brand-text-muted ui-doc-ico ui-doc-folder" />{folder.name}
                             </span>
                           </td>
                           <td className="px-4 py-3 text-sm text-brand-text-muted">—</td>
@@ -913,7 +913,7 @@ export default function DocumentsPage() {
                         <tr key={`d-${file.id}`} className="hover:bg-brand-table-select transition-colors cursor-pointer" onClick={() => openFile(file)}>
                           <td className="px-4 py-3 text-sm text-brand-text">
                             <span className="flex items-center gap-2">
-                              <FileText className="w-4 h-4 text-brand-text-muted" />{file.name}{welcomeBadge(file)}
+                              <FileText className="w-4 h-4 text-brand-text-muted ui-doc-ico ui-doc-file" />{file.name}{welcomeBadge(file)}
                             </span>
                           </td>
                           <td className="px-4 py-3 text-sm text-brand-text-muted">{formatBytes(file.size)}</td>

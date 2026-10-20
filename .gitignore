@@ -101,6 +101,7 @@ web/test-results/
 
 # Schulungsfolien: Demo-DB/Binary und generierte Screenshots (make schulung)
 docs/schulung/.build/
+docs/ui-matchday/.build/
 # Erzeugte Folien (make folien / make schulung): Ergebnis einer Instanz, nicht
 # Teil des Repos. Ein Verein hält seine Fassung in overlay/<verein>/schulung/.
 docs/schulung/folien/

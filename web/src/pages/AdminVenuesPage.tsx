@@ -282,7 +282,7 @@ export default function AdminVenuesPage() {
       ) : (
         <>
           {/* Desktop table */}
-          <div className={`hidden sm:block ${CARD} overflow-hidden`}>
+          <div className={`hidden sm:block ${CARD} overflow-hidden ui-admtable`}>
             <table className="w-full">
               <thead>
                 <tr>
@@ -326,7 +326,7 @@ export default function AdminVenuesPage() {
           {/* Mobile cards */}
           <div className="sm:hidden space-y-3">
             {shown.map(v => (
-              <div key={v.id} className={`${CARD} p-4`}>
+              <div key={v.id} className={`${CARD} p-4 ui-admtable`}>
                 <div className="flex items-start justify-between">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">

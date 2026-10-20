@@ -20,6 +20,8 @@ import AushilfeBadge from '../components/AushilfeBadge'
 import { PAGE_TITLE } from '../lib/typography'
 import CalendarJumpButton from '../components/CalendarJumpButton'
 import { calendarLink } from '../lib/calendarLink'
+import { useUiVariant } from '../lib/uiVariant'
+import { Button } from '../components/ui'
 
 interface BoardGroup {
   game_id: number | null
@@ -100,6 +102,7 @@ export default function DutyPage() {
   // sportliche_leitung) — deckungsgleich mit dem Backend-Gate der duty-slots-Routen.
   // Vorstand ist hier bewusst eingeschlossen (Dienste wie Kasse/Einkauf).
   const canManageDuties = hasCapability('manage_duties')
+  const matchday = useUiVariant() === 'matchday'
 
   const [searchParams, setSearchParams] = useSearchParams()
   const { team: filterTeamIds, types: filterTypes, mine: viewMine, past: showPast, focus } = parseFilters(searchParams)
@@ -391,6 +394,7 @@ export default function DutyPage() {
         hiddenByOtherFilters > 0 ? (
           <FilterEmptyState hiddenByOtherFilters={hiddenByOtherFilters} onResetFilters={resetFilters} />
         ) : (
+          <div className="ui-duty-leer">
           <p className="text-brand-text-muted">
             {noTypesActive
               ? 'Kein Event-Typ ausgewählt — bitte mindestens eine Pill aktivieren.'
@@ -402,6 +406,10 @@ export default function DutyPage() {
                     ? 'Du hast keine Dienste übernommen.'
                     : 'Keine Dienste passen zum aktuellen Filter.'}
           </p>
+          {matchday && viewMine && !noTypesActive && groups.length > 0 && query === '' && (
+            <Button variant="primary" className="mt-4" onClick={() => updateFilter({ mine: false })}>Offene Dienste ansehen</Button>
+          )}
+          </div>
         )
       )}
 
@@ -417,28 +425,28 @@ export default function DutyPage() {
             <div
               key={i}
               id={g.game_id ? `duty-game-${g.game_id}` : undefined}
-              className={`${CARD_FRAME} shadow-sm overflow-hidden ${cardClass}`}
+              className={`${CARD_FRAME} ui-duty-group shadow-sm overflow-hidden ${cardClass}`}
             >
-              <div className="px-4 py-3 border-b border-brand-border-subtle flex items-center justify-between">
+              <div className="ui-duty-ov px-4 py-3 border-b border-brand-border-subtle flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   {g.game_id && (
-                    <EventIcon className={`w-5 h-5 shrink-0 ${g.past ? 'text-brand-text-muted' : colors.card.icon}`} />
+                    <EventIcon className={`ui-duty-icon w-5 h-5 shrink-0 ${g.past ? 'text-brand-text-muted' : colors.card.icon}`} />
                   )}
                   <div>
                   {g.game_id ? (
-                    <span className="font-semibold text-sm text-brand-text">
+                    <span className="ui-duty-ov-title font-semibold text-sm text-brand-text">
                       {g.date ? formatDate(g.date) : ''}
                       {g.event_time ? ` · ${g.event_time} Uhr` : ''}
                       {g.opponent ? ` · ${g.event_type === 'generisch' ? g.opponent : `Team vs ${g.opponent}`}` : ''}
                     </span>
                   ) : (
-                    <span className="font-semibold text-sm text-brand-text">
+                    <span className="ui-duty-ov-title font-semibold text-sm text-brand-text">
                       {g.date ? formatDate(g.date) : ''}{g.label ? ` · ${g.label}` : ''}
                     </span>
                   )}
                   </div>
                 </div>
-                <span className="flex items-center gap-2 text-xs text-brand-text-muted font-medium">
+                <span className="ui-duty-ov-teams flex items-center gap-2 text-xs text-brand-text-muted font-medium">
                   {g.aushilfe && <AushilfeBadge />}
                   {g.team_names.join(', ')}
                   {g.game_id && g.date ? <CalendarJumpButton to={calendarLink('game', g.game_id, g.date)} /> : null}

@@ -1,0 +1,99 @@
+# Abnahme ui-matchday: eine Zeile = ein Bildpaar alt (klassisch) / neu (UI_VARIANT=matchday)
+#
+#   task | persona | route | name | klick | ausschnitt
+#
+# task       Task in openspec/changes/ui-matchday/tasks.md (Zuordnung für die Abnahme)
+# persona    vorstand-mobil, trainer-mobil, eltern-mobil, vorstand/trainer/eltern (Desktop)
+# route      Pfad; {platzhalter} aus .build/ids.json (vorstand_member, trainer_team,
+#            trainer_game, video, match_report, folder, training, child_member)
+# klick      optional: Beschriftung eines Buttons/Tabs/Links, der vorher geklickt wird;
+#            Alternativen mit ; (klassisch und matchday heißen Knöpfe teils anders)
+# ausschnitt optional: CSS-Selektor; dann wird nur dieses Element aufgenommen
+#
+# Nach Änderungen: make ui-vergleich
+
+# P0 Fundament
+0.6 | trainer-mobil  | /                                  | p0-shell-start
+0.6 | trainer-mobil  | /                                  | p0-shell-mehr            | Mehr;Menü öffnen
+0.6 | trainer-mobil  | /                                  | p0-zurueck-profil        | Mehr;Menü öffnen > Mein Profil
+0.6 | trainer        | /                                  | p0-zurueck-profil-desktop | Mein Profil
+0.6 | trainer-mobil  | /                                  | p0-zurueck-termin        | Zu- oder absagen;Training
+0.6 | trainer-mobil  | /termine                           | p0-zurueck-start         | Start
+0.6 | vorstand       | /                                  | p0-zurueck-tresor        | Verwaltung > Tresor
+
+# P1 täglich
+1.1 | trainer-mobil  | /                                  | p1-start
+1.1 | vorstand       | /                                  | p1-start-desktop
+1.2 | trainer-mobil  | /termine                           | p1-termine-liste
+1.2 | trainer        | /termine?types=generisch           | p1-termine-filter-desktop
+1.2 | trainer-mobil  | /termine/spiel/{trainer_game}      | p1-termin-detail
+1.2 | trainer-mobil  | /termine/spiel/{trainer_game}      | p1-termin-absage         | Aktionen > Absagen
+1.3 | trainer-mobil  | /kalender                          | p1-kalender-woche
+1.3 | vorstand       | /kalender                          | p1-kalender-woche-desktop
+1.4 | trainer-mobil  | /termine?view=tabelle&team={trainer_team} | p1-termine-tabelle
+1.5 | trainer-mobil  | /dienste                           | p1-dienste
+1.5 | trainer        | /dienste                           | p1-dienste-desktop
+1.5 | trainer-mobil  | /dienste/rangliste                 | p1-dienst-rangliste
+1.6 | trainer-mobil  | /chat                              | p1-chat-liste
+1.6 | trainer-mobil  | /chat                              | p1-chat-verlauf          | Herren 1
+
+# P2 wöchentlich
+2.1 | trainer-mobil  | /profil                            | p2-profil
+2.1 | eltern-mobil   | /profil/kind/{child_member}        | p2-kind-profil
+2.1 | eltern         | /profil/kind/{child_member}        | p2-kind-profil-desktop
+2.2 | trainer-mobil  | /mitfahrgelegenheiten              | p2-mitfahrten
+2.3 | trainer-mobil  | /mein-team?team={trainer_team}     | p2-mein-team
+2.4 | trainer-mobil  | /staffeln                          | p2-staffeln
+2.4 | trainer-mobil  | /staffeln                          | p2-staffeln-spielplan    | Spielplan
+2.4 | trainer-mobil  | /staffeln                          | p2-staffeln-ranglisten   | Ranglisten
+2.5 | trainer-mobil  | /anwesenheit                       | p2-anwesenheit
+2.5 | trainer-mobil  | /trainingstagebuch                 | p2-trainingstagebuch
+2.5 | trainer-mobil  | /profil/trainingstagebuch          | p2-mein-trainingstagebuch
+2.5 | trainer-mobil  | /team/{trainer_team}/anwesenheit   | p2-team-anwesenheit
+2.5 | trainer-mobil  | /team/{trainer_team}/trainingstagebuch | p2-team-trainingstagebuch
+2.5 | trainer-mobil  | /profil/anwesenheit                | p2-mein-anwesenheit
+
+# P3 gelegentlich
+3.1 | trainer-mobil  | /videos                            | p3-videos
+3.1 | trainer-mobil  | /videos/{video}                    | p3-video-detail
+3.2 | trainer-mobil  | /dokumente                         | p3-dokumente
+3.2 | trainer-mobil  | /dokumente                         | p3-dokumente-ordner      | Herren 1 Unterlagen
+3.3 | vorstand-mobil | /spielberichte                     | p3-spielberichte
+3.3 | vorstand-mobil | /spielberichte/pruefen             | p3-spielberichte-pruefen
+3.3 | vorstand-mobil | /spielberichte/{match_report}      | p3-spielbericht-formular
+3.4 | anonym-mobil   | /login                             | p3-login
+3.4 | anonym-mobil   | /register                          | p3-registrieren
+3.4 | anonym-mobil   | /passwort-vergessen                | p3-passwort-vergessen
+3.4 | anonym-mobil   | /join                              | p3-beitrittsantrag
+3.4 | anonym-mobil   | /datenschutz                       | p3-datenschutz
+
+# P4 Verwaltung
+4.1 | vorstand-mobil | /mitglieder                        | p4-mitglieder
+4.1 | vorstand       | /mitglieder                        | p4-mitglieder-desktop
+4.1 | vorstand-mobil | /mitglieder/{vorstand_member}      | p4-mitglied-detail
+4.1 | vorstand-mobil | /nutzer                            | p4-nutzer
+4.2 | vorstand-mobil | /kader                             | p4-kader
+4.2 | vorstand-mobil | /uebungsgruppen                    | p4-uebungsgruppen
+4.2 | vorstand-mobil | /vereinsfunktionen                 | p4-vereinsfunktionen
+4.3 | vorstand-mobil | /diensttypen                       | p4-diensttypen
+4.3 | vorstand-mobil | /dienstplan-vorlagen               | p4-dienstplan-vorlagen
+4.3 | vorstand-mobil | /veranstaltungsorte                | p4-veranstaltungsorte
+4.3 | vorstand-mobil | /trainings                         | p4-trainings
+4.3 | vorstand-mobil | /trainings/{training}              | p4-training-detail
+4.4 | vorstand-mobil | /beitragslauf                      | p4-beitragslauf
+4.4 | vorstand-mobil | /tresor                            | p4-tresor
+4.4 | vorstand-mobil | /einstellungen                     | p4-einstellungen
+4.4 | vorstand-mobil | /wartung                           | p4-wartung
+4.4 | vorstand-mobil | /protokoll                         | p4-protokoll
+
+# Vollständigkeit (Task 5.1): jede Route aus web/src/App.tsx ist oben einer Zeile zugeordnet –
+# mit diesen begründeten Ausnahmen, die dieselbe Seite/Komponente wie eine Zeile oben rendern
+# oder eine Vollbild-Ansicht ohne App-Rahmen sind:
+#   /anfragen                          = AdminUsersPage (p4-nutzer)
+#   /dokumente/:folderId               = DocumentsPage (p3-dokumente-ordner)
+#   /uebungsgruppe/:id/anwesenheit     = TeamAnwesenheitPage kind=group (p2-team-anwesenheit)
+#   /dienste/anleitung/:typeId         = DutyInstructionPage, Markdown-Ansicht, Demo-Verein hat keine Anleitung
+#   /reset-password                    = ResetPasswordPage braucht gültigen Token; Form wie p3-passwort-vergessen
+#   /dokumente/anzeigen/:fileId, /dokumente/datei/:fileId, /mitglieder/:memberId/sepa-mandat/anzeigen
+#                                      = Vollbild-Viewer (FileViewer/SepaMandatViewer) ohne App-Rahmen, nicht Teil des Designs
+#   *                                  = Fallback-Weiterleitung

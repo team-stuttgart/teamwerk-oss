@@ -15,8 +15,10 @@ import EventNoteIndicator from '../components/EventNoteIndicator'
 import AushilfeBadge from '../components/AushilfeBadge'
 import { relativeTime } from '../lib/relativeTime'
 import { meetingIsPreviousDay } from '../lib/meeting'
-import { BTN_PRIMARY, CARD } from '../lib/buttonStyles'
+import { BTN_PRIMARY, BTN_SECONDARY, CARD } from '../lib/buttonStyles'
 import { PAGE_TITLE } from '../lib/typography'
+import { Button } from '../components/ui'
+import { useUiVariant } from '../lib/uiVariant'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -197,7 +199,7 @@ function Accordion({
         aria-expanded={isOpen}
         aria-controls={`section-${id}`}
       >
-        <span className="flex items-center gap-2 font-semibold text-brand-text">
+        <span className="flex items-center gap-2 font-semibold text-brand-text ui-acc-title">
           <Icon className="w-5 h-5 text-brand-accent" />
           {title}
           {(badge ?? 0) > 0 && (
@@ -235,7 +237,7 @@ function DashboardRow({
     const weekday = d.toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '')
     const dayMonth = d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })
     return (
-      <div className="shrink-0 w-10 text-center">
+      <div className="shrink-0 w-10 text-center ui-dayblock">
         <p className="text-xs font-semibold text-brand-text-muted leading-tight">{weekday}</p>
         <p className="text-xs text-brand-text-subtle leading-tight">{dayMonth}</p>
       </div>
@@ -798,9 +800,36 @@ function EreignisseSection({ events }: { events: EventItem[] }) {
 
 // ── Main ──────────────────────────────────────────────────────────────────────
 
+/**
+ * Kopf der Startseite in der Variante „matchday“ (Change ui-matchday 1.1):
+ * der nächste eigene Termin groß auf dem Hallenboden, ein Tipp führt zur
+ * Zu-/Absage im Termin. Klassisch wird er nicht gerendert.
+ */
+function StartHero({ event }: { event: NextEvent }) {
+  const d = new Date(event.date.slice(0, 10) + 'T12:00:00')
+  const day = d.toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit' })
+  const kind = event.eventType === 'training' ? 'Training' : event.isHome ? 'Heimspiel' : event.isHome === false ? 'Auswärtsspiel' : 'Termin'
+  const meet = event.meetTime ? `Treff ${event.meetTime}${meetingIsPreviousDay(event.date, event.meetDate) ? ' (Vortag)' : ''}` : null
+  return (
+    <section aria-label="Nächster Termin" className="ui-hero -mx-4 -mt-4 sm:-mx-8 sm:-mt-8 mb-4 px-4 sm:px-8 pt-4 pb-10">
+      <div className="max-w-2xl mx-auto">
+      <p className="ui-hero-tag">{kind} · {day}</p>
+      <p className="ui-hero-time">{event.time}</p>
+      <h1 className={`${PAGE_TITLE} ui-hero-title`}>{event.title}</h1>
+      <p className="ui-hero-meta">{event.teamName}{meet ? ` · ${meet}` : ''}</p>
+      <div className="mt-4 flex gap-2 max-w-md">
+        <Link to={event.detailUrl} className={`${BTN_PRIMARY} flex-1 text-center`}>Zu- oder absagen</Link>
+        <Link to="/termine" className={`${BTN_SECONDARY} text-center`}>Alle</Link>
+      </div>
+      </div>
+    </section>
+  )
+}
+
 export default function DashboardPage() {
   const { user } = useAuth()
   const isMobile = useMediaQuery('(max-width: 639px)')
+  const matchday = useUiVariant() === 'matchday'
 
   type LoadState = 'loading' | 'loaded' | 'error'
   const [loadState, setLoadState] = useState<LoadState>('loading')
@@ -849,9 +878,9 @@ export default function DashboardPage() {
       <div className="text-center py-8">
         <p className="text-sm text-brand-text-muted mb-3">Dashboard konnte nicht geladen werden.</p>
         <p className="text-xs text-brand-text-subtle">{error}</p>
-        <button onClick={() => load()} className={`${BTN_PRIMARY} mt-4`}>
+        <Button onClick={() => load()} className="mt-4">
           Erneut versuchen
-        </button>
+        </Button>
       </div>
     )
   }
@@ -859,14 +888,20 @@ export default function DashboardPage() {
   const showDienste = !!data.meineDienste
   const showFahrt = (data.carpoolingConfirmed?.length ?? 0) > 0 || !!user
 
+  const next = data.meineTermine[0]
+
   return (
+    <>
+    {matchday && next && <StartHero event={next} />}
     <div className="max-w-2xl mx-auto">
+      {!(matchday && next) && (
       <div className="mb-6">
         <h1 className={PAGE_TITLE}>Übersicht</h1>
         {data.currentSeason && (
           <p className="text-sm text-brand-text-muted mt-0.5">Saison {data.currentSeason.name}</p>
         )}
       </div>
+      )}
 
       <div className="space-y-2">
         <Accordion id="termine" title="Meine Termine" icon={Calendar} isOpen={isOpen('termine')} onToggle={() => toggle('termine')}>
@@ -899,5 +934,6 @@ export default function DashboardPage() {
 
       </div>
     </div>
+    </>
   )
 }

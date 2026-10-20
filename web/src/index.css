@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+/* Oberflächen-Variante „matchday“ (nur unter <html data-ui="matchday">). */
+@import './matchday.css';
 
 @plugin '@tailwindcss/forms';
 

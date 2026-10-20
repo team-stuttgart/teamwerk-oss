@@ -1,12 +1,32 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+
+// Dev-Server gegen ein anderes Backend (z. B. die lokale Prod-Kopie aus dem
+// Ops-Repo): TEAMWERK_API = Backend-Adresse (Default :8080),
+// TEAMWERK_UI_VARIANT = data-ui wie UI_VARIANT am Server, TEAMWERK_INSTANCE_ASSETS=1
+// holt Logo, Icons und theme.css der Instanz vom Backend. Ohne Variablen
+// verhält sich `pnpm dev` wie bisher.
+const devApi = process.env.TEAMWERK_API || 'http://localhost:8080'
+const devVariant = process.env.TEAMWERK_UI_VARIANT || ''
+const devInstanceAssets = process.env.TEAMWERK_INSTANCE_ASSETS === '1'
+
+const devInstance: Plugin = {
+  name: 'teamwerk-dev-instance',
+  apply: 'serve',
+  transformIndexHtml(html) {
+    if (devVariant) html = html.replace('<html', `<html data-ui="${devVariant}"`)
+    if (devInstanceAssets) html = html.replace('</head>', '<link rel="stylesheet" href="/theme.css" />\n  </head>')
+    return html
+  },
+}
 
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    devInstance,
     VitePWA({
       strategies: 'injectManifest',
       srcDir: 'src',
@@ -58,7 +78,8 @@ export default defineConfig({
   ],
   server: {
     proxy: {
-      '/api': 'http://localhost:8080',
+      '/api': devApi,
+      ...(devInstanceAssets ? { '/theme.css': devApi, '/logo.svg': devApi, '/icons': devApi } : {}),
     },
   },
   build: {

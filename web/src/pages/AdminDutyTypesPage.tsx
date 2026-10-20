@@ -464,7 +464,7 @@ export default function AdminDutyTypesPage() {
       )}
 
       {/* Table — responsive column hiding */}
-      <div className={`${CARD} overflow-hidden mt-4`}>
+      <div className={`${CARD} overflow-hidden mt-4 ui-admtable`}>
         {types.length === 0 ? (
           <p className="text-sm text-brand-text-muted italic px-4 py-6 text-center">Keine Diensttypen vorhanden.</p>
         ) : (
@@ -496,12 +496,12 @@ export default function AdminDutyTypesPage() {
                     ) : (
                       <>
                         {t.same_day_behavior && t.same_day_behavior !== 'normal' && (
-                          <span className="text-xs bg-brand-info/10 text-brand-text px-2 py-1 rounded-sm">
+                          <span className="text-xs bg-brand-info/10 text-brand-text px-2 py-1 rounded-sm ui-stamp ui-stamp-muted">
                             {t.same_day_behavior === 'skip' ? 'Über.' : 'Red.'} (Tag)
                           </span>
                         )}
                         {t.adjacent_day_behavior && t.adjacent_day_behavior !== 'normal' && (
-                          <span className="text-xs bg-brand-info/10 text-brand-text px-2 py-1 rounded-sm">
+                          <span className="text-xs bg-brand-info/10 text-brand-text px-2 py-1 rounded-sm ui-stamp ui-stamp-muted">
                             {t.adjacent_day_behavior === 'skip' ? 'Über.' : 'Red.'} (Adj.)
                           </span>
                         )}

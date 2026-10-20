@@ -15,6 +15,7 @@ import TeamFilter from '../components/TeamFilter'
 import { BTN_PRIMARY, BTN_SMALL, CARD_FRAME, HEADER_CTRL, HEADER_CTRL_ICON, HEADER_GROUP, HEADER_NEUTRAL, HEADER_PRIMARY, INPUT, LABEL, MODAL, PAGE_HEADER } from '../lib/buttonStyles'
 import { useCompactHeader } from '../hooks/useCompactHeader'
 import { MODAL_TITLE, PAGE_TITLE, SUBSECTION_TITLE } from '../lib/typography'
+import { useUiVariant } from '../lib/uiVariant'
 
 interface CarpoolEntry {
   id: number
@@ -111,6 +112,7 @@ interface EntryCardProps {
 
 function EntryCard({ entry, typ, paarungen, myBieteIds, mySucheIds, onDelete, onRequest, onOpenQuickPair, onConfirm, onReject }: EntryCardProps) {
   const free = typ === 'biete' ? freePlaetze(entry, paarungen) : null
+  const matchday = useUiVariant() === 'matchday'
 
   // Paarungen that involve this entry
   const entryPaarungen = paarungen.filter(p =>
@@ -131,12 +133,18 @@ function EntryCard({ entry, typ, paarungen, myBieteIds, mySucheIds, onDelete, on
       (p.status === 'pending' || p.status === 'confirmed'))
 
   return (
-    <div id={`${typ}-${entry.id}`} className="py-2 border-b border-brand-border-subtle last:border-0 scroll-mt-24">
+    <div id={`${typ}-${entry.id}`} className="py-2 border-b border-brand-border-subtle last:border-0 scroll-mt-24 ui-ride-entry">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
             <PersonChip userId={entry.userId} name={entry.userName} photoUrl={entry.photoUrl} />
-            {entry.plaetze != null && (
+            {matchday && typ === 'biete' && free !== null && entry.plaetze != null && (
+              <span className="ui-ride-free" aria-label={`${free}/${entry.plaetze} Plätze frei`}>
+                <b>{free}</b>
+                <small>frei</small>
+              </span>
+            )}
+            {entry.plaetze != null && !(matchday && typ === 'biete') && (
               <span className="text-xs text-brand-text-muted">
                 {typ === 'biete'
                   ? `${free}/${entry.plaetze} Plätze frei`
@@ -161,7 +169,7 @@ function EntryCard({ entry, typ, paarungen, myBieteIds, mySucheIds, onDelete, on
                 else onOpenQuickPair('suche', entry.id)
               }}
               title="Mitfahrt anfragen"
-              className="bg-brand-accent text-brand-ink rounded-md px-2 py-1 text-xs font-medium hover:bg-brand-ink hover:text-brand-accent transition-colors min-h-[44px] sm:min-h-0 flex items-center gap-1"
+              className="bg-brand-accent text-brand-ink rounded-md px-2 py-1 text-xs font-medium hover:bg-brand-ink hover:text-brand-accent transition-colors min-h-[44px] sm:min-h-0 flex items-center gap-1 ui-ride-req"
             >
               <UserPlus className="w-3 h-3" />
               <span className="hidden sm:inline">Anfragen</span>
@@ -175,7 +183,7 @@ function EntryCard({ entry, typ, paarungen, myBieteIds, mySucheIds, onDelete, on
                 else onOpenQuickPair('biete', entry.id)
               }}
               title="Mitnahme anbieten"
-              className="bg-brand-accent text-brand-ink rounded-md px-2 py-1 text-xs font-medium hover:bg-brand-ink hover:text-brand-accent transition-colors min-h-[44px] sm:min-h-0 flex items-center gap-1"
+              className="bg-brand-accent text-brand-ink rounded-md px-2 py-1 text-xs font-medium hover:bg-brand-ink hover:text-brand-accent transition-colors min-h-[44px] sm:min-h-0 flex items-center gap-1 ui-ride-req"
             >
               <Car className="w-3 h-3" />
               <span className="hidden sm:inline">Einladen</span>
@@ -201,7 +209,7 @@ function EntryCard({ entry, typ, paarungen, myBieteIds, mySucheIds, onDelete, on
                            (p.initiertVon === 'suche' && p.sucheIsOwn)
         if (!iCanConfirm && !iInitiated) return null
         return (
-          <div key={p.id} className="mt-2 flex items-center gap-2 bg-brand-border-subtle/40 rounded-md px-2 py-1.5">
+          <div key={p.id} className="mt-2 flex items-center gap-2 bg-brand-border-subtle/40 rounded-md px-2 py-1.5 ui-ride-pair">
             <span className="text-xs text-brand-text-muted flex-1">
               {iCanConfirm
                 ? `Anfrage: ${p.initiertVon === 'suche' ? p.sucheName : p.bieteName} (${p.anzahl} Platz${p.anzahl > 1 ? 'e' : ''})`
@@ -535,8 +543,8 @@ function GameCard({ data, teamShortNames, focusTab, onDelete, onOpenForm, onRequ
   const Icon = data.game.eventType === 'heim' ? Home : data.game.eventType === 'auswärts' ? Plane : Calendar
 
   return (
-    <div id={`game-${data.game.id}`} className={`${CARD_FRAME} shadow-sm overflow-hidden scroll-mt-24 ${colors.card.bg} ${colors.card.border}`}>
-      <div className="px-4 py-3 border-b border-brand-border-subtle">
+    <div id={`game-${data.game.id}`} className={`${CARD_FRAME} shadow-sm overflow-hidden scroll-mt-24 ui-ride-game ${colors.card.bg} ${colors.card.border}`}>
+      <div className="px-4 py-3 border-b border-brand-border-subtle ui-ride-head">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-start gap-3 min-w-0">
             <Icon className={`w-5 h-5 mt-0.5 shrink-0 ${colors.card.icon}`} />
@@ -556,7 +564,7 @@ function GameCard({ data, teamShortNames, focusTab, onDelete, onOpenForm, onRequ
               </button>
               <button
                 onClick={() => onOpenForm(data.game.id, 'suche')}
-                className={`${BTN_SMALL} min-h-[44px] sm:min-h-0`}
+                className={`${BTN_SMALL} min-h-[44px] sm:min-h-0 ui-ride-out`}
               >
                 <span className="hidden sm:inline">Ich suche Mitfahrt</span>
                 <Users className="w-4 h-4 sm:hidden" />
@@ -577,16 +585,16 @@ function GameCard({ data, teamShortNames, focusTab, onDelete, onOpenForm, onRequ
 
       {/* Mobile: tabs */}
       <div className="sm:hidden">
-        <div className="flex border-b border-brand-border-subtle">
+        <div className="flex border-b border-brand-border-subtle ui-ride-tabs">
           <button
             onClick={() => setActiveTab('biete')}
-            className={`flex-1 py-2 text-sm font-medium transition-colors ${activeTab === 'biete' ? 'text-brand-text border-b-2 border-brand-accent' : 'text-brand-text-muted'}`}
+            className={`flex-1 py-2 text-sm font-medium transition-colors ui-ride-tab ${activeTab === 'biete' ? 'text-brand-text border-b-2 border-brand-accent ui-ride-tab-on' : 'text-brand-text-muted'}`}
           >
             Fahrangebote ({(data.biete ?? []).length})
           </button>
           <button
             onClick={() => setActiveTab('suche')}
-            className={`flex-1 py-2 text-sm font-medium transition-colors ${activeTab === 'suche' ? 'text-brand-text border-b-2 border-brand-accent' : 'text-brand-text-muted'}`}
+            className={`flex-1 py-2 text-sm font-medium transition-colors ui-ride-tab ${activeTab === 'suche' ? 'text-brand-text border-b-2 border-brand-accent ui-ride-tab-on' : 'text-brand-text-muted'}`}
           >
             Mitfahrgesuche ({(data.suche ?? []).length})
           </button>
@@ -623,7 +631,7 @@ function GameCard({ data, teamShortNames, focusTab, onDelete, onOpenForm, onRequ
 
       {/* Confirmed pairings — visible to all */}
       {confirmedPaarungen.length > 0 && (
-        <div className="px-4 py-3 border-t border-brand-border-subtle">
+        <div className="px-4 py-3 border-t border-brand-border-subtle ui-ride-pairs">
           <p className="text-xs font-semibold uppercase tracking-wider text-brand-text-muted mb-2">Fahrgemeinschaften</p>
           <div className="space-y-1">
             {confirmedPaarungen.map(p => (

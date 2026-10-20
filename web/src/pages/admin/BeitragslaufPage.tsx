@@ -336,7 +336,7 @@ export default function BeitragslaufPage() {
       <div className="max-w-4xl">
       {preview && (
         <>
-          <div className={`bg-brand-surface-card ${CARD_FRAME} border-brand-accent shadow-sm px-5 py-3 mb-4 text-sm text-brand-text flex flex-wrap gap-x-6 gap-y-1`}>
+          <div className={`bg-brand-surface-card ${CARD_FRAME} border-brand-accent shadow-sm px-5 py-3 mb-4 text-sm text-brand-text flex flex-wrap gap-x-6 gap-y-1 ui-sumbar`}>
             <span className="inline-flex items-center gap-1"><CheckSquare className="w-4 h-4 shrink-0" /> {summary.count} angehakt</span>
             <span className="inline-flex items-center gap-1 text-brand-text-muted"><AlertTriangle className="w-4 h-4 shrink-0" /> {summary.warn} Warnungen</span>
             <span className="inline-flex items-center gap-1 text-brand-text-muted"><Ban className="w-4 h-4 shrink-0" /> {summary.excl} ausgeschlossen</span>
@@ -360,14 +360,14 @@ export default function BeitragslaufPage() {
               )}
             </span>
             <span className="w-full border-t border-brand-border-subtle pt-2 flex flex-wrap gap-x-6 gap-y-1">
-              <span>SEPA-Summe: <span className="font-semibold">{formatBetrag(summary.sepaSum)}</span></span>
-              <span className="text-brand-text-muted">nicht abbuchbar: <span className="font-semibold">{formatBetrag(summary.exclSum)}</span></span>
-              <span className="ml-auto">Gesamtsumme: <span className="font-semibold">{formatBetrag(summary.sepaSum + summary.exclSum)}</span></span>
+              <span>SEPA-Summe: <span className="font-semibold ui-num">{formatBetrag(summary.sepaSum)}</span></span>
+              <span className="text-brand-text-muted">nicht abbuchbar: <span className="font-semibold ui-num">{formatBetrag(summary.exclSum)}</span></span>
+              <span className="ml-auto">Gesamtsumme: <span className="font-semibold ui-num">{formatBetrag(summary.sepaSum + summary.exclSum)}</span></span>
             </span>
           </div>
 
           {/* Desktop-Tabelle */}
-          <div className={`hidden sm:block ${CARD} overflow-hidden mb-4`}>
+          <div className={`hidden sm:block ${CARD} overflow-hidden mb-4 ui-admtable`}>
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-brand-surface-card text-brand-text-muted text-xs uppercase">

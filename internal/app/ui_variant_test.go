@@ -43,6 +43,21 @@ func TestUIVariant_Eckfahne(t *testing.T) {
 	}
 }
 
+// Beta (UI_VARIANT=matchday): wie die Eckfahne, nur mit anderem Wert.
+func TestUIVariant_Matchday(t *testing.T) {
+	static, variant := WithUIVariant(uiVariantTestFS(), "matchday")
+	if variant != "matchday" {
+		t.Fatalf("variant = %q", variant)
+	}
+	h := spaFallback(static, "hash-matchday")
+	for _, path := range []string{"/", "/termine/12", "/benutzerhandbuch.html"} {
+		code, body := getBody(t, h, path)
+		if code != http.StatusOK || !strings.Contains(body, `<html data-ui="matchday" lang="de">`) {
+			t.Errorf("%s: %d %q — data-ui fehlt", path, code, body)
+		}
+	}
+}
+
 // Prod (leer) und Tippfehler: index.html bleibt byte-gleich, kein data-ui.
 func TestUIVariant_KlassischOhneOderMitUnbekanntemWert(t *testing.T) {
 	for _, v := range []string{"", "eckfane"} {

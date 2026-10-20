@@ -18,6 +18,8 @@ import type { LineupState } from '../lib/lineup'
 import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, CARD_FRAME, INPUT, MODAL } from '../lib/buttonStyles'
 import { errorMessage } from '../lib/errors'
 import { MODAL_TITLE, PAGE_TITLE, SECTION_TITLE } from '../lib/typography'
+import { useUiVariant } from '../lib/uiVariant'
+import { Button, Card } from '../components/ui'
 
 const WEEKDAYS = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag']
 
@@ -34,6 +36,58 @@ function EventNoteSection({ note }: { note?: string }) {
 function fmtDate(iso: string) {
   const d = new Date(iso.slice(0, 10) + 'T12:00:00')
   return `${WEEKDAYS[d.getDay()]}, ${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`
+}
+
+/** Kopf des Termins in der Variante matchday (Change ui-matchday 1.2): Hallenboden mit Tag, Uhrzeit, Gegner. */
+function DetailHero({ tag, time, title, cancelled }: { tag: string; time: string; title: string; cancelled?: boolean }) {
+  return (
+    <section aria-label="Termin" className="ui-hero ui-termin-hero -mx-4 -mt-4 sm:-mx-8 sm:-mt-8 mb-4 px-4 sm:px-8 pt-4 pb-10">
+      <p className="ui-hero-tag">{tag}</p>
+      <p className={`ui-hero-time${cancelled ? ' line-through opacity-60' : ''}`}>{time}</p>
+      <h1 className={`${PAGE_TITLE} ui-hero-title`}>{title}</h1>
+    </section>
+  )
+}
+
+/** Balken der Rückmeldungen (dabei / abgesagt / offen), nur Variante matchday. */
+function ParticipationBar({ yes, no, open }: { yes: number; no: number; open: number }) {
+  const total = yes + no + open
+  if (total === 0) return null
+  const w = (n: number) => `${(n / total) * 100}%`
+  return (
+    <div className="ui-termin-bar mt-4" aria-hidden="true">
+      <i style={{ width: w(yes) }} className="ui-termin-bar-yes" />
+      <i style={{ width: w(no) }} className="ui-termin-bar-no" />
+      <i style={{ width: w(open) }} className="ui-termin-bar-open" />
+    </div>
+  )
+}
+
+/** Feste Aktionsleiste unten (nur Variante matchday): Zusagen groß, Vielleicht und Absagen daneben. */
+function RsvpActionBar({ row, onSetRsvp, onMaybe, onDecline, error }: {
+  row: TableRow
+  onSetRsvp: (memberId: number, status: 'confirmed') => void
+  onMaybe: (memberId: number, name: string) => void
+  onDecline: (memberId: number, name: string) => void
+  error: React.ReactNode
+}) {
+  const st = row.rsvp_status
+  return (
+    <div className="ui-termin-abar" role="group" aria-label="Rückmeldung">
+      {error}
+      <div className="ui-termin-abar-acts">
+        <Button variant="primary" className="ui-termin-abar-main" aria-pressed={st === 'confirmed'} onClick={() => onSetRsvp(row.member_id, 'confirmed')}>
+          <Check className="w-5 h-5" />{st === 'confirmed' ? 'Dabei' : 'Ich bin dabei'}
+        </Button>
+        <Button variant="secondary" className="ui-termin-abar-icon" aria-label="Vielleicht" aria-pressed={st === 'maybe'} onClick={() => onMaybe(row.member_id, row.member_name)}>
+          <HelpCircle className="w-5 h-5" />
+        </Button>
+        <Button variant="secondary" className="ui-termin-abar-no" aria-pressed={st === 'declined'} onClick={() => onDecline(row.member_id, row.member_name)}>
+          Absage
+        </Button>
+      </div>
+    </div>
+  )
 }
 
 function RsvpIcon({ status }: { status: string | null }) {
@@ -201,6 +255,7 @@ interface TableSection {
 export default function TermineDetailPage() {
   const { type, id } = useParams<{ type: string; id: string }>()
   const { hasCapability, user } = useAuth()
+  const matchday = useUiVariant() === 'matchday'
 
   const [session, setSession] = useState<SessionDetail | null>(null)
   const [game, setGame] = useState<GameDetail | null>(null)
@@ -424,8 +479,8 @@ export default function TermineDetailPage() {
 
   const reasonLabel = reasonTarget?.status === 'maybe' ? 'Vielleicht' : 'Absagen'
   const declineModal = reasonTarget ? (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-ink/40" onClick={() => setReasonTarget(null)}>
-      <div className={`${MODAL} p-6 w-full max-w-sm mx-4`} onClick={e => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-ink/40 ui-sheet ui-termin-sheet" onClick={() => setReasonTarget(null)}>
+      <div className={`${MODAL} p-6 w-full max-w-sm mx-4 ui-sheet-panel`} onClick={e => e.stopPropagation()}>
         <h2 className={`${MODAL_TITLE} mb-1`}>{reasonLabel} für {reasonTarget.name}</h2>
         <p className="text-sm text-brand-text-muted mb-4">{reasonRequired ? 'Grund angeben' : 'Grund angeben (optional)'}</p>
         <input
@@ -459,6 +514,13 @@ export default function TermineDetailPage() {
     </div>
   ) : null
 
+  const renderActionBar = (rows: TableRow[], cancelled: boolean) => {
+    if (!matchday || cancelled || user == null) return null
+    const own = rows.find(r => r.user_id === user.id && canRsvpFor(r))
+    if (!own) return null
+    return <RsvpActionBar row={own} onSetRsvp={setRsvpForMember} onMaybe={setMaybe} onDecline={openDecline} error={null} />
+  }
+
   // --- Training detail ---
   if (isTraining && session) {
     const noRsvpCount = attendances.length - session.confirmed_count - session.declined_count - session.maybe_count
@@ -480,14 +542,17 @@ export default function TermineDetailPage() {
     return (
       <>
         {declineModal}
+      {matchday && <DetailHero tag={`Training · ${fmtDate(session.date)}`} time={session.start_time} title={session.team_name || 'Training'} cancelled={session.status === 'cancelled'} />}
       <div className="max-w-2xl space-y-4">
         <div className={`bg-brand-surface-card ${CARD_FRAME} shadow-sm p-6 ${session.status === 'cancelled' ? 'border-brand-border fahne-brand-border' : 'border-brand-accent'}`}>
           <div className="flex items-start gap-3">
             <Dumbbell className="w-6 h-6 mt-0.5 text-brand-text-muted shrink-0" />
             <div className="flex-1 min-w-0">
-              <h1 className={`${PAGE_TITLE} ${session.status === 'cancelled' ? 'line-through opacity-60' : ''}`}>
-                {fmtDate(session.date)}
-              </h1>
+              {!matchday && (
+                <h1 className={`${PAGE_TITLE} ${session.status === 'cancelled' ? 'line-through opacity-60' : ''}`}>
+                  {fmtDate(session.date)}
+                </h1>
+              )}
               {session.status === 'cancelled' && (
                 <div className="mt-2 p-3 bg-brand-danger-light border border-brand-danger/30 rounded-lg text-sm text-brand-danger flex items-start gap-2">
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -495,7 +560,7 @@ export default function TermineDetailPage() {
                 </div>
               )}
               <div className="mt-3 space-y-1.5">
-                {session.team_name && (
+                {session.team_name && !matchday && (
                   <div className="flex items-center gap-2 text-sm text-brand-text-muted">
                     <Dumbbell className="w-4 h-4" />
                     {session.team_name}
@@ -524,6 +589,7 @@ export default function TermineDetailPage() {
                   </span>
                 )}
               </div>
+              {matchday && <ParticipationBar yes={session.confirmed_count} no={session.declined_count} open={Math.max(noRsvpCount, 0) + session.maybe_count} />}
             </div>
           </div>
         </div>
@@ -562,6 +628,7 @@ export default function TermineDetailPage() {
           onMaybeRsvp={setMaybe}
           canRsvpFor={canRsvpFor}
         />
+        {renderActionBar(tableRows, session.status === 'cancelled')}
       </div>
       </>
     )
@@ -628,17 +695,20 @@ export default function TermineDetailPage() {
   return (
     <>
       {declineModal}
+      {matchday && <DetailHero tag={`${g.event_type === 'heim' ? 'Heimspiel' : g.event_type === 'auswärts' ? 'Auswärtsspiel' : 'Termin'} · ${fmtDate(g.date)}`} time={g.time} title={g.event_type === 'generisch' ? g.opponent : `gegen ${g.opponent}`} />}
     <div className="max-w-2xl space-y-4">
       <div className={`${CARD} p-6`}>
         <div className="flex items-start gap-3">
           <Icon className="w-6 h-6 mt-0.5 text-brand-text-muted shrink-0" />
           <div className="flex-1 min-w-0">
-            <h1 className={PAGE_TITLE}>{fmtDate(g.date)}</h1>
-            <p className="text-brand-text-muted mt-1">{gameLabel}</p>
-            <div className="mt-3 flex items-center gap-2 text-sm text-brand-text-muted">
-              <Clock className="w-4 h-4" />
-              {g.time} Uhr
-            </div>
+            {!matchday && <h1 className={PAGE_TITLE}>{fmtDate(g.date)}</h1>}
+            {!matchday && <p className="text-brand-text-muted mt-1">{gameLabel}</p>}
+            {!matchday && (
+              <div className="mt-3 flex items-center gap-2 text-sm text-brand-text-muted">
+                <Clock className="w-4 h-4" />
+                {g.time} Uhr
+              </div>
+            )}
             <MeetingPointLine
               gameDate={g.date}
               meetTime={g.meet_time}
@@ -660,6 +730,7 @@ export default function TermineDetailPage() {
                 <HelpCircle className="w-3 h-3" /> {maybeCount}
               </span>
             </div>
+            {matchday && <ParticipationBar yes={confirmedCount} no={declinedCount} open={Math.max(participants.filter(p => !p.is_trainer).length - confirmedCount - declinedCount, 0)} />}
           </div>
         </div>
       </div>
@@ -711,6 +782,7 @@ export default function TermineDetailPage() {
         onMaybeRsvp={setMaybe}
         canRsvpFor={canRsvpFor}
       />
+      {renderActionBar(sections ? sections.flatMap(sec => sec.rows) : tableRows, false)}
     </div>
     </>
   )
@@ -897,8 +969,7 @@ function ResponseTable({ rows, sections, showAttendanceCol, attendanceMap, atten
   const isEmpty = effectiveSections.every(s => s.rows.length === 0)
 
   return (
-    <div className="bg-brand-surface-card rounded-xl shadow-sm overflow-hidden">
-      <div className="h-1 bg-brand-accent" />
+    <Card className="overflow-hidden">
       <div className="px-6 py-4 border-b border-brand-border-subtle flex items-center justify-between gap-3 flex-wrap">
         <h2 className={SECTION_TITLE}>Teilnahme</h2>
         {lineupMap !== undefined && (
@@ -974,6 +1045,6 @@ function ResponseTable({ rows, sections, showAttendanceCol, attendanceMap, atten
           )}
         </>
       )}
-    </div>
+    </Card>
   )
 }

@@ -594,7 +594,7 @@ function SaisonsTab() {
       </div>
 
       {/* Desktop: Table */}
-      <div className={`hidden sm:block ${CARD} overflow-hidden`}>
+      <div className={`hidden sm:block ${CARD} overflow-hidden ui-admtable`}>
         {loading ? (
           <div className="px-5 py-8 text-sm text-brand-text-muted text-center">Laden…</div>
         ) : seasons.length === 0 ? (
@@ -708,7 +708,7 @@ function AltersklassenTab() {
 
   return (
     <div>
-      <div className={`${CARD} overflow-hidden`}>
+      <div className={`${CARD} overflow-hidden ui-admtable`}>
         <table className="w-full">
           <thead>
             <tr>
@@ -1466,7 +1466,7 @@ function StammvereineTab() {
       </div>
 
       {/* Desktop: Table */}
-      <div className={`hidden sm:block ${CARD} overflow-hidden`}>
+      <div className={`hidden sm:block ${CARD} overflow-hidden ui-admtable`}>
         <table className="w-full text-sm">
           <thead>
             <tr className="bg-brand-surface-card text-brand-text-muted text-xs uppercase text-left">

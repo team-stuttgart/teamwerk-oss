@@ -86,7 +86,7 @@ export default function WartungsmodusPage() {
           <button
             onClick={toggle}
             disabled={busy}
-            className={status.enabled ? BTN_PRIMARY : BTN_DANGER}
+            className={status.enabled ? BTN_PRIMARY : `${BTN_DANGER} ui-btn-outline`}
           >
             {status.enabled ? 'Wartungsmodus ausschalten' : 'Wartungsmodus einschalten'}
           </button>

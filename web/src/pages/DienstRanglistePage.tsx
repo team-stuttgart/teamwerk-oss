@@ -14,6 +14,7 @@ import {
 } from '../lib/teamFilter'
 import { PAGE_TITLE, SECTION_TITLE } from '../lib/typography'
 import { CARD, PAGE_HEADER } from '../lib/buttonStyles'
+import { useUiVariant } from '../lib/uiVariant'
 
 // Siehe openspec/changes/dienste-familien-rangliste. GET /api/duty-fairness/rangliste
 // liefert serverseitig bereits sortiert (rank 1..n, keine geteilten Plätze) und
@@ -65,22 +66,23 @@ function RanglisteRowView({ row, scale, soll }: { row: RanglisteRow; scale: numb
   // Anonymisierte Zeilen: nur ein Strich — die Platzierung steht schon in der
   // Rang-Spalte links, ein zweites „Platz N" wäre doppelt.
   const displayName = row.name ?? '-'
+  const matchday = useUiVariant() === 'matchday'
 
   return (
-    <div className={`flex items-center gap-2 sm:gap-3 py-2 px-2 rounded-md ${row.isOwn ? 'bg-brand-accent/20' : ''}`}>
-      <span className="w-6 shrink-0 text-xs text-brand-text-muted text-right">{row.rank}.</span>
+    <div className={`ui-rang-row flex items-center gap-2 sm:gap-3 py-2 px-2 rounded-md ${row.isOwn ? 'ui-rang-own bg-brand-accent/20' : ''}`}>
+      <span className="ui-rang-rank w-6 shrink-0 text-xs text-brand-text-muted text-right">{row.rank}.</span>
       <span
-        className={`w-20 sm:w-36 shrink-0 truncate text-sm ${row.isOwn ? 'font-semibold text-brand-text' : 'text-brand-text'}`}
+        className={`ui-rang-name w-20 sm:w-36 shrink-0 truncate text-sm ${row.isOwn ? 'font-semibold text-brand-text' : 'text-brand-text'}`}
         title={displayName}
       >
         {displayName}
       </span>
       <div
-        className="relative flex-1 h-2.5 bg-brand-border-subtle rounded-full overflow-hidden min-w-0"
+        className="ui-rang-bar relative flex-1 h-2.5 bg-brand-border-subtle rounded-full overflow-hidden min-w-0"
         title={`Geleistet: ${formatDiensteZahl(row.geleistet)} · Eingetragen: ${formatDiensteZahl(row.vorhersage)} · Fair-Anteil: ${formatDiensteZahl(soll)}`}
       >
-        <div className="h-full bg-brand-green" style={{ width: `${geleistetPct}%` }} aria-hidden="true" />
-        <div className="absolute inset-y-0 h-full bg-brand-info" style={{ left: `${geleistetPct}%`, width: `${vorhersagePct}%` }} aria-hidden="true" />
+        <div className="ui-rang-done h-full bg-brand-green" style={{ width: `${geleistetPct}%` }} aria-hidden="true" />
+        <div className="ui-rang-plan absolute inset-y-0 h-full bg-brand-info" style={{ left: `${geleistetPct}%`, width: `${vorhersagePct}%` }} aria-hidden="true" />
         {soll > 0 && (
           <div
             className="absolute inset-y-0 w-px bg-brand-text"
@@ -89,8 +91,9 @@ function RanglisteRowView({ row, scale, soll }: { row: RanglisteRow; scale: numb
           />
         )}
       </div>
-      <span className="w-12 sm:w-14 shrink-0 text-right text-xs text-brand-text-muted whitespace-nowrap">
+      <span className="ui-rang-value w-12 sm:w-14 shrink-0 text-right text-xs text-brand-text-muted whitespace-nowrap">
         {formatDiensteZahl(total)}
+        {matchday && <span className="ui-rang-soll">/{formatDiensteZahl(soll)}</span>}
       </span>
     </div>
   )
@@ -159,7 +162,7 @@ function RanglisteBlockCard({ block }: { block: RanglisteBlock }) {
 
 function Legend() {
   return (
-    <p className="text-xs text-brand-text-muted mb-4 flex items-center gap-4 flex-wrap">
+    <p className="ui-rang-legende text-xs text-brand-text-muted mb-4 flex items-center gap-4 flex-wrap">
       <span className="inline-flex items-center gap-1.5">
         <span className="inline-block w-2.5 h-2.5 rounded-full bg-brand-green" aria-hidden="true" /> Geleistet
       </span>
@@ -243,7 +246,7 @@ export default function DienstRanglistePage() {
           {[1, 2].map(i => <div key={i} className="h-28 bg-brand-border-subtle rounded-xl animate-pulse" />)}
         </div>
       ) : showEmptyState ? (
-        <p className="text-sm text-brand-text-muted py-8 text-center max-w-md mx-auto">
+        <p className="ui-duty-leer text-sm text-brand-text-muted py-8 text-center max-w-md mx-auto">
           Die Rangliste zeigt nur Mannschaften, in deren Kader der aktiven Saison du selbst oder eines deiner
           Kinder steht. Aktuell ist das für dich keine Mannschaft.
         </p>

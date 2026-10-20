@@ -26,6 +26,7 @@ import Spielmatrix from '../components/staffeln/Spielmatrix'
 import { GoalTablesView, FairPlayView, DistributionView } from '../components/staffeln/TeamStatsViews'
 import RefereeView from '../components/staffeln/RefereeView'
 import { PAGE_TITLE, SUBSECTION_TITLE } from '../lib/typography'
+import { useUiVariant } from '../lib/uiVariant'
 
 type Tab =
   | 'tabelle' | 'spielplan' | 'kreuztabelle' | 'verlauf'
@@ -424,9 +425,9 @@ function SpielerView({ staffelId, days, ownTeams, matrices, ownPlayers, onOpenGa
 function TableView({ rows, ownTeams, searching, onTeamClick }: { rows: TableRow[]; ownTeams: string[]; searching: boolean; onTeamClick: (team: string) => void }) {
   if (rows.length === 0) return <Empty text={searching ? 'Keine Mannschaft passt zur Suche.' : 'Noch kein Tabellenstand abgerufen.'} />
   return (
-    <div className={TILE}>
+    <div className={`${TILE} ui-stand`}>
       <div className="overflow-x-auto">
-        <table className="w-full">
+        <table className="w-full ui-stand-table">
           <thead>
             <tr>
               <th className={TH}>#</th>
@@ -447,11 +448,11 @@ function TableView({ rows, ownTeams, searching, onTeamClick }: { rows: TableRow[
                 key={`${r.Position}-${r.TeamName}`}
                 aria-current={own || undefined}
                 className={own
-                  ? 'bg-brand-table-select font-semibold'
+                  ? 'bg-brand-table-select font-semibold ui-stand-own'
                   : 'hover:bg-brand-table-select transition-colors'}
               >
                 <td className={TD}>{r.Position}</td>
-                <td className={`${TD} font-medium`}>
+                <td className={`${TD} font-medium ui-stand-name`}>
                   <button
                     type="button"
                     onClick={() => onTeamClick(r.TeamName)}
@@ -466,7 +467,7 @@ function TableView({ rows, ownTeams, searching, onTeamClick }: { rows: TableRow[
                 <td className={`${TD} hidden sm:table-cell`}>{r.Drawn}</td>
                 <td className={`${TD} hidden sm:table-cell`}>{r.Lost}</td>
                 <td className={TD}>{goalRatio(r)}</td>
-                <td className={`${TD} font-medium`}>{pointsLabel(r)}</td>
+                <td className={`${TD} font-medium ui-stand-pts`}>{pointsLabel(r)}</td>
               </tr>
               )
             })}
@@ -491,6 +492,7 @@ function ScheduleView({ games, ownTeams, searching, halfDurationMinutes, focusGa
   // Der Sprung aus der Spielmatrix wechselt den Reiter, die Ansicht wird also
   // frisch gemountet — der Startwert genügt, um den Bericht aufzuklappen.
   const [openReportId, setOpenReportId] = useState<number | null>(focusGameId)
+  const matchday = useUiVariant() === 'matchday'
   const focusVorhanden = games.some((g) => g.ID === focusGameId)
 
   // Erst scrollen, wenn die Begegnung gerendert ist: der Spielplan kommt
@@ -509,11 +511,12 @@ function ScheduleView({ games, ownTeams, searching, halfDurationMinutes, focusGa
           key={g.ID}
           id={`spiel-${g.ID}`}
           aria-current={own || undefined}
-          className={`${CARD_FRAME} shadow border-brand-accent p-4 scroll-mt-4 ${
-            own ? 'bg-brand-table-select font-semibold' : 'bg-brand-surface-card'
+          className={`${CARD_FRAME} shadow border-brand-accent p-4 scroll-mt-4 ui-spiel ${
+            own ? 'bg-brand-table-select font-semibold ui-spiel-own' : 'bg-brand-surface-card'
           }`}
         >
-          <div className="flex items-start justify-between gap-3">
+          {matchday && <SpielTag date={g.Date} />}
+          <div className="flex items-start justify-between gap-3 ui-spiel-main">
             <div className="min-w-0">
               <div className="text-xs text-brand-text-muted mb-1">
                 {formatDate(g.Date)} {g.Time && `· ${g.Time}`}
@@ -569,7 +572,7 @@ function ScheduleView({ games, ownTeams, searching, halfDurationMinutes, focusGa
             </div>
           </div>
           {g.HasReport && openReportId === g.ID && (
-            <div className="mt-3 pt-3 border-t border-brand-border-subtle font-normal">
+            <div className="mt-3 pt-3 border-t border-brand-border-subtle font-normal ui-spiel-rep">
               <SpielberichtPanel bwhvGameId={g.ID} halfDurationMinutes={halfDurationMinutes} />
             </div>
           )}
@@ -644,7 +647,7 @@ function Ranking({
   if (rows.length === 0) return null
   const ranks = sharedRanks(rows, tieKey)
   return (
-    <div className={TILE}>
+    <div className={`${TILE} ui-rank`}>
       <div className="px-4 py-3 border-b border-brand-border-subtle">
         <h2 className={SUBSECTION_TITLE}>{title}</h2>
         {hint && <p className="text-xs text-brand-text-muted mt-1">{hint}</p>}
@@ -658,7 +661,7 @@ function Ranking({
             aria-current={own || undefined}
             className={`flex items-center justify-between gap-3 px-4 py-2 ${
               own
-                ? 'bg-brand-table-select font-semibold'
+                ? 'bg-brand-table-select font-semibold ui-rank-own'
                 : 'hover:bg-brand-table-select transition-colors'
             }`}
           >
@@ -684,6 +687,18 @@ function Ranking({
 // leitet die Achse dann aus dem Verlauf ab.
 function staffelHalfDuration(matrices: TeamMatrix[]): number | null {
   return matrices.find((m) => m.halfDurationMinutes !== null)?.halfDurationMinutes ?? null
+}
+
+// Tagesblock der Variante matchday (Wochentag und Tag); rein dekorativ, die
+// Klartext-Angabe steht weiter in der Karte.
+function SpielTag({ date }: { date: string }) {
+  const d = new Date(`${date.slice(0, 10)}T12:00:00`)
+  return (
+    <div className="ui-spiel-day" aria-hidden="true">
+      <small>{d.toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '')}</small>
+      {d.getDate()}
+    </div>
+  )
 }
 
 function Empty({ text }: { text: string }) {

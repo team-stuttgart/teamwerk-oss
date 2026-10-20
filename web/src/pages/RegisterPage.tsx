@@ -36,13 +36,13 @@ export default function RegisterPage() {
   }, [token])
 
   if (!token || tokenInvalid) return (
-    <div className="min-h-screen flex items-center justify-center">
+    <div className="min-h-screen flex items-center justify-center ui-entry">
       <p className="text-brand-danger">Ungültiger oder abgelaufener Einladungslink.</p>
     </div>
   )
 
   if (loading) return (
-    <div className="min-h-screen flex items-center justify-center">
+    <div className="min-h-screen flex items-center justify-center ui-entry">
       <p className="text-brand-text-muted text-sm">Wird geladen…</p>
     </div>
   )
@@ -60,14 +60,14 @@ export default function RegisterPage() {
   }
 
   if (done) return (
-    <div className="min-h-screen flex items-center justify-center">
+    <div className="min-h-screen flex items-center justify-center ui-entry">
       <p className="text-brand-success font-medium">Registrierung erfolgreich! Weiterleitung…</p>
     </div>
   )
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-white px-4">
-      <div className={`w-full max-w-sm ${CARD} p-8`}>
+    <div className="min-h-screen flex items-center justify-center bg-white px-4 ui-entry">
+      <div className={`w-full max-w-sm ${CARD} p-8 ui-entry-box`}>
         <h1 className={`${ENTRY_TITLE} mb-6`}>Konto erstellen</h1>
         <form onSubmit={handleSubmit} className="space-y-4">
           {error && (

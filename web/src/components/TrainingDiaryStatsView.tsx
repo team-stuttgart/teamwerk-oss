@@ -17,8 +17,8 @@ import { CARD } from '../lib/buttonStyles'
 function MinutesBar({ minutes, max }: { minutes: number; max: number }) {
   const pct = max > 0 ? Math.round((minutes / max) * 100) : 0
   return (
-    <div className="h-3 w-full overflow-hidden rounded-full bg-brand-border-subtle">
-      {minutes > 0 && <div className="h-full bg-brand-green" style={{ width: `${pct}%` }} />}
+    <div className="h-3 w-full overflow-hidden rounded-full bg-brand-border-subtle ui-diary-bar">
+      {minutes > 0 && <div className="h-full bg-brand-green ui-diary-fill" style={{ width: `${pct}%` }} />}
     </div>
   )
 }
@@ -145,7 +145,7 @@ export default function TrainingDiaryStatsView({ teamId }: { teamId: number }) {
       {stats.items.length === 0 ? (
         <p className="text-sm text-brand-text-muted">Keine Kadermitglieder in dieser Saison.</p>
       ) : (
-        <div className={`${CARD} overflow-hidden`}>
+        <div className={`${CARD} overflow-hidden ui-diary-team`}>
           {stats.items.map(item => {
             const open = expanded === item.member_id
             return (

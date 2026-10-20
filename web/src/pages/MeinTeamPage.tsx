@@ -6,8 +6,10 @@ import { api } from '../lib/api'
 import PersonChip from '../components/PersonChip'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import { useAuth } from '../contexts/AuthContext'
-import { BTN_PRIMARY, BTN_SECONDARY, BTN_SMALL, CARD, INPUT, MODAL, PAGE_HEADER } from '../lib/buttonStyles'
-import { MODAL_TITLE, PAGE_TITLE, SECTION_TITLE } from '../lib/typography'
+import { BTN_PRIMARY, BTN_SECONDARY, BTN_SMALL, CARD, INPUT, MODAL } from '../lib/buttonStyles'
+import { MODAL_TITLE, SECTION_TITLE } from '../lib/typography'
+import { PageHeader } from '../components/ui'
+import { useUiVariant } from '../lib/uiVariant'
 
 interface TrainerEntry { userId: number; memberId: number; name: string }
 interface Responsibility { id: number; label: string }
@@ -281,14 +283,16 @@ function RosterSection({ roster, teamId, penalties, penaltyHidden, penaltyUnit, 
 
   return (
     <>
-      <div className="flex flex-wrap gap-1 mb-3">
+      <div className="flex flex-wrap gap-1 mb-3 ui-team-tabs" role="tablist">
         {tabs.map(tab => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
+            role="tab"
+            aria-selected={activeTab === tab.id}
+            className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ui-team-tab ${
               activeTab === tab.id
-                ? 'bg-brand-accent text-brand-ink'
+                ? 'bg-brand-accent text-brand-ink ui-team-tab-on'
                 : 'text-brand-text-muted hover:text-brand-text'
             }`}
           >
@@ -312,7 +316,7 @@ function RosterSection({ roster, teamId, penalties, penaltyHidden, penaltyUnit, 
                 </thead>
                 <tbody>
                   {roster.players.map((p, i) => (
-                    <tr key={i} className="border-t border-brand-border-subtle">
+                    <tr key={i} className="border-t border-brand-border-subtle ui-team-row">
                       <td className="py-2 pr-4 text-brand-text-muted w-8">
                         {p.jerseyNumber != null ? p.jerseyNumber : '–'}
                       </td>
@@ -320,12 +324,12 @@ function RosterSection({ roster, teamId, penalties, penaltyHidden, penaltyUnit, 
                         <div className={`flex flex-wrap items-center gap-1.5 ${isMeUser(p.userId) ? 'font-semibold' : ''}`}>
                           <PersonChip userId={p.userId || undefined} name={p.name} />
                           {p.isStrafenwart && (
-                            <span className="inline-flex items-center rounded-full border border-brand-accent px-2 py-0.5 text-xs text-brand-text-muted">
+                            <span className="inline-flex items-center rounded-full border border-brand-accent px-2 py-0.5 text-xs text-brand-text-muted ui-team-stamp">
                               Strafenwart
                             </span>
                           )}
                           {(p.responsibilities ?? []).map(r => (
-                            <span key={r.id} className="inline-flex items-center rounded-full border border-brand-accent px-2 py-0.5 text-xs text-brand-text-muted">
+                            <span key={r.id} className="inline-flex items-center rounded-full border border-brand-accent px-2 py-0.5 text-xs text-brand-text-muted ui-team-stamp">
                               {r.label}
                             </span>
                           ))}
@@ -346,7 +350,7 @@ function RosterSection({ roster, teamId, penalties, penaltyHidden, penaltyUnit, 
                 <table className="w-full text-sm">
                   <tbody>
                     {roster.extended_players.map((p, i) => (
-                      <tr key={i} className="border-t border-brand-border-subtle">
+                      <tr key={i} className="border-t border-brand-border-subtle ui-team-row">
                         <td className="py-2 pr-4 text-brand-text-muted w-8">
                           {p.jerseyNumber != null ? p.jerseyNumber : '–'}
                         </td>
@@ -354,12 +358,12 @@ function RosterSection({ roster, teamId, penalties, penaltyHidden, penaltyUnit, 
                           <div className={`flex flex-wrap items-center gap-1.5 ${isMeUser(p.userId) ? 'font-semibold' : ''}`}>
                             <PersonChip userId={p.userId || undefined} name={p.name} />
                             {p.isStrafenwart && (
-                              <span className="inline-flex items-center rounded-full border border-brand-accent px-2 py-0.5 text-xs text-brand-text-muted">
+                              <span className="inline-flex items-center rounded-full border border-brand-accent px-2 py-0.5 text-xs text-brand-text-muted ui-team-stamp">
                                 Strafenwart
                               </span>
                             )}
                             {(p.responsibilities ?? []).map(r => (
-                              <span key={r.id} className="inline-flex items-center rounded-full border border-brand-accent px-2 py-0.5 text-xs text-brand-text-muted">
+                              <span key={r.id} className="inline-flex items-center rounded-full border border-brand-accent px-2 py-0.5 text-xs text-brand-text-muted ui-team-stamp">
                                 {r.label}
                               </span>
                             ))}
@@ -382,7 +386,7 @@ function RosterSection({ roster, teamId, penalties, penaltyHidden, penaltyUnit, 
           <table className="w-full text-sm">
             <tbody>
               {roster.trainers.map((t, i) => (
-                <tr key={i} className="border-b border-brand-border-subtle last:border-0">
+                <tr key={i} className="border-b border-brand-border-subtle last:border-0 ui-team-row">
                   <td className={`py-2 ${isMeUser(t.userId) ? 'font-semibold' : ''}`}>
                     <PersonChip userId={t.userId || undefined} name={t.name} />
                   </td>
@@ -402,7 +406,7 @@ function RosterSection({ roster, teamId, penalties, penaltyHidden, penaltyUnit, 
               <table className="w-full text-sm">
                 <tbody>
                   {roster.parents.map((p, i) => (
-                    <tr key={i} className="border-b border-brand-border-subtle last:border-0">
+                    <tr key={i} className="border-b border-brand-border-subtle last:border-0 ui-team-row">
                       <td className={`py-2 ${isMeUser(p.userId) ? 'font-semibold' : ''}`}>
                         <PersonChip userId={p.userId || undefined} name={p.name} />
                         {p.children.length > 0 && (
@@ -422,7 +426,7 @@ function RosterSection({ roster, teamId, penalties, penaltyHidden, penaltyUnit, 
                 <table className="w-full text-sm">
                   <tbody>
                     {roster.extended_parents.map((p, i) => (
-                      <tr key={i} className="border-b border-brand-border-subtle last:border-0">
+                      <tr key={i} className="border-b border-brand-border-subtle last:border-0 ui-team-row">
                         <td className="py-2">
                           <PersonChip userId={p.userId || undefined} name={p.name} />
                           {p.children.length > 0 && (
@@ -641,7 +645,7 @@ function RosterSection({ roster, teamId, penalties, penaltyHidden, penaltyUnit, 
                 .filter(t => !mySet.has(t.memberId))
                 .sort((a, b) => a.memberName.localeCompare(b.memberName, 'de'))
               const renderEntry = (t: PenaltyTotal, first = false) => (
-                <div key={t.memberId} className={first ? '' : 'border-t border-brand-border-subtle pt-3'}>
+                <div key={t.memberId} className={`${first ? '' : 'border-t border-brand-border-subtle pt-3'} ui-team-fine ${mySet.has(t.memberId) ? 'ui-team-fine-mine' : ''}`}>
                   <div className="flex items-center justify-between">
                     <span className={`text-sm ${mySet.has(t.memberId) ? 'font-semibold' : 'font-medium'}`}>
                       <PersonChip userId={t.userId || undefined} name={t.memberName} />
@@ -740,9 +744,9 @@ function RosterSection({ roster, teamId, penalties, penaltyHidden, penaltyUnit, 
           <div className="h-16 bg-brand-border-subtle rounded-lg animate-pulse" />
         ) : (
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold text-brand-text">Saldo</span>
-              <span className={`text-sm font-semibold ${cashbook.balanceCent < 0 ? 'text-brand-danger' : 'text-brand-text'}`}>
+            <div className="flex items-center justify-between ui-team-saldo">
+              <span className="text-sm font-semibold text-brand-text ui-team-saldo-label">Saldo</span>
+              <span className={`text-sm font-semibold ui-team-saldo-val ${cashbook.balanceCent < 0 ? 'text-brand-danger' : 'text-brand-text'}`}>
                 {fmtEur(cashbook.balanceCent)}
               </span>
             </div>
@@ -750,15 +754,15 @@ function RosterSection({ roster, teamId, penalties, penaltyHidden, penaltyUnit, 
             {cashbook.entries.length === 0 ? (
               <p className="text-sm text-brand-text-muted">— keine Buchungen —</p>
             ) : (
-              <ul className="space-y-1">
+              <ul className="space-y-1 ui-team-bookings">
                 {cashbook.entries.map(e => (
-                  <li key={e.id} className={`flex items-center justify-between text-sm border-t border-brand-border-subtle pt-2 first:border-0 first:pt-0 ${isMeUser(e.enteredByUserId) ? 'font-semibold' : ''}`}>
+                  <li key={e.id} className={`flex items-center justify-between text-sm border-t border-brand-border-subtle pt-2 first:border-0 first:pt-0 ui-team-booking ${isMeUser(e.enteredByUserId) ? 'font-semibold' : ''}`}>
                     <span className="text-brand-text">
                       {e.note}
                       <span className="text-brand-text-muted"> · {fmtDate(e.enteredAt)}{e.enteredBy ? ` · ${e.enteredBy}` : ''}</span>
                     </span>
                     <div className="flex items-center gap-2">
-                      <span className={e.amountCent < 0 ? 'text-brand-danger' : 'text-brand-text'}>{fmtEur(e.amountCent)}</span>
+                      <span className={`ui-team-amt ${e.amountCent > 0 ? 'ui-team-amt-pos' : ''} ${e.amountCent < 0 ? 'text-brand-danger' : 'text-brand-text'}`}>{fmtEur(e.amountCent)}</span>
                       {cashbook.canManage && (
                         <button onClick={() => delCashEntry(e.id)} aria-label={`Buchung löschen: ${e.note}`} className="text-brand-text-muted hover:text-brand-danger transition-colors">
                           <Trash2 className="w-4 h-4" />
@@ -843,6 +847,7 @@ export default function MeinTeamPage() {
   const focusTeamId = searchParams.get('team') ? Number(searchParams.get('team')) : null
 
   const [myTeams, setMyTeams] = useState<MyTeam[]>([])
+  const matchday = useUiVariant() === 'matchday'
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -1003,16 +1008,10 @@ export default function MeinTeamPage() {
 
   return (
     <div>
-      <div className={`${PAGE_HEADER} mb-4`}>
-        <div className="max-w-3xl mx-auto">
-          <h1 className={PAGE_TITLE}>Mein Team</h1>
-          {myTeams.length > 1 && (
-            <p className="text-sm text-brand-text-muted mt-0.5">{myTeams.length} Teams</p>
-          )}
-        </div>
-      </div>
+      {/* matchday: Titel und Inhalt linksbündig wie auf allen Seiten; klassisch zentriert */}
+      <PageHeader title="Mein Team" width={matchday ? undefined : 'max-w-3xl mx-auto'} />
 
-      <div className="max-w-3xl mx-auto">
+      <div className={`max-w-3xl ${matchday ? '' : 'mx-auto'}`}>
       {myTeams.length === 0 ? (
         <p className="text-sm text-brand-text-muted">Kein Team zugeordnet.</p>
       ) : (
@@ -1022,11 +1021,11 @@ export default function MeinTeamPage() {
             const roster = rosters[team.id]
             const rosterError = rosterErrors[team.id]
             return (
-              <div key={team.id} className={`${CARD} overflow-hidden`}>
+              <div key={team.id} className={`${CARD} overflow-hidden ui-team-card`}>
                 <button
                   onClick={() => toggleTeam(team.id)}
                   aria-expanded={isOpen}
-                  className="w-full flex items-center justify-between px-5 py-4 hover:bg-brand-border-subtle transition-colors min-h-[44px]"
+                  className="w-full flex items-center justify-between px-5 py-4 hover:bg-brand-border-subtle transition-colors min-h-[44px] ui-team-toggle"
                 >
                   <h2 className={`${SECTION_TITLE} text-left`}>{roster?.team.display_long || team.display_long || team.name}</h2>
                   {isOpen

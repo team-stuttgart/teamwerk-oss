@@ -1,0 +1,22 @@
+# Abnahme-Status je Task: task | status | Notiz
+# status: offen · in-arbeit · umgesetzt (Bildpaar liegt vor, Abnahme durch den Verein steht aus) · abgenommen
+0.6 | umgesetzt | Tab-Leiste, App-Leiste und Navigation hinter „Mehr“ auf dem Handy
+1.1 | umgesetzt | Folgepunkt: Zusage direkt auf Start braucht eigene Rückmeldung in /api/dashboard (eigener Change)
+1.2 | umgesetzt | Liste mit KW-Gruppen und Datumsblöcken, Detail mit Spielfeld-Kopf, Teilnahmebalken und Aktionsleiste (nur für Antwortberechtigte), Absage als Blatt von unten. Offen: Grund-Chips/Notiz (Verhaltensänderung), Dienste im Detail (Seite lädt keine)
+1.3 | umgesetzt | Kopf mit KW, Navigation und Filtern; Wochenraster in Vereinsfarben (Heim Ink, Auswärts Rahmen, Training Ink-Kante, Event gelb). Folgepunkte: Kombi Monat/Woche/Tag, Ansichts-Chips, Rollen-Voreinstellungen, Dienst-Kachel
+1.4 | umgesetzt | Matrix: feste Namensspalte, Heimspiel-Spalte Ink, Trenner Bisher/Geplant, Anwesenheit als Quadrate, Aufstellung gelb, eigene Zeile gelb, Fußzeile „dabei“
+1.5 | umgesetzt | Dienste nach Spiel gruppiert, „Dein Dienst“-Stempel, Eintragen/Austragen direkt; Rangliste mit Rang, Balken, eigener Zeile gelb. Folgepunkte: Dienstkonto im Kopf (API), Link zur Rangliste
+1.6 | umgesetzt | Liste mit Avataren und Badges, Unterhaltung mit kompaktem Spielfeld-Kopf, eigene Blasen gelb, eckige Eingabezeile; Scroll-/Bildlogik unverändert. Prüfen auf echtem iPhone (Blasentext 16 px). Folgepunkte: Suchfeld, Zurück-Pfeil, „Gelesen von“
+2.2 | umgesetzt | Spielkarten weiß, Angebote/Gesuche als Tabs, freie Plätze als große Zahl, Anfragen als Outline-Button
+2.3 | umgesetzt | Tabs mit gelber Unterkante (scrollend), Kasse mit großem Saldo und Buchungszeilen, Stempel für Aufgaben, eigene Strafen rot markiert. Folgepunkte: Saison im Kopf, Kassenwart neben Saldo
+2.1 | umgesetzt | Avatar-Kopf mit Initialen, weiße Abschnitte, eckige Schalter (Schalter nicht im Bildpaar sichtbar)
+3.4 | umgesetzt | Einstiegsseiten auf vollem Spielfeld, Logo groß, Formular in weißer Box; Passwortfeld über Marker angeglichen. Offen: roter Text auf Gelb bei ungültiger Einladung
+2.4 | umgesetzt | Tabelle mit eigener Mannschaft gelb, Spielkarten mit Tagesblock (Namen umbrechend), Ranglisten; Demo-Verein hat jetzt Staffeldaten
+2.5 | umgesetzt | Zähler-Kacheln, Stempel, Tagebuch-Balken, Eintragskarten mit Tagesblock; Demo-Verein hat jetzt Tagebuch und Anwesenheit
+3.1 | in-arbeit | Videoliste als Zeilen mit dunkler Kachel und Stempel, Detail mit dunklem Player, Outline-Download; nur aus Code und Leerzustand geprüft (Demo ohne Videos)
+3.2 | umgesetzt | Zeilen mit quadratischem Typ-Symbol, eckiges Aktionsmenü, Breadcrumb; Demo-Ordner leer, Zeilen nur aus Code geprüft
+3.3 | in-arbeit | Karten mit Tagesblock (Listen leer im Demo, nur aus Code), Formular mit großen Ergebnisfeldern geprüft; Foto-Hinweis nur aus Code
+4.1 | umgesetzt | Mitglieder/Nutzer: Tabellenkopf Condensed mit Ink-Linie, Status als Stempel, Detail mit Condensed-Beschriftungen. Folgepunkte: Unterzeile Jg./seit/Team, Anfragen als Karten
+4.2 | umgesetzt | Kader/Übungsgruppen: eckige Karten, Stempel, Segment-Umschalter; Vereinsfunktionen: Stufen als Quadrate (L gelb, S Ink). Offen: handgebaute Suchfelder in Kader/Übungsgruppen
+4.3 | umgesetzt | Diensttypen, Vorlagen, Orte, Trainings: Tabellen/Listen weiß mit Ink-Linie, Stempel für Spieltag/Typ. Offen: handgebaute Felder (INPUT_SM)
+4.4 | umgesetzt | Beitragslauf (Summen groß), Wartung (Gefahr als Outline), Protokoll (Zeit/Methode Condensed, Status groß), Einstellungen/Tresor über Konstanten. Offen: Mobile-Karten Protokoll/Beitragslauf, Kopf-Auswahlfelder Beitragslauf

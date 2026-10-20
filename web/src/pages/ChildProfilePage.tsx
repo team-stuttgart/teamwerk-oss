@@ -12,7 +12,8 @@ import ProfileDatenschutzTab from '../components/profile/ProfileDatenschutzTab'
 import { ProfilAnwesenheitContent } from './ProfilAnwesenheitPage'
 import { ProfilTrainingstagebuchContent } from './ProfilTrainingstagebuchPage'
 import { Member, Parent, Phone } from './ProfilePage'
-import { BTN_PRIMARY, CARD, INPUT, TAB, TAB_ACTIVE, TAB_BAR, TAB_INACTIVE } from '../lib/buttonStyles'
+import { BTN_PRIMARY, CARD, INPUT, PAGE_HEADER_TABS, TAB, TAB_ACTIVE, TAB_BAR, TAB_INACTIVE } from '../lib/buttonStyles'
+import { useUiVariant } from '../lib/uiVariant'
 import { PAGE_TITLE, SECTION_TITLE } from '../lib/typography'
 import { useClubFunctions } from '../hooks/useClubFunctions'
 
@@ -56,6 +57,7 @@ export default function ChildProfilePage() {
   const [userContact, setUserContact] = useState<UserContact | null>(null)
   const [, setHasCalendarToken] = useState(false)
   const [activeTab, setActiveTab] = useState<TabName>('profile')
+  const matchday = useUiVariant() === 'matchday'
   const [newRecoveryEmail, setNewRecoveryEmail] = useState('')
   const [recoverySaving, setRecoverySaving] = useState(false)
   const [recoverySent, setRecoverySent] = useState(false)
@@ -110,21 +112,34 @@ export default function ChildProfilePage() {
     'misc',
   ]
 
-  return (
-    <div className="max-w-4xl">
-      <h1 className={`${PAGE_TITLE} mb-6`}>{member.first_name}</h1>
+  const tabButtons = tabs.map(tab => (
+    <button
+      key={tab}
+      onClick={() => setActiveTab(tab)}
+      className={`${TAB} ${activeTab === tab ? TAB_ACTIVE : TAB_INACTIVE}`}
+    >
+      {labels[tab]}
+    </button>
+  ))
 
-      <div className={`${TAB_BAR} mb-6`}>
-        {tabs.map(tab => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            className={`${TAB} ${activeTab === tab ? TAB_ACTIVE : TAB_INACTIVE}`}
-          >
-            {labels[tab]}
-          </button>
-        ))}
-      </div>
+  // Variante matchday: Titel und Tabs im gelben Seitenkopf (über volle Breite, mit
+  // Zurück-Knopf); klassisch unverändert über `contents`, das keine Box erzeugt.
+  return (
+    <div className={matchday ? '' : 'max-w-4xl'}>
+      {matchday ? (
+        <div className={`${PAGE_HEADER_TABS} mb-6`}>
+          <div className="max-w-4xl">
+            <h1 className={PAGE_TITLE}>{member.first_name}</h1>
+            <div className={`${TAB_BAR} mt-3`}>{tabButtons}</div>
+          </div>
+        </div>
+      ) : (
+        <>
+          <h1 className={`${PAGE_TITLE} mb-6`}>{member.first_name}</h1>
+          <div className={`${TAB_BAR} mb-6`}>{tabButtons}</div>
+        </>
+      )}
+      <div className={matchday ? 'max-w-4xl' : 'contents'}>
 
       {activeTab === 'profile' && (
         <>
@@ -199,6 +214,7 @@ export default function ChildProfilePage() {
       {activeTab === 'misc' && (
         <ProfileMiscTab />
       )}
+      </div>
     </div>
   )
 }

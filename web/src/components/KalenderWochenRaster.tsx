@@ -74,6 +74,8 @@ const EXPANDED_GROW = 4
 /** Farbe des Dauerbalkens je Typ. */
 const DURATION_BAR = { heim: 'bg-brand-accent', 'auswärts': 'bg-brand-text-muted', generisch: 'bg-brand-blue', training: 'bg-brand-green' } as const
 const TYPE_ICON = { heim: Home, 'auswärts': Plane, generisch: Calendar, training: Dumbbell } as const
+/** Marker je Typ für die Variante matchday (Regeln in matchday.css, Abschnitt Kalender). */
+const TILE_MARKER = { heim: 'ui-kal-heim', 'auswärts': 'ui-kal-aus', generisch: 'ui-kal-ev', training: 'ui-kal-tr' } as const
 
 function endMinOf(e: WeekEvent, startMin: number, defaultDurMin: number): number {
   const end = toMinutes(e.end)
@@ -139,10 +141,10 @@ export default function KalenderWochenRaster({
   return (
     <div>
       {/* Kopf: Wochentag + Datum, heute hervorgehoben */}
-      <div className="flex bg-brand-surface-card border-b border-brand-border-subtle">
+      <div className="flex bg-brand-surface-card border-b border-brand-border-subtle ui-kal-head">
         <div className={`${axisW} shrink-0`} />
         {days.map((d, i) => (
-          <div key={d.date} style={colStyle(d.date)} className="flex-1 min-w-0 flex items-center justify-center gap-1 py-2 text-xs font-semibold uppercase tracking-wide text-brand-text-muted transition-[flex-grow] duration-200">
+          <div key={d.date} style={colStyle(d.date)} className={`flex-1 min-w-0 flex items-center justify-center gap-1 py-2 text-xs font-semibold uppercase tracking-wide text-brand-text-muted transition-[flex-grow] duration-200 ui-kal-day${d.isToday ? ' ui-kal-today' : ''}`}>
             <button
               type="button"
               disabled={!cascade}
@@ -153,10 +155,10 @@ export default function KalenderWochenRaster({
               // Handy: Wochentag über dem Datum, sonst laufen die Köpfe schmaler Spalten ineinander.
               className={`inline-flex items-center uppercase disabled:cursor-default ${cascade ? 'flex-col gap-0.5 leading-none' : 'gap-1'}`}
             >
-              <span className={d.isToday ? 'text-brand-ink' : ''}>{WEEKDAYS[i]}</span>
-              <span className={d.isToday
-                ? 'inline-flex w-5 h-5 items-center justify-center rounded-full bg-brand-accent text-brand-ink'
-                : ''}>{Number(d.date.slice(8, 10))}</span>
+              <span className={`ui-kal-wd${d.isToday ? ' text-brand-ink' : ''}`}>{WEEKDAYS[i]}</span>
+              <span className={`ui-kal-date${d.isToday
+                ? ' inline-flex w-5 h-5 items-center justify-center rounded-full bg-brand-accent text-brand-ink'
+                : ''}`}>{Number(d.date.slice(8, 10))}</span>
             </button>
             {onAddDay && (
               <button
@@ -164,7 +166,7 @@ export default function KalenderWochenRaster({
                 onClick={() => onAddDay(d.date)}
                 aria-label={`Termin am ${d.date} anlegen`}
                 title="Termin anlegen"
-                className="hidden sm:inline-flex p-0.5 rounded-sm text-brand-text-subtle hover:text-brand-text hover:bg-brand-border-subtle"
+                className="hidden sm:inline-flex p-0.5 rounded-sm text-brand-text-subtle hover:text-brand-text hover:bg-brand-border-subtle ui-kal-add"
               >
                 <Plus className="w-3 h-3" />
               </button>
@@ -175,8 +177,8 @@ export default function KalenderWochenRaster({
 
       {/* Ganztagsband: mehrtägige Termine und Abwesenheiten */}
       {hasAllDay && (
-        <div className="flex border-b border-brand-border-subtle">
-          <div className={`${axisW} shrink-0 text-[9px] text-brand-text-subtle text-right pr-1 pt-1`}>ganzt.</div>
+        <div className="flex border-b border-brand-border-subtle ui-kal-allday">
+          <div className={`${axisW} shrink-0 text-[9px] text-brand-text-subtle text-right pr-1 pt-1 ui-kal-axis-label`}>ganzt.</div>
           {days.map(d => (
             <div key={d.date} style={colStyle(d.date)} className="flex-1 min-w-0 p-0.5 space-y-0.5 border-l border-brand-border-subtle transition-[flex-grow] duration-200">
               {d.allDay.map(a => (
@@ -185,7 +187,7 @@ export default function KalenderWochenRaster({
                   onPointerDown={e => e.stopPropagation()}
                   onClick={a.onClick}
                   title={a.title}
-                  className={`block w-full h-5 rounded-full border text-[10px] font-semibold px-1.5 truncate text-left leading-[18px] ${a.className}`}
+                  className={`block w-full h-5 rounded-full border text-[10px] font-semibold px-1.5 truncate text-left leading-[18px] ui-kal-adi ${a.className}`}
                 >
                   {a.label}
                 </button>
@@ -197,7 +199,7 @@ export default function KalenderWochenRaster({
 
       {/* Zeitraster */}
       <div className="flex">
-        <div className={`${axisW} shrink-0 relative`} style={{ height }}>
+        <div className={`${axisW} shrink-0 relative ui-kal-axis`} style={{ height }}>
           {Array.from({ length: endH - startH - 1 }, (_, i) => (
             <div key={i} className="absolute right-1 -translate-y-1/2 text-[10px] text-brand-text-subtle" style={{ top: (i + 1) * hourPx }}>
               {startH + i + 1}:00
@@ -221,7 +223,7 @@ export default function KalenderWochenRaster({
             <div
               key={d.date}
               data-testid={`kalender-tag-${d.date}`}
-              className={`@container relative flex-1 min-w-0 border-l border-brand-border-subtle transition-[flex-grow] duration-200 ${d.isToday ? 'bg-brand-accent/5' : ''}`}
+              className={`@container relative flex-1 min-w-0 border-l border-brand-border-subtle transition-[flex-grow] duration-200 ui-kal-col ${d.isToday ? 'bg-brand-accent/5 ui-kal-col-today' : ''}`}
               style={{ height, ...colStyle(d.date) }}
             >
               {Array.from({ length: endH - startH }, (_, i) => (
@@ -301,7 +303,7 @@ function TerminBlock({ e, style, top, height, meetTop, raised, highlighted, dura
       {/* Vorlauf vom Treffen bis zum Anwurf: hell, gestrichelt, über dem Block */}
       {meetTop != null && (
         <div
-          className="absolute rounded-t-md border border-dashed border-b-0 border-brand-text-subtle/60 bg-brand-white/80 text-brand-text-muted overflow-hidden"
+          className="absolute rounded-t-md border border-dashed border-b-0 border-brand-text-subtle/60 bg-brand-white/80 text-brand-text-muted overflow-hidden ui-kal-meet"
           style={{ ...style, top: meetTop, height: top - meetTop }}
           title={`Treff ${e.meetTime}`}
         >
@@ -317,26 +319,26 @@ function TerminBlock({ e, style, top, height, meetTop, raised, highlighted, dura
         onPointerDown={ev => ev.stopPropagation()}
         onClick={onActivate}
         title={e.title}
-        className={`absolute text-left p-1 pl-1.5 @tile-sm:pl-2 rounded-b-md ${meetTop == null ? 'rounded-t-md' : ''} text-xs overflow-hidden border bg-brand-white ${
+        className={`absolute text-left p-1 pl-1.5 @tile-sm:pl-2 rounded-b-md ${meetTop == null ? 'rounded-t-md' : ''} text-xs overflow-hidden border bg-brand-white ui-kal-tile ${TILE_MARKER[e.kind]}${e.cancelled ? ' ui-kal-cancelled' : ''} ${
           e.cancelled ? 'border-brand-border-subtle text-brand-text-subtle' : border
         } ${raised ? 'shadow-sm' : ''} ${highlighted ? 'ring-2 ring-brand-accent' : ''}`}
         style={{ ...style, top, height }}
       >
-        <div className={`absolute inset-0 ${e.cancelled ? 'bg-brand-surface-card' : tint}`} />
+        <div className={`absolute inset-0 ui-kal-tint ${e.cancelled ? 'bg-brand-surface-card' : tint}`} />
         {/* Dauerbalken: echte Dauer eines Termins, der kürzer als die Mindesthöhe ist. */}
         {durationH != null && (
           <>
-            <div data-testid="dauerbalken" className={`absolute left-0 top-0 w-[3px] ${DURATION_BAR[e.kind]}`} style={{ height: durationH }} />
+            <div data-testid="dauerbalken" className={`absolute left-0 top-0 w-[3px] ui-kal-dur ${DURATION_BAR[e.kind]}`} style={{ height: durationH }} />
             <div className="absolute left-0 w-1.5 border-t-2 border-brand-text-muted" style={{ top: durationH }} />
           </>
         )}
         <div className={`relative ${e.cancelled ? 'opacity-60 line-through' : ''}`}>
           <div className="flex items-center gap-1">
-            <Icon className={`w-3 h-3 shrink-0 ${e.kind === 'training' ? getEventColors('training').pillIcon : 'text-brand-text-muted'}`} />
-            <span className="hidden @tile-sm:inline font-semibold truncate text-brand-text">{e.label}</span>
+            <Icon className={`w-3 h-3 shrink-0 ui-kal-icon ${e.kind === 'training' ? getEventColors('training').pillIcon : 'text-brand-text-muted'}`} />
+            <span className="hidden @tile-sm:inline font-semibold truncate text-brand-text ui-kal-label">{e.label}</span>
           </div>
-          <div className="@tile-sm:hidden font-semibold truncate text-brand-text text-[10px] leading-tight">{e.label}</div>
-          <div className="text-brand-text-subtle leading-tight text-[10px] @tile-sm:text-xs truncate">
+          <div className="@tile-sm:hidden font-semibold truncate text-brand-text text-[10px] leading-tight ui-kal-label">{e.label}</div>
+          <div className="text-brand-text-subtle leading-tight text-[10px] @tile-sm:text-xs truncate ui-kal-time">
             {/* Schmal: Beginn und Ende untereinander, sonst passt das Ende nicht. */}
             <span className="@tile-sm:hidden">
               {e.start}
@@ -345,10 +347,10 @@ function TerminBlock({ e, style, top, height, meetTop, raised, highlighted, dura
             <span className="hidden @tile-sm:inline">{time}</span>
           </div>
           {e.opponent && (
-            <div className="hidden @tile-md:block truncate text-brand-text-muted leading-tight">{e.opponent}</div>
+            <div className="hidden @tile-md:block truncate text-brand-text-muted leading-tight ui-kal-sub">{e.opponent}</div>
           )}
           {e.meetPrevDay && e.meetTime && (
-            <div className="flex items-center gap-0.5 text-brand-text-muted leading-tight text-[10px] @tile-sm:text-xs">
+            <div className="flex items-center gap-0.5 text-brand-text-muted leading-tight text-[10px] @tile-sm:text-xs ui-kal-sub">
               <Flag className="w-2.5 h-2.5 @tile-sm:w-3 @tile-sm:h-3 shrink-0" />
               <span className="truncate">{e.meetTime} (Vortag)</span>
             </div>
@@ -356,31 +358,31 @@ function TerminBlock({ e, style, top, height, meetTop, raised, highlighted, dura
           {((e.openSlots ?? 0) > 0 || e.slotsFilled || note !== '') && (
             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 leading-tight mt-0.5">
               {(e.openSlots ?? 0) > 0 ? (
-                <span className="inline-flex items-center gap-0.5 text-brand-danger font-semibold" aria-label={`${e.openSlots} Dienste offen`}>
+                <span className="inline-flex items-center gap-0.5 text-brand-danger font-semibold ui-kal-open" aria-label={`${e.openSlots} Dienste offen`}>
                   <ClipboardList className="w-3 h-3 shrink-0" />{e.openSlots}
                 </span>
               ) : e.slotsFilled ? (
-                <span className="inline-flex items-center text-brand-text-subtle" aria-label="Dienste besetzt">
+                <span className="inline-flex items-center text-brand-text-subtle ui-kal-sub" aria-label="Dienste besetzt">
                   <ClipboardCheck className="w-3 h-3 shrink-0" />
                 </span>
               ) : null}
               {note !== '' && (
-                <span className="inline-flex items-center text-brand-text-muted" aria-label="Hinweis vorhanden">
+                <span className="inline-flex items-center text-brand-text-muted ui-kal-sub" aria-label="Hinweis vorhanden">
                   <StickyNote className="w-3 h-3 shrink-0" />
                 </span>
               )}
             </div>
           )}
           {!e.cancelled && (
-            <div className="hidden @tile-sm:flex items-center gap-1 leading-tight mt-0.5">
+            <div className="hidden @tile-sm:flex items-center gap-1 leading-tight mt-0.5 ui-kal-counts">
               {e.rsvpLocked ? (
-                <span className="inline-flex items-center gap-0.5 text-brand-danger" title="Durch Abwesenheit gesetzt">
+                <span className="inline-flex items-center gap-0.5 text-brand-danger ui-kal-mine" title="Durch Abwesenheit gesetzt">
                   <X className="w-2.5 h-2.5" />
                 </span>
               ) : (
                 <>
-                  <span className="inline-flex items-center gap-0.5 text-brand-green"><Check className="w-2.5 h-2.5" />{e.confirmed ?? 0}</span>
-                  <span className="inline-flex items-center gap-0.5 text-brand-danger"><X className="w-2.5 h-2.5" />{e.declined ?? 0}</span>
+                  <span className="inline-flex items-center gap-0.5 text-brand-green ui-kal-yes"><Check className="w-2.5 h-2.5" />{e.confirmed ?? 0}</span>
+                  <span className="inline-flex items-center gap-0.5 text-brand-danger ui-kal-no"><X className="w-2.5 h-2.5" />{e.declined ?? 0}</span>
                 </>
               )}
             </div>

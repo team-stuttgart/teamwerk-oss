@@ -4,6 +4,8 @@ import { api } from '../lib/api'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import { SUBSECTION_TITLE } from '../lib/typography'
 import { CARD } from '../lib/buttonStyles'
+import { useUiVariant } from '../lib/uiVariant'
+import Stamp from './ui/Stamp'
 
 interface Counts {
   member_id: number
@@ -73,20 +75,20 @@ function PillarBlock({ title, present, excused, missed }: { title: string; prese
     { key: 'missed', n: missed, label: 'fehlt', icon: <X className="w-4 h-4 text-brand-danger" /> },
   ]
   return (
-    <div className={`${CARD} p-6`}>
+    <div className={`${CARD} p-6 ui-att-block`}>
       <div className="flex items-baseline justify-between mb-3">
         <h3 className={SUBSECTION_TITLE}>{title}</h3>
         <span className="text-sm text-brand-text-muted">{total} {total === 1 ? 'Termin' : 'Termine'}</span>
       </div>
       <StackedBar present={present} excused={excused} missed={missed} />
-      <div className="mt-3 grid grid-cols-3 gap-2 text-sm">
+      <div className="mt-3 grid grid-cols-3 gap-2 text-sm ui-att-pillars">
         {pillars.map(p => (
-          <div key={p.key} data-testid={`pillar-${p.key}`} className="flex flex-col">
-            <span className="inline-flex items-center gap-1 text-brand-text">
+          <div key={p.key} data-testid={`pillar-${p.key}`} className={`flex flex-col ui-att-pillar ui-att-${p.key}`}>
+            <span className="inline-flex items-center gap-1 text-brand-text ui-att-label">
               {p.icon} {p.label}
             </span>
-            <span className="text-brand-text">
-              <span className="font-semibold">{share(p.n, total) ?? '–'}</span>
+            <span className="text-brand-text ui-att-value">
+              <span className="font-semibold ui-att-share">{share(p.n, total) ?? '–'}</span>
               <span className="text-brand-text-muted"> ({p.n})</span>
             </span>
           </div>
@@ -97,6 +99,7 @@ function PillarBlock({ title, present, excused, missed }: { title: string; prese
 }
 
 function CategoryBadge({ category }: { category: Category }) {
+  const matchday = useUiVariant() === 'matchday'
   const map: Record<Category, { label: string; cls: string }> = {
     present: { label: 'anwesend', cls: 'bg-brand-green text-white' },
     excused: { label: 'entschuldigt', cls: 'bg-brand-accent text-brand-ink' },
@@ -106,13 +109,17 @@ function CategoryBadge({ category }: { category: Category }) {
     unavailable: { label: 'abgemeldet', cls: 'bg-brand-border-subtle text-brand-text-muted' },
   }
   const { label, cls } = map[category]
+  if (matchday) {
+    const tone = category === 'present' ? 'ok' : category === 'missed' ? 'danger' : category === 'excused' ? 'accent' : 'muted'
+    return <Stamp tone={tone}>{label}</Stamp>
+  }
   return <span className={`px-2 py-0.5 rounded-sm text-xs font-medium whitespace-nowrap ${cls}`}>{label}</span>
 }
 
 function EventTable({ title, events }: { title: string; events: EventDetail[] }) {
   const hasUnavailable = events.some(e => e.category === 'unavailable')
   return (
-    <div className={`${CARD} overflow-hidden`}>
+    <div className={`${CARD} overflow-hidden ui-att-events`}>
       <div className="px-6 py-4 border-b border-brand-border-subtle">
         <h3 className={SUBSECTION_TITLE}>{title}</h3>
       </div>

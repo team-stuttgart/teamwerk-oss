@@ -1,3 +1,4 @@
+import DayBlock from '../components/DayBlock'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../lib/api'
@@ -75,12 +76,13 @@ export default function MatchReportPendingListPage() {
                             return (
                                 <li
                                     key={item.id}
-                                    className="p-4 hover:bg-brand-table-select transition-colors cursor-pointer"
+                                    className="p-4 hover:bg-brand-table-select transition-colors cursor-pointer ui-rcard"
                                     onClick={() => navigate(`/spielberichte/${item.id}`)}
                                 >
-                                    <div className="flex items-start justify-between gap-3">
+                                    <DayBlock date={item.match_date} />
+                                    <div className="flex items-start justify-between gap-3 ui-rcard-main">
                                         <div className="flex items-start gap-3">
-                                            <FileText className="w-5 h-5 mt-0.5 text-brand-text-muted shrink-0" />
+                                            <FileText className="w-5 h-5 mt-0.5 text-brand-text-muted shrink-0 ui-rcard-ico" />
                                             <div>
                                                 <div className="font-medium text-brand-text">
                                                     {item.opponent}
@@ -103,7 +105,7 @@ export default function MatchReportPendingListPage() {
                                         <div className="flex items-center gap-2 shrink-0">
                                             {overdue && (
                                                 <span
-                                                    className="inline-flex items-center gap-1 bg-brand-danger-light text-brand-danger text-xs font-medium rounded-full px-2 py-0.5"
+                                                    className="inline-flex items-center gap-1 bg-brand-danger-light text-brand-danger text-xs font-medium rounded-full px-2 py-0.5 ui-rcard-late"
                                                     title={`Seit ${age} Tagen offen`}
                                                 >
                                                     <AlertTriangle className="w-3 h-3" />

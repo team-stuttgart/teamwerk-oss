@@ -14,6 +14,7 @@ import { ProfilTrainingstagebuchContent } from './ProfilTrainingstagebuchPage'
 import { PAGE_HEADER_TABS, TAB, TAB_ACTIVE, TAB_BAR, TAB_INACTIVE } from '../lib/buttonStyles'
 import { PAGE_TITLE } from '../lib/typography'
 import { useClubFunctions } from '../hooks/useClubFunctions'
+import { useUiVariant } from '../lib/uiVariant'
 
 export interface Member {
   id: number; first_name: string; last_name: string
@@ -65,6 +66,7 @@ type TabName = 'account' | 'profile' | 'member' | 'banking' | 'anwesenheit' | 't
 
 export default function ProfilePage() {
   const { user, logout } = useAuth()
+  const matchday = useUiVariant() === 'matchday'
   const [activeTab, setActiveTab] = useState<TabName>(() => {
     const saved = localStorage.getItem('profileTab')
     return (saved as TabName) || 'account'
@@ -152,6 +154,13 @@ export default function ProfilePage() {
       </div>
 
       <div className="max-w-4xl">
+      {/* Nur Variante matchday: Kopf mit Initialen-Kreis und Namen (klassisch ohne diesen Block). */}
+      {matchday && ownMember && (
+        <div className="ui-profile-head">
+          <span className="ui-avatar">{`${ownMember.first_name[0] ?? ''}${ownMember.last_name[0] ?? ''}`}</span>
+          <span className="ui-profile-name">{`${ownMember.first_name} ${ownMember.last_name}`}</span>
+        </div>
+      )}
       {/* Tab Content */}
       {activeTab === 'account' && <ProfileAccountTab user={user} logout={logout} recoveryEmail={recoveryEmail} />}
       {activeTab === 'profile' && (

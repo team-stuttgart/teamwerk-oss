@@ -33,7 +33,7 @@ export default function ChatImageGrid({
       <AuthImage
         url={m.url}
         alt={alt}
-        className={`${className} max-w-full rounded-lg cursor-pointer`}
+        className={`${className} max-w-full rounded-lg cursor-pointer ui-chat-img`}
         onClick={() => onOpen(0)}
         naturalWidth={m.width}
         naturalHeight={m.height}
@@ -64,7 +64,7 @@ export default function ChatImageGrid({
                 : `${alt} ${i + 1} von ${media.length}`
             }
             data-testid="chat-image-tile"
-            className={`relative overflow-hidden rounded-md bg-brand-surface-card ${
+            className={`relative overflow-hidden rounded-md bg-brand-surface-card ui-chat-tile ${
               wide ? "col-span-2 aspect-2/1" : "aspect-square"
             }`}
           >

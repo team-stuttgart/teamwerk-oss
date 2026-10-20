@@ -5,6 +5,7 @@ import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import { FileText, Plus, ExternalLink } from 'lucide-react'
 import { BTN_PRIMARY, BTN_SMALL, CARD, PAGE_HEADER } from '../lib/buttonStyles'
 import { MATCH_REPORT_STATE_LABEL, type MatchReportState } from '../lib/matchReportState'
+import DayBlock from '../components/DayBlock'
 import { OVERLINE, PAGE_TITLE } from '../lib/typography'
 
 type ReportItem = {
@@ -95,9 +96,10 @@ export default function MatchReportListPage() {
                         {openSlots.map(slot => (
                             <li
                                 key={slot.slot_id}
-                                className={`${CARD} p-4 flex items-center justify-between gap-3`}
+                                className={`${CARD} p-4 flex items-center justify-between gap-3 ui-rcard`}
                             >
-                                <div>
+                                <DayBlock date={slot.match_date} />
+                                <div className="ui-rcard-main">
                                     <div className="text-sm font-medium text-brand-text">
                                         {formatDate(slot.match_date)} — {slot.opponent}
                                     </div>
@@ -133,10 +135,11 @@ export default function MatchReportListPage() {
                         {reports.map(r => (
                             <li
                                 key={r.id}
-                                className={`${CARD} p-4 flex items-center justify-between gap-3`}
+                                className={`${CARD} p-4 flex items-center justify-between gap-3 ui-rcard`}
                             >
-                                <div className="flex items-start gap-3">
-                                    <FileText className="w-5 h-5 text-brand-text-muted mt-0.5" />
+                                <DayBlock date={r.match_date} />
+                                <div className="flex items-start gap-3 ui-rcard-main">
+                                    <FileText className="w-5 h-5 text-brand-text-muted mt-0.5 ui-rcard-ico" />
                                     <div>
                                         <div className="text-sm font-medium text-brand-text">
                                             {formatDate(r.match_date)} — {r.opponent}

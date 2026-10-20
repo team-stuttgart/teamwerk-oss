@@ -204,7 +204,7 @@ function TemplateForm({ template, onChange, dutyTypes, teams, ausrichter }: {
         </div>
       </div>
 
-      <div className="bg-brand-surface-card rounded-xl border border-brand-border-subtle p-4">
+      <div className="bg-brand-surface-card rounded-xl border border-brand-border-subtle p-4 ui-card">
         <div className="flex items-center justify-between mb-4 gap-3">
           <h3 className={SUBSECTION_TITLE}>Dienst-Einträge</h3>
           <div className="relative shrink-0">
@@ -644,7 +644,7 @@ export default function AdminDutyTemplatesPage() {
       </div>
 
       <div className="max-w-4xl">
-      <div className={`${CARD} overflow-hidden mb-6`}>
+      <div className={`${CARD} overflow-hidden mb-6 ui-admtable`}>
         {templates.length === 0 ? (
           <p className="text-sm text-brand-text-subtle text-center py-10 italic">
             Keine Vorlagen vorhanden — lege eine neue an.
@@ -674,7 +674,7 @@ export default function AdminDutyTemplatesPage() {
                       </button>
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`inline-flex px-2 py-0.5 rounded-sm text-xs font-medium ${typeBadge[t.template_type] ?? ''}`}>
+                      <span className={`inline-flex px-2 py-0.5 rounded-sm text-xs font-medium ui-stamp ui-stamp-accent ${typeBadge[t.template_type] ?? ''}`}>
                         {typeLabel[t.template_type] ?? t.template_type}
                       </span>
                     </td>

@@ -16,32 +16,32 @@
  */
 
 /** `<h1>` einer App-Seite, auch auf Detailseiten. */
-export const PAGE_TITLE = 'text-2xl font-bold text-brand-text'
+export const PAGE_TITLE = 'text-2xl font-bold text-brand-text ui-t-page'
 
 /**
  * Kartentitel auf Einstiegsseiten (Anmelden, Registrieren, Passwort). Eine
  * Stufe unter dem Seitentitel, weil darüber schon die „TeamWERK“-Marke in
  * Seitentitelgröße steht — zwei 24-px-Zeilen übereinander konkurrieren.
  */
-export const ENTRY_TITLE = 'text-xl font-bold text-brand-text'
+export const ENTRY_TITLE = 'text-xl font-bold text-brand-text ui-t-entry'
 
 /** Kopf eines Modals oder Dialogs. */
-export const MODAL_TITLE = 'text-lg font-bold text-brand-text'
+export const MODAL_TITLE = 'text-lg font-bold text-brand-text ui-t-modal'
 
 /** Abschnitt einer Seite bzw. Kopf einer Karte. */
-export const SECTION_TITLE = 'text-lg font-semibold text-brand-text'
+export const SECTION_TITLE = 'text-lg font-semibold text-brand-text ui-t-section'
 
 /** Gliederung innerhalb eines Abschnitts oder Modals. */
-export const SUBSECTION_TITLE = 'text-base font-semibold text-brand-text'
+export const SUBSECTION_TITLE = 'text-base font-semibold text-brand-text ui-t-sub'
 
 /** Kleine Versal-Überschrift über einer Gruppe — bewusst wie der Tabellenkopf. */
-export const OVERLINE = 'text-xs font-semibold uppercase text-brand-text-muted'
+export const OVERLINE = 'text-xs font-semibold uppercase text-brand-text-muted ui-t-over'
 
 const MENU_ITEM_BASE =
   'w-full flex items-center gap-2 text-left px-4 py-2.5 text-sm transition-colors'
 
 /** Eintrag in einem Dropdown- oder Aktionsmenü (`role="menuitem"`). */
-export const MENU_ITEM = `${MENU_ITEM_BASE} text-brand-text hover:bg-brand-surface-card`
+export const MENU_ITEM = `${MENU_ITEM_BASE} text-brand-text hover:bg-brand-surface-card ui-menu`
 
 /** Destruktiver Menüeintrag — unterscheidet sich nur in der Farbe. */
-export const MENU_ITEM_DANGER = `${MENU_ITEM_BASE} text-brand-danger hover:bg-brand-danger-light`
+export const MENU_ITEM_DANGER = `${MENU_ITEM_BASE} text-brand-danger hover:bg-brand-danger-light ui-menu ui-menu-danger`

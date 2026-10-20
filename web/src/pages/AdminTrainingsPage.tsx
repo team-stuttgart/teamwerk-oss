@@ -449,7 +449,7 @@ export default function AdminTrainingsPage() {
           ) : (
             <div className="space-y-3">
               {series.map(s => (
-                <div key={s.id} className={`${CARD} overflow-hidden`}>
+                <div key={s.id} className={`${CARD} overflow-hidden ui-admtable`}>
                   <div className="p-4 cursor-pointer hover:bg-white/40 transition-colors" onClick={() => toggleExpand(s)}>
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex items-start gap-3 min-w-0">
@@ -543,7 +543,7 @@ export default function AdminTrainingsPage() {
               <p className="text-brand-text-muted">Keine Einzeltermine vorhanden.</p>
             </div>
           ) : (
-            <div className={`${CARD} overflow-hidden`}>
+            <div className={`${CARD} overflow-hidden ui-admtable`}>
               <ul className="divide-y divide-brand-border-subtle">
                 {standalone.map(s => (
                   <li key={s.id}
