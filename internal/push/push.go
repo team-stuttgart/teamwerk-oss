@@ -8,6 +8,7 @@ import (
 
 	webpush "github.com/SherClockHolmes/webpush-go"
 
+	"github.com/UlrichFrank/teamwerk-oss/internal/background"
 	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
 )
 
@@ -57,12 +58,6 @@ var SendToUsers = func(db *sql.DB, cfg *appconfig.Config, userIDs []int, title, 
 	}
 	defer rows.Close()
 
-	type sub struct {
-		id       int
-		endpoint string
-		p256dh   string
-		auth     string
-	}
 	var subs []sub
 	for rows.Next() {
 		var s sub
@@ -76,33 +71,7 @@ var SendToUsers = func(db *sql.DB, cfg *appconfig.Config, userIDs []int, title, 
 		"url":   url,
 	})
 
-	for _, s := range subs {
-		// Alt-Abos aus der Zeit vor der Endpoint-Prüfung nie anfragen.
-		if !ValidEndpoint(s.endpoint) {
-			slog.Warn("push endpoint not allowed, skipping", "subscription", s.id)
-			continue
-		}
-		resp, err := sendNotification(payload, &webpush.Subscription{
-			Endpoint: s.endpoint,
-			Keys: webpush.Keys{
-				P256dh: s.p256dh,
-				Auth:   s.auth,
-			},
-		}, &webpush.Options{
-			VAPIDPublicKey:  cfg.VAPIDPublicKey,
-			VAPIDPrivateKey: cfg.VAPIDPrivateKey,
-			Subscriber:      cfg.VAPIDEmail,
-			TTL:             3600,
-			Urgency:         webpush.UrgencyHigh,
-			HTTPClient:      httpClient,
-		})
-		if err != nil {
-			slog.Error("push send failed", "subscription", s.id, "error", err)
-			continue
-		}
-		resp.Body.Close()
-		handlePushResponse(db, s.id, resp.StatusCode)
-	}
+	sendToSubs(db, cfg, subs, payload)
 }
 
 // BuildBadgePayload encodes the JSON push payload with a `badge` field.
@@ -134,12 +103,6 @@ func SendToUserWithBadge(db *sql.DB, cfg *appconfig.Config, userID int, title, b
 	}
 	defer rows.Close()
 
-	type sub struct {
-		id       int
-		endpoint string
-		p256dh   string
-		auth     string
-	}
 	var subs []sub
 	for rows.Next() {
 		var s sub
@@ -149,11 +112,30 @@ func SendToUserWithBadge(db *sql.DB, cfg *appconfig.Config, userID int, title, b
 
 	payload := BuildBadgePayload(title, body, url, badge)
 
-	for _, s := range subs {
+	sendToSubs(db, cfg, subs, payload)
+}
+
+// sendParallel begrenzt gleichzeitige Push-Requests je Versand. Vorher liefen
+// sie strikt nacheinander (Team-Absage mit ~150 Subscriptions: 15–45 s, im
+// Scheduler länger als ein Cron-Tick).
+const sendParallel = 8
+
+type sub struct {
+	id       int
+	endpoint string
+	p256dh   string
+	auth     string
+}
+
+// sendToSubs schickt payload an alle subs, höchstens sendParallel gleichzeitig,
+// und räumt dauerhaft ungültige Subscriptions ab.
+func sendToSubs(db *sql.DB, cfg *appconfig.Config, subs []sub, payload []byte) {
+	background.Each("push.send", len(subs), sendParallel, func(i int) {
+		s := subs[i]
 		// Alt-Abos aus der Zeit vor der Endpoint-Prüfung nie anfragen.
 		if !ValidEndpoint(s.endpoint) {
 			slog.Warn("push endpoint not allowed, skipping", "subscription", s.id)
-			continue
+			return
 		}
 		resp, err := sendNotification(payload, &webpush.Subscription{
 			Endpoint: s.endpoint,
@@ -171,9 +153,9 @@ func SendToUserWithBadge(db *sql.DB, cfg *appconfig.Config, userID int, title, b
 		})
 		if err != nil {
 			slog.Error("push send failed", "subscription", s.id, "error", err)
-			continue
+			return
 		}
 		resp.Body.Close()
 		handlePushResponse(db, s.id, resp.StatusCode)
-	}
+	})
 }

@@ -2,10 +2,13 @@ package push
 
 import (
 	"database/sql"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	webpush "github.com/SherClockHolmes/webpush-go"
 	_ "modernc.org/sqlite"
@@ -161,5 +164,52 @@ func TestValidEndpoint(t *testing.T) {
 		if ValidEndpoint(u) {
 			t.Errorf("ValidEndpoint(%q) = true, want false", u)
 		}
+	}
+}
+
+// TestSendToUsers_ParallelBegrenztUndVollstaendig: viele Subscriptions gehen
+// alle raus, aber nie mehr als sendParallel gleichzeitig; das Aufräumen bei
+// 410 greift für jede einzelne.
+func TestSendToUsers_ParallelBegrenztUndVollstaendig(t *testing.T) {
+	db := newSubDB(t)
+	// :memory: gilt je Verbindung — die parallelen Aufräum-Deletes müssen
+	// dieselbe Verbindung nutzen.
+	db.SetMaxOpenConns(1)
+	const n = 30
+	users := make([]int, n)
+	for i := range n {
+		users[i] = i + 1
+		if _, err := db.Exec(
+			`INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth) VALUES (?, ?, 'p', 'a')`,
+			i+1, fmt.Sprintf("https://fcm.googleapis.com/fcm/send/test-%d", i)); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	var active, peak, calls atomic.Int64
+	orig := sendNotification
+	sendNotification = func(_ []byte, _ *webpush.Subscription, _ *webpush.Options) (*http.Response, error) {
+		cur := active.Add(1)
+		for p := peak.Load(); cur > p && !peak.CompareAndSwap(p, cur); p = peak.Load() {
+		}
+		time.Sleep(5 * time.Millisecond)
+		active.Add(-1)
+		calls.Add(1)
+		return &http.Response{StatusCode: http.StatusGone, Body: io.NopCloser(strings.NewReader(""))}, nil
+	}
+	t.Cleanup(func() { sendNotification = orig })
+
+	SendToUsers(db, testCfg(), users, "t", "b", "/x")
+
+	if calls.Load() != n {
+		t.Fatalf("%d von %d Subscriptions angefragt", calls.Load(), n)
+	}
+	if p := peak.Load(); p > sendParallel || p < 2 {
+		t.Fatalf("gleichzeitig maximal %d, erwartet 2..%d", p, sendParallel)
+	}
+	var left int
+	db.QueryRow(`SELECT COUNT(*) FROM push_subscriptions`).Scan(&left)
+	if left != 0 {
+		t.Fatalf("%d Subscriptions nach 410 übrig", left)
 	}
 }
