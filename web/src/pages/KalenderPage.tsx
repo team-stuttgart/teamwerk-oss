@@ -28,6 +28,7 @@ import EventInfoModal from '../components/EventInfoModal'
 import SpieltagDetailModal from '../components/SpieltagDetailModal'
 import VenuePicker, { Venue as VenueType } from '../components/VenuePicker'
 import RsvpDefaultsEditor, { type RsvpDefault } from '../components/RsvpDefaultsEditor'
+import TrainingGameToggle from '../components/TrainingGameToggle'
 import RegenSummaryCard, { RegenSummary } from '../components/RegenSummaryCard'
 import H4AImportModal from '../components/H4AImportModal'
 import DutyBulkRegenModal, { BulkRegenResult } from '../components/DutyBulkRegenModal'
@@ -258,6 +259,7 @@ export default function KalenderPage() {
   const [selectedDate, setSelectedDate] = useState('')
   const [selectedTime, setSelectedTime] = useState('15:00')
   const [selectedOpponent, setSelectedOpponent] = useState('')
+  const [isTrainingGame, setIsTrainingGame] = useState(false)
   const [selectedTeamIds, setSelectedTeamIds] = useState<number[]>([])
   // Ziel eines Trainings ist entweder eine Mannschaft (selectedTeamIds) oder eine
   // Übungsgruppe (kader_id). Nie beides — der Setter unten hält das auseinander.
@@ -850,6 +852,7 @@ export default function KalenderPage() {
         opponent: selectedOpponent,
         team_ids: selectedTeamIds,
         event_type: eventType,
+        is_training: eventType === 'generisch' ? undefined : isTrainingGame,
         template_id: selectedTemplate,
         venue_id: selectedVenueId,
         rsvp_default_players: gameDefaultPlayers,
@@ -1085,6 +1088,7 @@ export default function KalenderPage() {
     setSelectedEndTime('16:00')
     setSelectedEndDate('')
     setSelectedOpponent('')
+    setIsTrainingGame(false)
     setSelectedTeamIds([])
     setSelectedPracticeGroupId(null)
     setSelectedTemplate(null)
@@ -1521,6 +1525,9 @@ export default function KalenderPage() {
                       <input type="text" value={selectedOpponent} onChange={e => setSelectedOpponent(e.target.value)}
                         placeholder="Name des Gegners" className={INPUT} />
                     </div>
+                  )}
+                  {eventType !== 'generisch' && (
+                    <TrainingGameToggle checked={isTrainingGame} onChange={setIsTrainingGame} />
                   )}
                   {eventType === 'generisch' && (
                     <div>

@@ -8,6 +8,7 @@ import { useDialogA11y } from '../lib/useDialogA11y'
 import VenuePicker from './VenuePicker'
 import RsvpDefaultsEditor, { type RsvpDefault } from './RsvpDefaultsEditor'
 import DeleteReasonFields, { deletionPayload } from './DeleteReasonFields'
+import TrainingGameToggle from './TrainingGameToggle'
 
 interface TeamRef {
   id: number
@@ -22,6 +23,7 @@ interface Game {
   end_date?: string | null
   opponent: string
   event_type: string
+  is_training?: boolean
   template_id?: number | null
   teams?: TeamRef[]
   venue?: { id: number; name: string; street: string; city: string; postal_code: string; note: string } | null
@@ -65,6 +67,7 @@ export default function GameEditModal({ game, onClose, onSaved, onDeleted }: Pro
   const [endTime, setEndTime] = useState(game.end_time ?? '')
   const [endDate, setEndDate] = useState(game.end_date ? game.end_date.slice(0, 10) : '')
   const [eventType, setEventType] = useState(game.event_type)
+  const [isTraining, setIsTraining] = useState(game.is_training ?? false)
   const [venueId, setVenueId] = useState<number | null>(game.venue?.id ?? null)
   const [rsvpDefaultPlayers, setRsvpDefaultPlayers] = useState<RsvpDefault>(game.rsvp_default_players ?? 'none')
   const [rsvpDefaultExtended, setRsvpDefaultExtended] = useState<RsvpDefault>(game.rsvp_default_extended ?? 'none')
@@ -137,6 +140,7 @@ export default function GameEditModal({ game, onClose, onSaved, onDeleted }: Pro
         end_date: endDate || null,
         opponent,
         event_type: eventType,
+        is_training: eventType === 'generisch' ? false : isTraining,
         venue_id: venueId,
         team_ids: selectedTeamIds.length > 0 ? selectedTeamIds : undefined,
         rsvp_default_players: rsvpDefaultPlayers,
@@ -222,6 +226,7 @@ export default function GameEditModal({ game, onClose, onSaved, onDeleted }: Pro
               <p className="text-xs text-brand-danger mt-1">Enddatum muss nach dem Startdatum liegen.</p>
             )}
           </div>
+          {!isGeneric && <TrainingGameToggle checked={isTraining} onChange={setIsTraining} />}
           <div>
             <label className="block text-sm font-medium text-brand-text-muted mb-2">
               {isGeneric ? 'Mannschaften' : 'Mannschaft'}
