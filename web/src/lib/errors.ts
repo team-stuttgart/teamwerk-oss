@@ -59,6 +59,16 @@ const CODE_MESSAGES: Record<string, string> = {
   invalid_event_type: 'Ungültige Terminart',
   invalid_duty_type_id: 'Ungültiger Diensttyp',
 
+  // Anzeigetafel (scoreboard)
+  scoreboard_closed: 'Der Spieltag ist vorbei, die Tafel ist abgeschlossen',
+  operator_busy: 'Ein anderer Zeitnehmer bedient die Tafel gerade',
+  scoreboard_missing: 'Die Tafel ist noch nicht eingerichtet',
+  period_has_events: 'Dieser Abschnitt hat schon Ereignisse und bleibt',
+  not_latest_event: 'Nur das jüngste Ereignis lässt sich zurücknehmen',
+  last_period: 'Das war der letzte Abschnitt',
+  invalid_period: 'Ungültiger Abschnitt',
+  training_not_for_generic: 'Ein Termin vom Typ „Sonstiges“ kann kein Trainingsspiel sein',
+
   // Passwort-Richtlinie (auth, passwort-rotation)
   password_too_short: 'Das Passwort ist zu kurz (mindestens 12 Zeichen)',
   password_too_long: 'Das Passwort ist zu lang (höchstens 72 Byte)',
