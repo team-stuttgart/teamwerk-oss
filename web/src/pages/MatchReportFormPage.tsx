@@ -9,7 +9,8 @@ import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import { useAuth } from '../contexts/AuthContext'
 import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, BTN_SMALL, CARD, INPUT, MODAL } from '../lib/buttonStyles'
 import { MATCH_REPORT_STATE_LABEL, type MatchReportState } from '../lib/matchReportState'
-import { MODAL_TITLE, PAGE_TITLE } from '../lib/typography'
+import { MODAL_TITLE } from '../lib/typography'
+import { PageHeader } from '../components/ui'
 
 const MAX_IMAGES = 10
 
@@ -309,12 +310,16 @@ export default function MatchReportFormPage() {
 
     return (
         <div className="space-y-4 sm:space-y-6 ui-mr">
-            <div className="flex items-center justify-between gap-4 flex-wrap">
-                <h1 className={PAGE_TITLE}>Spielbericht</h1>
-                <span className="inline-flex rounded-full px-2 py-0.5 text-xs font-medium bg-brand-border-subtle text-brand-text-muted ui-mr-state">
-                    {MATCH_REPORT_STATE_LABEL[report.state] ?? report.state}
-                </span>
-            </div>
+            <PageHeader
+                title="Spielbericht"
+                actions={
+                    <span className="inline-flex rounded-full px-2 py-0.5 text-xs font-medium bg-brand-border-subtle text-brand-text-muted ui-mr-state">
+                        {MATCH_REPORT_STATE_LABEL[report.state] ?? report.state}
+                    </span>
+                }
+                plainInClassic
+                className=""
+            />
 
             {report.state === 'published' && report.published_url && (
                 <div className="p-3 bg-brand-info/10 border border-brand-info/30 rounded-lg text-sm text-brand-text">

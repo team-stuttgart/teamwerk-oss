@@ -11,7 +11,8 @@ import MemberDatenschutzTab from '../components/admin/MemberDatenschutzTab'
 import MemberFamilieTab from '../components/admin/MemberFamilieTab'
 import MemberAdminTab from '../components/admin/MemberAdminTab'
 import { TAB, TAB_ACTIVE, TAB_BAR, TAB_INACTIVE } from '../lib/buttonStyles'
-import { PAGE_TITLE } from '../lib/typography'
+import { PageHeader } from '../components/ui'
+import { useUiVariant } from '../lib/uiVariant'
 
 interface Member {
   id: number
@@ -69,6 +70,7 @@ export default function MemberDetailPage() {
   const { loading: authLoading, hasCapability } = useAuth()
   const { privateKey } = useVault()
   const isNew = id === 'neu'
+  const matchday = useUiVariant() === 'matchday'
   const isAdmin = hasCapability('manage_members')
 
   const [activeTab, setActiveTab] = useState<TabName>(() => {
@@ -369,26 +371,34 @@ export default function MemberDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAdmin, isNew, activeTab])
 
+  // Tab-Leiste: in matchday im Seitenkopf, klassisch wie bisher darunter
+  const tabBar = !isNew && (
+    <div className={TAB_BAR}>
+      {tabButtons.filter(t => t.show).map(tab => (
+        <button
+          key={tab.name}
+          onClick={() => setActiveTab(tab.name)}
+          className={`${TAB} ${activeTab === tab.name ? TAB_ACTIVE : TAB_INACTIVE}`}
+        >
+          {tab.label}
+        </button>
+      ))}
+    </div>
+  )
+
   return (
-    <div className="max-w-2xl ui-mform">
-      <div className="mb-6">
-        <h1 className={PAGE_TITLE}>{isNew ? 'Mitglied anlegen' : 'Mitglied bearbeiten'}</h1>
-      </div>
+    <div className="ui-mform">
+      <PageHeader
+        title={isNew ? 'Mitglied anlegen' : 'Mitglied bearbeiten'}
+        tabs={matchday ? tabBar || undefined : undefined}
+        width="max-w-2xl"
+        plainInClassic
+        className="mb-6"
+      />
+      <div className="max-w-2xl">
 
       {/* Tab Navigation */}
-      {!isNew && (
-        <div className={`${TAB_BAR} mb-6`}>
-          {tabButtons.filter(t => t.show).map(tab => (
-            <button
-              key={tab.name}
-              onClick={() => setActiveTab(tab.name)}
-              className={`${TAB} ${activeTab === tab.name ? TAB_ACTIVE : TAB_INACTIVE}`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-      )}
+      {!matchday && tabBar && <div className="mb-6">{tabBar}</div>}
 
       {/* Tab Content */}
       {activeTab === 'stammdaten' && (
@@ -472,6 +482,7 @@ export default function MemberDetailPage() {
           error={error}
         />
       )}
+      </div>
     </div>
   )
 }

@@ -6,8 +6,10 @@ import { api } from '../lib/api'
 import PersonChip from '../components/PersonChip'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import { useAuth } from '../contexts/AuthContext'
-import { BTN_PRIMARY, BTN_SECONDARY, BTN_SMALL, CARD, INPUT, MODAL, PAGE_HEADER } from '../lib/buttonStyles'
-import { MODAL_TITLE, PAGE_TITLE, SECTION_TITLE } from '../lib/typography'
+import { BTN_PRIMARY, BTN_SECONDARY, BTN_SMALL, CARD, INPUT, MODAL } from '../lib/buttonStyles'
+import { MODAL_TITLE, SECTION_TITLE } from '../lib/typography'
+import { PageHeader } from '../components/ui'
+import { useUiVariant } from '../lib/uiVariant'
 
 interface TrainerEntry { userId: number; memberId: number; name: string }
 interface Responsibility { id: number; label: string }
@@ -845,6 +847,7 @@ export default function MeinTeamPage() {
   const focusTeamId = searchParams.get('team') ? Number(searchParams.get('team')) : null
 
   const [myTeams, setMyTeams] = useState<MyTeam[]>([])
+  const matchday = useUiVariant() === 'matchday'
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -1005,16 +1008,10 @@ export default function MeinTeamPage() {
 
   return (
     <div>
-      <div className={`${PAGE_HEADER} mb-4`}>
-        <div className="max-w-3xl mx-auto">
-          <h1 className={PAGE_TITLE}>Mein Team</h1>
-          {myTeams.length > 1 && (
-            <p className="text-sm text-brand-text-muted mt-0.5">{myTeams.length} Teams</p>
-          )}
-        </div>
-      </div>
+      {/* matchday: Titel und Inhalt linksbündig wie auf allen Seiten; klassisch zentriert */}
+      <PageHeader title="Mein Team" width={matchday ? undefined : 'max-w-3xl mx-auto'} />
 
-      <div className="max-w-3xl mx-auto">
+      <div className={`max-w-3xl ${matchday ? '' : 'mx-auto'}`}>
       {myTeams.length === 0 ? (
         <p className="text-sm text-brand-text-muted">Kein Team zugeordnet.</p>
       ) : (

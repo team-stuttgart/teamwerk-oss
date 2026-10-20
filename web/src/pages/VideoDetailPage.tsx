@@ -8,7 +8,8 @@ import VideoStatusPill from '../components/VideoStatusPill'
 import CastButton from '../components/CastButton'
 import { fmtBytes, fmtDuration, fmtVideoDate } from '../lib/videoFormat'
 import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, BTN_SMALL, CARD, HEADER_CTRL, HEADER_DANGER, HEADER_NEUTRAL, INPUT, LABEL, MODAL } from '../lib/buttonStyles'
-import { MODAL_TITLE, PAGE_TITLE } from '../lib/typography'
+import { MODAL_TITLE } from '../lib/typography'
+import { PageHeader } from '../components/ui'
 
 interface VideoDetail {
   id: number
@@ -382,11 +383,11 @@ export default function VideoDetailPage() {
   }
 
   return (
-    <div className="max-w-3xl ui-vdetail">
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4">
-        <div className="min-w-0">
-          <h1 className={`${PAGE_TITLE} wrap-break-word`}>{video.title}</h1>
-          <div className="mt-1 flex items-center gap-2 flex-wrap text-sm text-brand-text-muted">
+    <div className="ui-vdetail">
+      <PageHeader
+        title={<span className="wrap-break-word">{video.title}</span>}
+        subtitle={
+          <div className="mt-1 flex items-center gap-2 flex-wrap">
             <VideoStatusPill status={video.status} />
             <span>{video.team_name}</span>
             <span>·</span>
@@ -394,9 +395,10 @@ export default function VideoDetailPage() {
             <span>·</span>
             <span>{fmtDuration(video.duration_sec)}</span>
           </div>
-        </div>
-        {canManage && (
-          <div className="flex gap-2 shrink-0">
+        }
+        actions={canManage && (
+          // mt-1: auf dem Handy wie bisher 12 px unter der Metazeile (Zeilenabstand des Kopfs 8 px)
+          <div className="flex gap-2 mt-1 sm:mt-0">
             <button
               onClick={openEdit}
               className={`${HEADER_CTRL} ${HEADER_NEUTRAL}`}
@@ -413,7 +415,10 @@ export default function VideoDetailPage() {
             </button>
           </div>
         )}
-      </div>
+        width="max-w-3xl"
+        plainInClassic
+      />
+      <div className="max-w-3xl">
 
       {/* Player / Status-Hinweis */}
       <div className="mb-6">
@@ -572,6 +577,7 @@ export default function VideoDetailPage() {
           </div>
         </div>
       )}
+      </div>
     </div>
   )
 }

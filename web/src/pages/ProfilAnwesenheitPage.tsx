@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import AttendanceStatsView from '../components/AttendanceStatsView'
 import SaisonbilanzPanel from '../components/SaisonbilanzPanel'
-import { PAGE_TITLE } from '../lib/typography'
+import { PageHeader } from '../components/ui'
 import { useClubFunctions } from '../hooks/useClubFunctions'
 
 interface MemberRef { id: number; first_name: string; last_name: string; club_functions?: string[] }
@@ -86,9 +86,11 @@ export default function ProfilAnwesenheitPage() {
   const forced = memberParam ? Number(memberParam) : undefined
 
   return (
-    <div className="max-w-4xl">
-      <h1 className={`${PAGE_TITLE} mb-6`}>Anwesenheit</h1>
-      <ProfilAnwesenheitContent forcedMemberId={forced} />
+    <div>
+      <PageHeader title="Anwesenheit" width="max-w-4xl" plainInClassic className="mb-6" />
+      <div className="max-w-4xl">
+        <ProfilAnwesenheitContent forcedMemberId={forced} />
+      </div>
     </div>
   )
 }
