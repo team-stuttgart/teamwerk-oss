@@ -342,14 +342,14 @@ function FormModal({ gameId, initialTyp, initialBiete, initialSuche, vehicleSeat
             <button
               type="button"
               onClick={() => switchTyp('biete')}
-              className={`ui-seg ${typ === 'biete' ? 'ui-seg-on' : ''} flex-1 py-2.5 sm:py-2 text-sm font-medium rounded-md border transition-colors ${typ === 'biete' ? 'bg-brand-accent text-brand-ink border-brand-accent' : 'border-brand-border text-brand-text-muted hover:border-brand-text'}`}
+              className={`ui-seg-item ${typ === 'biete' ? 'ui-seg-item-on' : ''} flex-1 py-2.5 sm:py-2 text-sm font-medium rounded-md border transition-colors ${typ === 'biete' ? 'bg-brand-accent text-brand-ink border-brand-accent' : 'border-brand-border text-brand-text-muted hover:border-brand-text'}`}
             >
               Ich biete Mitfahrt
             </button>
             <button
               type="button"
               onClick={() => switchTyp('suche')}
-              className={`ui-seg ${typ === 'suche' ? 'ui-seg-on' : ''} flex-1 py-2.5 sm:py-2 text-sm font-medium rounded-md border transition-colors ${typ === 'suche' ? 'bg-brand-accent text-brand-ink border-brand-accent' : 'border-brand-border text-brand-text-muted hover:border-brand-text'}`}
+              className={`ui-seg-item ${typ === 'suche' ? 'ui-seg-item-on' : ''} flex-1 py-2.5 sm:py-2 text-sm font-medium rounded-md border transition-colors ${typ === 'suche' ? 'bg-brand-accent text-brand-ink border-brand-accent' : 'border-brand-border text-brand-text-muted hover:border-brand-text'}`}
             >
               Ich suche Mitfahrt
             </button>

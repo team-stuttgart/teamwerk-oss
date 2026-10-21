@@ -13,7 +13,7 @@ Alles nur unter `data-ui="matchday"`; klassisch bleibt unverändert. **Prüfen**
 - [x] 1.3 Kopf-Controls auf Akzentflächen mit Akzent füllen (`ui-tone-neutral`, Chips aus, `ui-back-btn` in `.ui-page-header`, `.ui-hero`, `.ui-chat-conv-head`), Hover Weiß. Prüfen: Bildpaar Dienste 360 px und Termine 1440 px, keine Linien in Buttons.
 - [x] 1.4 Mindestgrößen (12 px absolut; Stempel und Tab-Label 13 px; Zeit/Ort/Meta 14–15 px) und flüssiger Seitentitel `clamp(1.75rem, 9vw, 2.5rem)` (Hero-Titel ausgenommen). Prüfen: Bildpaar Kalender und Vereinsfunktionen bei 360 px, Titel ohne Überlauf.
 - [x] 1.5 Formregel: Schalter, Ordner-Menü, Chat-Werkzeuge/Senden, Rechte-Stufen, „Anfragen“ scheren (Inhalt zurückgeschert); zentrale Rundungs-Reset-Regel (außer `.ui-avatar`, `img`, `.animate-spin`) und eckige Personen-Chips. Prüfen: Bildpaare Profil, Dokumente, Chat, Vereinsfunktionen, Dienste, Termin-Detail.
-- [ ] 1.6 Segment trennen: Mitfahrt-Knöpfe auf `ui-seg-item`/`ui-seg-item-on` (`MitfahrgelegenheitenPage.tsx`), `.ui-seg` als gerader Container mit gescherten Kindern. Prüfen: `MitfahrgelegenheitenPage`-Tests grün, Bildpaar Kader und Mitfahrt-Dialog.
+- [x] 1.6 Segment trennen: Mitfahrt-Knöpfe auf `ui-seg-item`/`ui-seg-item-on` (`MitfahrgelegenheitenPage.tsx`), `.ui-seg` als gerader Container mit gescherten Kindern. Prüfen: `MitfahrgelegenheitenPage`-Tests grün, Bildpaar Kader und Mitfahrt-Dialog.
 
 ## 2. Rückmeldung, Typfarbe, Datumsblock
 
