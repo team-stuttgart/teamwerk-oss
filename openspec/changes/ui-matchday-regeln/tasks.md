@@ -33,7 +33,7 @@ Alles nur unter `data-ui="matchday"`; klassisch bleibt unverändert. **Prüfen**
 
 - [x] 4.1 `matchday.gate.test.ts`: Rundungs-Gate (`border-radius` ≠ 0 nur an Allowlist) und Grün-Gate (keine Regel mit Grün als Fläche und Weiß als Schrift), je mit Poison-Test und Verwaist-Check. Prüfen: `pnpm -C web exec vitest run src/lib/__tests__/matchday.gate.test.ts`.
 - [x] 4.2 Doku: `docs/agent/05-frontend.md` (Gestaltungsregeln der Variante, `RsvpMark`, `data-type`, Touch-Shell), `docs/agent/08-verification.md` (neue Gate-Prüfungen), `docs/ui-matchday/status.txt` (Folgepunkte V10/V12). Prüfen: Doku nennt nur existierende Dateien und Klassen.
-- [ ] 4.3 Volles Gate: `make test`, `pnpm -C web build`, `pnpm -C web test`, `pnpm -C web lint` (keine neuen Warnungen), `openspec validate ui-matchday-regeln --strict`, `make ui-vergleich` über alle Routen (alt unverändert). Prüfen: alle Befehle grün.
+- [x] 4.3 Volles Gate: `make test`, `pnpm -C web build`, `pnpm -C web test`, `pnpm -C web lint` (keine neuen Warnungen), `openspec validate ui-matchday-regeln --strict`, `make ui-vergleich` über alle Routen (alt unverändert). Prüfen: alle Befehle grün.
 
 ## Workflow follow-up
 
