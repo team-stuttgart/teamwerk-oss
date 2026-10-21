@@ -201,6 +201,15 @@
 [data-ui='matchday'] .ui-appbar :is(button, a, span) { color: var(--color-brand-white); }
 [data-ui='matchday'] .ui-appbar-name { font-family: var(--md-display); font-style: italic; font-weight: 900; text-transform: uppercase; font-size: 1.25rem; }
 [data-ui='matchday'] .ui-bottomnav { padding-bottom: env(safe-area-inset-bottom); }
+/* Touch-Shell (data-shell="touch", Touch-Geräte 640–1023 px): App-Leiste und Tab-Leiste wie auf dem Handy,
+   keine Seitenleisten-Spalte, Kopf-Controls 40 px statt 30 px. */
+@media (min-width: 640px) {
+  [data-ui='matchday'] [data-shell='touch'] .ui-sidebar-col { display: none; }
+  [data-ui='matchday'] [data-shell='touch'] header.ui-appbar { display: flex; }
+  [data-ui='matchday'] [data-shell='touch'] :is(.ui-hctl, .ui-hfield) { height: 40px; }
+  [data-ui='matchday'] [data-shell='touch'] .ui-bottomnav-item { height: 3.75rem; }
+}
+
 [data-ui='matchday'] .ui-bottomnav-label { font-family: var(--md-display); font-style: italic; font-weight: 800; text-transform: uppercase; font-size: 0.8125rem; letter-spacing: 0.04em; }
 /* Ungelesen-Zähler der Tab-Leiste: 12 px statt 10 px */
 [data-ui='matchday'] .ui-bottomnav-item > span[aria-hidden='true'] { font-size: 0.75rem; min-width: 1.125rem; height: 1.125rem; line-height: 1.125rem; }
@@ -1165,3 +1174,14 @@
 [data-ui='matchday'] .ui-type-off { text-decoration: line-through; text-decoration-thickness: 2px; opacity: 0.7; }
 
 [data-ui='matchday'] .ui-ride-head .ui-ride-icon { display: none; }
+
+/* steht am Ende, damit sie die Hero- und Tab-Leisten-Regeln oben überschreibt */
+/* Querformat (Touch, höchstens 500 px hoch): Tab-Leiste flach mit Symbol und Text nebeneinander, Hero kompakt */
+@media (max-height: 500px) and (pointer: coarse) {
+  [data-ui='matchday'] .ui-bottomnav-item { height: 3rem !important; flex-direction: row; gap: 0.5rem; }
+  [data-ui='matchday'] .ui-hero { padding-top: 0.5rem; padding-bottom: 1.5rem; }
+  [data-ui='matchday'] .ui-hero-time { font-size: 2.5rem; margin-top: 0.125rem; }
+  [data-ui='matchday'] .ui-hero-title.ui-t-page { font-size: 1.25rem; }
+  [data-ui='matchday'] .ui-hero-meta { margin-top: 0; }
+  [data-ui='matchday'] .ui-hero .ui-btn { min-height: 40px; }
+}

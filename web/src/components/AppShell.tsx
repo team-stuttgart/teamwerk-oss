@@ -126,7 +126,9 @@ export default function AppShell() {
   })
   const navigate = useNavigate()
   const location = useLocation()
-  const isMobile = useMediaQuery('(max-width: 639px)')
+  const isPhone = useMediaQuery('(max-width: 639px)')
+  // Touch-Geräte unter 1024 px (Tablet, Handy quer) bekommen in matchday die Handy-Shell (Change ui-matchday-regeln).
+  const isTouchTablet = useMediaQuery('(max-width: 1023px) and (pointer: coarse)')
   const instance = useInstance()
   usePushSubscription()
   const { version, updateAvailable: sseUpdateAvailable } = useVersion()
@@ -364,6 +366,9 @@ export default function AppShell() {
   // (Change ui-matchday, mobile-navigation). Einträge nur, wenn die Route nach
   // Rechten sichtbar ist; „Mehr“ öffnet die volle Navigation.
   const matchday = useUiVariant() === 'matchday'
+  // Shell wie auf dem Handy: klassisch nur unter 640 px, in matchday auch auf Touch-Geräten bis 1023 px.
+  const touchShell = matchday && isTouchTablet && !isPhone
+  const isMobile = isPhone || touchShell
   const matchdayNav = matchday && isMobile
   useEffect(() => {
     const main = mainRef.current
@@ -493,11 +498,11 @@ export default function AppShell() {
   )
 
   return (
-    <div className="h-screen h-dvh overflow-hidden flex flex-col">
+    <div className="h-screen h-dvh overflow-hidden flex flex-col" data-shell={touchShell ? 'touch' : undefined}>
       <MaintenanceBanner />
       <div className="flex-1 min-h-0 overflow-hidden flex bg-brand-gray">
-      {/* Desktop sidebar */}
-      <div className="hidden sm:flex">
+      {/* Desktop sidebar (in der Touch-Shell per data-shell ausgeblendet) */}
+      <div className="hidden sm:flex ui-sidebar-col">
         {sidebar}
       </div>
 

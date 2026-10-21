@@ -26,7 +26,7 @@ Alles nur unter `data-ui="matchday"`; klassisch bleibt unverändert. **Prüfen**
 
 ## 3. Navigation
 
-- [ ] 3.1 Touch-Shell: `AppShell` behandelt `matchday && (max-width: 1023px) and (pointer: coarse)` wie das Handy, setzt `data-shell="touch"`; `matchday.css` schaltet darunter ab 640 px App-Leiste ein, Seitenleisten-Spalte aus, Kopf-Controls 40 px; Querformat (≤ 500 px Höhe) kompakter Hero und Tab-Leiste 48 px. Prüfen: `AppShell.bottomnav.test.tsx` (768 px coarse → BottomNav; 1024 px → keine; fein 800 px → keine; ohne Variante → keine); Bildpaar Tablet 768 und Handy quer (Gerätematrix des Review-Skripts).
+- [x] 3.1 Touch-Shell: `AppShell` behandelt `matchday && (max-width: 1023px) and (pointer: coarse)` wie das Handy, setzt `data-shell="touch"`; `matchday.css` schaltet darunter ab 640 px App-Leiste ein, Seitenleisten-Spalte aus, Kopf-Controls 40 px; Querformat (≤ 500 px Höhe) kompakter Hero und Tab-Leiste 48 px. Prüfen: `AppShell.bottomnav.test.tsx` (768 px coarse → BottomNav; 1024 px → keine; fein 800 px → keine; ohne Variante → keine); Bildpaar Tablet 768 und Handy quer (Gerätematrix des Review-Skripts).
 - [ ] 3.2 Tab „Termine“ statt „Kalender“ (aktiv auf `/termine` und `/kalender`) und Instanz-Kurzname in der Seitenleiste unter matchday. Prüfen: `AppShell.bottomnav.test.tsx` (Label, aktiver Tab, Kurzname).
 
 ## 4. Gates und Abschluss

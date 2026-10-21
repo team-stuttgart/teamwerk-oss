@@ -73,3 +73,37 @@ describe('AppShell Tab-Leiste (matchday)', () => {
     expect(screen.queryByRole('navigation', { name: 'Hauptnavigation' })).toBeNull()
   })
 })
+
+// Change ui-matchday-regeln: Touch-Geräte unter 1024 px bekommen in matchday die Handy-Shell.
+function setMedia(phone: boolean, touchTablet: boolean) {
+  window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+    matches: query.includes('pointer: coarse') ? touchTablet : query.includes('max-width: 639px') ? phone : false,
+    media: query, onchange: null,
+    addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn(),
+  })) as unknown as typeof window.matchMedia
+}
+
+describe('AppShell Touch-Shell (matchday)', () => {
+  test('Touch-Tablet (768 px, grober Zeiger): Tab-Leiste und data-shell="touch"', async () => {
+    document.documentElement.dataset.ui = 'matchday'
+    setMedia(false, true)
+    await renderShell('/termine')
+    expect(screen.getByRole('navigation', { name: 'Hauptnavigation' })).toBeInTheDocument()
+    expect(document.querySelector('[data-shell="touch"]')).not.toBeNull()
+  })
+
+  test('Touch-Gerät ab 1024 px oder Maus: keine Tab-Leiste', async () => {
+    document.documentElement.dataset.ui = 'matchday'
+    setMedia(false, false)
+    await renderShell('/termine')
+    expect(screen.queryByRole('navigation', { name: 'Hauptnavigation' })).toBeNull()
+    expect(document.querySelector('[data-shell="touch"]')).toBeNull()
+  })
+
+  test('klassisch auf dem Touch-Tablet: keine Tab-Leiste', async () => {
+    setMedia(false, true)
+    await renderShell('/termine')
+    expect(screen.queryByRole('navigation', { name: 'Hauptnavigation' })).toBeNull()
+    expect(document.querySelector('[data-shell="touch"]')).toBeNull()
+  })
+})
