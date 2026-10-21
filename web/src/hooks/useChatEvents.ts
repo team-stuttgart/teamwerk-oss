@@ -1,4 +1,5 @@
 import { useAuth } from '../contexts/AuthContext'
+import { useCoalesced } from './useCoalesced'
 import { useEventStream } from './useEventStream'
 
 // Chat-Ereigniskanal. Die Verbindungsführung (Reconnect, Bindung an die
@@ -9,7 +10,12 @@ import { useEventStream } from './useEventStream'
 // wurde also wirkungslos mitgeschickt und landete dabei in nginx-Access- und
 // Proxy-Logs — genau das, was die Spec sse-live-updates für /api/events schon
 // verbietet und was dieser später gebaute Kanal nie übernommen hatte.
+//
+// Gebündelt wie useLiveUpdates: eine Gruppennachricht erzeugte sonst je
+// Empfänger mehrere Voll-Reloads (Konversationsliste, Mitteilungen) kurz
+// hintereinander.
 export function useChatEvents(onEvent: (eventType: string) => void) {
   const { user } = useAuth()
-  useEventStream('/api/chat/events', onEvent, user?.id ?? null)
+  const push = useCoalesced(onEvent)
+  useEventStream('/api/chat/events', push, user?.id ?? null)
 }

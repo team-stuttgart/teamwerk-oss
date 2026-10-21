@@ -267,6 +267,10 @@ func serve() {
 
 	m := mailer.New(cfg.SMTP, cfg.BaseURL, cfg.ClubName, cfg.MailerDisabled)
 	hubInstance := hub.NewHub()
+	// Eigener Hub für den Chat: /api/events und /api/chat/events abonnierten
+	// sonst dieselbe Nutzer-Map, jedes Chat-Event lief auch durch den
+	// Domänen-Stream (und umgekehrt) und füllte dessen Puffer.
+	chatHub := hub.NewHub()
 	// SettingsStore lädt system_settings-Zustand initial und pollt alle 10 s
 	// nach externen Änderungen (CLI-Fallback `teamwerk maintenance on|off`).
 	// Der Poll-Loop hängt am Prozess-Context — endet mit SIGTERM sauber.
@@ -369,7 +373,7 @@ func serve() {
 		Files:          files.NewHandler(database, cfg.FilesDir, cfg.JWTSecret).WithHub(hubInstance).WithQuota(int64(cfg.FilesUserQuotaMB) << 20),
 		Media:          media.NewHandler(database, cfg.MediaDir),
 		Carpool:        carpooling.NewHandler(database, cfg, hubInstance),
-		Chat:           chat.NewHandler(database, hubInstance, cfg),
+		Chat:           chat.NewHandler(database, chatHub, cfg),
 		Notif:          notifications.NewHandler(database, cfg),
 		Training:       trainings.NewHandler(database, cfg, hubInstance),
 		Absences:       absences.NewHandler(database, hubInstance),
@@ -635,6 +639,10 @@ func runScheduler() {
 	scheduler.New(database, cfg, mailer.New(cfg.SMTP, cfg.BaseURL, cfg.ClubName, cfg.MailerDisabled)).
 		AddJob(gamestats.SchedulerJob(database, cfg)).
 		Run()
+	// notify.Send verschickt Mails im Hintergrund. Ohne Warten endete der
+	// Prozess vor dem Versand, obwohl notification_log die Meldung schon als
+	// verschickt verbucht hatte. Begrenzt durch die SMTP-Timeouts im mailer.
+	background.Wait()
 }
 
 func runMigrateForce() {

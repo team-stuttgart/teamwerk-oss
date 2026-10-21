@@ -203,7 +203,7 @@ func (h *Handler) RequestPairing(w http.ResponseWriter, r *http.Request) {
 	actorName := h.userName(userID)
 	h.writeEvent(gameID, oppositeUserID, "pairing_requested", actorName)
 
-	h.hub.Broadcast("mitfahrgelegenheiten")
+	h.broadcastGame(r.Context(), gameID, userID, oppositeUserID)
 	w.WriteHeader(http.StatusNoContent)
 
 	// Versand im Hintergrund (notify.SendAsync), wie überall im HTTP-Pfad. Den
@@ -365,7 +365,7 @@ func (h *Handler) ConfirmPairing(w http.ResponseWriter, r *http.Request) {
 	actorName := h.userName(userID)
 	h.writeEvent(gameID, initiatorUserID, "pairing_confirmed", actorName)
 
-	h.hub.Broadcast("mitfahrgelegenheiten")
+	h.broadcastGame(r.Context(), gameID, userID, initiatorUserID)
 	w.WriteHeader(http.StatusNoContent)
 
 	// Versand im Hintergrund — siehe RequestPairing.
@@ -439,7 +439,7 @@ func (h *Handler) RejectPairing(w http.ResponseWriter, r *http.Request) {
 	}
 	h.writeEvent(gameID, oppositeUserID, eventType, actorName)
 
-	h.hub.Broadcast("mitfahrgelegenheiten")
+	h.broadcastGame(r.Context(), gameID, userID, oppositeUserID)
 	w.WriteHeader(http.StatusNoContent)
 
 	// Versand im Hintergrund — siehe RequestPairing.

@@ -102,9 +102,11 @@ func NewDB(t *testing.T) *sql.DB {
 	// WAL legt -wal/-shm neben die Datei, und in Tests mit Hintergrund-Goroutinen
 	// (videos-Transcode-Worker) kollidieren diese Dateien mit dem RemoveAll von
 	// t.TempDir() → "directory not empty". Für die Sperr-Semantik, um die es hier geht,
-	// ist der busy_timeout der wirksame Teil.
+	// ist der busy_timeout der wirksame Teil. _txlock=immediate ebenfalls wie in
+	// Produktion: ein Handler, der in einer offenen Transaktion über h.db schreibt,
+	// wartet sonst nur in Prod bis zum busy_timeout.
 	database, err := sql.Open("sqlite-busy-counting",
-		fmt.Sprintf("file:%s?_pragma=foreign_keys=on&_pragma=busy_timeout(5000)", path))
+		fmt.Sprintf("file:%s?_pragma=foreign_keys=on&_pragma=busy_timeout(5000)&_txlock=immediate", path))
 	if err != nil {
 		t.Fatalf("testutil.NewDB open: %v", err)
 	}

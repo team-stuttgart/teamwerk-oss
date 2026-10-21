@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"log/slog"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -157,4 +159,64 @@ func TestWait_NebenlaeufigZuGo(t *testing.T) {
 	close(stop)
 	<-starter
 	background.Wait()
+}
+
+// TestEach_BegrenztParallelitaetUndRuftJedenIndexEinmal: Each ruft jeden Index
+// genau einmal auf, nie mehr als limit gleichzeitig, und kehrt erst danach
+// zurück.
+func TestEach_BegrenztParallelitaetUndRuftJedenIndexEinmal(t *testing.T) {
+	const n, limit = 50, 4
+	var mu sync.Mutex
+	seen := make(map[int]int)
+	var active, peak atomic.Int64
+
+	background.Each("test.each", n, limit, func(i int) {
+		cur := active.Add(1)
+		for {
+			p := peak.Load()
+			if cur <= p || peak.CompareAndSwap(p, cur) {
+				break
+			}
+		}
+		time.Sleep(time.Millisecond)
+		mu.Lock()
+		seen[i]++
+		mu.Unlock()
+		active.Add(-1)
+	})
+
+	if len(seen) != n {
+		t.Fatalf("%d von %d Indizes aufgerufen", len(seen), n)
+	}
+	for i, c := range seen {
+		if c != 1 {
+			t.Fatalf("Index %d %d-mal aufgerufen", i, c)
+		}
+	}
+	if p := peak.Load(); p > limit {
+		t.Fatalf("bis zu %d gleichzeitig, erlaubt %d", p, limit)
+	}
+}
+
+// TestEach_PanicTrifftNurDenEinzelnenAufruf: ein Panic bei einem Empfänger
+// darf die übrigen nicht verhindern.
+func TestEach_PanicTrifftNurDenEinzelnenAufruf(t *testing.T) {
+	before := background.PanicsTotal()
+	var done atomic.Int64
+	background.Each("test.each-panic", 10, 3, func(i int) {
+		if i == 2 {
+			panic("kaboom")
+		}
+		done.Add(1)
+	})
+	if done.Load() != 9 {
+		t.Fatalf("%d von 9 übrigen Aufrufen gelaufen", done.Load())
+	}
+	if background.PanicsTotal() != before+1 {
+		t.Fatal("Panic nicht gezählt")
+	}
+}
+
+func TestEach_OhneElementeKehrtSofortZurueck(t *testing.T) {
+	background.Each("test.each-empty", 0, 8, func(int) { t.Fatal("aufgerufen") })
 }

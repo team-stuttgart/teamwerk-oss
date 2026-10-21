@@ -30,13 +30,29 @@ func Open(path string) (*sql.DB, error) {
 	// ungenutzten Teil wiederverwendeter Seiten stehen und wandern mit jeder Kopie der
 	// Datei mit: nach Migration 009 fanden sich Klartext-IBANs aus der gelöschten
 	// Spalte noch Wochen später in Backups (Vorfall 2026-10-11).
-	db, err := sql.Open(busyDriverName, path+"?_pragma=foreign_keys=on&_pragma=busy_timeout(5000)&_pragma=secure_delete(on)")
+	//
+	// synchronous=NORMAL ist im WAL-Modus die übliche Stufe: fsync nur beim
+	// Checkpoint statt bei jedem Commit (500 Einzel-Inserts 50 → 10 ms). Die
+	// Datei bleibt konsistent; ein Stromausfall kann nur die letzten Commits
+	// vor dem Checkpoint kosten, ein Prozessabsturz nichts.
+	//
+	// _txlock=immediate lässt jede Transaktion mit BEGIN IMMEDIATE starten. Eine
+	// DEFERRED-Transaktion, die erst liest und dann schreibt, scheitert sonst bei
+	// einem gleichzeitigen Schreiber sofort mit SQLITE_BUSY_SNAPSHOT — der
+	// busy_timeout greift dort nicht.
+	db, err := sql.Open(busyDriverName, path+"?_pragma=foreign_keys=on&_pragma=busy_timeout(5000)&_pragma=secure_delete(on)&_pragma=synchronous(NORMAL)&_txlock=immediate")
 	if err != nil {
 		return nil, fmt.Errorf("open db: %w", err)
 	}
 	if _, err := db.Exec(`PRAGMA journal_mode=WAL`); err != nil {
 		return nil, fmt.Errorf("pragma: %w", err)
 	}
+	// Mehr Verbindungen im Leerlauf halten als die Voreinstellung (2): Nach
+	// einer SSE-Reload-Welle schloss der Pool sonst fast alle Verbindungen
+	// wieder, und jede neue parst beim ersten Statement das ganze Schema.
+	// Kein SetMaxOpenConns: Handler mit Abfragen innerhalb offener rows-Schleifen
+	// halten zwei Verbindungen, ein hartes Limit könnte sie gegenseitig aushungern.
+	db.SetMaxIdleConns(16)
 	return db, nil
 }
 

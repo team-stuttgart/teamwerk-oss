@@ -4,6 +4,9 @@ import './index.css'
 import App from './App'
 import { awaitTelemetryInit, initTelemetry, isTelemetryHost } from './lib/telemetry'
 import { loadInstance } from './lib/instance'
+import { installChunkReload } from './lib/chunkReload'
+
+installChunkReload()
 
 if (isTelemetryHost(window.location.hostname)) {
   awaitTelemetryInit()

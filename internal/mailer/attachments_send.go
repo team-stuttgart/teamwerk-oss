@@ -93,5 +93,5 @@ func (m *Mailer) SendWithAttachments(to, subject, textBody string, attachments [
 	fmt.Fprintf(&buf, "\r\n--%s--\r\n", mixedBoundary)
 
 	addr := fmt.Sprintf("%s:%d", m.cfg.Host, m.cfg.Port)
-	return smtp.SendMail(addr, auth, m.fromAddr, []string{to}, buf.Bytes())
+	return sendMail(addr, auth, m.fromAddr, []string{to}, buf.Bytes())
 }

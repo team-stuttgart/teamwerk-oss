@@ -167,7 +167,7 @@ func (m *Mailer) Send(to, subject, textBody string) error {
 	fmt.Fprintf(&buf, "\r\n--%s--\r\n", relBoundary)
 
 	addr := fmt.Sprintf("%s:%d", m.cfg.Host, m.cfg.Port)
-	return smtp.SendMail(addr, auth, m.fromAddr, []string{to}, buf.Bytes())
+	return sendMail(addr, auth, m.fromAddr, []string{to}, buf.Bytes())
 }
 
 // actionButtonLabel returns a CTA label if the URL is a known action link, otherwise "".

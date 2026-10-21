@@ -12,6 +12,20 @@
 */
 @custom-variant hover (&:hover);
 
+/*
+  Hanken Grotesk selbst gehostet (variabel, 400–700, Lizenz public/fonts/OFL.txt).
+  Vorher kam sie von Google Fonts: ein render-blockierender Fremd-Stylesheet, und
+  in der installierten PWA lief sein Abruf über den Service Worker, dessen CSP
+  (connect-src 'self') ihn verbot — die Schrift fiel dort auf sans-serif zurück.
+*/
+@font-face {
+  font-family: 'Hanken Grotesk';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/hanken-grotesk.woff2') format('woff2');
+}
+
 @theme {
   --color-brand-ink: #0f172a;
   --color-brand-white: #ffffff;

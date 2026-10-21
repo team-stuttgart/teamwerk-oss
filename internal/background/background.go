@@ -62,6 +62,29 @@ func GoDaemon(name string, fn func()) {
 	go run(name, fn)
 }
 
+// Each ruft fn(0) … fn(n-1) mit höchstens limit gleichzeitigen Aufrufen auf
+// und kehrt erst zurück, wenn alle fertig sind. Für Fan-outs (Push je
+// Subscription, Mail je Empfänger), die sonst je Empfänger eine eigene
+// Goroutine bzw. Verbindung aufmachten: bei einer vereinsweiten Mitteilung
+// waren das Hunderte gleichzeitig. Ein Panic in fn trifft nur diesen Aufruf.
+func Each(name string, n, limit int, fn func(i int)) {
+	limit = max(1, min(limit, n))
+	var next atomic.Int64
+	var wg sync.WaitGroup
+	for range limit {
+		wg.Go(func() {
+			for {
+				i := int(next.Add(1) - 1)
+				if i >= n {
+					return
+				}
+				run(name, func() { fn(i) })
+			}
+		})
+	}
+	wg.Wait()
+}
+
 func run(name string, fn func()) {
 	defer func() {
 		if r := recover(); r != nil {

@@ -48,13 +48,37 @@ describe('useChatEvents', () => {
     expect(FakeEventSource.last.url).not.toContain('token')
   })
 
-  test('reicht Chat-Ereignisse durch', () => {
+  test('reicht Chat-Ereignisse gebündelt durch', () => {
+    vi.useFakeTimers()
     const cb = vi.fn()
     renderHook(() => useChatEvents(cb))
 
     act(() => { FakeEventSource.last.onmessage?.({ data: 'chat:new-broadcast' }) })
+    expect(cb).not.toHaveBeenCalled()
+    act(() => { vi.advanceTimersByTime(300) })
 
     expect(cb).toHaveBeenCalledWith('chat:new-broadcast')
+    vi.useRealTimers()
+  })
+
+  // Eine Gruppennachricht samt Lesebestätigungen kommt als Burst: je Event-Typ
+  // nur ein Callback, sonst lädt jeder Empfänger dieselben Listen mehrfach.
+  test('Burst gleicher Ereignisse löst je Typ einen Callback aus', () => {
+    vi.useFakeTimers()
+    const cb = vi.fn()
+    renderHook(() => useChatEvents(cb))
+    const es = FakeEventSource.last
+
+    act(() => {
+      es.onmessage?.({ data: 'chat:new-message:5' })
+      es.onmessage?.({ data: 'chat:read-receipt:5' })
+      es.onmessage?.({ data: 'chat:new-message:5' })
+      es.onmessage?.({ data: 'chat:new-message:9' })
+      vi.advanceTimersByTime(300)
+    })
+
+    expect(cb.mock.calls.map((c) => c[0])).toEqual(['chat:new-message:5', 'chat:read-receipt:5', 'chat:new-message:9'])
+    vi.useRealTimers()
   })
 
   test('verbindet ohne angemeldeten Nutzer nicht', () => {

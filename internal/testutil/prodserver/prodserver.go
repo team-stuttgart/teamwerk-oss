@@ -55,6 +55,10 @@ func buildHandlers(t *testing.T, database *sql.DB) (*app.Handlers, *hub.EventHub
 	t.Helper()
 	cfg := testutil.TestConfig()
 	hubInstance := hub.NewHub()
+	// Eigener Hub für den Chat: /api/events und /api/chat/events abonnierten
+	// sonst dieselbe Nutzer-Map, jedes Chat-Event lief auch durch den
+	// Domänen-Stream (und umgekehrt) und füllte dessen Puffer.
+	chatHub := hub.NewHub()
 	m := mailer.New(appconfig.SMTPConfig{}, "http://localhost", appconfig.DefaultClubName, true)
 	// SettingsStore ohne Poll-Loop (Tests stoßen den Poll bei Bedarf selbst an).
 	settingsStore := settings.NewStoreForTest(database, 0)
@@ -79,7 +83,7 @@ func buildHandlers(t *testing.T, database *sql.DB) (*app.Handlers, *hub.EventHub
 		Upload:         upload.NewHandler(database, t.TempDir(), testutil.TestJWTSecret, hubInstance),
 		Files:          files.NewHandler(database, t.TempDir(), testutil.TestJWTSecret).WithHub(hubInstance),
 		Carpool:        carpooling.NewHandler(database, cfg, hubInstance),
-		Chat:           chat.NewHandler(database, hubInstance, cfg),
+		Chat:           chat.NewHandler(database, chatHub, cfg),
 		Notif:          notifications.NewHandler(database, cfg),
 		Training:       trainings.NewHandler(database, cfg, hubInstance),
 		Absences:       absences.NewHandler(database, hubInstance),

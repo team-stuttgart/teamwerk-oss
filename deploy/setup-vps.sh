@@ -156,11 +156,21 @@ cat > /usr/local/bin/teamwerk-scheduler.sh <<'EOF'
 # (BWHV-PDFs, .poll.lock), müssen dem Server und dem Backup-User
 # (Gruppe www-data) lesbar bleiben. Als root angelegt brach
 # das externe Backup an ihnen ab (rsync code 23).
+# flock: dauert ein Lauf länger als eine Minute (Push-Fan-out, BWHV-Abruf),
+# startet cron sonst den nächsten daneben. Ein belegter Lock überspringt den
+# Tick ohne Heartbeat — den sendet der laufende Lauf selbst.
 set -e
 set -a
 . /etc/teamwerk/env
 set +a
-/usr/sbin/runuser -u www-data -- /usr/local/bin/teamwerk scheduler:run
+rc=0
+/usr/bin/flock -n -E 75 /run/teamwerk-scheduler.lock \
+    /usr/sbin/runuser -u www-data -- /usr/local/bin/teamwerk scheduler:run || rc=$?
+if [ "$rc" -eq 75 ]; then
+    echo "$(date -Is) scheduler:run läuft noch, Tick übersprungen"
+    exit 0
+fi
+[ "$rc" -eq 0 ] || exit "$rc"
 HEARTBEAT_URL=$(cat /etc/teamwerk/heartbeat-url 2>/dev/null || true)
 if [ -n "$HEARTBEAT_URL" ] && [ "${HEARTBEAT_URL#REPLACE_}" = "$HEARTBEAT_URL" ]; then
     curl -fsS --retry 3 "$HEARTBEAT_URL" > /dev/null

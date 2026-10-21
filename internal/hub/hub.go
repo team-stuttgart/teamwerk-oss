@@ -53,8 +53,14 @@ func (h *EventHub) Broadcast(event string) {
 	}
 }
 
+// userBuffer: Events je Stream, die auf den Versand an den Client warten
+// dürfen. Ein voller Puffer verwirft weitere Events still — der Client lädt
+// dann nicht neu. Mit 4 reichte dafür ein Handler, der mehrere Themen meldet,
+// während der Stream gerade schrieb; Events sind kurze Strings, 16 kostet nichts.
+const userBuffer = 16
+
 func (h *EventHub) SubscribeUser(userID int) chan string {
-	ch := make(chan string, 4)
+	ch := make(chan string, userBuffer)
 	h.mu.Lock()
 	if h.userClients[userID] == nil {
 		h.userClients[userID] = make(map[chan string]struct{})

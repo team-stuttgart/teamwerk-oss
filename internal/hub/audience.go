@@ -271,6 +271,19 @@ func (a *Audience) GameAudience(ctx context.Context, gameID int, extraUserIDs ..
 	return a.Team(ctx, a.TeamIDsForGame(ctx, gameID), extraUserIDs...)
 }
 
+// GameViewers is the live-update audience of everything hanging off a game that
+// its viewers see (carpooling): GameAudience plus the teams' erweiterter Kader
+// and its parents — they see the game (auth.GameVisibilityClause) and may offer
+// or look for a ride. ok=false when the game has no resolvable team; callers
+// then fall back to the global Broadcast ("Konservativ scopen").
+func (a *Audience) GameViewers(ctx context.Context, gameID int, extraUserIDs ...int) (ids []int, ok bool) {
+	teamIDs := a.TeamIDsForGame(ctx, gameID)
+	if len(teamIDs) == 0 {
+		return nil, false
+	}
+	return a.DutyTeam(ctx, teamIDs, extraUserIDs...), true
+}
+
 // TrainingAudience resolves the audience for a training session over its owning
 // kader.
 func (a *Audience) TrainingAudience(ctx context.Context, trainingID int, extraUserIDs ...int) []int {

@@ -54,7 +54,7 @@ export async function reloadWithSwActivation(): Promise<void> {
   // No new SW arrived. As the emergency hammer, drop every cache that could
   // still serve the old app — the Workbox precache(s), the NetworkFirst
   // app-shell, and the API cache — so the reload below can only come from the
-  // server. Unrelated caches (Google Fonts) are left untouched.
+  // server. Unrelated caches (instance-assets) are left untouched.
   try {
     const keys = await caches.keys()
     await Promise.all(

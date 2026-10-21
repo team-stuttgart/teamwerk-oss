@@ -3,13 +3,16 @@ package notify
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/UlrichFrank/teamwerk-oss/internal/background"
 	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
 	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
 	"github.com/UlrichFrank/teamwerk-oss/internal/eventlog"
@@ -446,5 +449,47 @@ func TestFilterByEmailPref_EmptyInput(t *testing.T) {
 	db := newTestDB(t)
 	if got := filterByEmailPref(db, nil, "duties"); got != nil {
 		t.Fatalf("empty input: got %v, want nil", got)
+	}
+}
+
+// TestSend_MailVersandBegrenztParallel: jede Mail geht raus, aber nie mehr als
+// mailParallel SMTP-Verbindungen gleichzeitig.
+func TestSend_MailVersandBegrenztParallel(t *testing.T) {
+	// Datei-DB: die parallelen Mail-Jobs ziehen eigene Pool-Verbindungen.
+	db := newFileTestDB(t)
+	const n = 12
+	var uids []int
+	for i := range n {
+		uid := insertUser(t, db, fmt.Sprintf("mail%d@test.local", i))
+		setEmailPref(t, db, uid, "duties", true)
+		uids = append(uids, uid)
+	}
+	cfg := &appconfig.Config{BaseURL: "https://tw.test"}
+
+	var mu sync.Mutex
+	sent := map[string]bool{}
+	var active, peak atomic.Int64
+	orig := sendMail
+	sendMail = func(_ *mailer.Mailer, to, _, _ string) error {
+		cur := active.Add(1)
+		for p := peak.Load(); cur > p && !peak.CompareAndSwap(p, cur); p = peak.Load() {
+		}
+		time.Sleep(5 * time.Millisecond)
+		active.Add(-1)
+		mu.Lock()
+		sent[to] = true
+		mu.Unlock()
+		return nil
+	}
+	t.Cleanup(func() { sendMail = orig })
+
+	Send(db, cfg, uids, "duties", "Titel", "Text", "/x")
+	background.Wait()
+
+	if len(sent) != n {
+		t.Fatalf("%d von %d Mails verschickt", len(sent), n)
+	}
+	if p := peak.Load(); p > mailParallel {
+		t.Fatalf("bis zu %d Mails gleichzeitig, erlaubt %d", p, mailParallel)
 	}
 }

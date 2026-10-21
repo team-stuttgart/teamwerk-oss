@@ -108,11 +108,11 @@ func TestSecurityHeaders_NginxCSPDeckungsgleich(t *testing.T) {
 }
 
 // Ohne konfigurierte Analytics steht kein Fremd-Host in der CSP (außer den
-// festen Ursprüngen für Fonts und Cast-SDK).
+// festen Ursprüngen für das Cast-SDK).
 func TestSecurityHeaders_OhneAnalyticsKeinFremdhost(t *testing.T) {
 	csp := serveWithAnalytics(t, false, "").Get("Content-Security-Policy")
 	allowed := map[string]bool{
-		"https://www.gstatic.com/cv/js/sender/": true, "https://www.gstatic.com/cast/sdk/": true, "https://www.gstatic.com/eureka/clank/": true, "https://fonts.googleapis.com": true, "https://fonts.gstatic.com": true,
+		"https://www.gstatic.com/cv/js/sender/": true, "https://www.gstatic.com/cast/sdk/": true, "https://www.gstatic.com/eureka/clank/": true,
 	}
 	for _, f := range strings.Fields(strings.ReplaceAll(csp, ";", " ")) {
 		if strings.HasPrefix(f, "https://") && !allowed[f] {

@@ -1,7 +1,7 @@
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import HowtoDetails from './HowtoDetails'
 import { PASSWORD_ROTATION_REASON } from '../lib/passwordTexts'
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { Suspense, useState, useEffect, useCallback, useRef } from 'react'
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { createPortal } from 'react-dom'
 import { useRegisterSW } from 'virtual:pwa-register/react'
@@ -656,7 +656,10 @@ export default function AppShell() {
             </div>
           )}
           <HistoryBaseContext.Provider value={initialHistoryIdx}>
-            <Outlet />
+            {/* Seiten laden als eigene Chunks (App.tsx); die Hülle bleibt stehen. */}
+            <Suspense fallback={<p className="text-sm text-brand-text-muted">Laden…</p>}>
+              <Outlet />
+            </Suspense>
           </HistoryBaseContext.Provider>
         </main>
         </div>

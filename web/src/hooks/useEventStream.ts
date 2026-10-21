@@ -40,6 +40,93 @@ export function nextBackoffMs(attempt: number): number {
   return Math.min(BASE_MS * 2 ** attempt, MAX_MS)
 }
 
+// Eine Verbindung je Kanal und Identität, geteilt von allen Hook-Aufrufen.
+// Vorher öffnete jeder Aufruf seine eigene EventSource: AppShell, Wartungs-
+// Banner, Seite und ihre Unterkomponenten zusammen bis zu ~12 je Tab, jede mit
+// eigenem Server-Abonnenten und eigenem Reconnect-Sturm nach einem Neustart.
+type Listener = (data: string) => void
+
+interface SharedStream {
+  listeners: Set<Listener>
+  close: () => void
+}
+
+const streams = new Map<string, SharedStream>()
+
+function openStream(path: string): SharedStream {
+  const listeners = new Set<Listener>()
+  let es: EventSource | null = null
+  let timer: ReturnType<typeof setTimeout> | null = null
+  let attempt = 0
+  let disposed = false
+
+  const clearTimer = () => {
+    if (timer !== null) {
+      clearTimeout(timer)
+      timer = null
+    }
+  }
+
+  const connect = () => {
+    if (disposed) return
+    clearTimer()
+    es = new EventSource(path)
+    es.onopen = () => { attempt = 0 }
+    es.onmessage = (e: MessageEvent) => {
+      if (!e.data) return
+      // Kopie: ein Listener darf sich während der Auslieferung abmelden.
+      for (const l of [...listeners]) l(e.data)
+    }
+    es.onerror = () => {
+      // Nur der endgültige Zustand ist unser Fall — sonst läuft der
+      // browsereigene Reconnect bereits.
+      if (!es || es.readyState !== READY_STATE_CLOSED) return
+      es.close()
+      scheduleReconnect()
+    }
+  }
+
+  const scheduleReconnect = () => {
+    if (disposed || timer !== null) return
+    const delay = nextBackoffMs(attempt)
+    attempt += 1
+    timer = setTimeout(() => {
+      timer = null
+      connect()
+    }, delay)
+  }
+
+  // Rückkehr des Nutzers bzw. des Netzes ist ein starkes Signal, dass sich die
+  // Lage geändert hat: sofort versuchen, nicht den angelaufenen Backoff
+  // abwarten. Eine noch lebende Verbindung bleibt unangetastet.
+  const reconnectNow = () => {
+    if (disposed) return
+    if (es && es.readyState !== READY_STATE_CLOSED) return
+    attempt = 0
+    clearTimer()
+    connect()
+  }
+
+  const onVisibilityChange = () => {
+    if (document.visibilityState === 'visible') reconnectNow()
+  }
+
+  connect()
+  document.addEventListener('visibilitychange', onVisibilityChange)
+  window.addEventListener('online', reconnectNow)
+
+  return {
+    listeners,
+    close: () => {
+      disposed = true
+      clearTimer()
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      window.removeEventListener('online', reconnectNow)
+      es?.close()
+    },
+  }
+}
+
 /**
  * Hält eine SSE-Verbindung offen, solange `identity` gesetzt ist.
  *
@@ -48,6 +135,9 @@ export function nextBackoffMs(attempt: number): number {
  * (Login, Logout, Start/Ende einer Impersonation) schließt die alte Verbindung
  * und baut eine neue auf. An der Objektreferenz zu hängen würde bei jedem
  * Context-Update unnötig neu verbinden.
+ *
+ * Alle Aufrufe mit gleichem `path` und gleicher `identity` teilen sich eine
+ * Verbindung; sie schließt, wenn der letzte Aufruf unmountet.
  */
 export function useEventStream(
   path: string,
@@ -60,70 +150,21 @@ export function useEventStream(
   useEffect(() => {
     if (identity === null || identity === undefined) return
 
-    let es: EventSource | null = null
-    let timer: ReturnType<typeof setTimeout> | null = null
-    let attempt = 0
-    let disposed = false
-
-    const clearTimer = () => {
-      if (timer !== null) {
-        clearTimeout(timer)
-        timer = null
-      }
+    const key = `${path}\u0000${identity}`
+    let stream = streams.get(key)
+    if (!stream) {
+      stream = openStream(path)
+      streams.set(key, stream)
     }
-
-    const connect = () => {
-      if (disposed) return
-      clearTimer()
-      es = new EventSource(path)
-      es.onopen = () => { attempt = 0 }
-      es.onmessage = (e: MessageEvent) => {
-        if (e.data) onEventRef.current(e.data)
-      }
-      es.onerror = () => {
-        // Nur der endgültige Zustand ist unser Fall — sonst läuft der
-        // browsereigene Reconnect bereits.
-        if (!es || es.readyState !== READY_STATE_CLOSED) return
-        es.close()
-        scheduleReconnect()
-      }
-    }
-
-    const scheduleReconnect = () => {
-      if (disposed || timer !== null) return
-      const delay = nextBackoffMs(attempt)
-      attempt += 1
-      timer = setTimeout(() => {
-        timer = null
-        connect()
-      }, delay)
-    }
-
-    // Rückkehr des Nutzers bzw. des Netzes ist ein starkes Signal, dass sich die
-    // Lage geändert hat: sofort versuchen, nicht den angelaufenen Backoff
-    // abwarten. Eine noch lebende Verbindung bleibt unangetastet.
-    const reconnectNow = () => {
-      if (disposed) return
-      if (es && es.readyState !== READY_STATE_CLOSED) return
-      attempt = 0
-      clearTimer()
-      connect()
-    }
-
-    const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible') reconnectNow()
-    }
-
-    connect()
-    document.addEventListener('visibilitychange', onVisibilityChange)
-    window.addEventListener('online', reconnectNow)
+    const listener: Listener = (data) => onEventRef.current(data)
+    stream.listeners.add(listener)
 
     return () => {
-      disposed = true
-      clearTimer()
-      document.removeEventListener('visibilitychange', onVisibilityChange)
-      window.removeEventListener('online', reconnectNow)
-      es?.close()
+      stream.listeners.delete(listener)
+      if (stream.listeners.size === 0) {
+        stream.close()
+        if (streams.get(key) === stream) streams.delete(key)
+      }
     }
   }, [path, identity])
 }

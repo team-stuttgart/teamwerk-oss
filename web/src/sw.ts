@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 import { precacheAndRoute } from 'workbox-precaching'
 import { registerRoute } from 'workbox-routing'
-import { CacheFirst, NetworkFirst, NetworkOnly, StaleWhileRevalidate } from 'workbox-strategies'
+import { NetworkFirst, NetworkOnly, StaleWhileRevalidate } from 'workbox-strategies'
 import { ExpirationPlugin } from 'workbox-expiration'
 
 declare let self: ServiceWorkerGlobalScope & { __WB_MANIFEST: unknown[] }
@@ -44,24 +44,6 @@ registerRoute(
   ({ url }) => url.origin === self.location.origin &&
     (url.pathname === '/logo.svg' || url.pathname === '/theme.css' || url.pathname.startsWith('/icons/')),
   new StaleWhileRevalidate({ cacheName: 'instance-assets' })
-)
-
-// Google Fonts CSS
-registerRoute(
-  ({ url }) => url.origin === 'https://fonts.googleapis.com',
-  new CacheFirst({
-    cacheName: 'google-fonts-cache',
-    plugins: [new ExpirationPlugin({ maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365 })],
-  })
-)
-
-// Google Fonts static assets
-registerRoute(
-  ({ url }) => url.origin === 'https://fonts.gstatic.com',
-  new CacheFirst({
-    cacheName: 'google-fonts-static-cache',
-    plugins: [new ExpirationPlugin({ maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365 })],
-  })
 )
 
 // Auth routes: never cache
@@ -159,6 +141,12 @@ self.addEventListener('push', (event) => {
     }
   }
   event.waitUntil(Promise.all(tasks))
+})
+
+// Bis die Schrift selbst gehostet war, cachte der SW Google Fonts. Die Caches
+// installierter Clients räumt der nächste aktivierte SW ab.
+self.addEventListener('activate', (event) => {
+  event.waitUntil(Promise.all(['google-fonts-cache', 'google-fonts-static-cache'].map((n) => caches.delete(n))))
 })
 
 // Activate new SW on demand from the reload handler

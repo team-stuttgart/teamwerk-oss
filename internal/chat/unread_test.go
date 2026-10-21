@@ -153,3 +153,46 @@ func TestComputeUnreadForUser_OwnBroadcastNotCounted(t *testing.T) {
 		t.Fatalf("expected 1 (only the conv message), got %d", got)
 	}
 }
+
+// TestComputeUnreadForUsers_JeNutzerGetrennt: die gebündelte Abfrage muss für
+// jeden Nutzer dasselbe liefern wie die Einzelabfrage — insbesondere zählt die
+// eigene Nachricht bzw. Mitteilung nur beim jeweils anderen.
+func TestComputeUnreadForUsers_JeNutzerGetrennt(t *testing.T) {
+	db := testutil.NewDB(t)
+	a := testutil.CreateUser(t, db, "standard")
+	b := testutil.CreateUser(t, db, "standard")
+	c := testutil.CreateUser(t, db, "standard")
+
+	conv := createConv(t, db, a, b, c)
+	m1 := insertMessage(t, db, conv, a, "von a")
+	insertMessage(t, db, conv, b, "von b")
+	markRead(t, db, m1, c)
+	insertBroadcast(t, db, c, "von c", []int{a, b, c})
+
+	// a: Nachricht von b + Mitteilung von c = 2
+	// b: Nachricht von a + Mitteilung von c = 2
+	// c: Nachricht von b (die von a ist gelesen), eigene Mitteilung zählt nicht = 1
+	want := map[int]int{a: 2, b: 2, c: 1}
+
+	got, err := chat.ComputeUnreadForUsers(db, []int{a, b, c})
+	if err != nil {
+		t.Fatalf("ComputeUnreadForUsers: %v", err)
+	}
+	for uid, n := range want {
+		if got[uid] != n {
+			t.Errorf("user %d: gebündelt %d, erwartet %d", uid, got[uid], n)
+		}
+		single, err := chat.ComputeUnreadForUser(db, uid)
+		if err != nil || single != n {
+			t.Errorf("user %d: einzeln %d (err %v), erwartet %d", uid, single, err, n)
+		}
+	}
+}
+
+func TestComputeUnreadForUsers_LeereListe(t *testing.T) {
+	db := testutil.NewDB(t)
+	got, err := chat.ComputeUnreadForUsers(db, nil)
+	if err != nil || len(got) != 0 {
+		t.Fatalf("got %v, err %v", got, err)
+	}
+}

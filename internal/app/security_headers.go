@@ -9,10 +9,9 @@ import "net/http"
 //     cast_framework.js nach; beides erst nach Klick auf den Cast-Button, siehe
 //     web/src/lib/cast.ts). Ohne gstatic scheitert das SDK still und der
 //     Cast-Button verschwindet.
-//   - style-src 'unsafe-inline' + fonts.googleapis.com: Tailwind-CSS ist
-//     same-origin, der Google-Fonts-Stylesheet extern; React nutzt inline
-//     style-Attribute.
-//   - font-src fonts.gstatic.com: Hanken Grotesk (woff2).
+//   - style-src 'unsafe-inline': Tailwind-CSS ist same-origin; React nutzt
+//     inline style-Attribute.
+//   - font-src 'self': Hanken Grotesk und Barlow liegen unter /fonts/.
 //   - img-src data:/blob: + analytics: Avatare same-origin, Crop-Vorschau via
 //     blob:, Matomo-Tracking-Pixel-Fallback.
 //   - media-src blob:: hls.js erzeugt MediaSource-blob:-URLs für <video>;
@@ -35,8 +34,8 @@ func contentSecurityPolicy(analyticsOrigin string) string {
 	}
 	return "default-src 'self'; " +
 		"script-src 'self'" + extra + " " + castScriptSources + "; " +
-		"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
-		"font-src 'self' https://fonts.gstatic.com; " +
+		"style-src 'self' 'unsafe-inline'; " +
+		"font-src 'self'; " +
 		"img-src 'self' data: blob:" + extra + "; " +
 		"media-src 'self' blob:; " +
 		"connect-src 'self'" + extra + "; " +

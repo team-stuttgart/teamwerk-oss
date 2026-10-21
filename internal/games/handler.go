@@ -638,11 +638,11 @@ func (h *Handler) ListGames(w http.ResponseWriter, r *http.Request) {
 	// Header-Zähler beziehen die Rollen-Voreinstellungen ein: reguläre bzw.
 	// erweiterte Kader-Mitglieder ohne Response werden gemäß rsvp_default_players/
 	// rsvp_default_extended als confirmed/declined gezählt; 'none' zählt nirgends,
-	// Trainer sind stets ausgeschlossen (siehe gameRsvpCountCols).
+	// Trainer sind stets ausgeschlossen. Gerechnet wird nach der Seite nur für
+	// deren Spiele (rsvpCountsFor), nicht als Spalte je Treffer.
 	const base = `
 		SELECT g.id, g.date, g.time, g.end_time, g.end_date, g.opponent, g.event_type, g.is_training, g.template_id,
 		       COUNT(DISTINCT ds.id), COALESCE(SUM(ds.slots_filled),0), COALESCE(SUM(ds.slots_total),0),
-		       ` + gameRsvpCountCols + `,
 		       g.rsvp_default_players, g.rsvp_default_extended, g.rsvp_require_reason, g.note,
 		       g.meet_offset_minutes, g.meet_place,
 		       v.id, v.name, v.street, v.city, v.postal_code, v.note, v.latitude, v.longitude
@@ -743,7 +743,6 @@ func (h *Handler) ListGames(w http.ResponseWriter, r *http.Request) {
 		var meetPlace string
 		if err := rows.Scan(&g.ID, &g.Date, &g.Time, &endTimeNull, &endDateNull, &g.Opponent, &g.EventType, &g.IsTraining, &templateIDNull,
 			&g.SlotCount, &g.FilledCount, &g.TotalCount,
-			&g.ConfirmedCount, &g.DeclinedCount, &g.MaybeCount,
 			&g.RsvpDefaultPlayers, &g.RsvpDefaultExtended, &g.RsvpRequireReason, &g.Note,
 			&meetOffset, &meetPlace,
 			&vID, &vName, &vStreet, &vCity, &vPostal, &vNote, &vLat, &vLon); err != nil {
@@ -772,6 +771,20 @@ func (h *Handler) ListGames(w http.ResponseWriter, r *http.Request) {
 		}
 		g.Teams = []team{}
 		games = append(games, &g)
+	}
+
+	ids := make([]int, len(games))
+	for i, g := range games {
+		ids[i] = g.ID
+	}
+	counts, err := rsvpCountsFor(r.Context(), h.db, ids)
+	if err != nil {
+		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
+		return
+	}
+	for _, g := range games {
+		c := counts[g.ID]
+		g.ConfirmedCount, g.DeclinedCount, g.MaybeCount = c.confirmed, c.declined, c.maybe
 	}
 
 	for _, g := range games {
@@ -2669,7 +2682,6 @@ func (h *Handler) ListMyGames(w http.ResponseWriter, r *http.Request) {
 		            SELECT COALESCE(`+appdb.TeamDisplayName("t_l")+`, t_l.name) AS l
 		            FROM game_teams gt_l JOIN teams t_l ON t_l.id = gt_l.team_id
 		            WHERE gt_l.game_id = g.id ORDER BY l)),
-		       `+gameRsvpCountCols+`,
 		       (SELECT status FROM game_responses WHERE game_id=g.id AND member_id=?),
 		       (SELECT absence_id IS NOT NULL FROM game_responses WHERE game_id=g.id AND member_id=? LIMIT 1),
 		       (SELECT reason FROM game_responses WHERE game_id=g.id AND member_id=?),
@@ -2715,7 +2727,7 @@ func (h *Handler) ListMyGames(w http.ResponseWriter, r *http.Request) {
 		var meetOffset sql.NullInt64
 		var meetPlace string
 		if err := rows.Scan(&g.ID, &g.Date, &g.Time, &g.Opponent, &g.EventType, &g.IsTraining, &isHome, &g.SeasonID,
-			&teamNames, &teamIDsCSV, &teamShortCSV, &teamLongCSV, &g.ConfirmedCount, &g.DeclinedCount, &g.MaybeCount, &myRSVP, &myRSVPLocked, &myReason,
+			&teamNames, &teamIDsCSV, &teamShortCSV, &teamLongCSV, &myRSVP, &myRSVPLocked, &myReason,
 			&g.RsvpDefaultPlayers, &g.RsvpDefaultExtended, &g.RsvpRequireReason, &g.Note, &meetOffset, &meetPlace, &myLineup, &inRegularKader, &inExtendedKader, &inTrainerKader,
 			&vID, &vName, &vStreet, &vCity, &vPostal, &vNote, &vLat, &vLon); err != nil {
 			httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, fmt.Errorf("ListMyGames scan: %w", err))
@@ -2771,6 +2783,24 @@ func (h *Handler) ListMyGames(w http.ResponseWriter, r *http.Request) {
 			g.RsvpLocksAt = locksAt.Format(time.RFC3339)
 		}
 		result = append(result, g)
+	}
+	if err := rows.Err(); err != nil {
+		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, fmt.Errorf("ListMyGames rows: %w", err))
+		return
+	}
+
+	ids := make([]int, len(result))
+	for i := range result {
+		ids[i] = result[i].ID
+	}
+	counts, err := rsvpCountsFor(r.Context(), h.db, ids)
+	if err != nil {
+		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, fmt.Errorf("ListMyGames counts: %w", err))
+		return
+	}
+	for i := range result {
+		c := counts[result[i].ID]
+		result[i].ConfirmedCount, result[i].DeclinedCount, result[i].MaybeCount = c.confirmed, c.declined, c.maybe
 	}
 
 	if claims.IsParent && len(result) > 0 {
