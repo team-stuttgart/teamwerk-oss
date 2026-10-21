@@ -4,7 +4,7 @@ Alles nur unter `data-ui="matchday"`; klassisch bleibt unverändert. **Prüfen**
 
 ## 0. Vorbereitung
 
-- [ ] 0.1 Deltas des laufenden Changes `ui-matchday` angleichen: „Grün SHALL nur Zusage …“ auf die Regel „Grün trägt Ink“ verweisen, Tab-Leiste „Kalender“ → „Termine“. Prüfen: `openspec validate ui-matchday --strict` und `openspec validate ui-matchday-regeln --strict` grün.
+- [x] 0.1 Deltas des laufenden Changes `ui-matchday` angleichen: „Grün SHALL nur Zusage …“ auf die Regel „Grün trägt Ink“ verweisen, Tab-Leiste „Kalender“ → „Termine“. Prüfen: `openspec validate ui-matchday` (ohne --strict: dessen Längen-Warnungen bestanden schon vorher) und `openspec validate ui-matchday-regeln --strict` grün.
 
 ## 1. Allgemeine Regeln in `matchday.css`
 

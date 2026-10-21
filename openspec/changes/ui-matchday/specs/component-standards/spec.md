@@ -19,7 +19,7 @@ Jede exportierte Konstante für Bedienelemente und Typografie-Rollen SHALL minde
 - **THEN** schlägt `matchday.gate.test.ts` fehl
 
 ### Requirement: Aussehen unter der Variante Matchday
-Unter `<html data-ui="matchday">` SHALL die Oberfläche dem abgestimmten Entwurf folgen: Seitenkopf als gelbe Fläche (`brand-accent`) mit Spielfeldlinien in `brand-ink` und schräger Unterkante; Titel, Zahlen, Buttons, Tabs und Chips in Barlow Condensed Italic; Buttons, Chips und Stempel um −8° geschert; keine Rundungen außer Avataren und keine Schatten; Hauptaktion in `brand-ink`, Nebenaktion weiß mit Ink-Rahmen. Text auf `brand-accent` MUSS `brand-ink` sein. Grün SHALL nur Zusage, Rot nur Absage und Fehler bedeuten. Alle Farben MÜSSEN aus `brand-*`-Tokens kommen, damit `theme.css` einer Instanz sie ersetzt.
+Unter `<html data-ui="matchday">` SHALL die Oberfläche dem abgestimmten Entwurf folgen: Seitenkopf als gelbe Fläche (`brand-accent`) mit Spielfeldlinien in `brand-ink` und schräger Unterkante; Titel, Zahlen, Buttons, Tabs und Chips in Barlow Condensed Italic; Buttons, Chips und Stempel um −8° geschert; keine Rundungen außer Avataren und keine Schatten; Hauptaktion in `brand-ink`, Nebenaktion weiß mit Ink-Rahmen. Text auf `brand-accent` MUSS `brand-ink` sein. Grün SHALL Training (Fläche) und Zusage (Status) bedeuten und trägt immer `brand-ink` (Capability `matchday-gestaltungsregeln`); Rot SHALL nur Absage und Fehler bedeuten. Alle Farben MÜSSEN aus `brand-*`-Tokens kommen, damit `theme.css` einer Instanz sie ersetzt.
 
 #### Scenario: Vereinsfarben greifen
 - **WHEN** eine Instanz mit `theme.css` `--color-brand-accent: #fde400` und `UI_VARIANT=matchday` eine Seite ausliefert
