@@ -56,9 +56,6 @@ func Open(path string) (*sql.DB, error) {
 	return db, nil
 }
 
-// maxIdleConns: Verbindungen, die der Pool im Leerlauf offen hält.
-const maxIdleConns = 8
-
 func MigrateForce(sqlDB *sql.DB, migrationsFS fs.FS, version int) error {
 	sqlDB.SetMaxOpenConns(1)
 	if _, err := sqlDB.Exec(`PRAGMA foreign_keys = OFF`); err != nil {
