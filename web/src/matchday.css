@@ -1096,6 +1096,13 @@
 [data-ui='matchday'] .ui-page-header:has(> .ui-back-btn) :not(.flex) > .ui-t-page,
 [data-ui='matchday'] .ui-page-header:not(.flex):has(> .ui-back-btn) > .ui-t-page { padding-left: 56px; min-height: 44px; }
 [data-ui='matchday'] .ui-hero > .ui-back-btn { top: 0.375rem; }
+
+/* Auf Akzentflächen (Seitenkopf, Hero, Kopf einer Unterhaltung) sind neutrale Controls, Chips im
+   Aus-Zustand und der Zurück-Knopf mit Akzent gefüllt: transparent liefen die Spielfeldlinien durch sie
+   hindurch. Hover Weiß (Zurück-Knopf wie bisher Ink). Auf weißem Grund unverändert. */
+[data-ui='matchday'] :is(.ui-page-header, .ui-hero, .ui-chat-conv-head) .ui-tone-neutral { --_bg: var(--color-brand-accent); --_bg-h: var(--color-brand-white); }
+[data-ui='matchday'] :is(.ui-page-header, .ui-hero, .ui-chat-conv-head) .ui-back-btn::before { background: var(--color-brand-accent); }
+[data-ui='matchday'] :is(.ui-page-header, .ui-hero, .ui-chat-conv-head) .ui-back-btn:hover::before { background: var(--color-brand-ink); }
 [data-ui='matchday'] .ui-hero:has(> .ui-back-btn) .ui-hero-tag { margin-left: 56px; }
 
 
