@@ -18,6 +18,7 @@ import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, CARD_FRAME, HEADER_CTRL, 
 import { MODAL_TITLE, PAGE_TITLE, SUBSECTION_TITLE, OVERLINE } from '../lib/typography'
 import { errorMessage } from '../lib/errors'
 import { useClubFunctions } from '../hooks/useClubFunctions'
+import { useAuth } from '../contexts/AuthContext'
 
 interface Season {
   id: number
@@ -52,6 +53,7 @@ interface Kader {
   member_count: number
   trainers: { id: number; name: string; user_id?: number; status?: string }[]
   // Zuordnungen zu Mannschaftsfunktionen außer den Systemfunktionen.
+  can?: { edit: boolean; delete: boolean }
   staff?: { id: number; name: string; user_id?: number; status?: string; function: string; label: string }[]
   extended_members: Member[]
 }
@@ -68,7 +70,7 @@ function birthYearLabel(years: number[]) {
   return ''
 }
 
-function KaderMemberRow({ member: m, actions }: { member: Member; actions: ComponentProps<typeof ActionMenu>['actions'] }) {
+function KaderMemberRow({ member: m, actions }: { member: Member; actions?: ComponentProps<typeof ActionMenu>['actions'] }) {
   return (
     <li className="flex items-center justify-between py-2 gap-2">
       <span className="text-sm text-brand-text flex items-center gap-1.5 flex-wrap">
@@ -85,12 +87,15 @@ function KaderMemberRow({ member: m, actions }: { member: Member; actions: Compo
           </span>
         )}
       </span>
-      <ActionMenu actions={actions} />
+      {actions && <ActionMenu actions={actions} />}
     </li>
   )
 }
 
 export default function AdminKaderPage() {
+  const { hasCapability } = useAuth()
+  // Anlegen, Kopieren, Auto-Assign: vereinsweit. Je Karte entscheidet k.can.edit.
+  const canManage = hasCapability('manage_kader')
   const clubFunctions = useClubFunctions()
   const teamFunctions = clubFunctions.selectable.filter(f => f.scope === 'mannschaft' && !f.is_system)
   const [seasons, setSeasons] = useState<Season[]>([])
@@ -437,7 +442,7 @@ export default function AdminKaderPage() {
         </div>
         {selectedSeason && (
           <div className="flex gap-2 flex-wrap">
-            {kaderList.length > 0 && (
+            {canManage && kaderList.length > 0 && (
               <>
                 <button
                   onClick={() => { setCreateModal({ ageClass: '', gender: '', nextTeamNumber: 1, bracketYears: [] }); setCreateDedicatedYear(null) }}
@@ -492,7 +497,7 @@ export default function AdminKaderPage() {
       {selectedSeason && kaderList.length === 0 && (
         <div className={`bg-brand-surface-card ${CARD_FRAME} border-brand-accent p-8 text-center space-y-4`}>
           <p className="text-brand-text-muted text-sm">Noch keine Kader für <strong>{selectedSeason.name}</strong> vorhanden.</p>
-          <div className="flex gap-3 justify-center flex-wrap">
+          {canManage && <div className="flex gap-3 justify-center flex-wrap">
             <button
               onClick={handleInitialize}
               disabled={initializing}
@@ -512,7 +517,7 @@ export default function AdminKaderPage() {
             >
               Aus vorheriger Saison kopieren
             </button>
-          </div>
+          </div>}
         </div>
       )}
 
@@ -527,6 +532,7 @@ export default function AdminKaderPage() {
               const isPending = pendingDedicated.has(k.id)
               const showDedicatedDropdown = isPending || isDedicated
               const title = buildTeamLongName(k, group.length)
+              const canEdit = k.can?.edit ?? false
 
               return (
                 <div key={k.id} className={`${CARD} mb-3 ui-kcard`}>
@@ -542,21 +548,23 @@ export default function AdminKaderPage() {
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <span className="text-xs text-brand-text-muted">{k.member_count} Mitgl.</span>
-                      <ActionMenu actions={[
+                      {k.can?.delete && <ActionMenu actions={[
                         {
                           label: 'Löschen',
                           onClick: () => k.member_count === 0 ? setDeleteConfirm(k) : showToast('Erst alle Mitglieder entfernen'),
                           variant: 'danger',
                         },
-                      ]} />
+                      ]} />}
                     </div>
                   </div>
 
                   {/* Staffel-Zuordnung (BWHV) */}
                   <div className="px-5 pt-3 pb-1 flex items-center gap-3 flex-wrap">
-                    <StaffelPicker value={k.staffel} onSave={code => handleSetStaffel(k, code)} />
+                    <StaffelPicker value={k.staffel} onSave={code => handleSetStaffel(k, code)} readOnly={!canEdit} />
                   </div>
 
+                  {canEdit ? (
+                  <>
                   {/* Mode toggle */}
                   <div className="px-5 pt-2 pb-2 flex items-center gap-3 flex-wrap">
                     <span className="text-xs text-brand-text-muted font-medium">Jahrgänge:</span>
@@ -633,6 +641,14 @@ export default function AdminKaderPage() {
                       </div>
                     )}
                   </div>
+                  </>
+                  ) : (
+                  <div className="px-5 pt-2 pb-2 flex items-center gap-x-4 gap-y-1 flex-wrap text-xs text-brand-text-muted">
+                    <span>Jahrgänge: <span className="text-brand-text font-medium">{k.dedicated_birth_year !== null ? k.dedicated_birth_year : 'gemischt'}</span></span>
+                    <span>Altersklasse: <span className="text-brand-text font-medium">{k.age_class}</span></span>
+                    <span>Spiele: <span className="text-brand-text font-medium">{k.games_per_season}</span></span>
+                  </div>
+                  )}
 
                   {/* Position status */}
                   <div className="px-5 py-2 border-t border-brand-border-subtle">
@@ -643,6 +659,7 @@ export default function AdminKaderPage() {
                   <div className="px-5 py-2 border-t border-brand-border-subtle">
                     <KaderTrainerSearch
                       assignedTrainers={k.trainers ?? []}
+                      readOnly={!canEdit}
                       onAdd={(memberId) => handleAddTrainer(k.id, memberId)}
                       onRemove={(memberId) => handleRemoveTrainer(k.id, memberId)}
                     />
@@ -657,6 +674,7 @@ export default function AdminKaderPage() {
                         label={f.label}
                         functionKey={f.key}
                         assignedTrainers={(k.staff ?? []).filter(s => s.function === f.key)}
+                        readOnly={!canEdit}
                         onAdd={(memberId) => handleStaff(k.id, memberId, f.key, true)}
                         onRemove={(memberId) => handleStaff(k.id, memberId, f.key, false)}
                       />
@@ -664,13 +682,13 @@ export default function AdminKaderPage() {
                   ))}
 
                   {/* Member search */}
-                  <div className="px-5 pt-2 pb-2 border-t border-brand-border-subtle">
+                  {canEdit && <div className="px-5 pt-2 pb-2 border-t border-brand-border-subtle">
                     <KaderMemberSearch
                       kaderId={k.id}
                       onMemberAdded={() => selectedSeason && loadKader(selectedSeason.id)}
                       birthYears={k.birth_years}
                     />
-                  </div>
+                  </div>}
 
                   {/* Member list */}
                   {(k.members ?? []).length === 0 ? (
@@ -678,10 +696,10 @@ export default function AdminKaderPage() {
                   ) : (
                     <ul className="divide-y divide-brand-border-subtle px-5 pb-4">
                       {(k.members ?? []).map(m => (
-                        <KaderMemberRow key={m.id} member={m} actions={[
+                        <KaderMemberRow key={m.id} member={m} actions={canEdit ? [
                           { label: 'In erweiterten Kader', onClick: () => handleMoveMember(k.id, m.id, 'erweitert') },
                           { label: 'Entfernen', onClick: () => handleRemoveMember(k.id, m.id), variant: 'danger' },
-                        ]} />
+                        ] : undefined} />
                       ))}
                     </ul>
                   )}
@@ -689,10 +707,10 @@ export default function AdminKaderPage() {
                   {/* Extended member search */}
                   <div className="px-5 pt-2 pb-2 border-t border-brand-border-subtle">
                     <p className="text-xs font-medium text-brand-text-muted mb-2">Erweiterter Kader</p>
-                    <KaderExtendedSearch
+                    {canEdit && <KaderExtendedSearch
                       kaderId={k.id}
                       onMemberAdded={() => selectedSeason && loadKader(selectedSeason.id)}
-                    />
+                    />}
                   </div>
 
                   {/* Extended member list */}
@@ -701,10 +719,10 @@ export default function AdminKaderPage() {
                   ) : (
                     <ul className="divide-y divide-brand-border-subtle px-5 pb-4">
                       {(k.extended_members ?? []).map(m => (
-                        <KaderMemberRow key={m.id} member={m} actions={[
+                        <KaderMemberRow key={m.id} member={m} actions={canEdit ? [
                           { label: 'In Kader', onClick: () => handleMoveMember(k.id, m.id, 'kader') },
                           { label: 'Entfernen', onClick: () => handleRemoveExtendedMember(k.id, m.id), variant: 'danger' },
-                        ]} />
+                        ] : undefined} />
                       ))}
                     </ul>
                   )}

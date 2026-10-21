@@ -10,6 +10,7 @@ function kader(id: number, ageClass: string, gender: string, teamNumber: number)
     id, season_id: 1, age_class: ageClass, gender, team_number: teamNumber, team_id: 100 + id,
     dedicated_birth_year: null, games_per_season: 0, staffel: '',
     birth_years: [], bracket_years: [], members: [], member_count: 0, trainers: [], extended_members: [],
+    can: { edit: true, delete: true },
   }
 }
 

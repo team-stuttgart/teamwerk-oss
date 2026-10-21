@@ -13,6 +13,8 @@ interface Props {
   value: string
   /** Wird mit dem neuen Code aufgerufen; leerer String entfernt die Zuordnung. */
   onSave: (code: string) => Promise<void>
+  /** Nur Anzeige, kein „ändern“ (Recht „Kader lesen“). */
+  readOnly?: boolean
 }
 
 /**
@@ -25,7 +27,7 @@ interface Props {
  * Ist der Katalog nicht erreichbar, bleibt die Freitext-Eingabe nutzbar — die
  * Validierung läuft ohnehin serverseitig und für beide Wege gleich.
  */
-export default function StaffelPicker({ value, onSave }: Props) {
+export default function StaffelPicker({ value, onSave, readOnly = false }: Props) {
   const [open, setOpen] = useState(false)
   const [katalog, setKatalog] = useState<KatalogEntry[] | null>(null)
   const [katalogFehler, setKatalogFehler] = useState(false)
@@ -70,14 +72,14 @@ export default function StaffelPicker({ value, onSave }: Props) {
         ) : (
           <span className="text-xs text-brand-text-subtle">nicht zugeordnet</span>
         )}
-        <button
+        {!readOnly && <button
           onClick={() => setOpen(true)}
           className="inline-flex items-center gap-1 text-xs text-brand-text-muted hover:text-brand-text transition-colors"
           aria-label="Staffel zuordnen"
         >
           <Pencil className="w-3 h-3" />
           {value ? 'ändern' : 'zuordnen'}
-        </button>
+        </button>}
       </span>
     )
   }

@@ -12,6 +12,7 @@ const KADER = [{
   birth_years: [], bracket_years: [], members: [], member_count: 0, extended_members: [],
   trainers: [{ id: 5, name: 'Max Mustermann' }],
   staff: [{ id: 6, name: 'Erika Musterfrau', function: 'teammanager', label: 'Teammanager' }],
+  can: { edit: true, delete: true },
 }]
 
 function render(options: unknown[]) {

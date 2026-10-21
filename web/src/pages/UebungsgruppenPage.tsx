@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { api } from '../lib/api'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
+import { useAuth } from '../contexts/AuthContext'
 import KaderMemberSearch from '../components/KaderMemberSearch'
 import KaderTrainerSearch from '../components/KaderTrainerSearch'
 import PersonChip from '../components/PersonChip'
@@ -30,6 +31,7 @@ interface PracticeGroup {
 // Übungsgruppen sind Kader ohne Altersklasse, Geschlecht, Jahrgang und ohne
 // erweiterten Kader — die Maske zeigt deshalb nur Name, Trainer und Mitglieder.
 export default function UebungsgruppenPage() {
+  const canEdit = useAuth().hasCapability('manage_kader')
   const [groups, setGroups] = useState<PracticeGroup[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -126,13 +128,13 @@ export default function UebungsgruppenPage() {
     <div>
       <div className={`${PAGE_HEADER} mb-4 flex items-center justify-between gap-2 flex-wrap`}>
         <h1 className={PAGE_TITLE}>Übungsgruppen</h1>
-        <button
+        {canEdit && <button
           onClick={() => { setShowCreate(true); setCreateName('') }}
           className={`${HEADER_CTRL} ${HEADER_PRIMARY} whitespace-nowrap`}
         >
           <Plus className="w-4 h-4" />
           Neue Gruppe
-        </button>
+        </button>}
       </div>
 
       {error && (
@@ -156,6 +158,7 @@ export default function UebungsgruppenPage() {
       {groups.map(g => (
         <div key={g.id} className={`${CARD} mb-3 ui-kcard`}>
           <div className="px-5 py-3 border-b border-brand-border-subtle flex items-center justify-between gap-2">
+            {canEdit ? (
             <button
               onClick={() => { setRenaming(g); setRenameValue(g.name) }}
               className="ui-kcard-title font-semibold text-sm truncate text-brand-text hover:text-brand-text-muted transition-colors text-left"
@@ -163,30 +166,34 @@ export default function UebungsgruppenPage() {
             >
               {g.name}
             </button>
+            ) : (
+            <span className="ui-kcard-title font-semibold text-sm truncate text-brand-text">{g.name}</span>
+            )}
             <div className="flex items-center gap-2 shrink-0">
               <span className="text-xs text-brand-text-muted">{g.members.length} Mitgl.</span>
-              <ActionMenu actions={[
+              {canEdit && <ActionMenu actions={[
                 { label: 'Löschen', onClick: () => setDeleteConfirm(g), variant: 'danger' },
-              ]} />
+              ]} />}
             </div>
           </div>
 
           <div className="px-5 py-2 border-t border-brand-border-subtle">
             <KaderTrainerSearch
               assignedTrainers={g.trainers}
+              readOnly={!canEdit}
               onAdd={memberId => mutate(g.id, { trainers_add: [memberId] })}
               onRemove={memberId => mutate(g.id, { trainers_remove: [memberId] })}
             />
           </div>
 
-          <div className="px-5 pt-2 pb-2 border-t border-brand-border-subtle">
+          {canEdit && <div className="px-5 pt-2 pb-2 border-t border-brand-border-subtle">
             <KaderMemberSearch
               kaderId={g.id}
               basePath="/practice-groups"
               showAgeFilter={false}
               onMemberAdded={load}
             />
-          </div>
+          </div>}
 
           {g.members.length === 0 ? (
             <p className="text-xs text-brand-text-subtle italic px-5 py-3">Keine Mitglieder</p>
@@ -200,9 +207,9 @@ export default function UebungsgruppenPage() {
                     </span>
                     <PersonChip userId={m.user_id} name={m.name} />
                   </span>
-                  <ActionMenu actions={[
+                  {canEdit && <ActionMenu actions={[
                     { label: 'Entfernen', onClick: () => mutate(g.id, { members_remove: [m.id] }), variant: 'danger' },
-                  ]} />
+                  ]} />}
                 </li>
               ))}
             </ul>

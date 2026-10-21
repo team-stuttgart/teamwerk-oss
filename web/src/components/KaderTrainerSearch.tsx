@@ -24,11 +24,13 @@ interface Props {
   label?: string
   /** Schlüssel der Funktion für den Filter „nur Träger dieser Funktion“. */
   functionKey?: string
+  /** Nur Anzeige: weder Suche noch Entfernen (Recht „Kader lesen“). */
+  readOnly?: boolean
 }
 
 // Zuordnung von Personen zu einer Mannschaftsfunktion im Kader. Ohne label und
 // functionKey ist es die Trainer-Zuordnung (Systemfunktion, trainers_add).
-export default function KaderTrainerSearch({ assignedTrainers, onAdd, onRemove, label = 'Trainer', functionKey = 'trainer' }: Props) {
+export default function KaderTrainerSearch({ assignedTrainers, onAdd, onRemove, label = 'Trainer', functionKey = 'trainer', readOnly = false }: Props) {
   const [query, setQuery] = useState('')
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
   const [open, setOpen] = useState(false)
@@ -95,7 +97,7 @@ export default function KaderTrainerSearch({ assignedTrainers, onAdd, onRemove, 
 
   return (
     <div>
-      <div ref={containerRef} className="relative">
+      {!readOnly && <div ref={containerRef} className="relative">
         <div className="relative">
           <input
             value={query}
@@ -130,7 +132,7 @@ export default function KaderTrainerSearch({ assignedTrainers, onAdd, onRemove, 
             ))}
           </div>
         )}
-      </div>
+      </div>}
 
       {assignedTrainers.length > 0 && (
         <ul className="divide-y divide-brand-border-subtle mt-1">
@@ -142,14 +144,14 @@ export default function KaderTrainerSearch({ assignedTrainers, onAdd, onRemove, 
                   <span className="inline-flex rounded-full px-2 py-0.5 text-xs font-medium bg-brand-blue/10 text-brand-blue shrink-0">Extern</span>
                 )}
               </div>
-              <button
+              {!readOnly && <button
                 onClick={() => handleRemove(t.id)}
                 disabled={busy[t.id]}
                 aria-label={`${t.name} entfernen`}
                 className="text-brand-text-subtle hover:text-brand-danger transition-colors disabled:opacity-40 p-1 rounded-sm"
               >
                 <X className="w-4 h-4" />
-              </button>
+              </button>}
             </li>
           ))}
         </ul>

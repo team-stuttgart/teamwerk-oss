@@ -261,7 +261,6 @@ const kaderSelectSQL = `
 func (h *Handler) ListKader(w http.ResponseWriter, r *http.Request) {
 	claims := auth.ClaimsFromCtx(r.Context())
 	p := claims.Principal()
-	kaderCan := policy.CanFlags{Edit: policy.CanEditKader(p), Delete: policy.CanEditKader(p)}
 
 	seasonID := r.URL.Query().Get("season_id")
 	limit, offset := httpx.Paging(r, 50, 200)
@@ -319,7 +318,9 @@ func (h *Handler) ListKader(w http.ResponseWriter, r *http.Request) {
 			Trainers:        trainers,
 			Staff:           staff,
 			ExtendedMembers: extended,
-			Can:             kaderCan,
+			// Je Kader: eine mannschaftsgebundene Funktion darf nur ihren Kader
+			// pflegen (UpdateKader prüft dasselbe am Objekt).
+			Can: policy.CanFlags{Edit: policy.CanInKader(p, rights.Kader, rights.Write, k.ID), Delete: policy.CanInKader(p, rights.Kader, rights.Write, k.ID)},
 		})
 	}
 
@@ -361,7 +362,7 @@ func (h *Handler) GetKader(w http.ResponseWriter, r *http.Request) {
 		Trainers:        trainers,
 		Staff:           staff,
 		ExtendedMembers: extended,
-		Can:             policy.CanFlags{Edit: policy.CanEditKader(gp), Delete: policy.CanEditKader(gp)},
+		Can:             policy.CanFlags{Edit: policy.CanInKader(gp, rights.Kader, rights.Write, k.ID), Delete: policy.CanInKader(gp, rights.Kader, rights.Write, k.ID)},
 	})
 }
 
