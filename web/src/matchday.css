@@ -489,11 +489,8 @@
 [data-ui='matchday'] .ui-mx-foot th { color: var(--color-brand-text-muted); font-weight: 800; font-size: 0.75rem; }
 
 /* Zellen: Zusage grüner Haken, Absage rotes Kreuz, vielleicht gedämpft, offen Ring */
-[data-ui='matchday'] .ui-mx-yes { color: var(--color-brand-green); }
-[data-ui='matchday'] .ui-mx-no { color: var(--color-brand-danger); }
-[data-ui='matchday'] .ui-mx-maybe { color: var(--color-brand-text-muted); }
+/* Zusage/Absage/vielleicht/keine zeigt RsvpMark (Regeln bei .ui-rsvp-mark); hier nur „für die Serie abgemeldet“ */
 [data-ui='matchday'] .ui-mx-none { color: var(--color-brand-text-muted); }
-[data-ui='matchday'] .ui-mx-ring { color: var(--md-hair); stroke-width: 3; }
 /* vergangene Anwesenheit als gefülltes Quadrat */
 [data-ui='matchday'] :is(.ui-mx-pa, .ui-mx-pn) { box-sizing: content-box; width: 0.875rem; height: 0.875rem; padding: 0.25rem; }
 [data-ui='matchday'] .ui-mx-pa { background: var(--color-brand-ink); color: var(--color-brand-accent); }
@@ -536,9 +533,8 @@
 [data-ui='matchday'] :is(.ui-mx-box, .ui-mx-sw) { border-radius: 0; }
 [data-ui='matchday'] .ui-mx-box { min-width: 2rem; height: 1.75rem; }
 [data-ui='matchday'] .ui-mx-lu-in { background: var(--color-brand-accent); border: 1.5px solid var(--color-brand-ink); }
-[data-ui='matchday'] .ui-mx-lu-in :is(.ui-mx-yes, .ui-mx-maybe, .ui-mx-none, .ui-mx-ring) { opacity: 1; }
-[data-ui='matchday'] .ui-mx-lu-in .ui-mx-yes { color: var(--color-brand-green); }
-[data-ui='matchday'] .ui-mx-lu-in .ui-mx-none, [data-ui='matchday'] .ui-mx-lu-in .ui-mx-ring { color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-mx-lu-in :is(.ui-rsvp-mark, .ui-mx-none) { opacity: 1; }
+[data-ui='matchday'] .ui-mx-lu-in .ui-mx-none { color: var(--color-brand-ink); }
 [data-ui='matchday'] .ui-mx-lu-frame { background: transparent; border: 2px solid var(--color-brand-ink); }
 [data-ui='matchday'] .ui-mx-lu-out { border: 1.5px dashed var(--color-brand-text-muted); background: transparent; }
 [data-ui='matchday'] .ui-mx-lu-open { border: 1.5px dashed var(--color-brand-text-muted); background: transparent; }
