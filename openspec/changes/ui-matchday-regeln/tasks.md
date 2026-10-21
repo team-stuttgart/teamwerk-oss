@@ -22,7 +22,7 @@ Alles nur unter `data-ui="matchday"`; klassisch bleibt unverändert. **Prüfen**
 - [x] 2.3 `TermineDetailPage` nutzt `RsvpMark`, unter matchday auch für „keine Rückmeldung“. Prüfen: neuer Fall in `TermineDetailPage.selfRsvp.test.tsx`; Bildpaar Termin-Detail.
 - [x] 2.4 RSVP-Button der Terminliste: Zusage Ink auf Grün, vielleicht gewählt Ink-Fläche mit weißem „?“, „?“-Symbol statt `HelpCircle` unter matchday. Prüfen: `TerminePage.test.tsx` grün; Bildpaar Termine.
 - [x] 2.5 `data-type` an Termin-, Dienst- und Mitfahrt-Karten; `--md-type` nur daraus, Ableitung aus `border-brand-*` und Streifen an allen `.kachel` entfernen. Prüfen: Test „Karte trägt `data-type`“ in `TerminePage.test.tsx`; Bildpaar Kalender ohne Streifen am Rahmen, Termine/Dienste/Mitfahrten mit Streifen.
-- [ ] 2.6 Ein Datumsblock: `DayBlock` mit optionalem `type` und Struktur des Termin-Blocks; `StaffelnPage` nutzt `DayBlock` statt `SpielTag`; Regeln `.ui-spiel-day`/`.ui-rday` und 60-px-Spalten ersetzen. Prüfen: Staffeln- und Spielbericht-Tests grün; Bildpaar Staffel-Spielplan und Spielberichte.
+- [x] 2.6 Ein Datumsblock: `DayBlock` mit optionalem `type` und Struktur des Termin-Blocks; `StaffelnPage` nutzt `DayBlock` statt `SpielTag`; Regeln `.ui-spiel-day`/`.ui-rday` und 60-px-Spalten ersetzen. Prüfen: Staffeln- und Spielbericht-Tests grün; Bildpaar Staffel-Spielplan und Spielberichte.
 
 ## 3. Navigation
 

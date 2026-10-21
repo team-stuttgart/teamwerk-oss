@@ -849,25 +849,20 @@
 [data-ui='matchday'] .ui-stand-name { max-width: 9.5rem; }
 [data-ui='matchday'] .ui-stand-name button { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 [data-ui='matchday'] td.ui-stand-pts { font: italic 800 1.375rem var(--md-display); text-align: right; white-space: nowrap; }
-/* Begegnung: Karte mit Ink-Tagesblock links */
+/* Begegnung: Karte mit dem Termin-Datumsblock (DayBlock, 56 px, oben bündig) links */
 [data-ui='matchday'] .ui-spiel {
-  display: grid; grid-template-columns: 60px minmax(0, 1fr); padding: 0; border: 0; border-radius: 0; box-shadow: none;
-  background: var(--color-brand-white); font-weight: 400;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 0.75rem; align-items: start;
+  padding: 0.75rem; border: 0; border-radius: 0; box-shadow: none; background: var(--color-brand-white); font-weight: 400;
 }
 [data-ui='matchday'] .ui-spiel.ui-spiel-own { background: var(--color-brand-accent); }
-[data-ui='matchday'] .ui-spiel-day {
-  grid-row: 1 / span 2; background: var(--color-brand-ink); color: var(--color-brand-white);
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  font: italic 800 1.375rem/1 var(--md-display);
-}
-[data-ui='matchday'] .ui-spiel-day small { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
-[data-ui='matchday'] .ui-spiel-main { padding: 0.5rem 0.75rem; grid-column: 2; min-width: 0; }
+[data-ui='matchday'] .ui-spiel > .ui-termin-day { grid-column: 1; grid-row: 1; }
+[data-ui='matchday'] .ui-spiel-main { padding: 0; grid-column: 2; min-width: 0; }
 [data-ui='matchday'] .ui-spiel-main > :first-child { min-width: 0; overflow-wrap: anywhere; }
 [data-ui='matchday'] .ui-spiel-main > :last-child { flex-shrink: 0; }
 [data-ui='matchday'] .ui-spiel-main .font-medium { font: italic 800 1.125rem/1.1 var(--md-display); text-transform: uppercase; }
 [data-ui='matchday'] .ui-spiel-main .truncate { white-space: normal; overflow: visible; text-overflow: clip; }
 [data-ui='matchday'] .ui-spiel-main .text-lg { font: italic 900 1.75rem/1 var(--md-display); }
-[data-ui='matchday'] .ui-spiel-rep { grid-column: 1 / -1; margin: 0; padding: 0.75rem; }
+[data-ui='matchday'] .ui-spiel-rep { grid-column: 1 / -1; margin: 0.75rem 0 0; padding: 0; }
 /* Ranglisten: weiße Zeilen, Rang als Condensed-Zahl */
 [data-ui='matchday'] .ui-rank { background: var(--color-brand-white); border: 0; }
 [data-ui='matchday'] .ui-rank li { min-height: 44px; border-bottom: 1px solid var(--md-hair); }
@@ -982,17 +977,13 @@
 [data-ui='matchday'] .ui-crumb button:last-child { font-weight: 800; }
 
 /* ---------- Spielberichte (ui-matchday 3.3) ---------- */
-[data-ui='matchday'] .ui-rcard { display: grid; grid-template-columns: 60px 1fr; align-items: stretch; padding: 0; gap: 0; background: var(--color-brand-white); }
-[data-ui='matchday'] .ui-rcard > .ui-rcard-main { padding: 0.75rem; grid-column: 2; min-width: 0; }
-/* Aktion der Karte (Bericht schreiben): unter dem Text in Spalte 2, mit Abstand zum Datumsblock */
-[data-ui='matchday'] .ui-rcard:has(.ui-rday) > button { grid-column: 2; justify-self: start; margin: 0 0.75rem 0.75rem; white-space: nowrap; }
-[data-ui='matchday'] .ui-rcard:not(:has(.ui-rday)) { display: flex; padding: 1rem; }
-[data-ui='matchday'] .ui-rcard:not(:has(.ui-rday)) > .ui-rcard-main { padding: 0; }
-[data-ui='matchday'] .ui-rday {
-  background: var(--color-brand-ink); color: var(--color-brand-white); grid-column: 1; grid-row: 1;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; font: italic 800 1.375rem/1 var(--md-display);
-}
-[data-ui='matchday'] .ui-rday small { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+/* Karte mit dem Termin-Datumsblock (DayBlock, 56 px, oben bündig) links */
+[data-ui='matchday'] .ui-rcard { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 0.75rem; align-items: start; padding: 0.75rem; background: var(--color-brand-white); }
+[data-ui='matchday'] .ui-rcard > .ui-termin-day { grid-column: 1; grid-row: 1 / span 2; }
+[data-ui='matchday'] .ui-rcard > .ui-rcard-main { padding: 0; grid-column: 2; min-width: 0; }
+/* Aktion der Karte (Bericht schreiben): unter dem Text in Spalte 2 */
+[data-ui='matchday'] .ui-rcard:has(> .ui-termin-day) > button { grid-column: 2; justify-self: start; margin: 0.5rem 0 0; white-space: nowrap; }
+[data-ui='matchday'] .ui-rcard:not(:has(> .ui-termin-day)) { display: flex; padding: 1rem; }
 [data-ui='matchday'] .ui-rcard-ico { display: none; }
 [data-ui='matchday'] .ui-rcard-main :is(.font-medium) { font-weight: 700; }
 [data-ui='matchday'] .ui-rcard-main > .flex > div:first-child { min-width: 0; }
