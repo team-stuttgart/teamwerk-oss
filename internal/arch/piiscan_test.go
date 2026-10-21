@@ -35,17 +35,31 @@ func piiScanRepo(t *testing.T) (dir string, run func(env ...string) (int, string
 	run = func(env ...string) (int, string) {
 		cmd := exec.Command("sh", script, "--staged")
 		cmd.Dir = dir
-		cmd.Env = append(os.Environ(), append([]string{"TEAMWERK_PII_DENYLIST=" + denylist}, env...)...)
+		cmd.Env = append(cleanGitEnv(), append([]string{"TEAMWERK_PII_DENYLIST=" + denylist}, env...)...)
 		out, _ := cmd.CombinedOutput()
 		return cmd.ProcessState.ExitCode(), string(out)
 	}
 	return dir, run
 }
 
+// cleanGitEnv entfernt GIT_*-Variablen. Aus einem Git-Hook heraus (pre-push)
+// zeigen GIT_DIR/GIT_INDEX_FILE auf das echte Repo; das Temp-Repo des Tests
+// würde sonst dessen Index lesen und schreiben.
+func cleanGitEnv() []string {
+	var env []string
+	for _, kv := range os.Environ() {
+		if !strings.HasPrefix(kv, "GIT_") {
+			env = append(env, kv)
+		}
+	}
+	return env
+}
+
 func git(t *testing.T, dir string, args ...string) {
 	t.Helper()
 	cmd := exec.Command("git", args...)
 	cmd.Dir = dir
+	cmd.Env = cleanGitEnv()
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("git %v: %v\n%s", args, err, out)
 	}
