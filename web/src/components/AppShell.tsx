@@ -382,7 +382,7 @@ export default function AppShell() {
   const canSee = (to: string) => navRoutes.size === 0 || navRoutes.has(to)
   const bottomItems: BottomNavItem[] = [
     { key: 'start', label: 'Start', to: '/', icon: <Home className="w-5 h-5" />, match: ['/'] },
-    ...(canSee('/termine') ? [{ key: 'kalender', label: 'Kalender', to: '/termine', icon: <CalendarDays className="w-5 h-5" />, match: ['/termine', '/kalender'] }] : []),
+    ...(canSee('/termine') ? [{ key: 'termine', label: matchday ? 'Termine' : 'Kalender', to: '/termine', icon: <CalendarDays className="w-5 h-5" />, match: ['/termine', '/kalender'] }] : []),
     ...(canSee('/dienste') ? [{ key: 'dienste', label: 'Dienste', to: '/dienste', icon: <ClipboardList className="w-5 h-5" />, match: ['/dienste'] }] : []),
     ...(canSee('/chat') ? [{ key: 'chat', label: 'Chat', to: '/chat', icon: <MessageSquare className="w-5 h-5" />, match: ['/chat'], badge: navBadges['/chat'] }] : []),
     { key: 'mehr', label: 'Mehr', icon: <Menu className="w-5 h-5" />, onClick: () => setSidebarOpen(true) },
@@ -393,7 +393,8 @@ export default function AppShell() {
       <div className="px-4 py-5 border-b border-brand-ink/10 flex items-center justify-between">
         <NavLink to="/" onClick={closeSidebar} className="flex items-center gap-3 hover:opacity-80 transition-opacity">
           <img src={instance.logo_url} alt={instance.name} className="h-8 w-8" />
-          <span className="font-bold text-lg">TeamWERK</span>
+          {/* matchday: derselbe Absender wie die App-Leiste (Kurzname der Instanz) */}
+          <span className="font-bold text-lg">{matchday ? instance.short_name : 'TeamWERK'}</span>
         </NavLink>
         {isMobile && (
           <button onClick={closeSidebar} aria-label="Schließen" className="text-brand-ink/60 hover:text-brand-ink transition-colors">
