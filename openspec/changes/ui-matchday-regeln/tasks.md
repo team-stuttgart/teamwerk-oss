@@ -9,7 +9,7 @@ Alles nur unter `data-ui="matchday"`; klassisch bleibt unverändert. **Prüfen**
 ## 1. Allgemeine Regeln in `matchday.css`
 
 - [x] 1.1 Grün trägt Ink: Training-Datumsblock, Kalenderkachel, Typ-Filter, Spaltenkopf der Matrix, Hero-Etikett, Zähler auf Grün (`bg-brand-green text-white` unter matchday → Ink). Prüfen: Bildpaar Termine/Kalender/Tabelle/Detail; keine weiße Schrift auf Grün.
-- [ ] 1.2 Fokus in Feldern: 3 px Akzent innen am Ink-Rahmen (Input, Select, Textarea, Header-Feld, Zahlenfeld, `.ui-fld`), Buttons/Checkbox/Radio unverändert. Prüfen: Bildpaar Mitglieder mit fokussiertem Suchfeld (Kopf) sichtbar.
+- [x] 1.2 Fokus in Feldern: 3 px Akzent innen am Ink-Rahmen (Input, Select, Textarea, Header-Feld, Zahlenfeld, `.ui-fld`), Buttons/Checkbox/Radio unverändert. Prüfen: Bildpaar Mitglieder mit fokussiertem Suchfeld (Kopf) sichtbar.
 - [ ] 1.3 Kopf-Controls auf Akzentflächen mit Akzent füllen (`ui-tone-neutral`, Chips aus, `ui-back-btn` in `.ui-page-header`, `.ui-hero`, `.ui-chat-conv-head`), Hover Weiß. Prüfen: Bildpaar Dienste 360 px und Termine 1440 px, keine Linien in Buttons.
 - [ ] 1.4 Mindestgrößen (12 px absolut; Stempel und Tab-Label 13 px; Zeit/Ort/Meta 14–15 px) und flüssiger Seitentitel `clamp(1.75rem, 9vw, 2.5rem)` (Hero-Titel ausgenommen). Prüfen: Bildpaar Kalender und Vereinsfunktionen bei 360 px, Titel ohne Überlauf.
 - [ ] 1.5 Formregel: Schalter, Ordner-Menü, Chat-Werkzeuge/Senden, Rechte-Stufen, „Anfragen“ scheren (Inhalt zurückgeschert); zentrale Rundungs-Reset-Regel (außer `.ui-avatar`, `img`, `.animate-spin`) und eckige Personen-Chips. Prüfen: Bildpaare Profil, Dokumente, Chat, Vereinsfunktionen, Dienste, Termin-Detail.

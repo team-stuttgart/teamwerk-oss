@@ -29,6 +29,8 @@
   --md-skew: -8deg;
   --md-surface: color-mix(in srgb, var(--color-brand-ink) 5%, var(--color-brand-white));
   --md-hair: color-mix(in srgb, var(--color-brand-ink) 12%, var(--color-brand-white));
+  /* Fokus in Feldern: Akzent innen am Ink-Rahmen (außen verschwände er im Akzent-Seitenkopf) */
+  --md-ring: inset 0 0 0 3px var(--color-brand-accent);
   /* Spielfeld: Seitenlinien, Torlinie, 6-m-Linie, gestrichelte 9-m-Linie, 7-m- und 4-m-Marke, Tor. */
   --md-court: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 375 260'%3E%3Cg fill='none' stroke='black' stroke-width='3'%3E%3Cpath d='M37.5 0V260M337.5 0V260M37.5 225H337.5'/%3E%3Cpath d='M75 225A90 90 0 0 1 165 135H210A90 90 0 0 1 300 225'/%3E%3Cpath d='M30 225A135 135 0 0 1 165 90H210A135 135 0 0 1 345 225' stroke-dasharray='12 9'/%3E%3Cpath d='M180 120H195M185.5 165H189.5'/%3E%3Crect x='165' y='225' width='45' height='14' stroke-width='4'/%3E%3C/g%3E%3C/svg%3E");
   font-family: var(--font-sans);
@@ -116,11 +118,11 @@
   border-radius: 0; border: 2px solid var(--color-brand-ink); background-color: var(--color-brand-white); color: var(--color-brand-ink);
 }
 [data-ui='matchday'] :is(input, select)[class*='border-brand-border']:not(.ui-input):not(.ui-hfield):not([type='checkbox']):not([type='radio']):not([type='file']):not([multiple]) { transform: skewX(var(--md-skew)); }
-[data-ui='matchday'] :is(input, select, textarea)[class*='border-brand-border']:not(.ui-input):not(.ui-hfield):focus { border-color: var(--color-brand-ink); outline: 3px solid var(--color-brand-accent); outline-offset: 0; box-shadow: none; }
+[data-ui='matchday'] :is(input, select, textarea)[class*='border-brand-border']:not(.ui-input):not(.ui-hfield):not([type='checkbox']):not([type='radio']):focus { border-color: var(--color-brand-ink); outline: 0; box-shadow: var(--md-ring); }
 /* Header-Felder haben feste Höhe (32/30 px); mit 2-px-Rahmen und 16 px Schrift (iOS-Zoomschutz)
    bliebe für das Padding des Forms-Plugins kein Platz, der Text würde unten abgeschnitten. */
 [data-ui='matchday'] .ui-hfield { padding-top: 0; padding-bottom: 0; line-height: 1.2; }
-[data-ui='matchday'] :is(.ui-input, .ui-hfield):focus { outline: 3px solid var(--color-brand-accent); outline-offset: 0; box-shadow: none; border-color: var(--color-brand-ink); }
+[data-ui='matchday'] :is(.ui-input, .ui-hfield):focus { outline: 0; box-shadow: var(--md-ring); border-color: var(--color-brand-ink); }
 [data-ui='matchday'] .ui-label { font-weight: 600; font-size: 0.875rem; color: var(--color-brand-ink); }
 
 /* ---------- Tabs ---------- */
@@ -731,7 +733,7 @@
 [data-ui='matchday'] .ui-seg-on { background: var(--color-brand-ink); color: var(--color-brand-accent); }
 /* Zahlenfeld mit Spinner (Anzahl Personen, Freie Plätze) wie die übrigen Felder */
 [data-ui='matchday'] .ui-spin { border: 2px solid var(--color-brand-ink); border-radius: 0; background: var(--color-brand-white); transform: skewX(var(--md-skew)); }
-[data-ui='matchday'] .ui-spin:focus-within { outline: 3px solid var(--color-brand-accent); outline-offset: 0; border-color: var(--color-brand-ink); box-shadow: none; }
+[data-ui='matchday'] .ui-spin:focus-within { outline: 0; border-color: var(--color-brand-ink); box-shadow: var(--md-ring); }
 [data-ui='matchday'] .ui-spin > div { border-radius: 0; }
 [data-ui='matchday'] .ui-ride-pair { background: var(--md-surface); border-radius: 0; border-left: 4px solid var(--color-brand-ink); }
 [data-ui='matchday'] .ui-ride-pairs { background: var(--color-brand-white); border-top: 1px solid var(--md-hair); }
@@ -1008,7 +1010,7 @@
 [data-ui='matchday'] .ui-members td.font-medium { font-weight: 600; }
 /* Kleine Auswahlfelder in Zeilen (Rolle, Jahrgang): eckig, Tintenrahmen */
 [data-ui='matchday'] .ui-fld { border: 2px solid var(--color-brand-ink); border-radius: 0; background-color: var(--color-brand-white); color: var(--color-brand-ink); }
-[data-ui='matchday'] .ui-fld:focus { outline: 3px solid var(--color-brand-accent); box-shadow: none; border-color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-fld:focus { outline: 0; box-shadow: var(--md-ring); border-color: var(--color-brand-ink); }
 /* Kader-Kachel: Kopf mit Hairline, Mitgliedszeilen weiß mit Haarlinie, Umschalter eckig */
 [data-ui='matchday'] .ui-kcard :is(.border-t, .border-b) { border-color: var(--md-hair); }
 [data-ui='matchday'] .ui-kcard .divide-y > * { border-color: var(--md-hair); }
