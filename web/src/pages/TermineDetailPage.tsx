@@ -15,6 +15,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import LineupBadge from '../components/LineupBadge'
 import LineupCheckbox from '../components/LineupCheckbox'
+import { RsvpMark } from '../components/ui'
 import type { LineupState } from '../lib/lineup'
 import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, CARD_FRAME, INPUT, MODAL } from '../lib/buttonStyles'
 import { errorMessage } from '../lib/errors'
@@ -92,11 +93,12 @@ function RsvpActionBar({ row, onSetRsvp, onMaybe, onDecline, error }: {
   )
 }
 
+// Klassisch: farbiges Symbol bzw. „–“; unter matchday das einheitliche Kästchen (RsvpMark), auch für „keine Rückmeldung“.
 function RsvpIcon({ status }: { status: string | null }) {
-  if (status === 'confirmed') return <Check className="ui-rsvp-ic ui-rsvp-ic-yes w-4 h-4 text-brand-green" />
-  if (status === 'declined') return <X className="ui-rsvp-ic ui-rsvp-ic-no w-4 h-4 text-brand-danger" />
-  if (status === 'maybe') return <HelpCircle className="ui-rsvp-ic ui-rsvp-ic-maybe w-4 h-4 text-brand-text-subtle" />
-  return <span className="text-brand-text-muted text-sm">–</span>
+  if (status === 'confirmed') return <RsvpMark state="yes" label="zugesagt" classic={<Check className="ui-rsvp-ic ui-rsvp-ic-yes w-4 h-4 text-brand-green" />} />
+  if (status === 'declined') return <RsvpMark state="no" label="abgesagt" classic={<X className="ui-rsvp-ic ui-rsvp-ic-no w-4 h-4 text-brand-danger" />} />
+  if (status === 'maybe') return <RsvpMark state="maybe" label="vielleicht" classic={<HelpCircle className="ui-rsvp-ic ui-rsvp-ic-maybe w-4 h-4 text-brand-text-subtle" />} />
+  return <RsvpMark state="none" label="keine Rückmeldung" classic={<span className="text-brand-text-muted text-sm">–</span>} />
 }
 
 interface RSVPEntry {

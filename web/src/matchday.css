@@ -497,18 +497,15 @@
 [data-ui='matchday'] .ui-mx-pn { background: var(--color-brand-danger); color: var(--color-brand-white); }
 [data-ui='matchday'] .ui-mx-legend :is(.ui-mx-pa, .ui-mx-pn) { width: 0.75rem; height: 0.75rem; padding: 0.125rem; }
 
-/* Rückmeldung, Aufstellung und Anwesend teilen sich ein Kästchen: Parallelogramm, 2-px-Rahmen,
-   angehakt/zugesagt = Ink-Fläche mit weißem Haken (Maße wie input[type=checkbox] oben). */
-[data-ui='matchday'] :is(.ui-rsvp-ic, .ui-lcb) {
+/* Aufstellung und Anwesend teilen sich ein Kästchen: Parallelogramm, 2-px-Rahmen, angehakt = Ink-Fläche
+   mit weißem Haken (Maße wie input[type=checkbox] oben). Die Rückmeldung zeigt RsvpMark (.ui-rsvp-mark). */
+[data-ui='matchday'] .ui-lcb {
   box-sizing: border-box; width: 1.125rem; height: 1.125rem; flex: none; border-radius: 0;
   border: 2px solid var(--color-brand-ink); background: var(--color-brand-white); color: var(--color-brand-white);
   transform: skewX(var(--md-skew));
 }
-[data-ui='matchday'] .ui-rsvp-ic { padding: 0.125rem; stroke-width: 3; }
 [data-ui='matchday'] .ui-lcb > svg { width: 0.625rem; height: 0.625rem; stroke-width: 3; }
-[data-ui='matchday'] :is(.ui-rsvp-ic-yes, .ui-lcb-in) { background: var(--color-brand-ink); }
-[data-ui='matchday'] .ui-rsvp-ic-no { background: var(--color-brand-danger); border-color: var(--color-brand-danger); }
-[data-ui='matchday'] .ui-rsvp-ic-maybe { border-style: dashed; color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-lcb-in { background: var(--color-brand-ink); }
 [data-ui='matchday'] :is(.ui-lcb-out, .ui-lcb-open) { border-style: dashed; border-color: var(--color-brand-text-muted); }
 /* Rückmeldung einheitlich (RsvpMark): Kästchen wie die Checkbox. Zusage Ink-Haken auf Grün, Absage weißes
    Kreuz auf Rot, vielleicht „?“ in weißer Box, keine Rückmeldung leere weiße Box mit Ink-Rahmen. */

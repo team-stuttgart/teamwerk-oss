@@ -146,3 +146,29 @@ describe('TermineDetailPage — Spieler antwortet über das Zeilenmenü', () => 
     expect(screen.queryByRole('button', { name: 'Aktionen' })).toBeNull()
   })
 })
+
+// Change ui-matchday-regeln: unter matchday zeigt die RSVP-Spalte das einheitliche Kästchen,
+// auch für „keine Rückmeldung“ (klassisch steht dort „–“).
+describe('TermineDetailPage — Rückmelde-Kästchen unter matchday', () => {
+  afterEach(() => {
+    delete document.documentElement.dataset.ui
+    vi.restoreAllMocks()
+  })
+
+  test('Zusage und keine Rückmeldung als Kästchen', async () => {
+    document.documentElement.dataset.ui = 'matchday'
+    renderPage()
+    await screen.findByText('Ich Selbst')
+    await flushAsync()
+    expect(within(rowOf('Ich Selbst')).getByRole('img', { name: 'zugesagt' })).toHaveClass('ui-rsvp-mark-yes')
+    expect(within(rowOf('Andere Spielerin')).getByRole('img', { name: 'keine Rückmeldung' })).toHaveClass('ui-rsvp-mark-none')
+  })
+
+  test('klassisch bleibt „–“ für keine Rückmeldung', async () => {
+    renderPage()
+    await screen.findByText('Andere Spielerin')
+    await flushAsync()
+    expect(within(rowOf('Andere Spielerin')).queryByRole('img', { name: 'keine Rückmeldung' })).toBeNull()
+    expect(within(rowOf('Andere Spielerin')).getByText('–')).toBeTruthy()
+  })
+})
