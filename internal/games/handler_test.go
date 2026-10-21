@@ -139,6 +139,47 @@ func TestGetGame_HappyPath(t *testing.T) {
 	}
 }
 
+// TestGetGame_NachRechteBlock: eine Funktion mit spielbetrieb: read öffnet
+// Spiel und Teilnehmerliste auch ohne Kader-Zugehörigkeit; eine Funktion mit
+// nur training: read sieht das Spiel nicht (404).
+func TestGetGame_NachRechteBlock(t *testing.T) {
+	db := testutil.NewDB(t)
+	seasonID := testutil.CreateSeason(t, db, "2025/26")
+	teamA := testutil.CreateTeam(t, db, "Team A")
+	teamB := testutil.CreateTeam(t, db, "Team B")
+	gameID := testutil.CreateGame(t, db, seasonID, teamA, "2026-06-14")
+	if _, err := db.Exec(`INSERT INTO game_teams (game_id, team_id) VALUES (?, ?)`, gameID, teamB); err != nil {
+		t.Fatal(err)
+	}
+	srv := testServer(t, db)
+
+	cases := []struct {
+		fn, block string
+		want      int
+	}{
+		{"beirat_spiele", "spielbetrieb", http.StatusOK},
+		{"beirat_training", "training", http.StatusNotFound},
+	}
+	for _, c := range cases {
+		res, err := db.Exec(`INSERT INTO club_functions (key, label, scope) VALUES (?, ?, 'verein')`, c.fn, c.fn)
+		if err != nil {
+			t.Fatal(err)
+		}
+		fid, _ := res.LastInsertId()
+		db.Exec(`INSERT INTO club_function_permissions (function_id, block, level) VALUES (?, ?, 'read')`, fid, c.block)
+		uid := testutil.CreateUser(t, db, "standard")
+		testutil.AddClubFunction(t, db, testutil.CreateMember(t, db, uid), c.fn)
+		token := testutil.DBToken(t, db, uid)
+		for _, path := range []string{"", "/participants"} {
+			r := testutil.Get(t, srv, fmt.Sprintf("/api/games/%d%s", gameID, path), token)
+			r.Body.Close()
+			if r.StatusCode != c.want {
+				t.Errorf("%s GET %s: Status %d, erwartet %d", c.fn, path, r.StatusCode, c.want)
+			}
+		}
+	}
+}
+
 // TestGetGame_NotFound verifies GET /api/games/{id} on missing game returns 404.
 func TestGetGame_NotFound(t *testing.T) {
 	db := testutil.NewDB(t)

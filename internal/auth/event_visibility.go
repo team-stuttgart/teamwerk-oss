@@ -4,12 +4,17 @@ import (
 	"context"
 	"database/sql"
 	"strings"
+
+	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
 )
 
 // UserCanSeeGame liefert true, wenn der User das Game in irgendeiner Liste oder
 // Detail-Antwort sehen darf. Die Regel:
 //
-//   - Funktionsträger (admin/trainer/sportliche_leitung/vorstand) sehen alles.
+//   - Wer spielbetrieb: read trägt (vereinsweit oder als mannschaftsgebundene
+//     Funktion; Seed: admin, vorstand, sportliche_leitung, trainer), sieht alles.
+//     Dieselbe Funktion, die die Spielliste (games.ListMyGames) öffnet.
+//     „Training lesen“ allein öffnet keine Spiele.
 //   - Sonst muss der User selbst — oder eines seiner Kinder via family_links —
 //     im regulären oder erweiterten Kader eines der Teams in game_teams stehen
 //     (Saison-bezogen: kader.season_id = games.season_id).
@@ -115,36 +120,16 @@ func GameIDsVisibleToUser(ctx context.Context, db *sql.DB, userID, seasonID int)
 	return visibleIDs, false, rows.Err()
 }
 
-// userHasEventVisibilityBypass ist true für admin und für jeden User, der über
-// sein verknüpftes Member mindestens eine der Funktionen trainer,
-// sportliche_leitung oder vorstand hat. Kassierer/Beisitzer bewusst NICHT —
+// userHasEventVisibilityBypass ist true für jeden User, dessen Funktionen
+// spielbetrieb: read verleihen (Effective: admin eingeschlossen, auch
+// mannschaftsgebunden). Kassierer/Beisitzer ohne den Block bewusst nicht —
 // sie haben keinen operativen Bedarf an Event-Sichtbarkeit fremder Teams.
 func userHasEventVisibilityBypass(ctx context.Context, db *sql.DB, userID int) (bool, error) {
-	var role sql.NullString
-	if err := db.QueryRowContext(ctx, `SELECT role FROM users WHERE id=?`, userID).Scan(&role); err != nil {
-		if err == sql.ErrNoRows {
-			return false, nil
-		}
-		return false, err
-	}
-	if role.Valid && role.String == "admin" {
-		return true, nil
-	}
-
-	var hasFunc int
-	err := db.QueryRowContext(ctx, `
-		SELECT EXISTS (
-			SELECT 1 FROM member_club_functions mcf
-			JOIN club_functions cf ON cf.key = mcf.function AND cf.archived_at IS NULL
-			JOIN club_function_permissions p ON p.function_id = cf.id
-			  AND p.block = 'training' AND p.level IN ('read','write')
-			JOIN members m ON m.id = mcf.member_id
-			WHERE m.user_id = ?
-		)`, userID).Scan(&hasFunc)
+	g, err := rights.Effective(ctx, db, userID)
 	if err != nil {
 		return false, err
 	}
-	return hasFunc == 1, nil
+	return g.CanAny(rights.Spielbetrieb, rights.Read), nil
 }
 
 // PlaceholdersFor liefert "?,?,?,...?" mit n Fragezeichen, zur Verwendung in

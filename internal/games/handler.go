@@ -3172,7 +3172,9 @@ func (h *Handler) GetParticipants(w http.ResponseWriter, r *http.Request) {
 	// Filter greift nur bei Multi-Team-Events und für Nicht-Funktionsträger.
 	var teamCount int
 	h.db.QueryRowContext(r.Context(), `SELECT COUNT(*) FROM game_teams WHERE game_id=?`, gameID).Scan(&teamCount)
-	applyFilter := !bypass && teamCount > 1 && claims != nil
+	// Spielbetrieb-Leser sehen die Teilnehmer aller Teams (Namen und Status),
+	// Absagegründe weiter nur über bypass.
+	applyFilter := !bypass && teamCount > 1 && claims != nil && !claims.Can(rights.Spielbetrieb, rights.Read)
 
 	myTeamSet := map[int]bool{}
 	if applyFilter {
