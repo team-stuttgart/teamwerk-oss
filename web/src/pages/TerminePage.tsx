@@ -13,7 +13,7 @@ import MeetingPointLine from '../components/MeetingPointLine'
 import CalendarJumpButton from '../components/CalendarJumpButton'
 import { calendarLink } from '../lib/calendarLink'
 import { type RsvpDefault } from '../components/RsvpDefaultsEditor'
-import { getEventColors } from '../lib/eventColors'
+import { eventTypeAttr, getEventColors } from '../lib/eventColors'
 import { buildTeamOptions, effectiveTeamIds, matchesTeamFilter, parseTeamIds, serializeTeamIds, toggleTeamId, trainingFilterId } from '../lib/teamFilter'
 import { isoDaysFrom, terminLoadWindow, type SeasonWindow } from '../lib/terminWindow'
 import { useAuth } from '../contexts/AuthContext'
@@ -782,6 +782,7 @@ export default function TerminePage() {
                     updateFilter({ focus: { kind: 'training', id: s.id } })
                     navigate(`/termine/training/${s.id}`)
                   }}
+                  data-type={s.status === 'cancelled' ? undefined : 'training'}
                   className={`${CARD_FRAME} ui-termin-karte shadow p-4 transition-shadow cursor-pointer hover:shadow-md ${
                     s.status === 'cancelled'
                       ? 'bg-brand-surface-card border-brand-border fahne-brand-border opacity-60'
@@ -922,6 +923,7 @@ export default function TerminePage() {
                   updateFilter({ focus: { kind: 'game', id: g.id } })
                   navigate(`/termine/${g.event_type === 'generisch' ? 'ereignis' : 'spiel'}/${g.id}`)
                 }}
+                data-type={eventTypeAttr(g.event_type)}
                 className={`${CARD_FRAME} ui-termin-karte shadow-sm p-4 transition-shadow cursor-pointer hover:shadow-md ${getEventColors(g.event_type).card.bg} ${getEventColors(g.event_type).card.border}`}
               >
                 {matchday && <TerminDayBlock iso={g.date} kind={dayKindOf(g.event_type)} />}

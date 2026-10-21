@@ -7,7 +7,7 @@ import { api } from '../lib/api'
 import { useInstance } from '../lib/instance'
 import NumberSpinner from '../components/NumberSpinner'
 import PersonChip from '../components/PersonChip'
-import { getEventColors } from '../lib/eventColors'
+import { eventTypeAttr, getEventColors } from '../lib/eventColors'
 import EventTypeFilter, { type EventTypeFilterEntry } from '../components/EventTypeFilter'
 import { buildTeamShortNames, type TeamForName } from '../lib/teamName'
 import { buildTeamOptions, effectiveTeamIds, matchesTeamFilter, parseTeamIds, serializeTeamIds, toggleTeamId } from '../lib/teamFilter'
@@ -551,7 +551,7 @@ function GameCard({ data, teamShortNames, focusTab, onDelete, onOpenForm, onRequ
   const Icon = data.game.eventType === 'heim' ? Home : data.game.eventType === 'auswärts' ? Plane : Calendar
 
   return (
-    <div id={`game-${data.game.id}`} className={`${CARD_FRAME} shadow-sm overflow-hidden scroll-mt-24 ui-ride-game ${colors.card.bg} ${colors.card.border}`}>
+    <div id={`game-${data.game.id}`} data-type={eventTypeAttr(data.game.eventType)} className={`${CARD_FRAME} shadow-sm overflow-hidden scroll-mt-24 ui-ride-game ${colors.card.bg} ${colors.card.border}`}>
       <div className="px-4 py-3 border-b border-brand-border-subtle ui-ride-head">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-start gap-3 min-w-0">

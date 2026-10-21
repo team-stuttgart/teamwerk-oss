@@ -32,6 +32,12 @@ const EVENT_COLORS: Record<EventType, {
   },
 }
 
+/** Wert für das Attribut data-type einer Termin-, Dienst- oder Mitfahrt-Karte (Typstreifen in matchday). */
+export function eventTypeAttr(type: string | null | undefined): 'heim' | 'auswaerts' | 'training' | 'generisch' {
+  if (type === 'heim' || type === 'training') return type
+  return type === 'auswärts' ? 'auswaerts' : 'generisch'
+}
+
 export function getEventColors(type: string) {
   return EVENT_COLORS[type as EventType] ?? EVENT_COLORS.generisch
 }
