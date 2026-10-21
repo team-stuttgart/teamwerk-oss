@@ -46,7 +46,8 @@
   letter-spacing: -0.005em;
   color: var(--color-brand-ink);
 }
-[data-ui='matchday'] .ui-t-page { font-size: 2.5rem; line-height: 0.92; font-weight: 900; }
+/* Seitentitel skaliert mit der Breite: 28 px (320) · 32 px (360) · 40 px ab 445 px; Hero-Titel haben eigene Größen */
+[data-ui='matchday'] .ui-t-page { font-size: clamp(1.75rem, 9vw, 2.5rem); line-height: 0.92; font-weight: 900; }
 [data-ui='matchday'] .ui-t-entry { font-size: 2.25rem; line-height: 0.95; font-weight: 900; }
 [data-ui='matchday'] .ui-t-modal { font-size: 1.75rem; line-height: 1; font-weight: 900; }
 [data-ui='matchday'] .ui-t-section { font-size: 1.375rem; line-height: 1.05; font-weight: 900; }
@@ -146,7 +147,7 @@
 }
 
 /* ---------- Stempel ---------- */
-[data-ui='matchday'] .ui-stamp { font-size: 0.75rem; padding: 0.125rem 0.5rem; line-height: 1.1rem; }
+[data-ui='matchday'] .ui-stamp { font-size: 0.8125rem; padding: 0.125rem 0.5rem; line-height: 1.1rem; }
 [data-ui='matchday'] .ui-stamp-neutral { --_bg: var(--color-brand-white); --_bd: var(--color-brand-ink); --_fg: var(--color-brand-ink); }
 [data-ui='matchday'] .ui-stamp-accent { --_bg: var(--color-brand-accent); --_bd: var(--color-brand-ink); --_fg: var(--color-brand-ink); }
 [data-ui='matchday'] .ui-stamp-ink { --_bg: var(--color-brand-ink); --_bd: var(--color-brand-ink); --_fg: var(--color-brand-accent); }
@@ -200,7 +201,9 @@
 [data-ui='matchday'] .ui-appbar :is(button, a, span) { color: var(--color-brand-white); }
 [data-ui='matchday'] .ui-appbar-name { font-family: var(--md-display); font-style: italic; font-weight: 900; text-transform: uppercase; font-size: 1.25rem; }
 [data-ui='matchday'] .ui-bottomnav { padding-bottom: env(safe-area-inset-bottom); }
-[data-ui='matchday'] .ui-bottomnav-label { font-family: var(--md-display); font-style: italic; font-weight: 800; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.04em; }
+[data-ui='matchday'] .ui-bottomnav-label { font-family: var(--md-display); font-style: italic; font-weight: 800; text-transform: uppercase; font-size: 0.8125rem; letter-spacing: 0.04em; }
+/* Ungelesen-Zähler der Tab-Leiste: 12 px statt 10 px */
+[data-ui='matchday'] .ui-bottomnav-item > span[aria-hidden='true'] { font-size: 0.75rem; min-width: 1.125rem; height: 1.125rem; line-height: 1.125rem; }
 
 /* ---------- Start (ui-matchday 1.1) ---------- */
 [data-ui='matchday'] .ui-hero {
@@ -349,7 +352,7 @@
 [data-ui='matchday'] .ui-kal-head { background: var(--color-brand-white); border-bottom: 2px solid var(--color-brand-ink); }
 [data-ui='matchday'] .ui-kal-day { padding: 0.25rem 0 0.1875rem; color: var(--color-brand-ink); }
 [data-ui='matchday'] .ui-kal-day > button:first-child { flex-direction: column; gap: 0; line-height: 1.05; }
-[data-ui='matchday'] .ui-kal-wd { font: italic 800 0.6875rem/1.05 var(--md-display); text-transform: uppercase; letter-spacing: 0.02em; }
+[data-ui='matchday'] .ui-kal-wd { font: italic 800 0.75rem/1.05 var(--md-display); text-transform: uppercase; letter-spacing: 0.02em; }
 [data-ui='matchday'] .ui-kal-date {
   display: block; width: auto; height: auto; border-radius: 0; background: transparent;
   font: italic 900 1.0625rem/1.05 var(--md-display); color: var(--color-brand-ink);
@@ -363,7 +366,7 @@
 [data-ui='matchday'] .ui-kal-axis-label { font-weight: 600; color: var(--color-brand-text-muted); }
 [data-ui='matchday'] .ui-kal-adi {
   border-radius: 0; border: 1.5px solid var(--color-brand-ink); background: var(--color-brand-white); color: var(--color-brand-ink);
-  font: italic 800 0.625rem/15px var(--md-display); text-transform: uppercase; height: 18px;
+  font: italic 800 0.75rem/17px var(--md-display); text-transform: uppercase; height: 20px;
 }
 [data-ui='matchday'] .ui-kal-adi.text-brand-text.ui-kal-adi-heim { background: var(--color-brand-accent); border-color: var(--color-brand-ink); color: var(--color-brand-ink); }
 [data-ui='matchday'] .ui-kal-adi.text-brand-text.ui-kal-adi-ev { background: var(--color-brand-blue); border-color: var(--color-brand-blue); color: var(--color-brand-white); }
@@ -381,7 +384,13 @@
 [data-ui='matchday'] .ui-kal-tile.shadow-sm { box-shadow: 0 0 0 1px var(--color-brand-white), -2px 0 0 0 var(--color-brand-white); }
 [data-ui='matchday'] .ui-kal-tint { display: none; }
 [data-ui='matchday'] .ui-kal-tile .ui-kal-label { font-family: var(--md-display); font-style: italic; font-weight: 800; text-transform: uppercase; color: inherit; }
-[data-ui='matchday'] .ui-kal-tile div.ui-kal-label { font-size: 0.6875rem; line-height: 1.05; }
+[data-ui='matchday'] .ui-kal-tile div.ui-kal-label { font-size: 0.75rem; line-height: 1.05; }
+/* Mindestgröße 12 px auch in schmalen Kacheln (Raster setzt dort 9–10 px): Zeit, Ende, Zusatz, Treff, Achse */
+/* Zahlen in Condensed, damit 12 px auch in 40 px breiten Kacheln und der schmalen Zeitachse passen */
+[data-ui='matchday'] .ui-kal-tile :is(.ui-kal-time, .ui-kal-time span, .ui-kal-sub),
+[data-ui='matchday'] .ui-kal-meet > div, [data-ui='matchday'] .ui-kal-axis > div, [data-ui='matchday'] .ui-kal-axis-label {
+  font-family: var(--md-display); font-style: italic; font-weight: 800; font-size: 0.75rem; letter-spacing: 0; font-variant-numeric: tabular-nums;
+}
 [data-ui='matchday'] .ui-kal-tile span.ui-kal-label { font-size: 0.875rem; line-height: 1.05; }
 [data-ui='matchday'] .ui-kal-tile .ui-kal-icon { color: inherit; }
 [data-ui='matchday'] .ui-kal-tile .ui-kal-time { color: inherit; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -421,6 +430,9 @@
 }
 @media (max-width: 639px) {
   [data-ui='matchday'] .ui-kalender-sheet { padding: 0; }
+  /* Schmale Kacheln: 12-px-Uhrzeit braucht 28 px; Polster 6/4 → 3/2 px, Achse bündig rechts */
+  [data-ui='matchday'] .ui-kal-tile { padding-left: 3px; padding-right: 2px; }
+  [data-ui='matchday'] .ui-kal-axis > div { right: 1px; letter-spacing: -0.02em; }
 }
 
 /* ---------- Termine-Tabelle (ui-matchday 1.4) ---------- */
@@ -441,7 +453,7 @@
 }
 [data-ui='matchday'] .ui-mx-col a { line-height: 1.05; gap: 0; color: var(--color-brand-ink); text-transform: uppercase; }
 [data-ui='matchday'] .ui-mx-col svg { width: 0.75rem; height: 0.75rem; color: inherit; }
-[data-ui='matchday'] .ui-mx-wd { font: italic 800 0.6875rem/1.05 var(--md-display); }
+[data-ui='matchday'] .ui-mx-wd { font: italic 800 0.75rem/1.05 var(--md-display); }
 [data-ui='matchday'] .ui-mx-date { font: italic 900 0.9375rem/1.05 var(--md-display); }
 /* Spaltenkopf in den Trikotfarben wie im Kalender: Heim Akzent/Ink, Auswärts Ink/Akzent,
    Training Grün/Ink, Sonstiges Blau/Weiß; abgesagt bleibt grau */
@@ -754,7 +766,7 @@
 /* Rollen und Aufgaben als Stempel */
 [data-ui='matchday'] .ui-team-stamp {
   border-radius: 0; border: 1.5px solid var(--color-brand-ink); background: var(--color-brand-accent);
-  color: var(--color-brand-ink); font-weight: 700; text-transform: uppercase; font-size: 0.6875rem; letter-spacing: 0.04em;
+  color: var(--color-brand-ink); font-weight: 700; text-transform: uppercase; font-size: 0.8125rem; letter-spacing: 0.04em;
 }
 /* Kasse: Saldo groß, Buchungen als weiße Zeilen mit vorzeichenfarbigem Betrag */
 [data-ui='matchday'] .ui-team-saldo { align-items: flex-end; border-bottom: 2px solid var(--color-brand-ink); padding-bottom: 0.5rem; }
