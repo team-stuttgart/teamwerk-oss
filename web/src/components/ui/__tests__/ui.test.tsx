@@ -1,7 +1,7 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { BottomNav, Button, Chip, HeaderButton, ListRow, PageHeader, Sheet, Stamp, Tabs } from '..'
+import { BottomNav, Button, Chip, HeaderButton, ListRow, PageHeader, RsvpMark, Sheet, Stamp, Tabs } from '..'
 import { BTN_PRIMARY, BTN_SECONDARY, HEADER_CTRL, HEADER_PRIMARY, PAGE_HEADER, PAGE_HEADER_TABS, STAMP, STAMP_DANGER } from '../../../lib/buttonStyles'
 import { PAGE_TITLE } from '../../../lib/typography'
 
@@ -82,5 +82,31 @@ describe('zentrale UI-Komponenten', () => {
     expect(screen.getByRole('link', { name: 'Kalender' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'Start' })).not.toHaveAttribute('aria-current')
     expect(screen.getByRole('link', { name: 'Chat, 3 ungelesen' })).toBeInTheDocument()
+  })
+})
+
+describe('RsvpMark', () => {
+  const states = [['yes', 'zugesagt'], ['no', 'abgesagt'], ['maybe', 'vielleicht'], ['none', 'keine Rückmeldung']] as const
+  afterEach(() => { delete document.documentElement.dataset.ui })
+
+  it.each(states)('klassisch rendert das bisherige Symbol (%s)', (state, label) => {
+    render(<RsvpMark state={state} label={label} classic={<span data-testid="alt">alt</span>} />)
+    expect(screen.getByTestId('alt')).toBeInTheDocument()
+    expect(document.querySelector('.ui-rsvp-mark')).toBeNull()
+  })
+
+  it.each(states)('matchday rendert die Box mit Zustand und Label (%s)', (state, label) => {
+    document.documentElement.dataset.ui = 'matchday'
+    render(<RsvpMark state={state} label={label} classic={<span data-testid="alt">alt</span>} />)
+    const mark = screen.getByRole('img', { name: label })
+    expect(mark).toHaveClass('ui-rsvp-mark', `ui-rsvp-mark-${state}`)
+    expect(screen.queryByTestId('alt')).toBeNull()
+    expect(mark.querySelector('svg') !== null).toBe(state !== 'none')
+  })
+
+  it('ohne Label ist die Marke dekorativ', () => {
+    document.documentElement.dataset.ui = 'matchday'
+    render(<RsvpMark state="yes" classic={null} />)
+    expect(document.querySelector('.ui-rsvp-mark')).toHaveAttribute('aria-hidden', 'true')
   })
 })

@@ -17,7 +17,7 @@ Alles nur unter `data-ui="matchday"`; klassisch bleibt unverändert. **Prüfen**
 
 ## 2. Rückmeldung, Typfarbe, Datumsblock
 
-- [ ] 2.1 Komponente `components/ui/RsvpMark.tsx` (`state: yes|no|maybe|none`, `label`) mit „?“-SVG-Komponente; klassisch rendert sie das bisherige Symbol, unter matchday die Box; Regeln in `matchday.css` (Zusage Ink-Haken auf Grün, Absage weißes Kreuz auf Rot, „?“, leere Box). Prüfen: `RsvpMark.test.tsx` (vier Zustände × beide Varianten, `aria-label`).
+- [x] 2.1 Komponente `components/ui/RsvpMark.tsx` (`state: yes|no|maybe|none`, `label`) mit „?“-SVG-Komponente; klassisch rendert sie das bisherige Symbol, unter matchday die Box; Regeln in `matchday.css` (Zusage Ink-Haken auf Grün, Absage weißes Kreuz auf Rot, „?“, leere Box). Prüfen: `RsvpMark.test.tsx` (vier Zustände × beide Varianten, `aria-label`).
 - [ ] 2.2 `TerminMatrix` nutzt `RsvpMark` für Zellen und Legende (Daumen/Kreis nur noch klassisch). Prüfen: `TerminMatrix.test.tsx`, `TerminePage.matrix.test.tsx` grün; Test für Symbol unter matchday.
 - [ ] 2.3 `TermineDetailPage` nutzt `RsvpMark`, unter matchday auch für „keine Rückmeldung“. Prüfen: neuer Fall in `TermineDetailPage.selfRsvp.test.tsx`; Bildpaar Termin-Detail.
 - [ ] 2.4 RSVP-Button der Terminliste: Zusage Ink auf Grün, vielleicht gewählt Ink-Fläche mit weißem „?“, „?“-Symbol statt `HelpCircle` unter matchday. Prüfen: `TerminePage.test.tsx` grün; Bildpaar Termine.
