@@ -153,3 +153,25 @@ describe('TerminMatrix — fixierte Titelzeile', () => {
     expect(rowHead.className).toMatch(/(^|\s)z-10(\s|$)/)
   })
 })
+
+// Change ui-matchday-regeln: in der Variante matchday zeigt jede Zelle das einheitliche
+// Rückmelde-Kästchen statt Daumen und Kreis; Bezeichnungen bleiben gleich.
+describe('TerminMatrix — Rückmeldung unter matchday', () => {
+  afterEach(() => { delete document.documentElement.dataset.ui })
+
+  test('Zellen zeigen RsvpMark je Zustand, kein Daumen', () => {
+    document.documentElement.dataset.ui = 'matchday'
+    renderMatrix()
+    const mark = (title: string) => screen.getAllByTitle(title)[0].querySelector('.ui-rsvp-mark')
+    expect(mark('zugesagt')).toHaveClass('ui-rsvp-mark-yes')
+    expect(mark('abgesagt')).toHaveClass('ui-rsvp-mark-no')
+    expect(mark('keine Rückmeldung')).toHaveClass('ui-rsvp-mark-none')
+    expect(document.querySelector('table .lucide-thumbs-up, table .lucide-circle')).toBeNull()
+  })
+
+  test('klassisch bleiben Daumen und Kreis', () => {
+    renderMatrix()
+    expect(document.querySelector('.ui-rsvp-mark')).toBeNull()
+    expect(document.querySelector('table .ui-mx-yes')).not.toBeNull()
+  })
+})

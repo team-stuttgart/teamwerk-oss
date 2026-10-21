@@ -567,3 +567,20 @@ describe('TerminePage — Treffzeit auf Spielkarten', () => {
     expect(screen.queryByText(/^Treffen /)).toBeNull()
   })
 })
+
+// Change ui-matchday-regeln: der Typstreifen hängt an data-type, nicht an Rahmenklassen.
+describe('TerminePage — data-type an der Terminkarte', () => {
+  beforeEach(() => {
+    mockGet.mockReset()
+    authState.is_parent = false
+  })
+
+  test('Training trägt data-type="training", abgesagtes Training keinen Typ', async () => {
+    seedRoutes([trainingSession({ id: 1, my_reason: 'Erster' }), trainingSession({ id: 2, date: '2026-05-02', status: 'cancelled', my_reason: 'Zweiter' })])
+    renderPage()
+    const first = await screen.findByText('Erster')
+    expect(first.closest('.ui-termin-karte')).toHaveAttribute('data-type', 'training')
+    const cancelled = document.querySelectorAll('.ui-termin-karte')
+    expect([...cancelled].some(c => !c.hasAttribute('data-type'))).toBe(true)
+  })
+})

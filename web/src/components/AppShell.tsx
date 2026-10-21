@@ -126,7 +126,9 @@ export default function AppShell() {
   })
   const navigate = useNavigate()
   const location = useLocation()
-  const isMobile = useMediaQuery('(max-width: 639px)')
+  const isPhone = useMediaQuery('(max-width: 639px)')
+  // Touch-Geräte unter 1024 px (Tablet, Handy quer) bekommen in matchday die Handy-Shell (Change ui-matchday-regeln).
+  const isTouchTablet = useMediaQuery('(max-width: 1023px) and (pointer: coarse)')
   const instance = useInstance()
   usePushSubscription()
   const { version, updateAvailable: sseUpdateAvailable } = useVersion()
@@ -364,6 +366,9 @@ export default function AppShell() {
   // (Change ui-matchday, mobile-navigation). Einträge nur, wenn die Route nach
   // Rechten sichtbar ist; „Mehr“ öffnet die volle Navigation.
   const matchday = useUiVariant() === 'matchday'
+  // Shell wie auf dem Handy: klassisch nur unter 640 px, in matchday auch auf Touch-Geräten bis 1023 px.
+  const touchShell = matchday && isTouchTablet && !isPhone
+  const isMobile = isPhone || touchShell
   const matchdayNav = matchday && isMobile
   useEffect(() => {
     const main = mainRef.current
@@ -377,7 +382,7 @@ export default function AppShell() {
   const canSee = (to: string) => navRoutes.size === 0 || navRoutes.has(to)
   const bottomItems: BottomNavItem[] = [
     { key: 'start', label: 'Start', to: '/', icon: <Home className="w-5 h-5" />, match: ['/'] },
-    ...(canSee('/termine') ? [{ key: 'kalender', label: 'Kalender', to: '/termine', icon: <CalendarDays className="w-5 h-5" />, match: ['/termine', '/kalender'] }] : []),
+    ...(canSee('/termine') ? [{ key: 'termine', label: matchday ? 'Termine' : 'Kalender', to: '/termine', icon: <CalendarDays className="w-5 h-5" />, match: ['/termine', '/kalender'] }] : []),
     ...(canSee('/dienste') ? [{ key: 'dienste', label: 'Dienste', to: '/dienste', icon: <ClipboardList className="w-5 h-5" />, match: ['/dienste'] }] : []),
     ...(canSee('/chat') ? [{ key: 'chat', label: 'Chat', to: '/chat', icon: <MessageSquare className="w-5 h-5" />, match: ['/chat'], badge: navBadges['/chat'] }] : []),
     { key: 'mehr', label: 'Mehr', icon: <Menu className="w-5 h-5" />, onClick: () => setSidebarOpen(true) },
@@ -388,7 +393,8 @@ export default function AppShell() {
       <div className="px-4 py-5 border-b border-brand-ink/10 flex items-center justify-between">
         <NavLink to="/" onClick={closeSidebar} className="flex items-center gap-3 hover:opacity-80 transition-opacity">
           <img src={instance.logo_url} alt={instance.name} className="h-8 w-8" />
-          <span className="font-bold text-lg">TeamWERK</span>
+          {/* matchday: derselbe Absender wie die App-Leiste (Kurzname der Instanz) */}
+          <span className="font-bold text-lg">{matchday ? instance.short_name : 'TeamWERK'}</span>
         </NavLink>
         {isMobile && (
           <button onClick={closeSidebar} aria-label="Schließen" className="text-brand-ink/60 hover:text-brand-ink transition-colors">
@@ -493,11 +499,11 @@ export default function AppShell() {
   )
 
   return (
-    <div className="h-screen h-dvh overflow-hidden flex flex-col">
+    <div className="h-screen h-dvh overflow-hidden flex flex-col" data-shell={touchShell ? 'touch' : undefined}>
       <MaintenanceBanner />
       <div className="flex-1 min-h-0 overflow-hidden flex bg-brand-gray">
-      {/* Desktop sidebar */}
-      <div className="hidden sm:flex">
+      {/* Desktop sidebar (in der Touch-Shell per data-shell ausgeblendet) */}
+      <div className="hidden sm:flex ui-sidebar-col">
         {sidebar}
       </div>
 

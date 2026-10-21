@@ -1,16 +1,11 @@
 import { useUiVariant } from '../lib/uiVariant'
+import TerminDayBlock, { type TerminDayKind } from './TerminDayBlock'
 
-// Tagesblock der Variante matchday (Wochentag und Tag); rein dekorativ, die
-// Klartext-Angabe steht weiter in der Karte.
-export default function DayBlock({ date }: { date?: string | null }) {
+// Datumsblock der Variante matchday für Karten außerhalb der Terminliste (Spielberichte, Staffel-Spielplan);
+// rein dekorativ, die Klartext-Angabe steht weiter in der Karte. Dieselbe Form wie in der Terminliste.
+export default function DayBlock({ date, kind }: { date?: string | null; kind?: TerminDayKind }) {
   const matchday = useUiVariant() === 'matchday'
   if (!matchday || !date || date.length < 10) return null
-  const d = new Date(`${date.slice(0, 10)}T12:00:00`)
-  if (Number.isNaN(d.getTime())) return null
-  return (
-    <div className="ui-rday" aria-hidden="true">
-      <small>{d.toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '')}</small>
-      {d.getDate()}
-    </div>
-  )
+  if (Number.isNaN(new Date(`${date.slice(0, 10)}T12:00:00`).getTime())) return null
+  return <TerminDayBlock iso={date} kind={kind} />
 }

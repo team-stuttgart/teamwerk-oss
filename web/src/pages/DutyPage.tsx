@@ -12,7 +12,7 @@ import { parseQuery, matchesQuery } from '../lib/eventFilter'
 import { useLatestRequest } from '../hooks/useLatestRequest'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import { useCompactHeader } from '../hooks/useCompactHeader'
-import { getEventColors } from '../lib/eventColors'
+import { eventTypeAttr, getEventColors } from '../lib/eventColors'
 import { buildTeamOptions, effectiveTeamIds, matchesTeamFilter, parseTeamIds, serializeTeamIds, toggleTeamId } from '../lib/teamFilter'
 import { CARD_FRAME, HEADER_CTRL, HEADER_CTRL_ICON, HEADER_GROUP, HEADER_NEUTRAL, HEADER_PRIMARY, PAGE_HEADER } from '../lib/buttonStyles'
 import DutySlotList, { BoardSlot } from '../components/DutySlotList'
@@ -426,6 +426,7 @@ export default function DutyPage() {
             <div
               key={i}
               id={g.game_id ? `duty-game-${g.game_id}` : undefined}
+              data-type={g.past ? undefined : eventTypeAttr(g.event_type)}
               className={`${CARD_FRAME} ui-duty-group shadow-sm overflow-hidden ${cardClass}`}
             >
               <div className="ui-duty-ov px-4 py-3 border-b border-brand-border-subtle flex items-center justify-between">

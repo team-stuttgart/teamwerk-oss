@@ -22,10 +22,10 @@ import SpielberichtPanel from '../components/SpielberichtPanel'
 import MapsLink from '../components/MapsLink'
 import CrossTable from '../components/staffeln/CrossTable'
 import StandingsChart from '../components/staffeln/StandingsChart'
+import DayBlock from '../components/DayBlock'
 import Spielmatrix from '../components/staffeln/Spielmatrix'
 import { GoalTablesView, FairPlayView, DistributionView } from '../components/staffeln/TeamStatsViews'
 import { PAGE_TITLE, SUBSECTION_TITLE } from '../lib/typography'
-import { useUiVariant } from '../lib/uiVariant'
 
 type Tab =
   | 'tabelle' | 'spielplan' | 'kreuztabelle' | 'verlauf'
@@ -488,7 +488,6 @@ function ScheduleView({ games, ownTeams, searching, halfDurationMinutes, focusGa
   // Der Sprung aus der Spielmatrix wechselt den Reiter, die Ansicht wird also
   // frisch gemountet — der Startwert genügt, um den Bericht aufzuklappen.
   const [openReportId, setOpenReportId] = useState<number | null>(focusGameId)
-  const matchday = useUiVariant() === 'matchday'
   const focusVorhanden = games.some((g) => g.ID === focusGameId)
 
   // Erst scrollen, wenn die Begegnung gerendert ist: der Spielplan kommt
@@ -511,7 +510,7 @@ function ScheduleView({ games, ownTeams, searching, halfDurationMinutes, focusGa
             own ? 'bg-brand-table-select font-semibold ui-spiel-own' : 'bg-brand-surface-card'
           }`}
         >
-          {matchday && <SpielTag date={g.Date} />}
+          <DayBlock date={g.Date} />
           <div className="flex items-start justify-between gap-3 ui-spiel-main">
             <div className="min-w-0">
               <div className="text-xs text-brand-text-muted mb-1">
@@ -683,18 +682,6 @@ function Ranking({
 // leitet die Achse dann aus dem Verlauf ab.
 function staffelHalfDuration(matrices: TeamMatrix[]): number | null {
   return matrices.find((m) => m.halfDurationMinutes !== null)?.halfDurationMinutes ?? null
-}
-
-// Tagesblock der Variante matchday (Wochentag und Tag); rein dekorativ, die
-// Klartext-Angabe steht weiter in der Karte.
-function SpielTag({ date }: { date: string }) {
-  const d = new Date(`${date.slice(0, 10)}T12:00:00`)
-  return (
-    <div className="ui-spiel-day" aria-hidden="true">
-      <small>{d.toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '')}</small>
-      {d.getDate()}
-    </div>
-  )
 }
 
 function Empty({ text }: { text: string }) {

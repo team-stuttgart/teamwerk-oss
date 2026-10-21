@@ -7,7 +7,7 @@ import { api } from '../lib/api'
 import { useInstance } from '../lib/instance'
 import NumberSpinner from '../components/NumberSpinner'
 import PersonChip from '../components/PersonChip'
-import { getEventColors } from '../lib/eventColors'
+import { eventTypeAttr, getEventColors } from '../lib/eventColors'
 import EventTypeFilter, { type EventTypeFilterEntry } from '../components/EventTypeFilter'
 import { buildTeamShortNames, type TeamForName } from '../lib/teamName'
 import { buildTeamOptions, effectiveTeamIds, matchesTeamFilter, parseTeamIds, serializeTeamIds, toggleTeamId } from '../lib/teamFilter'
@@ -342,14 +342,14 @@ function FormModal({ gameId, initialTyp, initialBiete, initialSuche, vehicleSeat
             <button
               type="button"
               onClick={() => switchTyp('biete')}
-              className={`ui-seg ${typ === 'biete' ? 'ui-seg-on' : ''} flex-1 py-2.5 sm:py-2 text-sm font-medium rounded-md border transition-colors ${typ === 'biete' ? 'bg-brand-accent text-brand-ink border-brand-accent' : 'border-brand-border text-brand-text-muted hover:border-brand-text'}`}
+              className={`ui-seg-item ${typ === 'biete' ? 'ui-seg-item-on' : ''} flex-1 py-2.5 sm:py-2 text-sm font-medium rounded-md border transition-colors ${typ === 'biete' ? 'bg-brand-accent text-brand-ink border-brand-accent' : 'border-brand-border text-brand-text-muted hover:border-brand-text'}`}
             >
               Ich biete Mitfahrt
             </button>
             <button
               type="button"
               onClick={() => switchTyp('suche')}
-              className={`ui-seg ${typ === 'suche' ? 'ui-seg-on' : ''} flex-1 py-2.5 sm:py-2 text-sm font-medium rounded-md border transition-colors ${typ === 'suche' ? 'bg-brand-accent text-brand-ink border-brand-accent' : 'border-brand-border text-brand-text-muted hover:border-brand-text'}`}
+              className={`ui-seg-item ${typ === 'suche' ? 'ui-seg-item-on' : ''} flex-1 py-2.5 sm:py-2 text-sm font-medium rounded-md border transition-colors ${typ === 'suche' ? 'bg-brand-accent text-brand-ink border-brand-accent' : 'border-brand-border text-brand-text-muted hover:border-brand-text'}`}
             >
               Ich suche Mitfahrt
             </button>
@@ -551,7 +551,7 @@ function GameCard({ data, teamShortNames, focusTab, onDelete, onOpenForm, onRequ
   const Icon = data.game.eventType === 'heim' ? Home : data.game.eventType === 'auswärts' ? Plane : Calendar
 
   return (
-    <div id={`game-${data.game.id}`} className={`${CARD_FRAME} shadow-sm overflow-hidden scroll-mt-24 ui-ride-game ${colors.card.bg} ${colors.card.border}`}>
+    <div id={`game-${data.game.id}`} data-type={eventTypeAttr(data.game.eventType)} className={`${CARD_FRAME} shadow-sm overflow-hidden scroll-mt-24 ui-ride-game ${colors.card.bg} ${colors.card.border}`}>
       <div className="px-4 py-3 border-b border-brand-border-subtle ui-ride-head">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-start gap-3 min-w-0">

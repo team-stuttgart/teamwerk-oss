@@ -14,6 +14,7 @@ import {
   type RsvpMatrix,
 } from '../lib/terminMatrix'
 import { CARD } from '../lib/buttonStyles'
+import { RsvpMark } from './ui'
 import { useUiVariant } from '../lib/uiVariant'
 
 const WEEKDAY_SHORT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
@@ -60,13 +61,13 @@ function cellView(cell: MatrixCell): { icon: ReactNode; label: string } {
   const suffix = cell.is_default ? ' (Voreinstellung)' : ''
   switch (cell.status) {
     case 'confirmed':
-      return { icon: <ThumbsUp className={`${cls} ui-mx-yes ${tone('text-brand-green')}${faded}`} />, label: `zugesagt${suffix}` }
+      return { icon: <RsvpMark state="yes" className={faded} classic={<ThumbsUp className={`${cls} ui-mx-yes ${tone('text-brand-green')}${faded}`} />} />, label: `zugesagt${suffix}` }
     case 'declined':
-      return { icon: <ThumbsDown className={`${cls} ui-mx-no ${tone('text-brand-danger')}${faded}`} />, label: `abgesagt${suffix}` }
+      return { icon: <RsvpMark state="no" className={faded} classic={<ThumbsDown className={`${cls} ui-mx-no ${tone('text-brand-danger')}${faded}`} />} />, label: `abgesagt${suffix}` }
     case 'maybe':
-      return { icon: <HelpCircle className={`${cls} ui-mx-maybe ${tone('text-brand-warning')}`} />, label: 'vielleicht' }
+      return { icon: <RsvpMark state="maybe" classic={<HelpCircle className={`${cls} ui-mx-maybe ${tone('text-brand-warning')}`} />} />, label: 'vielleicht' }
     default:
-      return { icon: <Circle className={`${cls} ui-mx-ring ${tone('text-brand-text-subtle')}`} />, label: 'keine Rückmeldung' }
+      return { icon: <RsvpMark state="none" classic={<Circle className={`${cls} ui-mx-ring ${tone('text-brand-text-subtle')}`} />} />, label: 'keine Rückmeldung' }
   }
 }
 
@@ -283,11 +284,11 @@ export default function TerminMatrix({ matrix, columns, today, onCellClick, canO
       </div>
 
       <ul className="ui-mx-legend flex flex-wrap gap-x-4 gap-y-1 text-xs text-brand-text-muted" aria-label="Legende">
-        <li className="flex items-center gap-1"><ThumbsUp className="ui-mx-yes w-4 h-4 text-brand-green" /> zugesagt</li>
-        <li className="flex items-center gap-1"><ThumbsDown className="ui-mx-no w-4 h-4 text-brand-danger" /> abgesagt</li>
-        <li className="flex items-center gap-1"><HelpCircle className="ui-mx-maybe w-4 h-4 text-brand-warning" /> vielleicht</li>
-        <li className="flex items-center gap-1"><Circle className="ui-mx-ring w-4 h-4 text-brand-text-subtle" /> keine Rückmeldung</li>
-        <li className="flex items-center gap-1"><ThumbsUp className="w-4 h-4 text-brand-green opacity-40" /> Voreinstellung</li>
+        <li className="flex items-center gap-1"><RsvpMark state="yes" classic={<ThumbsUp className="ui-mx-yes w-4 h-4 text-brand-green" />} /> zugesagt</li>
+        <li className="flex items-center gap-1"><RsvpMark state="no" classic={<ThumbsDown className="ui-mx-no w-4 h-4 text-brand-danger" />} /> abgesagt</li>
+        <li className="flex items-center gap-1"><RsvpMark state="maybe" classic={<HelpCircle className="ui-mx-maybe w-4 h-4 text-brand-warning" />} /> vielleicht</li>
+        <li className="flex items-center gap-1"><RsvpMark state="none" classic={<Circle className="ui-mx-ring w-4 h-4 text-brand-text-subtle" />} /> keine Rückmeldung</li>
+        <li className="flex items-center gap-1"><RsvpMark state="yes" className="opacity-40" classic={<ThumbsUp className="w-4 h-4 text-brand-green opacity-40" />} /> Voreinstellung</li>
         <li className="flex items-center gap-1"><Minus className="ui-mx-none w-4 h-4 text-brand-text-subtle" /> für die Serie abgemeldet</li>
         {onCellClick && members.some(m => m.can_respond) && (
           <li className="flex items-center gap-1"><span className="inline-block w-4 h-4 rounded-sm bg-brand-accent/30" /> antippen zum Zu-/Absagen</li>
