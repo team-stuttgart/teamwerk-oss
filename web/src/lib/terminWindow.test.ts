@@ -32,4 +32,14 @@ describe('terminLoadWindow', () => {
     const { from } = terminLoadWindow({ start_date: '2025-03-01', end_date: '2027-06-30' }, true, NOW)
     expect(from).toBe('2025-03-01')
   })
+
+  it('kappt eine verkorkste Saison auf höchstens 730 Tage je Richtung', () => {
+    const now = new Date('2026-10-18T12:00:00Z')
+    const w = terminLoadWindow({ start_date: '2020-08-01', end_date: '2099-06-30' }, true, now)
+    expect(w.from).toBe('2024-10-18')
+    expect(w.to).toBe('2028-10-17')
+    const days = (Date.parse(w.to) - Date.parse(w.from)) / 86400000
+    expect(days).toBeLessThanOrEqual(1500)
+  })
 })
+

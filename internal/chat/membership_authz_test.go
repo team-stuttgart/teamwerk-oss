@@ -14,7 +14,7 @@ import (
 
 // TestMarkRead_NichtMitglied403: eine Lesebestätigung ist eine Schreiboperation
 // in fremden Nachrichten. Ohne aktive Mitgliedschaft → 403, und es entsteht
-// keine message_reads-Zeile (vorher konnte jeder Eingeloggte für jede convID
+// keine Lese-Marke (vorher konnte jeder Eingeloggte für jede convID
 // Read-Receipts erzeugen).
 func TestMarkRead_NichtMitglied403(t *testing.T) {
 	db := testutil.NewDB(t)
@@ -22,7 +22,7 @@ func TestMarkRead_NichtMitglied403(t *testing.T) {
 	member := testutil.CreateUser(t, db, "standard")
 	outsider := testutil.CreateUser(t, db, "standard")
 	conv := createGroupConv(t, db, "G", sender, member)
-	msgID := insertMessage(t, db, conv, sender, "hallo")
+	insertMessage(t, db, conv, sender, "hallo")
 
 	h := chat.NewHandler(db, hub.NewHub(), testutil.TestConfig())
 	srv := testutil.NewServer(t, func(r chi.Router) {
@@ -37,10 +37,10 @@ func TestMarkRead_NichtMitglied403(t *testing.T) {
 	}
 
 	var n int
-	db.QueryRow(`SELECT COUNT(*) FROM message_reads WHERE message_id=? AND user_id=?`,
-		msgID, outsider).Scan(&n)
+	db.QueryRow(`SELECT COUNT(*) FROM message_read_marks WHERE conversation_id=? AND user_id=?`,
+		conv, outsider).Scan(&n)
 	if n != 0 {
-		t.Errorf("expected no message_reads row for the outsider, got %d", n)
+		t.Errorf("expected no read mark for the outsider, got %d", n)
 	}
 }
 

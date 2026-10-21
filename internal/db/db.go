@@ -40,7 +40,7 @@ func Open(path string) (*sql.DB, error) {
 	// DEFERRED-Transaktion, die erst liest und dann schreibt, scheitert sonst bei
 	// einem gleichzeitigen Schreiber sofort mit SQLITE_BUSY_SNAPSHOT — der
 	// busy_timeout greift dort nicht.
-	db, err := sql.Open(busyDriverName, path+"?_pragma=foreign_keys=on&_pragma=busy_timeout(5000)&_pragma=secure_delete(on)&_pragma=synchronous(NORMAL)&_txlock=immediate")
+	db, err := sql.Open(busyDriverName, path+"?_pragma=foreign_keys=on&_pragma=busy_timeout(5000)&_pragma=secure_delete(on)&_pragma=synchronous(NORMAL)&_pragma=cache_size(-8000)&_pragma=temp_store(MEMORY)&_txlock=immediate")
 	if err != nil {
 		return nil, fmt.Errorf("open db: %w", err)
 	}

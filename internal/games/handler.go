@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"github.com/UlrichFrank/teamwerk-oss/internal/background"
 	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
 	"log/slog"
 	"net/http"
@@ -1470,15 +1469,12 @@ func (h *Handler) UpdateGame(w http.ResponseWriter, r *http.Request) {
 	}
 	changeURL := fmt.Sprintf("/termine?focus=game-%d", gameIDInt)
 	// Beide Meldungen in einem Hintergrund-Job, nacheinander: die Antwort wartet
-	// nicht auf den Fan-out, die Reihenfolge bleibt fest. notify.Send ist ein
-	// austauschbares Test-Double — im Request greifen, nicht im Hintergrund.
-	send := notify.Send
-	background.Go("games.notifyChange", func() {
-		send(h.db, h.cfg, audience, "games", changeTitle, changeBody, changeURL)
-		if len(removedAudience) > 0 {
-			send(h.db, h.cfg, removedAudience, "games", changeTitle, changeBody, changeURL)
-		}
-	})
+	// nicht auf den Fan-out, die Reihenfolge bleibt fest.
+	msgs := []notify.Message{{UserIDs: audience, Category: "games", Title: changeTitle, Body: changeBody, URL: changeURL}}
+	if len(removedTeamIDs) > 0 {
+		msgs = append(msgs, notify.Message{UserIDs: removedAudience, Category: "games", Title: changeTitle, Body: changeBody, URL: changeURL})
+	}
+	notify.SendAsyncSeq(h.db, h.cfg, msgs...)
 	h.dispatchRegenNotifications(summary)
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"regen_summary": summary})
 }
@@ -1613,13 +1609,12 @@ func (h *Handler) DeleteGame(w http.ResponseWriter, r *http.Request) {
 
 		// Erst die Dienst-, dann die Terminabsage — in einem Hintergrund-Job,
 		// damit die Reihenfolge fest bleibt und die Antwort nicht wartet.
-		send := notify.Send
-		background.Go("games.notifyDelete", func() {
-			if len(assignedUIDs) > 0 {
-				send(h.db, h.cfg, assignedUIDs, "duties", "Dienst entfällt", dutyBody, "/dienste")
-			}
-			send(h.db, h.cfg, audience, "games", title, body, "")
-		})
+		var msgs []notify.Message
+		if len(assignedUIDs) > 0 {
+			msgs = append(msgs, notify.Message{UserIDs: assignedUIDs, Category: "duties", Title: "Dienst entfällt", Body: dutyBody, URL: "/dienste"})
+		}
+		msgs = append(msgs, notify.Message{UserIDs: audience, Category: "games", Title: title, Body: body})
+		notify.SendAsyncSeq(h.db, h.cfg, msgs...)
 	}
 
 	h.dispatchRegenNotifications(summary)

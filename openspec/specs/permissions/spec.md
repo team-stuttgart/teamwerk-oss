@@ -554,7 +554,7 @@ Routen, die ein einzelnes Objekt lesen oder verändern, MUST die Berechtigung am
 
 #### Scenario: Nicht-Mitglied kann keine Lesebestätigung setzen
 - **WHEN** ein Nutzer ohne aktive Mitgliedschaft `POST /api/chat/conversations/{id}/read` aufruft
-- **THEN** antwortet der Server mit HTTP 403 und schreibt keine `message_reads`-Zeile
+- **THEN** antwortet der Server mit HTTP 403 und lässt Lesestand und Lese-Marken unverändert
 
 #### Scenario: Nicht-Mitglied hinterlässt keine System-Nachricht
 - **WHEN** ein Nutzer ohne aktive Mitgliedschaft `DELETE /api/chat/conversations/{id}/members/me` aufruft

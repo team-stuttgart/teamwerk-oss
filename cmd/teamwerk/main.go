@@ -454,11 +454,7 @@ func serve() {
 	<-shutdownDone
 	// Benachrichtigungen laufen nach der Antwort im Hintergrund weiter
 	// (notify.SendAsync) — kurz auf sie warten, statt sie beim Neustart abzuschneiden.
-	waited := make(chan struct{})
-	go func() { background.Wait(); close(waited) }()
-	select {
-	case <-waited:
-	case <-time.After(10 * time.Second):
+	if !background.WaitTimeout(10 * time.Second) {
 		slog.Warn("background jobs still running at shutdown")
 	}
 	auditLog.Close(2 * time.Second)

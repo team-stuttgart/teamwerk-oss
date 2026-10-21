@@ -65,5 +65,17 @@ describe('TerminePage — überholte Antworten', () => {
     render(<MemoryRouter initialEntries={['/termine']}><TerminePage /></MemoryRouter>)
     expect(await screen.findByText('Die Termine konnten nicht geladen werden.')).toBeTruthy()
   })
+
+  test('fallen die Spiele aus, bleiben die Trainings sichtbar', async () => {
+    mockGet.mockImplementation((url: string) => {
+      if (url.startsWith('/seasons/active')) return Promise.resolve({ data: { start_date: '2026-08-01', end_date: '2027-06-30' } })
+      if (url.startsWith('/games/my')) return Promise.reject(new Error('500'))
+      if (url.startsWith('/training-sessions')) return Promise.resolve({ data: { items: [session(9, 'Bleibt')], total: 1 } })
+      return Promise.resolve({ data: [] })
+    })
+    render(<MemoryRouter initialEntries={['/termine']}><TerminePage /></MemoryRouter>)
+    expect(await screen.findByText('Die Termine konnten nicht geladen werden.')).toBeTruthy()
+    expect(screen.getAllByText(/Bleibt/).length).toBeGreaterThan(0)
+  })
 })
 

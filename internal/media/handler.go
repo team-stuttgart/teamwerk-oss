@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
@@ -201,6 +202,20 @@ func (h *Handler) Serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Medien sind unveränderlich (eindeutiger disk_name). Der Browser hält sie
+	// privat vor, fragt aber bei jeder Nutzung per ETag nach (no-cache): 304
+	// statt erneutem Download (Chat, Lightbox), und das Objekt-Gate oben läuft
+	// jedes Mal — auch nach Logout auf einem geteilten Gerät oder nach dem
+	// Verlassen eines Chats. Ein max-age hätte das Gate bis zum Ablauf umgangen.
+	etag := `"` + diskName + `"`
+	w.Header().Set("Cache-Control", "private, no-cache")
+	w.Header().Set("ETag", etag)
+	// Passende Nachfrage: 304 ohne die Datei zu öffnen (nach dem Gate).
+	if etagMatches(r.Header.Get("If-None-Match"), etag) {
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
+
 	f, err := os.Open(filepath.Join(h.mediaDir, diskName))
 	if err != nil {
 		http.Error(w, "not found", http.StatusNotFound)
@@ -210,12 +225,17 @@ func (h *Handler) Serve(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", mimeType)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	// Medien sind unveränderlich (eindeutiger disk_name). Der Browser hält sie
-	// privat vor, fragt aber bei jeder Nutzung per ETag nach (no-cache): 304
-	// statt erneutem Download (Chat, Lightbox), und das Objekt-Gate oben läuft
-	// jedes Mal — auch nach Logout auf einem geteilten Gerät oder nach dem
-	// Verlassen eines Chats. Ein max-age hätte das Gate bis zum Ablauf umgangen.
-	w.Header().Set("Cache-Control", "private, no-cache")
-	w.Header().Set("ETag", `"`+diskName+`"`)
 	http.ServeContent(w, r, diskName, time.Time{}, f)
+}
+
+// etagMatches prüft einen If-None-Match-Header (auch Listen und schwache
+// Validatoren W/"…") gegen den ETag.
+func etagMatches(header, etag string) bool {
+	for _, part := range strings.Split(header, ",") {
+		p := strings.TrimPrefix(strings.TrimSpace(part), "W/")
+		if p == etag || p == "*" {
+			return true
+		}
+	}
+	return false
 }

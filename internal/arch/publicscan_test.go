@@ -43,7 +43,7 @@ func publicScanRepo(t *testing.T, withPatterns bool) (dir string, run func() (in
 	run = func() (int, string) {
 		cmd := exec.Command("bash", filepath.Join(dir, "scripts", "public-scan.sh"), dir)
 		cmd.Dir = dir
-		cmd.Env = append(os.Environ(), "PUBLIC_SCAN_PATTERNS="+patterns)
+		cmd.Env = append(cleanGitEnv(), "PUBLIC_SCAN_PATTERNS="+patterns)
 		out, _ := cmd.CombinedOutput()
 		return cmd.ProcessState.ExitCode(), string(out)
 	}

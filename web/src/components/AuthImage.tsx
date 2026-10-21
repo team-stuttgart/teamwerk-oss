@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 
 // AuthImage lädt ein JWT-geschütztes Bild per axios (Bearer kommt automatisch mit)
@@ -15,6 +15,82 @@ import { api } from "../lib/api";
 //    Header, andere AuthImage-Aufrufer), wird das geladene Blob per `Image()`
 //    lokal gemessen und aspect-ratio nachträglich gesetzt. Ein einmaliger
 //    Placeholder→Bild-Shift bleibt möglich, wird aber danach eingefroren.
+//
+// Speicher (chat-lesestand): Hängt die Box nicht am Bild (Server-Dims oder
+// `fill`), lädt das Bild erst in der Nähe des Sichtbereichs und gibt die
+// Object-URL samt dekodiertem Bild weit außerhalb wieder frei — Platzhalter und
+// Bild haben dieselbe Box, es springt nichts. Beim Zurückscrollen lädt es neu
+// (ETag → 304, kein erneuter Download). Ohne bekannte Box laden Bilder wie
+// bisher sofort und bleiben geladen.
+
+// Ladezone und (größere) Freigabezone um den Scroll-Container, in Höhen des
+// Containers. Die Lücke dazwischen verhindert Laden/Freigeben im Wechsel.
+const LOAD_MARGIN = "150% 0px";
+const RELEASE_MARGIN = "400% 0px";
+
+// Nächster scrollender Vorfahre. IntersectionObserver beschneidet am
+// Scroll-Container, bevor der rootMargin des Viewports greift — ein Rand
+// wirkt nur, wenn der Container selbst die Wurzel ist.
+function scrollRoot(el: Element): Element | null {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const oy = getComputedStyle(p).overflowY;
+    if (oy === "auto" || oy === "scroll") return p;
+  }
+  return null;
+}
+
+// Ein geteiltes Beobachter-Paar je Scroll-Container statt zweier Observer je
+// Bild: lange Verläufe hätten sonst Hunderte, und jeder Wechsel Platzhalter ↔
+// Bild baute sie neu.
+type Zone = {
+  load: IntersectionObserver;
+  release: IntersectionObserver;
+  subs: Map<Element, (near: boolean) => void>;
+};
+const zones = new Map<Element | null, Zone>();
+
+function watchNear(
+  el: Element,
+  root: Element | null,
+  onNear: (near: boolean) => void,
+): () => void {
+  let zone = zones.get(root);
+  if (!zone) {
+    const subs = new Map<Element, (near: boolean) => void>();
+    const notify =
+      (want: boolean) => (entries: IntersectionObserverEntry[]) => {
+        for (const e of entries)
+          if (e.isIntersecting === want) subs.get(e.target)?.(want);
+      };
+    zone = {
+      subs,
+      load: new IntersectionObserver(notify(true), {
+        root,
+        rootMargin: LOAD_MARGIN,
+      }),
+      release: new IntersectionObserver(notify(false), {
+        root,
+        rootMargin: RELEASE_MARGIN,
+      }),
+    };
+    zones.set(root, zone);
+  }
+  const z = zone;
+  z.subs.set(el, onNear);
+  z.load.observe(el);
+  z.release.observe(el);
+  return () => {
+    z.subs.delete(el);
+    z.load.unobserve(el);
+    z.release.unobserve(el);
+    if (z.subs.size === 0) {
+      z.load.disconnect();
+      z.release.disconnect();
+      zones.delete(root);
+    }
+  };
+}
+
 export default function AuthImage({
   url,
   alt,
@@ -46,12 +122,30 @@ export default function AuthImage({
       ? { w: naturalWidth, h: naturalHeight }
       : null;
 
+  // Nur mit fester Box darf das Laden am Sichtbereich hängen.
+  const lazy =
+    (fill || serverDims !== null) &&
+    typeof IntersectionObserver !== "undefined";
+  const [near, setNear] = useState(!lazy);
+  const [el, setEl] = useState<Element | null>(null);
+
+  // Der Scroll-Container einer Instanz ändert sich nicht: einmal ermitteln.
+  const rootRef = useRef<Element | null | undefined>(undefined);
+  useEffect(() => {
+    if (!lazy || !el) return;
+    if (rootRef.current === undefined) rootRef.current = scrollRoot(el);
+    return watchNear(el, rootRef.current, setNear);
+  }, [lazy, el]);
+
+  const active = near || !lazy;
+
   useEffect(() => {
     let cancelled = false;
     let objectUrl: string | null = null;
     setError(false);
     setSrc(null);
     setProbedDims(null);
+    if (!active) return;
     api
       .get(url, { responseType: "blob" })
       .then((res) => {
@@ -84,11 +178,11 @@ export default function AuthImage({
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [url, naturalWidth, naturalHeight, fill]);
+  }, [url, naturalWidth, naturalHeight, fill, active]);
 
   if (error) {
     return (
-      <div className="text-xs text-brand-text-muted py-2">
+      <div ref={setEl} className="text-xs text-brand-text-muted py-2">
         Bild nicht verfügbar
       </div>
     );
@@ -128,6 +222,7 @@ export default function AuthImage({
   if (!src) {
     return (
       <div
+        ref={setEl}
         className={`${className ?? ""} bg-brand-surface-card animate-pulse`}
         style={style}
         aria-busy="true"
@@ -136,6 +231,7 @@ export default function AuthImage({
   }
   return (
     <img
+      ref={setEl}
       src={src}
       alt={alt ?? ""}
       className={className}

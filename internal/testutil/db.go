@@ -9,6 +9,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	// Importiert das db-Package, damit init() den Wrapping-Driver
 	// "sqlite-busy-counting" registriert. Tests gehen so durch denselben Pfad
@@ -116,8 +117,15 @@ func NewDB(t *testing.T) *sql.DB {
 		t.Fatalf("testutil.NewDB pragma: %v", err)
 	}
 	// Erst laufende Hintergrund-Jobs (notify.SendAsync) abwarten, dann schließen —
-	// sonst schreiben sie in eine geschlossene oder gelöschte Datei.
-	t.Cleanup(func() { background.Wait(); database.Close() })
+	// sonst schreiben sie in eine geschlossene oder gelöschte Datei. Mit Frist:
+	// Wait zählt prozessweit, auch Jobs paralleler Tests, die erst in deren
+	// eigenem Cleanup frei kommen.
+	t.Cleanup(func() {
+		if !background.WaitTimeout(10 * time.Second) {
+			t.Logf("testutil.NewDB: Hintergrund-Jobs nach 10 s noch aktiv, schließe trotzdem")
+		}
+		database.Close()
+	})
 	return database
 }
 

@@ -99,7 +99,7 @@ Das System SHALL dem Ersteller erlauben, die Verwaltungsrechte per `POST /api/ch
 
 ### Requirement: Gruppen-Konversation für alle Mitglieder löschen
 
-Das System SHALL dem Ersteller erlauben, eine Gruppen-Konversation samt aller Nachrichten endgültig zu entfernen, per `DELETE /api/chat/conversations/{id}/everyone`. Diese Operation ist unwiderruflich und löscht die Datensätze hart (FK-Cascade auf `messages`, `message_reactions`, `message_reads`, `conversation_members`). Direct-Konversationen können hier nicht gelöscht werden.
+Das System SHALL dem Ersteller erlauben, eine Gruppen-Konversation samt aller Nachrichten endgültig zu entfernen, per `DELETE /api/chat/conversations/{id}/everyone`. Diese Operation ist unwiderruflich und löscht die Datensätze hart (FK-Cascade auf `messages`, `message_reactions`, `message_read_marks`, `conversation_members`). Direct-Konversationen können hier nicht gelöscht werden.
 
 #### Scenario: Ersteller löscht Gruppe für alle
 

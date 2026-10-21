@@ -31,10 +31,13 @@ func TestDeleteUser_MitChatVerlauf(t *testing.T) {
 	conv := mustExec(`INSERT INTO conversations (type, name, created_by) VALUES ('group', 'Team', ?)`, ownerID)
 	mustExec(`INSERT INTO conversation_members (conversation_id, user_id) VALUES (?, ?), (?, ?)`, conv, ownerID, conv, targetID)
 	own := mustExec(`INSERT INTO messages (conversation_id, sender_id, body) VALUES (?, ?, 'Hallo')`, conv, targetID)
-	mustExec(`INSERT INTO messages (conversation_id, sender_id, body) VALUES (?, ?, 'Zweite')`, conv, targetID)
 	reply := mustExec(`INSERT INTO messages (conversation_id, sender_id, body, reply_to_id) VALUES (?, ?, 'Antwort', ?)`, conv, ownerID, own)
-	mustExec(`INSERT INTO message_reads (message_id, user_id) VALUES (?, ?)`, reply, targetID)
-	mustExec(`INSERT INTO message_reads (message_id, user_id) VALUES (?, ?)`, own, ownerID)
+	last := mustExec(`INSERT INTO messages (conversation_id, sender_id, body) VALUES (?, ?, 'Zweite')`, conv, targetID)
+	// Beide haben alles gelesen; der Lesestand des anderen zeigt auf die
+	// höchste Nachricht der Tabelle, die mit dem Nutzer verschwindet.
+	mustExec(`UPDATE conversation_members SET last_read_message_id = ? WHERE conversation_id = ?`, last, conv)
+	mustExec(`INSERT INTO message_read_marks (conversation_id, user_id, up_to_message_id) VALUES (?, ?, ?), (?, ?, ?)`,
+		conv, targetID, last, conv, ownerID, last)
 
 	srv := newAuthServer(t, db)
 	res := testutil.Do(t, srv, http.MethodDelete, "/api/users/"+itoa(targetID),
@@ -66,6 +69,28 @@ func TestDeleteUser_MitChatVerlauf(t *testing.T) {
 	}
 	if n := count(`SELECT COUNT(*) FROM conversation_members WHERE conversation_id = ? AND user_id = ?`, conv, ownerID); n != 1 {
 		t.Error("Mitgliedschaft des anderen darf nicht verschwinden")
+	}
+	if n := count(`SELECT COUNT(*) FROM message_read_marks WHERE user_id = ?`, targetID); n != 0 {
+		t.Errorf("%d Lese-Marken des Nutzers übrig", n)
+	}
+	// Lesestand und Marke des anderen stehen auf der höchsten verbliebenen
+	// Nachricht. Sonst bekäme die nächste Nachricht (messages.id ohne
+	// AUTOINCREMENT) die ID der gelöschten und gälte als gelesen.
+	if n := count(`SELECT last_read_message_id FROM conversation_members WHERE conversation_id = ? AND user_id = ?`, conv, ownerID); int64(n) != reply {
+		t.Errorf("Lesestand = %d, erwartet %d", n, reply)
+	}
+	if n := count(`SELECT up_to_message_id FROM message_read_marks WHERE user_id = ?`, ownerID); int64(n) != reply {
+		t.Errorf("Marke bis %d, erwartet %d", n, reply)
+	}
+	next := mustExec(`INSERT INTO messages (conversation_id, sender_id, body) VALUES (?, ?, 'Neu')`, conv, adminID)
+	if next != last {
+		t.Logf("SQLite hat die ID nicht wiederverwendet (%d statt %d)", next, last)
+	}
+	if n := count(`SELECT COUNT(*) FROM messages m JOIN conversation_members cm
+	               ON cm.conversation_id = m.conversation_id AND cm.user_id = ?
+	               WHERE m.conversation_id = ? AND m.sender_id != ? AND m.id > cm.last_read_message_id`,
+		ownerID, conv, ownerID); n != 1 {
+		t.Errorf("neue Nachricht: %d ungelesen, erwartet 1", n)
 	}
 }
 

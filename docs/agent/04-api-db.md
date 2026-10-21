@@ -35,6 +35,10 @@
 - **`kader.staffel`** trägt den Staffelcode (`gClassSname`, z.B. `mB-RL-BW`), nicht die Handball4All-Klassen-ID: die wechselt mit der Saison, der Code nicht. Nur an Kadern mit `kind='team'` (Übungsgruppen → HTTP 409).
 - **`user_events`** (Migration `050`, Event-Log) hat **keinen** Fremdschlüssel auf Domänen-Objekte, nur ein Sprungziel `url`, das ins Leere zeigen darf. `category` ist ein `CHECK` über acht Werte **ohne** `chat`; eine neue Kategorie braucht eine Migration. Details: `domains/benachrichtigungen.md`.
 
+**SQLite-Verbindungen** (`internal/db/db.go`): WAL, `synchronous=NORMAL` (kein fsync je Commit; nur ein Stromausfall des Hosts kann die letzten Commits kosten), `cache_size` 8 MB und `temp_store=MEMORY` je Verbindung, 8 Verbindungen im Leerlauf. Die Gesamtzahl bleibt unbegrenzt, weil Abfragen in Zeilenschleifen eine zweite Verbindung brauchen. `_txlock=immediate` ist bewusst nicht gesetzt (würde auch reine Lese-Transaktionen serialisieren).
+
+**iCal-Feed** (`internal/calendar`): reicht `feedPastDays` (365) Tage zurück, nach vorne unbegrenzt. Tests stellen die Uhr fest (`SetFeedClockForTest` in `main_test.go`), damit feste Testdaten nicht aus dem Fenster fallen.
+
 ## Paginierung
 
 `GET /api/members` und `GET /api/users`: `?search=&limit=50&offset=0` → `{ items: [...], total: N }`. Frontend: serverseitige Suche (auf Mobile `sticky top-0 z-10`) + „Mehr laden"-Button, kein clientseitiges `filter()`.

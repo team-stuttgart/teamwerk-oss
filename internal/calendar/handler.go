@@ -399,10 +399,28 @@ const (
 	kindExtended = "2"
 )
 
+// feedPastDays: wie weit der Feed in die Vergangenheit reicht. Ohne Grenze
+// lieferte er die ganze Historie aller Saisons — die Antwort wuchs mit jedem
+// Jahr, und Kalender-Clients fragen sie alle paar Stunden ab (Performance-Review
+// 10/2026). Ein Jahr hält die Vorsaison sichtbar; nach vorne gibt es keine Grenze.
+const feedPastDays = 365
+
+// feedNow ist die Uhr des Feed-Fensters; Tests stellen sie fest (export_test.go),
+// damit ihre festen Termindaten nicht mit der Zeit aus dem Fenster fallen.
+var feedNow = time.Now
+
+// feedCutoff ist das früheste Datum (YYYY-MM-DD), das der Feed noch enthält.
+// Die Spalten speichern ISO-Text (YYYY-MM-DD…), der lexikalisch richtig sortiert —
+// deshalb vergleichen die Abfragen direkt und ohne date(), das einen Index auf
+// der Spalte unbrauchbar machte.
+func feedCutoff() string {
+	return feedNow().AddDate(0, 0, -feedPastDays).Format(time.DateOnly)
+}
+
 func (h *Handler) fetchGames(r *http.Request, userID int, eventTypes []string) ([]calEvent, error) {
 	placeholders := strings.Repeat("?,", len(eventTypes))
 	placeholders = placeholders[:len(placeholders)-1]
-	args := []any{userID}
+	args := []any{userID, feedCutoff()}
 	for _, t := range eventTypes {
 		args = append(args, t)
 	}
@@ -422,7 +440,8 @@ func (h *Handler) fetchGames(r *http.Request, userID int, eventTypes []string) (
 		JOIN (`+kaderMembership+`) mem ON mem.kader_id = k.id
 		JOIN members m ON m.id = mem.member_id
 		LEFT JOIN venues v ON v.id = g.venue_id
-		WHERE m.user_id = ? AND g.event_type IN (`+placeholders+`)
+		WHERE m.user_id = ? AND COALESCE(g.end_date, g.date) >= ?
+		  AND g.event_type IN (`+placeholders+`)
 		ORDER BY g.date, g.time, mem.kind`, args...)
 	if err != nil {
 		return nil, err
@@ -527,8 +546,8 @@ func (h *Handler) fetchTrainings(r *http.Request, userID int, includeTeams, incl
 		JOIN (`+kaderMembership+`) mem ON mem.kader_id = k.id
 		JOIN members m ON m.id = mem.member_id
 		LEFT JOIN venues v ON v.id = ts.venue_id
-		WHERE m.user_id = ? AND ts.status = 'active' `+kindFilter+`
-		ORDER BY ts.date, ts.start_time, mem.kind`, userID)
+		WHERE m.user_id = ? AND ts.status = 'active' AND ts.date >= ? `+kindFilter+`
+		ORDER BY ts.date, ts.start_time, mem.kind`, userID, feedCutoff())
 	if err != nil {
 		return nil, err
 	}
@@ -590,8 +609,8 @@ func (h *Handler) fetchDuties(r *http.Request, userID int) ([]calEvent, error) {
 		JOIN duty_types dt ON dt.id = ds.duty_type_id
 		LEFT JOIN games g ON g.id = ds.game_id
 		LEFT JOIN venues v ON v.id = g.venue_id
-		WHERE da.user_id = ? AND da.status IN ('assigned','fulfilled')
-		ORDER BY ds.event_date, ds.event_time`, userID)
+		WHERE da.user_id = ? AND da.status IN ('assigned','fulfilled') AND ds.event_date >= ?
+		ORDER BY ds.event_date, ds.event_time`, userID, feedCutoff())
 	if err != nil {
 		return nil, err
 	}

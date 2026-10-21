@@ -117,6 +117,25 @@ func SendAsync(db *sql.DB, cfg *appconfig.Config, userIDs []int, category, title
 	})
 }
 
+// Message ist eine Benachrichtigung für SendAsyncSeq.
+type Message struct {
+	UserIDs                    []int
+	Category, Title, Body, URL string
+	Opts                       []Option
+}
+
+// SendAsyncSeq verschickt mehrere Meldungen in EINEM Hintergrund-Job, in der
+// gegebenen Reihenfolge (z. B. erst Dienst-, dann Terminabsage). Wie SendAsync
+// wartet die Antwort nicht auf den Fan-out.
+func SendAsyncSeq(db *sql.DB, cfg *appconfig.Config, msgs ...Message) {
+	send := Send // Test-Double im Request greifen, siehe SendAsync
+	background.Go("notify.SendSeq", func() {
+		for _, m := range msgs {
+			send(db, cfg, m.UserIDs, m.Category, m.Title, m.Body, m.URL, m.Opts...)
+		}
+	})
+}
+
 // FilterByEmailPref returns the subset of userIDs that have email_enabled=1
 // for the given category. Users without a row default to false.
 func FilterByEmailPref(db *sql.DB, userIDs []int, category string) []int {

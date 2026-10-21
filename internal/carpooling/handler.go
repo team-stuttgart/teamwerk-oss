@@ -471,7 +471,7 @@ func (h *Handler) notifyTeamForNewSuche(gameID, senderID int, senderName string)
 	}
 	opponent, date := h.gameInfo(gameID)
 	body := fmt.Sprintf("%s sucht eine Mitfahrgelegenheit zu %s, %s", senderName, opponent, date)
-	notify.SendAsync(h.db, h.cfg, recipients, "carpooling", "Mitfahrgelegenheit", body, "/mitfahrgelegenheiten")
+	notify.Send(h.db, h.cfg, recipients, "carpooling", "Mitfahrgelegenheit", body, "/mitfahrgelegenheiten")
 }
 
 // DELETE /api/mitfahrgelegenheiten/{id}
@@ -633,7 +633,7 @@ func (h *Handler) notifyOpposite(gameID, senderID int, senderName, senderTyp, ta
 		title = "Mitfahrgelegenheit"
 		body = fmt.Sprintf("%s sucht noch einen Platz — %s, %s", senderName, opponent, date)
 	}
-	notify.SendAsync(h.db, h.cfg, userIDs, "carpooling", title, body, "/mitfahrgelegenheiten")
+	notify.Send(h.db, h.cfg, userIDs, "carpooling", title, body, "/mitfahrgelegenheiten")
 }
 
 func (h *Handler) usersWithTyp(gameID int, typ string, excludeID int) []int {
