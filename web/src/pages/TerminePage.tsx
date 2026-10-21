@@ -29,6 +29,7 @@ import { parseQuery, matchesQuery } from '../lib/eventFilter'
 import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, CARD_FRAME, HEADER_CTRL, HEADER_CTRL_ICON, HEADER_FIELD, HEADER_GROUP, HEADER_NEUTRAL, HEADER_PRIMARY, INPUT, MODAL, PAGE_HEADER } from '../lib/buttonStyles'
 import { MODAL_TITLE, PAGE_TITLE } from '../lib/typography'
 import { useUiVariant } from '../lib/uiVariant'
+import { QuestionMark } from '../components/ui'
 import TerminDayBlock, { dayKindOf } from '../components/TerminDayBlock'
 import { Stamp } from '../components/ui'
 
@@ -228,6 +229,11 @@ function RsvpLockNotice({ locksAt, locked }: { locksAt?: string; locked: boolean
       Bis {fmtClockTime(locksAt)} Uhr änderbar.
     </p>
   )
+}
+
+// „Vielleicht“ im Rückmelde-Button: unter matchday ein reines „?“ wie in Kästchen und Matrix (ui-matchday-regeln).
+function MaybeIcon() {
+  return useUiVariant() === 'matchday' ? <QuestionMark className="w-4 h-4" /> : <HelpCircle className="w-4 h-4" />
 }
 
 function RsvpButton({ label, icon, active, activeClass, disabled, onClick }: {
@@ -848,7 +854,7 @@ export default function TerminePage() {
                             )}
                             <div className="flex gap-2">
                               <RsvpButton label="Zusagen" icon={<Check className="w-4 h-4" />} active={s.my_rsvp === 'confirmed'} activeClass="bg-brand-green text-white border-brand-green" disabled={buttonsDisabled || rsvpLoading === key} onClick={() => { const next = s.my_rsvp_is_default ? 'confirmed' : (s.my_rsvp === 'confirmed' ? 'maybe' : 'confirmed'); if (next === 'maybe' && s.rsvp_require_reason) openReasonModal('training', s.id, 'maybe'); else respondTraining(s.id, next) }} />
-                              <RsvpButton label="Vielleicht" icon={<HelpCircle className="w-4 h-4" />} active={s.my_rsvp === 'maybe'} activeClass="bg-brand-accent text-brand-ink border-brand-accent" disabled={buttonsDisabled || rsvpLoading === key} onClick={() => s.rsvp_require_reason ? openReasonModal('training', s.id, 'maybe') : respondTraining(s.id, 'maybe')} />
+                              <RsvpButton label="Vielleicht" icon={<MaybeIcon />} active={s.my_rsvp === 'maybe'} activeClass="bg-brand-accent text-brand-ink border-brand-accent" disabled={buttonsDisabled || rsvpLoading === key} onClick={() => s.rsvp_require_reason ? openReasonModal('training', s.id, 'maybe') : respondTraining(s.id, 'maybe')} />
                               <RsvpButton label="Absagen" icon={<X className="w-4 h-4" />} active={s.my_rsvp === 'declined'} activeClass="bg-brand-danger text-white border-brand-danger" disabled={buttonsDisabled || rsvpLoading === key} onClick={() => s.rsvp_require_reason ? openReasonModal('training', s.id, 'declined') : respondTraining(s.id, 'declined')} />
                             </div>
                             {absenceLocked && (
@@ -875,7 +881,7 @@ export default function TerminePage() {
                               <span className="text-xs font-medium text-brand-text-muted">{child.name}</span>
                               <div className="flex gap-2">
                                 <RsvpButton label="Zusagen" icon={<Check className="w-4 h-4" />} active={child.rsvp === 'confirmed'} activeClass="bg-brand-green text-white border-brand-green" disabled={childDisabled || rsvpLoading === childKey} onClick={() => respondTraining(s.id, 'confirmed', '', child.member_id)} />
-                                <RsvpButton label="Vielleicht" icon={<HelpCircle className="w-4 h-4" />} active={child.rsvp === 'maybe'} activeClass="bg-brand-accent text-brand-ink border-brand-accent" disabled={childDisabled || rsvpLoading === childKey} onClick={() => handleChildDecline('maybe')} />
+                                <RsvpButton label="Vielleicht" icon={<MaybeIcon />} active={child.rsvp === 'maybe'} activeClass="bg-brand-accent text-brand-ink border-brand-accent" disabled={childDisabled || rsvpLoading === childKey} onClick={() => handleChildDecline('maybe')} />
                                 <RsvpButton label="Absagen" icon={<X className="w-4 h-4" />} active={child.rsvp === 'declined'} activeClass="bg-brand-danger text-white border-brand-danger" disabled={childDisabled || rsvpLoading === childKey} onClick={() => handleChildDecline('declined')} />
                               </div>
                               {childAbsenceLocked && (
@@ -981,7 +987,7 @@ export default function TerminePage() {
                           )}
                           <div className="flex flex-wrap gap-2">
                             <RsvpButton label="Zusagen" icon={<Check className="w-4 h-4" />} active={g.my_rsvp === 'confirmed'} activeClass="bg-brand-green text-white border-brand-green" disabled={buttonsDisabled || rsvpLoading === key} onClick={() => { const next = g.my_rsvp_is_default ? 'confirmed' : (g.my_rsvp === 'confirmed' ? 'maybe' : 'confirmed'); if (next === 'maybe' && g.rsvp_require_reason) openReasonModal('game', g.id, 'maybe'); else respondGame(g.id, next) }} />
-                            <RsvpButton label="Vielleicht" icon={<HelpCircle className="w-4 h-4" />} active={g.my_rsvp === 'maybe'} activeClass="bg-brand-accent text-brand-ink border-brand-accent" disabled={buttonsDisabled || rsvpLoading === key} onClick={() => g.rsvp_require_reason ? openReasonModal('game', g.id, 'maybe') : respondGame(g.id, 'maybe')} />
+                            <RsvpButton label="Vielleicht" icon={<MaybeIcon />} active={g.my_rsvp === 'maybe'} activeClass="bg-brand-accent text-brand-ink border-brand-accent" disabled={buttonsDisabled || rsvpLoading === key} onClick={() => g.rsvp_require_reason ? openReasonModal('game', g.id, 'maybe') : respondGame(g.id, 'maybe')} />
                             <RsvpButton label="Absagen" icon={<X className="w-4 h-4" />} active={g.my_rsvp === 'declined'} activeClass="bg-brand-danger text-white border-brand-danger" disabled={buttonsDisabled || rsvpLoading === key} onClick={() => g.rsvp_require_reason ? openReasonModal('game', g.id, 'declined') : respondGame(g.id, 'declined')} />
                             <LineupBadge state={g.my_lineup} inRow />
                           </div>
@@ -1009,7 +1015,7 @@ export default function TerminePage() {
                             <span className="text-xs font-medium text-brand-text-muted">{child.name}</span>
                             <div className="flex flex-wrap gap-2">
                               <RsvpButton label="Zusagen" icon={<Check className="w-4 h-4" />} active={child.rsvp === 'confirmed'} activeClass="bg-brand-green text-white border-brand-green" disabled={childDisabled || rsvpLoading === childKey} onClick={() => respondGame(g.id, 'confirmed', '', child.member_id)} />
-                              <RsvpButton label="Vielleicht" icon={<HelpCircle className="w-4 h-4" />} active={child.rsvp === 'maybe'} activeClass="bg-brand-accent text-brand-ink border-brand-accent" disabled={childDisabled || rsvpLoading === childKey} onClick={() => handleChildDecline('maybe')} />
+                              <RsvpButton label="Vielleicht" icon={<MaybeIcon />} active={child.rsvp === 'maybe'} activeClass="bg-brand-accent text-brand-ink border-brand-accent" disabled={childDisabled || rsvpLoading === childKey} onClick={() => handleChildDecline('maybe')} />
                               <RsvpButton label="Absagen" icon={<X className="w-4 h-4" />} active={child.rsvp === 'declined'} activeClass="bg-brand-danger text-white border-brand-danger" disabled={childDisabled || rsvpLoading === childKey} onClick={() => handleChildDecline('declined')} />
                               <LineupBadge state={child.lineup} inRow />
                             </div>
@@ -1120,7 +1126,7 @@ export default function TerminePage() {
               </div>
               <div className="flex gap-2">
                 <RsvpButton label="Zusagen" icon={<Check className="w-4 h-4" />} active={status === 'confirmed'} activeClass="bg-brand-green text-white border-brand-green" disabled={disabled} onClick={() => { const next = nextConfirmStatus(cell, m.is_self); if (next === 'maybe') decline('maybe'); else respond(next) }} />
-                <RsvpButton label="Vielleicht" icon={<HelpCircle className="w-4 h-4" />} active={status === 'maybe'} activeClass="bg-brand-accent text-brand-ink border-brand-accent" disabled={disabled} onClick={() => decline('maybe')} />
+                <RsvpButton label="Vielleicht" icon={<MaybeIcon />} active={status === 'maybe'} activeClass="bg-brand-accent text-brand-ink border-brand-accent" disabled={disabled} onClick={() => decline('maybe')} />
                 <RsvpButton label="Absagen" icon={<X className="w-4 h-4" />} active={status === 'declined'} activeClass="bg-brand-danger text-white border-brand-danger" disabled={disabled} onClick={() => decline('declined')} />
               </div>
               {cell.locked && (

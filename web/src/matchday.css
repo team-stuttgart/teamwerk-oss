@@ -309,9 +309,11 @@
   content: ''; position: absolute; inset: 0; z-index: -1; transform: skewX(var(--md-skew));
   background: var(--_bg); border: 2px solid var(--_bd);
 }
-[data-ui='matchday'] .ui-rsvp-btn.bg-brand-green { --_bg: var(--color-brand-green); --_bd: var(--color-brand-green); }
-[data-ui='matchday'] .ui-rsvp-btn.bg-brand-danger { --_bg: var(--color-brand-danger); --_bd: var(--color-brand-danger); }
-[data-ui='matchday'] .ui-rsvp-btn.bg-brand-accent { --_bg: var(--color-brand-accent); --_bd: var(--color-brand-accent); }
+/* Gewählt wie RsvpMark: Zusage Ink auf Grün, Absage Weiß auf Rot, vielleicht Ink-Fläche mit weißem „?“ */
+[data-ui='matchday'] .ui-rsvp-btn.bg-brand-green { --_bg: var(--color-brand-green); --_bd: var(--color-brand-green); color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-rsvp-btn.bg-brand-danger { --_bg: var(--color-brand-danger); --_bd: var(--color-brand-danger); color: var(--color-brand-white); }
+[data-ui='matchday'] .ui-rsvp-btn.bg-brand-accent { --_bg: var(--color-brand-ink); --_bd: var(--color-brand-ink); color: var(--color-brand-white); }
+[data-ui='matchday'] .ui-rsvp-btn svg { stroke-width: 3; }
 [data-ui='matchday'] .ui-termin-karte .ui-rsvp-btn {
   width: 44px; height: 44px; padding: 0; justify-content: center;
 }
