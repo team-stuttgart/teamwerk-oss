@@ -16,6 +16,7 @@ import { useMediaQuery } from '../lib/useMediaQuery'
 import { usePushSubscription } from '../hooks/usePushSubscription'
 import { useChatEvents } from '../hooks/useChatEvents'
 import { useScrollRestoration } from '../hooks/useScrollRestoration'
+import { installScrollForward } from '../lib/scrollForward'
 import { HistoryBaseContext, historyIdx } from '../hooks/useGoBack'
 import { useVersion } from '../contexts/VersionContext'
 import { reloadWithSwActivation } from '../lib/reload'
@@ -146,6 +147,9 @@ export default function AppShell() {
   // Die iOS-Homescreen-PWA stellt dessen Position beim Zurück nicht selbst wieder her.
   const mainRef = useRef<HTMLElement>(null)
   useScrollRestoration(mainRef)
+  // Scrollen auf nicht scrollbaren Rändern (Polster, Kartenrahmen, Kopfleisten)
+  // erreicht die Scrollfläche der Seite, siehe lib/scrollForward.ts.
+  useEffect(() => (mainRef.current ? installScrollForward(mainRef.current) : undefined), [])
   const [canGoBack, setCanGoBack] = useState(false)
   // Variante „matchday“: Der Zurück-Knopf sitzt im gelben Seitenkopf statt als
   // Leiste darüber. Die Seiten rendern ihren Kopf selbst; AppShell hängt den
