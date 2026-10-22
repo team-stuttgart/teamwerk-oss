@@ -665,12 +665,16 @@ export default function AppShell() {
           <HistoryBaseContext.Provider value={initialHistoryIdx}>
             {/* Seiten werden nachgeladen (React.lazy in App.tsx). Ein Fehler beim
                 Laden zeigt einen Hinweis statt einer weißen App; der key setzt
-                die Grenze beim Seitenwechsel zurück. */}
-            <RouteErrorBoundary key={location.pathname}>
-              <Suspense fallback={<p className="text-sm text-brand-text-muted">Laden…</p>}>
+                die Fehlergrenze beim Seitenwechsel zurück. Suspense steht bewusst
+                außerhalb davon: eine bestehende Grenze lässt React während der
+                Navigation (Transition) die alte Seite zeigen, bis die neue geladen
+                ist. Eine je Pfad neue Grenze zeigte stattdessen jedes Mal „Laden…“
+                und hielt die Seite danach 300 ms zurück (Reveal-Drosselung). */}
+            <Suspense fallback={<p className="text-sm text-brand-text-muted">Laden…</p>}>
+              <RouteErrorBoundary key={location.pathname}>
                 <Outlet />
-              </Suspense>
-            </RouteErrorBoundary>
+              </RouteErrorBoundary>
+            </Suspense>
           </HistoryBaseContext.Provider>
         </main>
         </div>
