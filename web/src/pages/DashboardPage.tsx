@@ -20,7 +20,8 @@ import { PAGE_TITLE } from '../lib/typography'
 import { Button } from '../components/ui'
 import { useUiVariant } from '../lib/uiVariant'
 import { getEventColors } from '../lib/eventColors'
-import TerminDayBlock, { dayKindOf } from '../components/TerminDayBlock'
+import TerminDayBlock from '../components/TerminDayBlock'
+import { dayKindOf } from '../lib/terminDay'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 

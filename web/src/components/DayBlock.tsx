@@ -1,5 +1,6 @@
 import { useUiVariant } from '../lib/uiVariant'
-import TerminDayBlock, { type TerminDayKind } from './TerminDayBlock'
+import TerminDayBlock from './TerminDayBlock'
+import type { TerminDayKind } from '../lib/terminDay'
 
 // Datumsblock der Variante matchday für Karten außerhalb der Terminliste (Spielberichte, Staffel-Spielplan);
 // rein dekorativ, die Klartext-Angabe steht weiter in der Karte. Dieselbe Form wie in der Terminliste.

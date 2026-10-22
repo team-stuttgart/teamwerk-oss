@@ -34,8 +34,8 @@ export default function MatchReportPendingListPage() {
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
 
-    const load = () => {
-        setLoading(true)
+    // Erstabruf ohne setLoading: loading startet bereits mit true.
+    const fetchItems = () =>
         api
             .get('/match-reports/pending')
             .then(res => {
@@ -44,8 +44,11 @@ export default function MatchReportPendingListPage() {
             })
             .catch(() => setError('Konnte offene Berichte nicht laden.'))
             .finally(() => setLoading(false))
+    const load = () => {
+        setLoading(true)
+        fetchItems()
     }
-    useEffect(load, [])
+    useEffect(() => { fetchItems() }, [])
 
     useLiveUpdates(evt => {
         if (evt === 'match-report-event') load()

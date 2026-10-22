@@ -94,7 +94,6 @@ export default function StaffelnPage() {
 
   useEffect(() => {
     reloadStaffeln().finally(() => setLoading(false))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // Alle Reiter werden gemeinsam geladen: sie zeigen dieselbe Staffel, und ein
@@ -122,6 +121,8 @@ export default function StaffelnPage() {
       .catch(() => setError('Staffeldaten konnten nicht geladen werden.'))
   }
 
+  // reload liest selected; neu laden soll nur ein Wechsel der Staffel-ID, nicht jede neue Objektidentität.
+  // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect -- Abruf beim Wechsel der Abhängigkeiten; setState läuft im Ladepfad, kein Ableitungs-Bug
   useEffect(reload, [selected?.id])
   useLiveUpdates((event) => {
     if (event !== 'bwhv-updated') return

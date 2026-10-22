@@ -5,7 +5,7 @@ import { api } from '../lib/api'
 import { errorData, errorMessage } from '../lib/errors'
 import { useEscapeKey } from '../lib/useEscapeKey'
 import { useDialogA11y } from '../lib/useDialogA11y'
-import { useAusrichterOptions } from './GameDayHostPicker'
+import { useAusrichterOptions } from '../lib/gameDayHost'
 import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, MODAL } from '../lib/buttonStyles'
 import { MODAL_TITLE } from '../lib/typography'
 

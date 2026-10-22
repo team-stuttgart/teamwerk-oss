@@ -19,14 +19,9 @@ interface DutyTypeItem {
 // direkter URL-Aufruf) fehlt er — auf iOS-PWA ohne Browser-Chrome eine Sackgasse.
 // Selbes Muster wie <FileViewer>: page-lokaler Fallback nur genau dann rendern.
 function useIsColdStart(): boolean {
-  const location = useLocation()
-  const [coldStart, setColdStart] = useState(() =>
-    typeof window === 'undefined' ? false : (window.history.state?.idx ?? 0) === 0,
-  )
-  useEffect(() => {
-    setColdStart((window.history.state?.idx ?? 0) === 0)
-  }, [location])
-  return coldStart
+  // useLocation rendert bei jeder Navigation neu; der Wert selbst steht in history.state.
+  useLocation()
+  return typeof window === 'undefined' ? false : (window.history.state?.idx ?? 0) === 0
 }
 
 function FallbackBackButton() {

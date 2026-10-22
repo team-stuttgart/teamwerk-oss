@@ -142,6 +142,5 @@ describe.skipIf(!xmllintAvailable)('XSD-Gate gegen pain.008.001.08_GBIC_5', () =
 
 if (!xmllintAvailable) {
   // Sichtbarer Skip-Hinweis, damit fehlendes xmllint auffällt (kein Silent-Pass).
-  // eslint-disable-next-line no-console
   console.warn('[sepaXml.xsd.test] xmllint nicht gefunden → XSD-Gate übersprungen. Installation: apt-get install libxml2-utils / brew install libxml2')
 }

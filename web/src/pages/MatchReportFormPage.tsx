@@ -745,16 +745,22 @@ function ImageTile(props: {
 
     // Bilder-Endpoints erwarten Bearer-Auth — <img src> würde ohne Header laufen.
     // Deshalb via api.get(..., responseType:'blob') laden und Object-URL anzeigen.
+    // Anderes Bild: Vorschau beim Rendern verwerfen, der Effekt lädt nur.
+    const imageKey = `${props.image.id}|${props.image.url}`
+    const [shownImage, setShownImage] = useState(imageKey)
+    if (shownImage !== imageKey) {
+        setShownImage(imageKey)
+        setPreviewError(false)
+        setPreviewUrl(null)
+    }
+
     useEffect(() => {
         let revoked = false
         let objectUrl: string | null = null
-        setPreviewError(false)
-        setPreviewUrl(null)
         // Server liefert URL jetzt OHNE `/api`-Prefix (baseURL setzt der axios-Client).
         // Sanity-Check: falls doch mit `/api` reingekommen, warnen — nicht crashen.
         const url = props.image.url
         if (url.startsWith('/api/')) {
-            // eslint-disable-next-line no-console
             console.warn('ReportImage.url sollte kein /api-Prefix haben:', url)
         }
         api.get(url, { responseType: 'blob' })

@@ -62,6 +62,7 @@ export default function UebungsgruppenPage() {
     }
   }, [])
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- setState erst nach await in load
   useEffect(() => { load() }, [load])
   useLiveUpdates(event => { if (event === 'practice-groups') load() })
 

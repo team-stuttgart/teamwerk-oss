@@ -1210,7 +1210,7 @@ export default function ChatPage() {
   //     re-verankern (applyAnchor hält Divider ODER Ende), sonst Sticky-to-
   //     Bottom wie bisher.
   useEffect(() => {
-    if (!activeConv) return;
+    if (activeConv?.id == null) return;
     const box = scrollBox();
     if (!box) return;
 
@@ -1369,6 +1369,7 @@ export default function ChatPage() {
   // Bei Konversationswechsel noch nicht gesendete Bilder verwerfen, damit sie
   // nicht versehentlich in eine andere Konversation geraten.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- verwirft Object-URLs (externer Zustand) beim Konversationswechsel
     clearPendingImages();
   }, [activeConv?.id, clearPendingImages]);
 

@@ -36,7 +36,12 @@ export default function StaffelPicker({ value, onSave, readOnly = false }: Props
   const [speichert, setSpeichert] = useState(false)
   const geladen = useRef(false)
 
-  useEffect(() => { setEntwurf(value) }, [value])
+  // Neuer Wert von außen ersetzt den Entwurf (beim Rendern, nicht im Effekt).
+  const [uebernommen, setUebernommen] = useState(value)
+  if (uebernommen !== value) {
+    setUebernommen(value)
+    setEntwurf(value)
+  }
 
   useEffect(() => {
     if (!open || geladen.current) return

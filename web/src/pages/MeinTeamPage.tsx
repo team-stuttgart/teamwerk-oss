@@ -133,6 +133,7 @@ function RosterSection({ roster, teamId, penalties, penaltyHidden, penaltyUnit, 
   // Kataloge on-demand laden (und bei Live-Event via bump neu ziehen).
   useEffect(() => {
     if (activeTab === 'verwalten' && roster.canManage) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- setState erst nach await in den Ladern
       loadRespTypes(); loadPenaltyTypes(); loadStrafenwarte(); loadKassenwarte()
     } else if (activeTab === 'strafen') {
       loadPenaltyTypes()

@@ -34,8 +34,8 @@ export default function MatchReportListPage() {
     const [error, setError] = useState<string | null>(null)
     const [creating, setCreating] = useState<number | null>(null)
 
-    const load = () => {
-        setLoading(true)
+    // Erstabruf ohne setLoading: loading startet bereits mit true.
+    const fetchReports = () =>
         api
             .get('/match-reports/my')
             .then(res => {
@@ -45,8 +45,11 @@ export default function MatchReportListPage() {
             })
             .catch(() => setError('Konnte Berichte nicht laden.'))
             .finally(() => setLoading(false))
+    const load = () => {
+        setLoading(true)
+        fetchReports()
     }
-    useEffect(load, [])
+    useEffect(() => { fetchReports() }, [])
 
     useLiveUpdates(evt => {
         if (evt === 'match-report-event' || evt === 'duty-event') load()

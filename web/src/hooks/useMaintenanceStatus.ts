@@ -30,6 +30,7 @@ export function useMaintenanceStatus(): MaintenanceStatus {
   }, [])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- setState erst nach await in refetch
     refetch()
   }, [refetch])
 

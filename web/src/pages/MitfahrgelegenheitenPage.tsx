@@ -17,7 +17,8 @@ import { useCompactHeader } from '../hooks/useCompactHeader'
 import { MODAL_TITLE, PAGE_TITLE, SUBSECTION_TITLE } from '../lib/typography'
 import { useUiVariant } from '../lib/uiVariant'
 import { flashFocus } from '../lib/focusFlash'
-import TerminDayBlock, { dayKindOf } from '../components/TerminDayBlock'
+import TerminDayBlock from '../components/TerminDayBlock'
+import { dayKindOf } from '../lib/terminDay'
 
 interface CarpoolEntry {
   id: number

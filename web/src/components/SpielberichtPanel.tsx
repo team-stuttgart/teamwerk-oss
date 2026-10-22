@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { AlertTriangle, Download, Users, Activity, TrendingUp, CircleDot } from 'lucide-react'
 import {
   ReportDetail, PlayerLine, EventLine,
-  fetchReport, fetchReportForGame, downloadReportPDF, gameClock, sevenMeterRate,
+  fetchReport, fetchReportForGame, downloadReportPDF, gameClock,
 } from '../lib/staffeln'
 import { CARD, HEADER_CTRL, HEADER_NEUTRAL, HEADER_PRIMARY } from '../lib/buttonStyles'
 import TorMomentum from './staffeln/TorMomentum'
@@ -28,9 +28,16 @@ export default function SpielberichtPanel({ bwhvGameId, gameId, halfDurationMinu
   const [state, setState] = useState<'laden' | 'da' | 'fehlt' | 'fehler'>('laden')
   const [pdfState, setPdfState] = useState<'bereit' | 'laden' | 'fehler'>('bereit')
 
+  // Andere Begegnung: beim Rendern auf „laden“ zurück, der Effekt lädt nur.
+  const reportKey = `${bwhvGameId}|${gameId}`
+  const [loadedKey, setLoadedKey] = useState(reportKey)
+  if (loadedKey !== reportKey) {
+    setLoadedKey(reportKey)
+    setState('laden')
+  }
+
   useEffect(() => {
     let active = true
-    setState('laden')
     const load = gameId !== undefined ? fetchReportForGame(gameId) : fetchReport(bwhvGameId!)
     load
       .then((r) => { if (active) { setReport(r); setState('da') } })
@@ -308,5 +315,3 @@ function Verlauf({ events }: { events: EventLine[] }) {
     </div>
   )
 }
-
-export { sevenMeterRate }

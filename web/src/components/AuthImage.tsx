@@ -139,12 +139,20 @@ export default function AuthImage({
 
   const active = near || !lazy;
 
-  useEffect(() => {
-    let cancelled = false;
-    let objectUrl: string | null = null;
+  // Neue Quelle: Zustand der alten beim Rendern verwerfen, nicht erst im Effekt
+  // (sonst ein Frame mit dem alten Bild bzw. Fehler).
+  const loadKey = `${url}|${naturalWidth}|${naturalHeight}|${fill}|${active}`;
+  const [shownKey, setShownKey] = useState(loadKey);
+  if (shownKey !== loadKey) {
+    setShownKey(loadKey);
     setError(false);
     setSrc(null);
     setProbedDims(null);
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    let objectUrl: string | null = null;
     if (!active) return;
     api
       .get(url, { responseType: "blob" })

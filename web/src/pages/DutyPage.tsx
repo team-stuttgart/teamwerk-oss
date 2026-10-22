@@ -22,7 +22,8 @@ import CalendarJumpButton from '../components/CalendarJumpButton'
 import { calendarLink } from '../lib/calendarLink'
 import { flashFocus } from '../lib/focusFlash'
 import { useUiVariant } from '../lib/uiVariant'
-import TerminDayBlock, { dayKindOf } from '../components/TerminDayBlock'
+import TerminDayBlock from '../components/TerminDayBlock'
+import { dayKindOf } from '../lib/terminDay'
 import { Button } from '../components/ui'
 
 interface BoardGroup {
@@ -202,7 +203,7 @@ export default function DutyPage() {
   }
 
   // load kapselt viewMine/showPast, soll nur bei deren Änderung neu laufen
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect -- Abruf beim Wechsel der Abhängigkeiten; setState läuft im Ladepfad, kein Ableitungs-Bug
   useEffect(() => { load() }, [viewMine, showPast])
   useLiveUpdates((event) => { if (event === 'duties') load() })
 

@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { describe, test, expect, vi, beforeAll, beforeEach } from 'vitest'
 import { render, screen, waitFor, cleanup, act } from '@testing-library/react'
 import { VaultProvider, useVault } from '../VaultContext'
@@ -21,7 +21,7 @@ let captured: CryptoKey | null = null
 
 function Probe() {
   const { isUnlocked, privateKey, unlock } = useVault()
-  captured = privateKey
+  useEffect(() => { captured = privateKey })
   return (
     <div>
       <span data-testid="state">{isUnlocked ? 'unlocked' : 'locked'}</span>

@@ -31,7 +31,8 @@ import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, CARD_FRAME, HEADER_CTRL, 
 import { MODAL_TITLE, PAGE_TITLE } from '../lib/typography'
 import { useUiVariant } from '../lib/uiVariant'
 import { QuestionMark } from '../components/ui'
-import TerminDayBlock, { dayKindOf } from '../components/TerminDayBlock'
+import TerminDayBlock from '../components/TerminDayBlock'
+import { dayKindOf } from '../lib/terminDay'
 import { Stamp } from '../components/ui'
 
 

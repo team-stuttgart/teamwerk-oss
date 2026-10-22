@@ -22,7 +22,7 @@ import { errorMessage } from '../lib/errors'
 import { MODAL_TITLE, PAGE_TITLE, SECTION_TITLE } from '../lib/typography'
 import { useUiVariant } from '../lib/uiVariant'
 import { Button, Card } from '../components/ui'
-import { dayKindOf } from '../components/TerminDayBlock'
+import { dayKindOf } from '../lib/terminDay'
 
 const WEEKDAYS = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag']
 
@@ -414,7 +414,6 @@ export default function TermineDetailPage() {
   }
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- bewusster Zustand-Sync im Effekt (Prop-/Abhängigkeits-getrieben), kein Ableitungs-Bug
     load()
     // load kapselt id/type, soll nur bei deren Änderung neu laufen
     // eslint-disable-next-line react-hooks/exhaustive-deps

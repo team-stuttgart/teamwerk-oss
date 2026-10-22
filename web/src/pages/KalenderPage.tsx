@@ -34,16 +34,15 @@ import RegenSummaryCard, { RegenSummary } from '../components/RegenSummaryCard'
 import H4AImportModal from '../components/H4AImportModal'
 import DutyBulkRegenModal, { BulkRegenResult } from '../components/DutyBulkRegenModal'
 import DutyExportModal from '../components/DutyExportModal'
+import { GameDayHostSelect, GameDayHostPreviewDialog } from '../components/GameDayHostPicker'
 import {
-  GameDayHostSelect,
-  GameDayHostPreviewDialog,
   useAusrichterOptions,
   fetchGameDayHost,
   previewGameDayHost,
   applyGameDayHost,
   describeHostError,
   type GameDayHost,
-} from '../components/GameDayHostPicker'
+} from '../lib/gameDayHost'
 import { MENU_ITEM, MODAL_TITLE, PAGE_TITLE, SUBSECTION_TITLE } from '../lib/typography'
 import { useUiVariant } from '../lib/uiVariant'
 import { HeaderButton, PageHeader } from '../components/ui'

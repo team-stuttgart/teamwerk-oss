@@ -20,14 +20,17 @@ export default function WartungsmodusPage() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const load = () => {
-    setError(null)
+  const fetchStatus = () =>
     api
       .get<AdminStatus>('/admin/maintenance-mode')
       .then((r) => setStatus(r.data))
       .catch(() => setError('Zustand konnte nicht geladen werden.'))
+  const load = () => {
+    setError(null)
+    fetchStatus()
   }
-  useEffect(load, [])
+  // Erstabruf ohne setError(null): error startet bereits mit null.
+  useEffect(() => { fetchStatus() }, [])
 
   const toggle = async () => {
     if (!status) return

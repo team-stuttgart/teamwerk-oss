@@ -1,11 +1,6 @@
-export type TerminDayKind = 'heim' | 'auswaerts' | 'training' | 'generisch'
+import type { TerminDayKind } from '../lib/terminDay'
 
 const WEEKDAYS_SHORT = ['SO', 'MO', 'DI', 'MI', 'DO', 'FR', 'SA']
-
-/** Typ eines Spiels (`event_type`) als Kürzel für den Datumsblock. */
-export function dayKindOf(eventType: string | null | undefined): TerminDayKind {
-  return eventType === 'heim' ? 'heim' : eventType === 'auswärts' ? 'auswaerts' : 'generisch'
-}
 
 /**
  * Der eine Datumsblock der Variante matchday (Termine, Dienste, Mitfahrten, Staffel-Spielplan, Spielberichte),

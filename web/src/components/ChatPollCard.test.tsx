@@ -1,6 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import ChatPollCard, { applyOptimisticSelection } from './ChatPollCard'
+import ChatPollCard from './ChatPollCard'
+import { applyOptimisticSelection } from '../lib/chatPoll'
 import type { Poll } from '../pages/ChatPage'
 
 const mockPut = vi.fn((..._args: unknown[]) => Promise.resolve({ status: 204 }))

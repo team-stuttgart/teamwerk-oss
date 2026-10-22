@@ -195,6 +195,8 @@ export default function AdminKaderPage() {
       if (defaultSeason) await loadKader(defaultSeason.id)
     }
     init().finally(() => setLoading(false))
+    // Einmal beim Öffnen; loadKader ist eine bei jedem Render neue Funktion.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useLiveUpdates(event => {
