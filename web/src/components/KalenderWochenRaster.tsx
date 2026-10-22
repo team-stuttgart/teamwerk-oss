@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Home, Plane, Calendar, Dumbbell, Flag, ClipboardList, ClipboardCheck, StickyNote, Check, X, Plus } from 'lucide-react'
 import { getEventColors } from '../lib/eventColors'
+import { FOCUS_FLASH_CLASS } from '../lib/focusFlash'
 import { hourRange, layoutDay, toMinutes, type DaySpan } from '../lib/weekLayout'
 
 /**
@@ -321,7 +322,7 @@ function TerminBlock({ e, style, top, height, meetTop, raised, highlighted, dura
         title={e.title}
         className={`absolute text-left p-1 pl-1.5 @tile-sm:pl-2 rounded-b-md ${meetTop == null ? 'rounded-t-md' : ''} text-xs overflow-hidden border bg-brand-white ui-kal-tile ${TILE_MARKER[e.kind]}${e.cancelled ? ' ui-kal-cancelled' : ''} ${
           e.cancelled ? 'border-brand-border-subtle text-brand-text-subtle' : border
-        } ${raised ? 'shadow-sm' : ''} ${highlighted ? 'ring-2 ring-brand-accent' : ''}`}
+        } ${raised ? 'shadow-sm' : ''} ${highlighted ? FOCUS_FLASH_CLASS : ''}`}
         style={{ ...style, top, height }}
       >
         <div className={`absolute inset-0 ui-kal-tint ${e.cancelled ? 'bg-brand-surface-card' : tint}`} />

@@ -218,3 +218,18 @@ input:-webkit-autofill:active {
   box-shadow: 0 0 0 30px #FAFFBD inset !important;
   -webkit-text-fill-color: #0f172a !important;
 }
+
+/* Sprungziel (?focus=…): Akzent-Rand, der nach kurzem Halten ausblendet (lib/focusFlash.ts).
+   outline statt box-shadow, weil matchday an Karten box-shadow: none setzt. */
+@keyframes focus-flash {
+  0%, 55% { outline-color: var(--color-brand-accent); }
+  100% { outline-color: transparent; }
+}
+.focus-flash {
+  outline: 3px solid var(--color-brand-accent);
+  outline-offset: -3px;
+  animation: focus-flash 2.4s ease-out forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .focus-flash { animation-duration: 0.01s; animation-delay: 2s; }
+}

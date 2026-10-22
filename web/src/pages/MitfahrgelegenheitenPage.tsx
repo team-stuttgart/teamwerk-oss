@@ -16,6 +16,7 @@ import { BTN_PRIMARY, BTN_SMALL, CARD_FRAME, HEADER_CTRL, HEADER_CTRL_ICON, HEAD
 import { useCompactHeader } from '../hooks/useCompactHeader'
 import { MODAL_TITLE, PAGE_TITLE, SUBSECTION_TITLE } from '../lib/typography'
 import { useUiVariant } from '../lib/uiVariant'
+import { flashFocus } from '../lib/focusFlash'
 import TerminDayBlock, { dayKindOf } from '../components/TerminDayBlock'
 
 interface CarpoolEntry {
@@ -865,12 +866,7 @@ export default function MitfahrgelegenheitenPage() {
     if (!target) return
     scrolledFocusRef.current = key
     target.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    target.classList.add('ring-2', 'ring-brand-accent', 'rounded-md')
-    // Ohne clearTimeout im Cleanup: ein erneuter Effekt-Lauf kehrt dank Sperre
-    // sofort zurück und bräche den Timer sonst ab — der Ring bliebe stehen.
-    setTimeout(() => {
-      target.classList.remove('ring-2', 'ring-brand-accent', 'rounded-md')
-    }, 2200)
+    flashFocus(target)
   }, [focus, loading, focusGameId])
 
   const TYPE_PILLS: EventTypeFilterEntry[] = [

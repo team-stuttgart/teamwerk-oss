@@ -20,6 +20,7 @@ import AushilfeBadge from '../components/AushilfeBadge'
 import { PAGE_TITLE } from '../lib/typography'
 import CalendarJumpButton from '../components/CalendarJumpButton'
 import { calendarLink } from '../lib/calendarLink'
+import { flashFocus } from '../lib/focusFlash'
 import { useUiVariant } from '../lib/uiVariant'
 import TerminDayBlock, { dayKindOf } from '../components/TerminDayBlock'
 import { Button } from '../components/ui'
@@ -314,11 +315,7 @@ export default function DutyPage() {
     if (!el) return
     scrolledFocusRef.current = key
     el.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    el.classList.add('ring-2', 'ring-brand-accent', 'transition-all')
-    // Bewusst ohne clearTimeout im Cleanup: der Effekt läuft beim nächsten Reload
-    // erneut (und kehrt dank Sperre sofort zurück) — ein Cleanup bräche den Timer
-    // dann ab und der Ring bliebe stehen. Ein Entfernen am abgehängten Element ist harmlos.
-    setTimeout(() => el.classList.remove('ring-2', 'ring-brand-accent'), 2000)
+    flashFocus(el)
     // focus.kind/id als Primitives sind die minimale Dependency (focus selbst ist
     // ein bei jedem Render neu erzeugtes Objekt); die Slot-Gesamtzahl steht
     // stellvertretend dafür, dass neue Zeilen ins DOM kamen (z. B. nach dem

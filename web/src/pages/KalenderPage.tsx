@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Home, Plane, Calendar, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, Plus, Dumbbell, RefreshCw, Check, X, AlertTriangle, Download, FileSpreadsheet, UserX } from 'lucide-react'
 import { api } from '../lib/api'
+import { FOCUS_FLASH_MS } from '../lib/focusFlash'
 import { buildPreviewUrl } from '../lib/dutyPreview'
 import { getEventColors } from '../lib/eventColors'
 import { buildTeamShortNames, formatTeamList, TeamForName } from '../lib/teamName'
@@ -607,7 +608,7 @@ export default function KalenderPage() {
         if (cancelled) return
         setFocusMissing(false)
         setHighlightKey(`${kind}-${id}`)
-        window.setTimeout(() => setHighlightKey(k => (k === `${kind}-${id}` ? null : k)), 2000)
+        window.setTimeout(() => setHighlightKey(k => (k === `${kind}-${id}` ? null : k)), FOCUS_FLASH_MS)
       } catch {
         if (!cancelled) setFocusMissing(true)
       }

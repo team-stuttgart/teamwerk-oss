@@ -12,6 +12,7 @@ import EventNoteIndicator from '../components/EventNoteIndicator'
 import MeetingPointLine from '../components/MeetingPointLine'
 import CalendarJumpButton from '../components/CalendarJumpButton'
 import { calendarLink } from '../lib/calendarLink'
+import { flashFocus } from '../lib/focusFlash'
 import { type RsvpDefault } from '../components/RsvpDefaultsEditor'
 import { eventTypeAttr, getEventColors } from '../lib/eventColors'
 import { buildTeamOptions, effectiveTeamIds, matchesTeamFilter, parseTeamIds, serializeTeamIds, toggleTeamId, trainingFilterId } from '../lib/teamFilter'
@@ -556,11 +557,7 @@ export default function TerminePage() {
     if (!el) return
     scrolledFocusRef.current = key
     el.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    el.classList.add('ring-2', 'ring-brand-accent', 'transition-all')
-    // Bewusst ohne clearTimeout im Cleanup: der Effekt läuft beim nächsten Reload
-    // erneut (und kehrt dank Sperre sofort zurück) — ein Cleanup bräche den Timer
-    // dann ab und der Ring bliebe stehen. Ein Entfernen am abgehängten Element ist harmlos.
-    setTimeout(() => el.classList.remove('ring-2', 'ring-brand-accent'), 2000)
+    flashFocus(el)
     // focus über kind/id abgedeckt; nicht das ganze focus-Objekt als Dep, soll nur bei dessen Identität scrollen
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus?.kind, focus?.id, loading, visibleTermine.length])

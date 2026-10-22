@@ -63,7 +63,7 @@ describe('KalenderPage — Fokus-Deep-Link', () => {
     expect(await screen.findByRole('dialog')).toBeTruthy()
     expect(screen.getByText('Auswärtsspiel')).toBeTruthy()
     expect(screen.getByText('Sonntag, 11. Oktober 2026')).toBeTruthy()
-    expect(document.getElementById('kalender-game-17')!.className).toContain('ring-brand-accent')
+    expect(document.getElementById('kalender-game-17')!.className).toContain('focus-flash')
     await waitFor(() => expect(router.state.location.search).toBe('?date=2026-10-11'))
   })
 

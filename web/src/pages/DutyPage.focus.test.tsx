@@ -89,8 +89,7 @@ describe('DutyPage — Fokus-Scroll (?focus=slot-<id>)', () => {
     })
 
     await waitFor(() => expect(Element.prototype.scrollIntoView).toHaveBeenCalled())
-    expect(row.classList.contains('ring-2')).toBe(true)
-    expect(row.classList.contains('ring-brand-accent')).toBe(true)
+    expect(row.classList.contains('focus-flash')).toBe(true)
   })
 
   test('zeigt keinen "nicht verfügbar"-Hinweis, wenn der fokussierte Slot geladen ist', async () => {
@@ -116,7 +115,7 @@ describe('DutyPage — Fokus-Scroll (?focus=slot-<id>)', () => {
     await waitFor(() => expect(screen.getByText('Kasse')).toBeTruthy())
     expect(screen.queryByText('Dieser Dienst ist nicht verfügbar.')).toBeNull()
     const row = document.getElementById('duty-slot-555') as HTMLElement
-    expect(row.classList.contains('ring-2')).toBe(false)
+    expect(row.classList.contains('focus-flash')).toBe(false)
   })
 
   // Regression: "In Diensten öffnen" im Kalender-Modal navigierte bisher zu
@@ -135,8 +134,7 @@ describe('DutyPage — Fokus-Scroll (?focus=slot-<id>)', () => {
     })
 
     await waitFor(() => expect(Element.prototype.scrollIntoView).toHaveBeenCalled())
-    expect(group.classList.contains('ring-2')).toBe(true)
-    expect(group.classList.contains('ring-brand-accent')).toBe(true)
+    expect(group.classList.contains('focus-flash')).toBe(true)
     expect(screen.queryByText('Dieser Dienst ist nicht verfügbar.')).toBeNull()
   })
 
