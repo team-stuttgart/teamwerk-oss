@@ -3143,7 +3143,7 @@ function NewConversationModal({
         )}
 
         <div className="relative mb-3">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-text-subtle" />
+          <Search className="absolute z-10 left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-text-subtle pointer-events-none" />
           <input
             type="text"
             placeholder="Person suchen…"

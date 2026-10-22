@@ -188,8 +188,13 @@ export const LABEL = 'block text-sm font-medium text-brand-text-muted mb-1 ui-la
  * gequetscht, und Filter-Button und Suchfeld lagen über den Aktions-Buttons
  * rechts daneben (Kalender: Abwesenheits-Button komplett verdeckt). Mit
  * Mindestbreite bricht die Gruppe stattdessen in eine eigene Zeile um.
+ *
+ * Enthält die Gruppe das Suchfeld (`EventSearchInput`, Marker `ui-search`), löst
+ * sie sich unter 640 px auf (`contents`): die Chips stehen mit den Aktionen neben
+ * dem Titel, das Suchfeld bekommt als letzte Zeile die volle Breite. Neben den
+ * Chips blieben ihm sonst gut 120 px.
  */
-export const HEADER_GROUP = 'flex items-center gap-1.5 flex-1 flex-nowrap min-w-48 ui-hgroup'
+export const HEADER_GROUP = 'flex items-center gap-1.5 flex-1 flex-nowrap min-w-48 max-sm:has-[>.ui-search]:contents ui-hgroup'
 
 /**
  * Kopfzeile einer App-Seite (`<h1>` samt Filtern, Suche und Aktionen): bleibt beim

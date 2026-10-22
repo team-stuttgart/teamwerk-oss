@@ -32,20 +32,29 @@ interface Props {
  * horizontalem Platzmangel aus. (Früher war er 28px hoch, weil die Chips daneben
  * ohne Label paddinggetrieben schrumpften; das entfällt mit der fixen Höhe.)
  *
+ * Die Lupe trägt `z-10`: in der Variante matchday ist das Feld geschert
+ * (`transform`), liegt damit in einer eigenen Ebene über dem davorstehenden
+ * Symbol und verdeckte es — links blieb dann nur leerer Einzug. Rechts wird nur
+ * Platz reserviert, solange das Lösch-Kreuz steht.
+ *
+ * Unter 640 px steht das Feld als letzte Zeile der Kopfzeile über die volle
+ * Breite (`order-last basis-full`); die umgebende `HEADER_GROUP` löst sich dafür
+ * auf, siehe dort.
+ *
  * `::-webkit-search-cancel-button` wird ausgeblendet: Chrome/Safari zeichnen bei
  * `type="search"` ein eigenes Lösch-Kreuz, das direkt neben unserem stand.
  */
 export default function EventSearchInput({ value, onChange, placeholder, compact = false, ariaLabel = 'Termine filtern' }: Props) {
   return (
-    <div className={`relative ${compact ? 'w-full sm:w-48' : 'w-full sm:w-64'}`}>
-      <Search className="w-4 h-4 text-brand-text-subtle absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+    <div className={`ui-search relative max-sm:order-last max-sm:basis-full ${compact ? 'w-full sm:w-48' : 'w-full sm:w-64'}`}>
+      <Search className="z-10 w-4 h-4 text-brand-text-subtle absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
       <input
         type="search"
         value={value}
         onChange={e => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={ariaLabel}
-        className={`w-full ${HEADER_H} border border-brand-border rounded-md pl-9 pr-9 py-0 text-sm [&::-webkit-search-cancel-button]:appearance-none text-brand-text placeholder:text-brand-text-subtle focus:outline-hidden focus:ring-2 focus:ring-brand-accent focus:border-brand-accent ui-hfield`}
+        className={`w-full ${HEADER_H} border border-brand-border rounded-md pl-9 ${value !== '' ? 'pr-9' : 'pr-3'} py-0 text-sm [&::-webkit-search-cancel-button]:appearance-none text-brand-text placeholder:text-brand-text-subtle focus:outline-hidden focus:ring-2 focus:ring-brand-accent focus:border-brand-accent ui-hfield`}
       />
       {value !== '' && (
         <button
