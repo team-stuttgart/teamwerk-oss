@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import ShowMoreFooter, { PREVIEW_ROWS } from './ShowMoreFooter'
 import type { TeamStat, TeamStats } from '../../lib/staffeln'
 import { isOwnTeam } from '../../lib/staffelHighlight'
 import { sharedRanks } from '../../lib/ranking'
@@ -11,7 +12,7 @@ const TILE = `${CARD} overflow-hidden`
 
 /** Eine Mannschafts-Tabelle mit Titel, Erläuterung und eigenen Spalten. */
 function TeamTable({
-  title, hint, rows, ownTeams, columns, tieKey,
+  title, hint, rows, ownTeams, columns, tieKey, limited,
 }: {
   title: string
   hint: string
@@ -20,8 +21,12 @@ function TeamTable({
   /** Wert, über den Gleichstand entschieden wird — die angezeigte Größe (lib/ranking.ts). */
   tieKey: (s: TeamStat) => string | number
   columns: { label: string; cell: (s: TeamStat) => ReactNode; strong?: boolean }[]
+  /** Zunächst nur die ersten zehn Zeilen, der Rest klappt aus. */
+  limited?: boolean
 }) {
+  const [expanded, setExpanded] = useState(false)
   const ranks = sharedRanks(rows, tieKey)
+  const shown = limited && !expanded ? rows.slice(0, PREVIEW_ROWS) : rows
   return (
     <div className={TILE}>
       <div className="px-4 py-3 border-b border-brand-border-subtle">
@@ -38,7 +43,7 @@ function TeamTable({
             </tr>
           </thead>
           <tbody>
-            {rows.map((s, i) => {
+            {shown.map((s, i) => {
               const own = isOwnTeam(ownTeams, s.team)
               return (
                 <tr
@@ -61,6 +66,7 @@ function TeamTable({
           </tbody>
         </table>
       </div>
+      {limited && <ShowMoreFooter total={rows.length} expanded={expanded} onToggle={() => setExpanded(!expanded)} />}
     </div>
   )
 }
@@ -91,7 +97,7 @@ export function GoalTablesView({ data, ownTeams }: { data: TeamStats; ownTeams: 
   return (
     <div className="space-y-6">
       <TeamTable
-        title="Torverhältnis" ownTeams={ownTeams} rows={byDiff}
+        title="Torverhältnis" limited ownTeams={ownTeams} rows={byDiff}
         tieKey={(s) => `${s.goalDiff}|${s.goalsFor}`}
         hint="Aus den Ergebnissen aller Begegnungen — kein Spielbericht nötig."
         columns={[
@@ -101,7 +107,7 @@ export function GoalTablesView({ data, ownTeams }: { data: TeamStats; ownTeams: 
         ]}
       />
       <TeamTable
-        title="Bester Angriff" ownTeams={ownTeams} rows={byAttack}
+        title="Bester Angriff" limited ownTeams={ownTeams} rows={byAttack}
         tieKey={(s) => `${perGame(s.goalsFor, s.games)}|${s.goalDiff}`}
         hint="Geworfene Tore je Spiel; bei Gleichstand entscheidet das Torverhältnis."
         columns={[
@@ -111,7 +117,7 @@ export function GoalTablesView({ data, ownTeams }: { data: TeamStats; ownTeams: 
         ]}
       />
       <TeamTable
-        title="Beste Verteidigung" ownTeams={ownTeams} rows={byDefense}
+        title="Beste Verteidigung" limited ownTeams={ownTeams} rows={byDefense}
         tieKey={(s) => `${perGame(s.goalsAgainst, s.games)}|${s.goalDiff}`}
         hint="Erhaltene Tore je Spiel — weniger ist besser; bei Gleichstand entscheidet das Torverhältnis."
         columns={[

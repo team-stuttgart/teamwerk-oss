@@ -22,6 +22,7 @@ import SpielberichtPanel from '../components/SpielberichtPanel'
 import MapsLink from '../components/MapsLink'
 import CrossTable from '../components/staffeln/CrossTable'
 import StandingsChart from '../components/staffeln/StandingsChart'
+import ShowMoreFooter, { PREVIEW_ROWS } from '../components/staffeln/ShowMoreFooter'
 import DayBlock from '../components/DayBlock'
 import Spielmatrix from '../components/staffeln/Spielmatrix'
 import { GoalTablesView, FairPlayView, DistributionView } from '../components/staffeln/TeamStatsViews'
@@ -582,7 +583,7 @@ function ScheduleView({ games, ownTeams, searching, halfDurationMinutes, focusGa
 function RanglistenView({ stats, ownPlayers }: { stats: PlayerStat[]; ownPlayers: number[] }) {
   if (stats.length === 0) return <Empty text="Noch keine ausgewerteten Spielberichte." />
 
-  const scorer = [...stats].filter((s) => s.goals > 0).slice(0, 20)
+  const scorer = [...stats].filter((s) => s.goals > 0)
   // Nur Spieler mit mindestens einem Versuch: "nie geworfen" soll sich nicht
   // wie "immer verworfen" lesen. Sortiert wird nach getroffenen Siebenmetern,
   // nicht nach der Quote - ein einzelner verwandelter Wurf ergaebe sonst 100 %
@@ -590,11 +591,9 @@ function RanglistenView({ stats, ownPlayers }: { stats: PlayerStat[]; ownPlayers
   const sevenM = [...stats]
     .filter((s) => s.sevenMAttempts > 0)
     .sort((a, b) => b.sevenMGoals - a.sevenMGoals || a.sevenMMissed - b.sevenMMissed)
-    .slice(0, 10)
   const fair = [...stats]
     .filter((s) => s.fairPlayScore > 0)
     .sort((a, b) => b.fairPlayScore - a.fairPlayScore)
-    .slice(0, 10)
 
   return (
     <div className="space-y-6">
@@ -640,8 +639,10 @@ function Ranking({
   tieKey: (s: PlayerStat) => string | number
   render: (s: PlayerStat) => string
 }) {
+  const [expanded, setExpanded] = useState(false)
   if (rows.length === 0) return null
   const ranks = sharedRanks(rows, tieKey)
+  const shown = expanded ? rows : rows.slice(0, PREVIEW_ROWS)
   return (
     <div className={`${TILE} ui-rank`}>
       <div className="px-4 py-3 border-b border-brand-border-subtle">
@@ -649,7 +650,7 @@ function Ranking({
         {hint && <p className="text-xs text-brand-text-muted mt-1">{hint}</p>}
       </div>
       <ul>
-        {rows.map((s, i) => {
+        {shown.map((s, i) => {
           const own = isOwnPlayer(ownPlayers, s.playerId)
           return (
           <li
@@ -673,6 +674,7 @@ function Ranking({
           )
         })}
       </ul>
+      <ShowMoreFooter total={rows.length} expanded={expanded} onToggle={() => setExpanded(!expanded)} />
     </div>
   )
 }
