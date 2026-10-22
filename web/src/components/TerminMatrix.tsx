@@ -149,22 +149,20 @@ export default function TerminMatrix({ matrix, columns, today, onCellClick, canO
   }
 
   return (
-    <div className="ui-mx space-y-3">
-      <p className="ui-mx-counts p-3 bg-brand-surface-card rounded-lg text-sm text-brand-text-muted">
+    <div className="ui-mx flex-1 min-h-0 flex flex-col gap-3">
+      <p className="ui-mx-counts shrink-0 p-3 bg-brand-surface-card rounded-lg text-sm text-brand-text-muted">
         <span className="font-semibold text-brand-text">{counts.training}</span> Trainings
         {' | '}<span className="font-semibold text-brand-text">{counts.spiele}</span> Spiele
         {' | '}<span className="font-semibold text-brand-text">{counts.sonstige}</span> Sonstige
       </p>
 
-      <div className={`${CARD} ui-mx-card overflow-hidden`}>
-        {/* Eigener Scrollbereich in beiden Achsen, höhenbegrenzt: nur so hat
-            `sticky top-0` am Kopf einen Bezug. Mit overflow-x-auto allein wäre
-            der Wrapper Scroll-Container ohne senkrechten Scroll (den macht <main>).
-            Die Höhe lässt Platz für die Legende darunter: ist <main> ganz nach unten
-            gescrollt, bleibt der Kopf trotzdem sichtbar. Gemessen an der engsten
-            Lage — mobil (App-Kopfleiste + fünfzeilige Legende) und 640 px mit
-            Seitenleiste (dreizeilige Legende); 8rem reichte dort nicht. */}
-        <div className="overflow-auto max-h-[calc(100dvh-13rem)]">
+      {/* Die Seite (TerminePage, Tabellenansicht) füllt <main> genau aus und scrollt
+          nicht. Die Karte wächst nur bis zum Inhalt, schrumpft aber auf den Platz
+          zwischen Zählzeile und Legende; darin ist der Wrapper der einzige
+          Scrollbereich in beiden Achsen. So stehen Seitenkopf, Spaltenköpfe
+          (`sticky top-0`) und Legende immer, egal wie lang Kader und Legende sind. */}
+      <div className={`${CARD} ui-mx-card overflow-hidden min-h-0 flex flex-col`}>
+        <div className="min-h-0 overflow-auto">
           <table className="ui-mx-table border-separate border-spacing-0 text-sm">
             <thead>
               <tr>
@@ -279,11 +277,11 @@ export default function TerminMatrix({ matrix, columns, today, onCellClick, canO
           </table>
         </div>
         {columns.length === 0 && (
-          <p className="px-4 py-6 text-sm text-brand-text-muted text-center">Keine Termine im gewählten Zeitraum.</p>
+          <p className="shrink-0 px-4 py-6 text-sm text-brand-text-muted text-center">Keine Termine im gewählten Zeitraum.</p>
         )}
       </div>
 
-      <ul className="ui-mx-legend flex flex-wrap gap-x-4 gap-y-1 text-xs text-brand-text-muted" aria-label="Legende">
+      <ul className="ui-mx-legend shrink-0 flex flex-wrap gap-x-4 gap-y-1 text-xs text-brand-text-muted" aria-label="Legende">
         <li className="flex items-center gap-1"><RsvpMark state="yes" classic={<ThumbsUp className="ui-mx-yes w-4 h-4 text-brand-green" />} /> zugesagt</li>
         <li className="flex items-center gap-1"><RsvpMark state="no" classic={<ThumbsDown className="ui-mx-no w-4 h-4 text-brand-danger" />} /> abgesagt</li>
         <li className="flex items-center gap-1"><RsvpMark state="maybe" classic={<HelpCircle className="ui-mx-maybe w-4 h-4 text-brand-warning" />} /> vielleicht</li>

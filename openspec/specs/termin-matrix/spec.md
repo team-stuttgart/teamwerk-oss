@@ -86,8 +86,10 @@ und „Geplant" über die Termine ab heute (Zusagen, auch per Voreinstellung). D
 horizontalen Scrollen stehen bleiben; die Titelzeile (Spaltenköpfe) SHALL beim
 vertikalen Scrollen am oberen Rand der Tabelle stehen bleiben. Die Kopfzelle der
 Namensspalte SHALL in beide Richtungen stehen bleiben und von keiner anderen Zelle
-überdeckt werden. Die Tabelle SHALL dafür höchstens so hoch sein wie der sichtbare
-Bereich, sodass Titelzeile und horizontale Scrollleiste gleichzeitig erreichbar sind.
+überdeckt werden. In der Tabellenansicht SHALL die Seite selbst nicht scrollen:
+Seitenkopf, Zählzeile, Titelzeile und Legende SHALL immer sichtbar bleiben, und nur die
+Tabelle SHALL in sich scrollen, sodass Titelzeile und horizontale Scrollleiste
+gleichzeitig erreichbar sind.
 Ein Spaltenkopf SHALL zur Termin-Detailseite führen. Die Ansicht SHALL sich bei
 `trainings`/`games`-Events live aktualisieren.
 
@@ -109,6 +111,7 @@ Ein Spaltenkopf SHALL zur Termin-Detailseite führen. Die Ansicht SHALL sich bei
 - **WHEN** die Tabelle mehr Spielerzeilen hat, als in den sichtbaren Bereich passen, und der Nutzer in der Tabelle nach unten scrollt
 - **THEN** bleiben Terminsymbol und Datum jeder Spalte sowie die Köpfe „Spieler", „Bisher" und „Geplant" am oberen Rand der Tabelle sichtbar
 - **AND** die Zellen der Spielerzeilen laufen unter der Titelzeile hindurch, ohne durchzuscheinen
+- **AND** Seitenkopf und Legende bleiben stehen, weil nur die Tabelle scrollt, nicht die Seite
 
 #### Scenario: Kopfzelle „Spieler" bleibt in beide Richtungen stehen
 - **WHEN** der Nutzer die Tabelle nach unten und nach rechts gescrollt hat

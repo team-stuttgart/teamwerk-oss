@@ -120,13 +120,20 @@ describe('TerminMatrix — Aufstellung', () => {
 // vertikalen Scrollen stehen. jsdom rechnet kein Sticky-Layout — geprüft werden
 // die Invarianten, ohne die es im Browser nicht greift.
 describe('TerminMatrix — fixierte Titelzeile', () => {
-  test('Tabelle scrollt in einem eigenen, höhenbegrenzten Bereich', () => {
+  test('Tabelle scrollt in einem eigenen Bereich, der auf den freien Platz schrumpft', () => {
     renderMatrix()
     const wrapper = screen.getByRole('table').parentElement as HTMLElement
     // overflow-x-auto allein wäre Scroll-Container ohne senkrechten Scroll:
     // sticky top-0 hätte dann keinen Bezug.
     expect(wrapper.className).toMatch(/(^|\s)overflow-auto(\s|$)/)
-    expect(wrapper.className).toMatch(/(^|\s)max-h-/)
+    // Ohne min-h-0 wüchse jede Flex-Ebene auf die volle Tabellenhöhe, und die
+    // Seite scrollte statt der Tabelle — Kopf und Legende liefen mit weg.
+    expect(wrapper.className).toMatch(/(^|\s)min-h-0(\s|$)/)
+    const card = wrapper.parentElement as HTMLElement
+    expect(card.className).toMatch(/(^|\s)min-h-0(\s|$)/)
+    expect(card.className).toMatch(/(^|\s)flex-col(\s|$)/)
+    expect(card.parentElement!.className).toMatch(/(^|\s)min-h-0(\s|$)/)
+    expect(screen.getByRole('list', { name: 'Legende' }).className).toMatch(/(^|\s)shrink-0(\s|$)/)
   })
 
   test('alle Kopfzellen sind oben fixiert, die Ecke „Spieler" liegt zuoberst', () => {
