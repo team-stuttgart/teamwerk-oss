@@ -657,7 +657,7 @@ export default function TerminePage() {
 
   return (
     // Tabellenansicht: Seite füllt genau <main> aus und scrollt selbst nicht;
-    // Kopf, Spaltenköpfe und Legende stehen, nur die Matrix scrollt (TerminMatrix).
+    // Kopf und Spaltenköpfe stehen, nur die Matrix scrollt (TerminMatrix).
     <div className={tableView ? 'h-full min-h-0 flex flex-col' : undefined}>
       {/* Kopfzeile mit Filtern bleibt stehen, nur die Termine scrollen. */}
       <div className={`${PAGE_HEADER} flex items-center gap-2 mb-4 flex-wrap`}>

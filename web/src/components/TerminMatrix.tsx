@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Calendar, Circle, Dumbbell, HelpCircle, Home, Minus, Plane, ThumbsDown, ThumbsUp, UserCheck, UserX } from 'lucide-react'
+import { Calendar, Circle, Dumbbell, HelpCircle, Home, Info, Minus, Plane, ThumbsDown, ThumbsUp, UserCheck, UserX } from 'lucide-react'
 import { getEventColors } from '../lib/eventColors'
 import { LINEUP_LABEL, LINEUP_MATRIX_IN_FRAME, LINEUP_MATRIX_SURFACE, LINEUP_SHAPE, type LineupState } from '../lib/lineup'
 import {
@@ -14,7 +14,7 @@ import {
   type RsvpMatrix,
 } from '../lib/terminMatrix'
 import { CARD } from '../lib/buttonStyles'
-import { RsvpMark } from './ui'
+import { RsvpMark, Sheet } from './ui'
 import { useUiVariant } from '../lib/uiVariant'
 
 const WEEKDAY_SHORT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
@@ -125,14 +125,7 @@ export default function TerminMatrix({ matrix, columns, today, onCellClick, canO
   const { events, members } = matrix
   const matchday = useUiVariant() === 'matchday'
   const withPresence = members.some(m => m.cells.some(c => c.present !== undefined))
-  // Abgesagte Termine stehen als durchgestrichene Spalte in der Tabelle, zählen
-  // hier aber nicht mit — wie im Nenner der Teilnahme-Quote.
-  const held = columns.filter(i => !events[i].cancelled)
-  const counts = {
-    training: held.filter(i => events[i].event_type === 'training').length,
-    spiele: held.filter(i => events[i].event_type === 'heim' || events[i].event_type === 'auswärts').length,
-    sonstige: held.filter(i => events[i].event_type === 'generisch').length,
-  }
+  const [legendOpen, setLegendOpen] = useState(false)
   // Variante matchday: dicker Trenner zwischen „Bisher" und „Geplant" vor der ersten Spalte ab heute.
   const sepCol = columns.findIndex(i => events[i].date.slice(0, 10) >= today)
   const sepIdx = sepCol > 0 ? columns[sepCol] : -1
@@ -149,18 +142,13 @@ export default function TerminMatrix({ matrix, columns, today, onCellClick, canO
   }
 
   return (
-    <div className="ui-mx flex-1 min-h-0 flex flex-col gap-3">
-      <p className="ui-mx-counts shrink-0 p-3 bg-brand-surface-card rounded-lg text-sm text-brand-text-muted">
-        <span className="font-semibold text-brand-text">{counts.training}</span> Trainings
-        {' | '}<span className="font-semibold text-brand-text">{counts.spiele}</span> Spiele
-        {' | '}<span className="font-semibold text-brand-text">{counts.sonstige}</span> Sonstige
-      </p>
-
+    <div className="ui-mx flex-1 min-h-40 flex flex-col">
       {/* Die Seite (TerminePage, Tabellenansicht) füllt <main> genau aus und scrollt
           nicht. Die Karte wächst nur bis zum Inhalt, schrumpft aber auf den Platz
-          zwischen Zählzeile und Legende; darin ist der Wrapper der einzige
-          Scrollbereich in beiden Achsen. So stehen Seitenkopf, Spaltenköpfe
-          (`sticky top-0`) und Legende immer, egal wie lang Kader und Legende sind. */}
+          unter dem Seitenkopf; darin ist der Wrapper der einzige Scrollbereich in
+          beiden Achsen. So stehen Seitenkopf und Spaltenköpfe (`sticky top-0`)
+          immer. Die Legende liegt im Dialog hinter dem Info-Symbol im Kopf „Spieler",
+          damit die Tabelle im Querformat auf dem Handy Platz behält. */}
       <div className={`${CARD} ui-mx-card overflow-hidden min-h-0 flex flex-col`}>
         <div className="min-h-0 overflow-auto">
           <table className="ui-mx-table border-separate border-spacing-0 text-sm">
@@ -170,7 +158,18 @@ export default function TerminMatrix({ matrix, columns, today, onCellClick, canO
                   scope="col"
                   className="ui-mx-name ui-mx-th sticky top-0 left-0 z-30 bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left border-b border-r border-brand-border-subtle"
                 >
-                  Spieler
+                  <span className="flex items-center gap-1.5">
+                    Spieler
+                    <button
+                      type="button"
+                      onClick={() => setLegendOpen(true)}
+                      aria-label="Legende anzeigen"
+                      title="Legende"
+                      className="ui-mx-legend-btn -m-1 p-1 rounded-md text-brand-text-muted hover:text-brand-text focus:outline-hidden focus:ring-2 focus:ring-brand-accent"
+                    >
+                      <Info className="w-4 h-4" />
+                    </button>
+                  </span>
                 </th>
                 <th scope="col" title="Vergangene Termine: erfasste Anwesenheit, sonst Zusage" className="ui-mx-th hidden sm:table-cell sticky top-0 z-20 bg-brand-surface-card text-brand-text-muted text-xs uppercase px-3 py-3 text-left border-b border-brand-border-subtle whitespace-nowrap">
                   Bisher
@@ -281,33 +280,35 @@ export default function TerminMatrix({ matrix, columns, today, onCellClick, canO
         )}
       </div>
 
-      <ul className="ui-mx-legend shrink-0 flex flex-wrap gap-x-4 gap-y-1 text-xs text-brand-text-muted" aria-label="Legende">
-        <li className="flex items-center gap-1"><RsvpMark state="yes" classic={<ThumbsUp className="ui-mx-yes w-4 h-4 text-brand-green" />} /> zugesagt</li>
-        <li className="flex items-center gap-1"><RsvpMark state="no" classic={<ThumbsDown className="ui-mx-no w-4 h-4 text-brand-danger" />} /> abgesagt</li>
-        <li className="flex items-center gap-1"><RsvpMark state="maybe" classic={<HelpCircle className="ui-mx-maybe w-4 h-4 text-brand-warning" />} /> vielleicht</li>
-        <li className="flex items-center gap-1"><RsvpMark state="none" classic={<Circle className="ui-mx-ring w-4 h-4 text-brand-text-subtle" />} /> keine Rückmeldung</li>
-        <li className="flex items-center gap-1"><RsvpMark state="yes" className="opacity-40" classic={<ThumbsUp className="w-4 h-4 text-brand-green opacity-40" />} /> Voreinstellung</li>
-        <li className="flex items-center gap-1"><Minus className="ui-mx-none w-4 h-4 text-brand-text-subtle" /> für die Serie abgemeldet</li>
-        {onCellClick && members.some(m => m.can_respond) && (
-          <li className="flex items-center gap-1"><span className="inline-block w-4 h-4 rounded-sm bg-brand-accent/30" /> antippen zum Zu-/Absagen</li>
-        )}
-        {(['in', 'out', 'open'] as const).map(state => (
-          <li key={state} className="flex items-center gap-1">
-            <span className={`ui-mx-sw ui-mx-lu-${state} relative inline-block w-5 h-4 ${LINEUP_SHAPE} ${LINEUP_MATRIX_SURFACE[state]}`}>
-              {state === 'out' && <LineupDiagonal />}
-            </span> {LINEUP_LABEL[state]}{state === 'in' && ' + zugesagt'}
+      <Sheet open={legendOpen} title="Legende" onClose={() => setLegendOpen(false)}>
+        <ul className="ui-mx-legend grid gap-2 text-sm text-brand-text" aria-label="Legende">
+          <li className="flex items-center gap-1"><RsvpMark state="yes" classic={<ThumbsUp className="ui-mx-yes w-4 h-4 text-brand-green" />} /> zugesagt</li>
+          <li className="flex items-center gap-1"><RsvpMark state="no" classic={<ThumbsDown className="ui-mx-no w-4 h-4 text-brand-danger" />} /> abgesagt</li>
+          <li className="flex items-center gap-1"><RsvpMark state="maybe" classic={<HelpCircle className="ui-mx-maybe w-4 h-4 text-brand-warning" />} /> vielleicht</li>
+          <li className="flex items-center gap-1"><RsvpMark state="none" classic={<Circle className="ui-mx-ring w-4 h-4 text-brand-text-subtle" />} /> keine Rückmeldung</li>
+          <li className="flex items-center gap-1"><RsvpMark state="yes" className="opacity-40" classic={<ThumbsUp className="w-4 h-4 text-brand-green opacity-40" />} /> Voreinstellung</li>
+          <li className="flex items-center gap-1"><Minus className="ui-mx-none w-4 h-4 text-brand-text-subtle" /> für die Serie abgemeldet</li>
+          {onCellClick && members.some(m => m.can_respond) && (
+            <li className="flex items-center gap-1"><span className="inline-block w-4 h-4 rounded-sm bg-brand-accent/30" /> antippen zum Zu-/Absagen</li>
+          )}
+          {(['in', 'out', 'open'] as const).map(state => (
+            <li key={state} className="flex items-center gap-1">
+              <span className={`ui-mx-sw ui-mx-lu-${state} relative inline-block w-5 h-4 ${LINEUP_SHAPE} ${LINEUP_MATRIX_SURFACE[state]}`}>
+                {state === 'out' && <LineupDiagonal />}
+              </span> {LINEUP_LABEL[state]}{state === 'in' && ' + zugesagt'}
+            </li>
+          ))}
+          <li className="flex items-center gap-1">
+            <span className={`ui-mx-sw ui-mx-lu-frame inline-block w-5 h-4 ${LINEUP_SHAPE} ${LINEUP_MATRIX_IN_FRAME}`} /> {LINEUP_LABEL.in}, nicht zugesagt
           </li>
-        ))}
-        <li className="flex items-center gap-1">
-          <span className={`ui-mx-sw ui-mx-lu-frame inline-block w-5 h-4 ${LINEUP_SHAPE} ${LINEUP_MATRIX_IN_FRAME}`} /> {LINEUP_LABEL.in}, nicht zugesagt
-        </li>
-        {withPresence && (
-          <>
-            <li className="flex items-center gap-1"><UserCheck className="ui-mx-pa w-4 h-4 text-brand-green" /> anwesend</li>
-            <li className="flex items-center gap-1"><UserX className="ui-mx-pn w-4 h-4 text-brand-danger" /> gefehlt</li>
-          </>
-        )}
-      </ul>
+          {withPresence && (
+            <>
+              <li className="flex items-center gap-1"><UserCheck className="ui-mx-pa w-4 h-4 text-brand-green" /> anwesend</li>
+              <li className="flex items-center gap-1"><UserX className="ui-mx-pn w-4 h-4 text-brand-danger" /> gefehlt</li>
+            </>
+          )}
+        </ul>
+      </Sheet>
     </div>
   )
 }

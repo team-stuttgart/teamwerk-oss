@@ -1,5 +1,5 @@
 import { describe, test, expect, afterEach } from 'vitest'
-import { render, screen, cleanup } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import TerminMatrix from './TerminMatrix'
 import type { RsvpMatrix } from '../lib/terminMatrix'
@@ -107,8 +107,11 @@ describe('TerminMatrix — Aufstellung', () => {
     expect(box.className).toContain('border-transparent')
   })
 
-  test('Legende nennt alle drei Zustände', () => {
+  test('Legende steht im Dialog hinter dem Info-Symbol und nennt alle drei Zustände', () => {
     renderMatrix()
+    expect(screen.queryByRole('list', { name: 'Legende' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Legende anzeigen' }))
+    expect(screen.getByRole('dialog', { name: 'Legende' })).toBeTruthy()
     const legend = screen.getByRole('list', { name: 'Legende' })
     for (const label of ['aufgestellt', 'nicht aufgestellt', 'Aufstellung offen']) {
       expect(legend.textContent).toContain(label)
@@ -127,13 +130,20 @@ describe('TerminMatrix — fixierte Titelzeile', () => {
     // sticky top-0 hätte dann keinen Bezug.
     expect(wrapper.className).toMatch(/(^|\s)overflow-auto(\s|$)/)
     // Ohne min-h-0 wüchse jede Flex-Ebene auf die volle Tabellenhöhe, und die
-    // Seite scrollte statt der Tabelle — Kopf und Legende liefen mit weg.
+    // Seite scrollte statt der Tabelle — der Kopf liefe mit weg.
     expect(wrapper.className).toMatch(/(^|\s)min-h-0(\s|$)/)
     const card = wrapper.parentElement as HTMLElement
     expect(card.className).toMatch(/(^|\s)min-h-0(\s|$)/)
     expect(card.className).toMatch(/(^|\s)flex-col(\s|$)/)
-    expect(card.parentElement!.className).toMatch(/(^|\s)min-h-0(\s|$)/)
-    expect(screen.getByRole('list', { name: 'Legende' }).className).toMatch(/(^|\s)shrink-0(\s|$)/)
+    // Untergrenze: im Querformat auf dem Handy schrumpfte die Tabelle sonst auf
+    // null Zeilen; reicht der Platz nicht, scrollt dann <main>.
+    expect(card.parentElement!.className).toMatch(/(^|\s)min-h-40(\s|$)/)
+  })
+
+  test('ohne Zählzeile über der Tabelle', () => {
+    renderMatrix()
+    expect(screen.queryByText(/Trainings/)).toBeNull()
+    expect(screen.queryByText(/Sonstige/)).toBeNull()
   })
 
   test('alle Kopfzellen sind oben fixiert, die Ecke „Spieler" liegt zuoberst', () => {

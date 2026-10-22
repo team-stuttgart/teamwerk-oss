@@ -87,9 +87,12 @@ horizontalen Scrollen stehen bleiben; die Titelzeile (Spaltenköpfe) SHALL beim
 vertikalen Scrollen am oberen Rand der Tabelle stehen bleiben. Die Kopfzelle der
 Namensspalte SHALL in beide Richtungen stehen bleiben und von keiner anderen Zelle
 überdeckt werden. In der Tabellenansicht SHALL die Seite selbst nicht scrollen:
-Seitenkopf, Zählzeile, Titelzeile und Legende SHALL immer sichtbar bleiben, und nur die
+Seitenkopf und Titelzeile SHALL immer sichtbar bleiben, und nur die
 Tabelle SHALL in sich scrollen, sodass Titelzeile und horizontale Scrollleiste
-gleichzeitig erreichbar sind.
+gleichzeitig erreichbar sind. Ist dafür zu wenig Höhe frei (Handy im Querformat),
+SHALL die Tabelle eine Mindesthöhe behalten und die Seite scrollen. Über der Tabelle
+SHALL keine Zählzeile stehen. Die Legende SHALL nicht unter der Tabelle stehen,
+sondern in einem Dialog, den ein Info-Symbol in der Kopfzelle „Spieler" öffnet.
 Ein Spaltenkopf SHALL zur Termin-Detailseite führen. Die Ansicht SHALL sich bei
 `trainings`/`games`-Events live aktualisieren.
 
@@ -111,7 +114,12 @@ Ein Spaltenkopf SHALL zur Termin-Detailseite führen. Die Ansicht SHALL sich bei
 - **WHEN** die Tabelle mehr Spielerzeilen hat, als in den sichtbaren Bereich passen, und der Nutzer in der Tabelle nach unten scrollt
 - **THEN** bleiben Terminsymbol und Datum jeder Spalte sowie die Köpfe „Spieler", „Bisher" und „Geplant" am oberen Rand der Tabelle sichtbar
 - **AND** die Zellen der Spielerzeilen laufen unter der Titelzeile hindurch, ohne durchzuscheinen
-- **AND** Seitenkopf und Legende bleiben stehen, weil nur die Tabelle scrollt, nicht die Seite
+- **AND** der Seitenkopf bleibt stehen, weil nur die Tabelle scrollt, nicht die Seite
+
+#### Scenario: Legende im Dialog
+- **WHEN** der Nutzer in der Kopfzelle „Spieler" das Info-Symbol antippt
+- **THEN** öffnet sich ein Dialog „Legende" mit allen Symbolen und Aufstellungszuständen
+- **AND** unter der Tabelle steht keine Legende und über ihr keine Zählzeile
 
 #### Scenario: Kopfzelle „Spieler" bleibt in beide Richtungen stehen
 - **WHEN** der Nutzer die Tabelle nach unten und nach rechts gescrollt hat

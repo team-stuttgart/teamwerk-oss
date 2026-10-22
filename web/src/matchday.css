@@ -447,11 +447,6 @@
 }
 
 /* ---------- Termine-Tabelle (ui-matchday 1.4) ---------- */
-[data-ui='matchday'] .ui-mx-counts {
-  background: var(--md-surface); border-radius: 0; color: var(--color-brand-text-muted);
-  font: italic 800 0.875rem/1.2 var(--md-display); text-transform: uppercase; letter-spacing: 0.04em;
-}
-[data-ui='matchday'] .ui-mx-counts span { color: var(--color-brand-ink); font-weight: 900; font-size: 1.125rem; }
 [data-ui='matchday'] .ui-mx-card { border: 1px solid var(--md-hair); background: var(--color-brand-white); }
 [data-ui='matchday'] .ui-mx-table { background: var(--color-brand-white); font-weight: 600; }
 [data-ui='matchday'] .ui-mx-table :is(th, td) { border-color: var(--md-hair); }
