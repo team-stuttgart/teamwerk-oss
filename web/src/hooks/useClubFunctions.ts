@@ -29,8 +29,6 @@ export interface ClubFunctions {
   externAllowed: (key: string) => boolean
   /** Dienst-Zielgruppen: wählbare Funktionen plus „Eltern“ (keine Funktion). */
   audienceOptions: { value: string; label: string }[]
-  /** Anzeigename einer Dienst-Zielgruppe. */
-  audienceLabel: (value: string) => string
   loaded: boolean
 }
 
@@ -87,7 +85,6 @@ export function useClubFunctions(): ClubFunctions {
         ...all.filter(f => !f.archived).map(f => ({ value: f.key, label: f.label })),
         { value: PARENTS_AUDIENCE, label: 'Eltern' },
       ],
-      audienceLabel: (value: string) => value === PARENTS_AUDIENCE ? 'Eltern' : byKey.get(value)?.label ?? value,
       loaded,
     }
   }, [all, loaded])

@@ -567,19 +567,28 @@
 [data-ui='matchday'] .ui-duty-slots tbody { border-color: var(--md-hair); }
 [data-ui='matchday'] .ui-duty-slots tr[id^='duty-slot-'] {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  /* Zeitspalte fest breit: jede Zeile ist ein eigenes Raster, mit auto begänne
+     die Liste der Eingetragenen je nach Uhrzeit („8:00–9:00“ / „18:00–20:00“) woanders. */
+  grid-template-columns: 6.25rem minmax(0, 1fr) auto;
   grid-template-areas: 'name name act' 'zeit info act';
   column-gap: 0.5rem;
   align-items: center;
   padding: 0.625rem 0.75rem;
 }
+/* Handy: die Aktion („Austragen“ + ⋮) steht nur neben dem Dienstnamen, damit die
+   Eingetragenen die volle Breite hinter der Uhrzeit haben und nicht umbrechen. */
+@media (max-width: 639px) {
+  [data-ui='matchday'] .ui-duty-slots tr[id^='duty-slot-'] { grid-template-areas: 'name name act' 'zeit info info'; row-gap: 0.25rem; }
+}
 [data-ui='matchday'] .ui-duty-slots tr[id^='duty-slot-'] > td { display: block; padding: 0; text-align: left; }
 [data-ui='matchday'] .ui-duty-name { grid-area: name; font-weight: 800; font-size: 1.0625rem; color: var(--color-brand-ink); }
-[data-ui='matchday'] .ui-duty-zeit { grid-area: zeit; font-size: 0.875rem; color: var(--color-brand-text-muted); }
+[data-ui='matchday'] .ui-duty-zeit { grid-area: zeit; font-size: 0.875rem; color: var(--color-brand-text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 [data-ui='matchday'] .ui-duty-info { grid-area: info; font-size: 0.875rem; }
 [data-ui='matchday'] .ui-duty-info > div { align-items: flex-start; flex-direction: row; flex-wrap: wrap; gap: 0.25rem 0.5rem; }
 [data-ui='matchday'] .ui-duty-info > div > div:first-child:not(:only-child) { flex-basis: auto; }
 [data-ui='matchday'] .ui-duty-info .justify-end { justify-content: flex-start; }
+/* „x frei“ hinter die Eingetragenen, damit die Namen immer direkt an der Zeitspalte beginnen */
+[data-ui='matchday'] .ui-duty-info .ui-duty-frei { order: 1; }
 [data-ui='matchday'] .ui-duty-act { grid-area: act; justify-self: end; }
 /* Aktion auch auf dem Handy direkt sichtbar; das Menü (⋮) bleibt für Bearbeiten & Co. */
 [data-ui='matchday'] .ui-duty-act-d { display: flex; }

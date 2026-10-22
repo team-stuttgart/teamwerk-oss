@@ -15,7 +15,6 @@ import ActionMenu from './ActionMenu'
 import type { ProxyChild } from '../pages/DutyPage'
 import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, INPUT, MODAL } from '../lib/buttonStyles'
 import { MODAL_TITLE } from '../lib/typography'
-import { useClubFunctions } from '../hooks/useClubFunctions'
 import { useUiVariant } from '../lib/uiVariant'
 import { Button, Stamp } from './ui'
 
@@ -78,7 +77,6 @@ interface DutySlotListProps {
 }
 
 export default function DutySlotList({ slots, isPast, canEdit, onReload, onEdit, proxyChildren = [], hideClaimActions = false, onFocusSlot }: DutySlotListProps) {
-  const clubFunctions = useClubFunctions()
   const matchday = useUiVariant() === 'matchday'
   const { user } = useAuth()
   const navigate = useNavigate()
@@ -286,16 +284,7 @@ export default function DutySlotList({ slots, isPast, canEdit, onReload, onEdit,
                 </td>
                 <td className="ui-duty-info px-4 py-2.5 text-brand-text-muted text-right">
                   <div className="flex flex-col items-end gap-1.5">
-                    {s.vacancies > 0 && <div><span className="text-xs">{s.vacancies} frei</span></div>}
-                    {s.audiences && s.audiences.length > 0 && (
-                      <div className="flex flex-wrap justify-end gap-1">
-                        {s.audiences.map(a => (
-                          <span key={a} className="text-xs bg-brand-info/10 text-brand-text px-1.5 py-0.5 rounded-sm">
-                            {clubFunctions.audienceLabel(a)}
-                          </span>
-                        ))}
-                      </div>
-                    )}
+                    {s.vacancies > 0 && <div className="ui-duty-frei"><span className="text-xs">{s.vacancies} frei</span></div>}
                     {s.assignees && s.assignees.length > 0 && (
                       <div className="flex flex-wrap justify-end gap-1">
                         {/* Kein „Erw. Kader“-Kennzeichen je Person: auf Mobile
