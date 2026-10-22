@@ -525,11 +525,14 @@ export default function TerminePage() {
   // Loading-Placeholder die Liste kurz aus dem DOM nimmt. Der „Vergangene"-Button ist
   // nur oben (bei „heute") erreichbar, deshalb springen wir nach dem Reload einfach
   // zur „heute"-Trennlinie — bzw. an den Listenanfang, wenn keine Trennlinie existiert
-  // (kein vergangener Termin davor). Focus-Scroll hat Vorrang.
+  // (kein vergangener Termin davor). Das gilt auch bei gesetztem Fokus (etwa aus
+  // /kalender): dessen Sprung ist zum Zeitpunkt des Klicks erledigt, und der Klick
+  // ist der jüngere Wunsch — sonst stand die Liste am Anfang. Die automatische
+  // Erweiterung für einen vergangenen Fokus setzt die Marke nicht.
   // Wichtig: Der Scrollcontainer ist das <main> in AppShell (overflow-auto), nicht
   // das window.
   useEffect(() => {
-    if (loading || focus) return
+    if (loading) return
     if (!scrollToTodayRef.current) return
     scrollToTodayRef.current = false
     const divider = document.getElementById('today-divider')
@@ -538,7 +541,7 @@ export default function TerminePage() {
       return
     }
     document.querySelector('main')?.scrollTo({ top: 0, behavior: 'auto' })
-  }, [loading, focus])
+  }, [loading])
 
   const togglePast = () => {
     scrollToTodayRef.current = true
