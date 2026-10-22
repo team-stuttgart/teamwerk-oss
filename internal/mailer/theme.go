@@ -2,10 +2,12 @@ package mailer
 
 import (
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strconv"
+	"strings"
 )
 
 // mailColors sind die Markenfarben der HTML-Mail, Schlüssel wie die
@@ -28,12 +30,18 @@ func defaultMailColors() map[string]string {
 	}
 }
 
-var themeVarRe = regexp.MustCompile(`--color-brand-([a-z-]+)\s*:\s*(#[0-9a-fA-F]{6})\b`)
+var (
+	themeVarRe = regexp.MustCompile(`--color-brand-([a-z-]+)\s*:\s*([^;}]+)`)
+	hex6Re     = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+	hex3Re     = regexp.MustCompile(`^#[0-9a-fA-F]{3}$`)
+)
 
 // UseInstanceTheme übernimmt die Markenfarben aus theme.css im
-// Instanz-Verzeichnis (INSTANCE_ASSETS_DIR), damit Mails dieselben Farben
-// tragen wie die App. Nur sechsstellige Hex-Werte; alles andere bleibt beim
-// Default. Einmal beim Programmstart aufrufen.
+// Instanz-Verzeichnis (INSTANCE_ASSETS_DIR) — derselben Datei, die die App
+// nach ihrem Stylesheet einbindet —, damit Mails dieselben Farben tragen.
+// Mail-Clients brauchen Hex: andere Notationen (rgb(), oklch(), var())
+// bleiben beim Default und werden gewarnt, sonst wiche die Mail still von
+// der App ab. Einmal beim Programmstart aufrufen.
 func UseInstanceTheme(assetsDir string) {
 	if assetsDir == "" {
 		return
@@ -43,8 +51,17 @@ func UseInstanceTheme(assetsDir string) {
 		return
 	}
 	for _, m := range themeVarRe.FindAllStringSubmatch(string(data), -1) {
-		if _, known := mailColors[m[1]]; known {
-			mailColors[m[1]] = m[2]
+		key, val := m[1], strings.TrimSpace(m[2])
+		if _, used := mailColors[key]; !used {
+			continue
+		}
+		switch {
+		case hex6Re.MatchString(val):
+			mailColors[key] = val
+		case hex3Re.MatchString(val):
+			mailColors[key] = "#" + strings.Repeat(val[1:2], 2) + strings.Repeat(val[2:3], 2) + strings.Repeat(val[3:4], 2)
+		default:
+			slog.Warn("theme.css: Farbe für Mails nicht übernommen, nur #rgb/#rrggbb", "token", "--color-brand-"+key, "value", val)
 		}
 	}
 }

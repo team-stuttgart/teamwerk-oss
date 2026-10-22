@@ -123,3 +123,37 @@ func TestMixHex(t *testing.T) {
 		}
 	}
 }
+
+func TestUseInstanceTheme_KurzesHex(t *testing.T) {
+	resetTheme(t)
+	UseInstanceTheme(writeTheme(t, ":root{--color-brand-accent:#fe0;--color-brand-ink: rgb(1,2,3) }"))
+	if mailColors["accent"] != "#ffee00" {
+		t.Errorf("#fe0 nicht ausgeschrieben: %q", mailColors["accent"])
+	}
+	if mailColors["ink"] != "#0F172A" {
+		t.Errorf("rgb() darf den Default nicht ersetzen: %q", mailColors["ink"])
+	}
+}
+
+// Jede Beispiel-Instanz muss in der Mail genau die Farben bekommen, die ihr
+// theme.css der App gibt.
+func TestUseInstanceTheme_BeispielInstanzen(t *testing.T) {
+	dirs, _ := filepath.Glob("../../examples/instanzen/*/assets")
+	if len(dirs) == 0 {
+		t.Fatal("keine Beispiel-Instanzen gefunden")
+	}
+	for _, dir := range dirs {
+		resetTheme(t)
+		mailColors = defaultMailColors()
+		data, err := os.ReadFile(filepath.Join(dir, "theme.css"))
+		if err != nil {
+			continue
+		}
+		UseInstanceTheme(dir)
+		for _, m := range themeVarRe.FindAllStringSubmatch(string(data), -1) {
+			if got, used := mailColors[m[1]]; used && !strings.EqualFold(got, strings.TrimSpace(m[2])) {
+				t.Errorf("%s: --color-brand-%s = %s, Mail nutzt %s", dir, m[1], m[2], got)
+			}
+		}
+	}
+}
