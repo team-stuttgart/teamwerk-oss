@@ -62,7 +62,7 @@ func (m *Mailer) SendWithAttachments(to, subject, textBody string, attachments [
 	buf.WriteString("Content-Type: text/html; charset=utf-8\r\n")
 	buf.WriteString("Content-Transfer-Encoding: quoted-printable\r\n\r\n")
 	qpw = quotedprintable.NewWriter(&buf)
-	qpw.Write([]byte(m.textToHTML(textBody))) //nolint:errcheck
+	qpw.Write([]byte(m.textToHTML(subject, textBody))) //nolint:errcheck
 	qpw.Close()
 	fmt.Fprintf(&buf, "\r\n--%s--\r\n", altBoundary)
 

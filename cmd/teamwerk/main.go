@@ -251,6 +251,8 @@ func serve() {
 	}
 	bwhv.SetContact(cfg.BaseURL, cfg.SupportEmail)
 	mailer.UseInstanceLogo(cfg.InstanceAssetsDir)
+	mailer.UseInstanceTheme(cfg.InstanceAssetsDir)
+	mailer.UseUIVariant(cfg.UIVariant)
 
 	// Zero-Knowledge (Modell B): Der Server hält KEINEN Entschlüsselungsschlüssel mehr.
 	// Bank-/SEPA-PII wird ausschließlich clientseitig ver-/entschlüsselt; der Server speichert
@@ -627,6 +629,8 @@ func runScheduler() {
 	}
 	bwhv.SetContact(cfg.BaseURL, cfg.SupportEmail)
 	mailer.UseInstanceLogo(cfg.InstanceAssetsDir)
+	mailer.UseInstanceTheme(cfg.InstanceAssetsDir)
+	mailer.UseUIVariant(cfg.UIVariant)
 	database, err := db.Open(cfg.DBPath)
 	if err != nil {
 		fatal("scheduler: open db failed", "error", err)
