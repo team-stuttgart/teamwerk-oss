@@ -97,6 +97,20 @@
     color: var(--color-brand-text-subtle);
   }
 
+  /* iOS Safari gibt leeren Datums-/Zeitfeldern keine Eigenbreite und kaum Höhe:
+     ohne Breiten-Klasse (Kopfzeilen-Filter) schrumpfen sie, bis ein Wert drinsteht.
+     In der Basis-Ebene, damit `min-w-0` und Breiten-Utilities gewinnen. */
+  input:is([type='date'], [type='datetime-local']) {
+    min-width: 8.5rem;
+  }
+  input[type='time'] {
+    min-width: 6rem;
+  }
+  input:is([type='date'], [type='time'], [type='datetime-local'])::-webkit-date-and-time-value {
+    min-height: 1.5em;
+    text-align: left;
+  }
+
   /* v4-Preflight: Buttons haben `cursor: default`, v3 setzte `pointer`. */
   button:not(:disabled),
   [role='button']:not(:disabled) {
