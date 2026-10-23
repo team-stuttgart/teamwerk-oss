@@ -634,6 +634,8 @@ def _():
 
 
 ids["training"] = next((t for t, past, day in trainings if day.isoformat() == "2026-10-20"), None)
+# Rückmelde-Übersicht im Termin-Detail: Voreinstellung als Symbol neben dem Balken
+db.execute("UPDATE training_sessions SET rsvp_default_players='confirmed' WHERE id=?", (ids["training"],))
 with open(IDS, "w") as f:
     json.dump(ids, f, indent=2)
 print("seed.py: angelegt " + ", ".join(f"{k}={v}" for k, v in sorted(counts.items())))

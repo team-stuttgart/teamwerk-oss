@@ -105,3 +105,8 @@ S.1 | trainer-mobil | /termine/spiel/{ts_game}/tafel        | s1-tafel
 S.1 | trainer-mobil | /termine/spiel/{ts_game}/tafel?konfig=1 | s1-tafel-konfig
 S.1 | eltern-mobil  | /termine/spiel/{ts_game_dj}/tafel     | s1-tafel-lesesicht
 S.1 | trainer-mobil | /termine                              | s1-termine-liste
+
+# Rückmelde-Übersicht im Termin-Detail: Balken + Regel-Symbole, Legende mit Zahlen
+R.1 | trainer-mobil | /termine/training/{training}          | r1-training-uebersicht
+R.1 | trainer-mobil | /termine/training/{training}          | r1-training-legende   | Rückmeldungen:
+R.1 | trainer-mobil | /termine/spiel/{trainer_game}         | r1-spiel-uebersicht
