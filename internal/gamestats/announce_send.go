@@ -288,11 +288,14 @@ func SendAnnouncements(ctx context.Context, db *sql.DB, cfg *appconfig.Config, s
 	// Platzierungen zuerst: sie sind das größere Ereignis.
 	sort.SliceStable(anns, func(i, j int) bool { return anns[i].Kind == "placement" && anns[j].Kind != "placement" })
 
+	// Die Vereins-Zielgruppe einmal je Lauf lesen und je Meldung nur die eigene
+	// Mannschaft abziehen, statt alle Konten je Meldung neu zu scannen.
+	allClub := notify.ClubAudience(db, nil)
 	clubResults := map[int][]Announcement{}
 	for _, a := range anns {
 		own := notify.TeamAudience(db, a.TeamIDs...)
 		send(db, cfg, own, CategoryOwn, a.Title(), a.Body(), a.URL, notify.NoEmail())
-		club := notify.ClubAudience(db, own)
+		club := without(allClub, own)
 		if a.Kind == "placement" {
 			send(db, cfg, club, CategoryClub, a.Title(), a.Body(), a.URL, notify.NoEmail())
 			continue
@@ -343,6 +346,20 @@ func sendBundled(db *sql.DB, cfg *appconfig.Config, send SendFunc, perUser map[i
 		send(db, cfg, users, CategoryClub, fmt.Sprintf("%d neue Ergebnisse", len(list)),
 			strings.Join(lines, " · "), "/", notify.NoEmail())
 	}
+}
+
+func without(ids, drop []int) []int {
+	skip := make(map[int]bool, len(drop))
+	for _, id := range drop {
+		skip[id] = true
+	}
+	out := make([]int, 0, len(ids))
+	for _, id := range ids {
+		if !skip[id] {
+			out = append(out, id)
+		}
+	}
+	return out
 }
 
 // minutesSinceKickoff misst, wie lange der Endstand nach dem Anwurf kam —

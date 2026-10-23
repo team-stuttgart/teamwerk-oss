@@ -82,10 +82,25 @@ func (h *Handler) PendingResults(w http.ResponseWriter, r *http.Request) {
 	}
 	showOwn := push.DisplayEnabled(db, uid, CategoryOwn)
 	showClub := push.DisplayEnabled(db, uid, CategoryClub)
+	// Eigen ist, wer zur Empfängermenge der Mannschaft gehört — je Mannschaft
+	// einmal gefragt: an einem Spieltag teilen sich viele Meldungen wenige Teams,
+	// und die Route läuft bei jedem Öffnen der App.
+	own := map[int]bool{}
+	ownTeam := func(teamID int) bool {
+		v, ok := own[teamID]
+		if !ok {
+			v = containsID(notify.TeamAudience(db, teamID), uid)
+			own[teamID] = v
+		}
+		return v
+	}
 	for _, a := range anns {
 		scope := "club"
-		if containsID(notify.TeamAudience(db, a.TeamIDs...), uid) {
-			scope = "own"
+		for _, t := range a.TeamIDs {
+			if ownTeam(t) {
+				scope = "own"
+				break
+			}
 		}
 		if (scope == "own" && !showOwn) || (scope == "club" && !showClub) {
 			continue
