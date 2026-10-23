@@ -30,8 +30,8 @@ export default function PlacementGraphic({ place, className = '' }: { place: 1 |
           {/* Fuß */}
           <rect x="54" y="79" width="12" height="13" fill={shade} />
           <rect x="40" y="91" width="40" height="8" rx="2" fill={metal} />
-          <rect x="33" y="99" width="54" height="12" rx="2" fill="var(--color-brand-ink)" />
-          <rect x="45" y="102.5" width="30" height="5" rx="1" fill={metal} opacity="0.8" />
+          <rect x="33" y="99" width="54" height="12" rx="2" fill={shade} />
+          <rect x="45" y="102.5" width="30" height="5" rx="1" fill={shine} opacity="0.9" />
         </g>
       ) : (
         <g>

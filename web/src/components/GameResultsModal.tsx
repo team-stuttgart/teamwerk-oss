@@ -46,15 +46,20 @@ function ResultRow({ item, onOpen }: { item: GameResultItem; onOpen: (url: strin
   const score = `${item.goalsFor ?? '–'}:${item.goalsAgainst ?? '–'}`
   const outcome = item.outcome ?? 'draw'
   const where = item.isHome ? 'Heim' : 'Auswärts'
-  const half = item.htFor !== undefined && item.htAgainst !== undefined ? ` · Halbzeit ${item.htFor}:${item.htAgainst}` : ''
+  const half = item.htFor !== undefined && item.htAgainst !== undefined ? `HZ ${item.htFor}:${item.htAgainst}` : ''
+  // Gegner als Titel: er unterscheidet die Zeilen; die eigene Mannschaft steht
+  // darunter (auf dem Handy schnitt „Mannschaft – Gegner" sonst den Gegner ab).
   return (
     <ListRow
-      title={item.team}
-      subtitle={`${formatDay(item.date)} · ${where} gegen ${item.opponent ?? ''}${half}`}
+      title={`gegen ${item.opponent ?? ''}`}
+      subtitle={`${item.team} · ${where} · ${formatDay(item.date)}`}
       trailing={
-        <Stamp tone={STAMP_TONE[outcome]} className="ui-result-score text-sm tabular-nums" aria-label={`${OUTCOME_LABEL[outcome]} ${score}`}>
-          {score}
-        </Stamp>
+        <span className="flex flex-col items-end gap-0.5">
+          <Stamp tone={STAMP_TONE[outcome]} className="ui-result-score text-sm tabular-nums" aria-label={`${OUTCOME_LABEL[outcome]} ${score}`}>
+            {score}
+          </Stamp>
+          {half && <span className="text-xs text-brand-text-muted tabular-nums">{half}</span>}
+        </span>
       }
       onClick={() => onOpen(item.url)}
     />
@@ -64,7 +69,7 @@ function ResultRow({ item, onOpen }: { item: GameResultItem; onOpen: (url: strin
 function ResultGroup({ label, items, onOpen }: { label: string; items: GameResultItem[]; onOpen: (url: string) => void }) {
   if (items.length === 0) return null
   return (
-    <div>
+    <div className="ui-results-group">
       <p className={`${OVERLINE} mb-2`}>{label}</p>
       <div className="border border-brand-border-subtle rounded-lg overflow-hidden">
         {items.map(i => <ResultRow key={i.id} item={i} onOpen={onOpen} />)}

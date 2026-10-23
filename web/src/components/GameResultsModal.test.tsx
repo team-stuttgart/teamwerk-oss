@@ -32,15 +32,16 @@ describe('GameResultsModal', () => {
     expect(labels).toEqual(['Meine Mannschaft', 'Weitere Mannschaften'])
     expect(screen.getByLabelText('Sieg 28:24')).toBeInTheDocument()
     expect(screen.getByLabelText('Niederlage 20:22')).toBeInTheDocument()
-    expect(screen.getAllByText(/Auswärts gegen TV Musterbach/)).toHaveLength(2)
+    expect(screen.getAllByText('gegen TV Musterbach')).toHaveLength(2)
+    expect(screen.getByText(/^Männer 2 · Auswärts · /)).toBeInTheDocument()
   })
 
-  test('Meisterschaft steht oben mit Pokal und gibt den Titel vor', () => {
+  test('Meisterschaft steht oben mit Pokal, der Titel gratuliert', () => {
     renderModal([
       result({}),
       { id: 9, kind: 'placement', scope: 'own', team: 'Männer 2', url: '/staffeln?staffel=4', isHome: true, place: 1, staffel: 'Bezirksliga', pointsPlus: 30, pointsMinus: 6 },
     ])
-    expect(screen.getByRole('dialog', { name: 'Meister!' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Glückwunsch!' })).toBeInTheDocument()
     const card = screen.getByRole('region', { name: 'Meister: Männer 2' })
     expect(card).toHaveTextContent('Bezirksliga · 30:6 Punkte')
     expect(card.querySelector('[data-place="1"]') ?? card).toHaveAttribute('data-place', '1')
@@ -49,15 +50,18 @@ describe('GameResultsModal', () => {
     expect(order[0]).toBe(true)
   })
 
-  test('Platz 2 heißt Vizemeister, Platz 3 Aufs Treppchen', () => {
-    renderModal([{ id: 5, kind: 'placement', scope: 'club', team: 'mB1', url: '/staffeln', isHome: true, place: 3, staffel: 'RL' }])
-    expect(screen.getByRole('dialog', { name: 'Aufs Treppchen!' })).toBeInTheDocument()
+  test('Platz 2 heißt Vizemeister, Platz 3 Platz 3', () => {
+    renderModal([
+      { id: 5, kind: 'placement', scope: 'club', team: 'mB1', url: '/staffeln', isHome: true, place: 3, staffel: 'RL' },
+      { id: 6, kind: 'placement', scope: 'club', team: 'wA1', url: '/staffeln', isHome: true, place: 2, staffel: 'OL' },
+    ])
     expect(screen.getByRole('region', { name: 'Platz 3: mB1' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Vizemeister: wA1' })).toBeInTheDocument()
   })
 
   test('Zeile springt zum Termin und schließt (bestätigt)', () => {
     const onClose = renderModal([result({})])
-    fireEvent.click(screen.getByText('Männer 2'))
+    fireEvent.click(screen.getByText('gegen TV Musterbach'))
     expect(onClose).toHaveBeenCalled()
     expect(navigate).toHaveBeenCalledWith('/termine/spiel/1')
   })

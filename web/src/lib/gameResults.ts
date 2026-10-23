@@ -49,9 +49,8 @@ export const PLACE_LABEL: Record<1 | 2 | 3, string> = {
   3: 'Platz 3',
 }
 
-/** Titel des Modals: das größte Ereignis gibt den Ton an. */
+/** Titel des Modals. Bei Platzierungen nennt die Karte den Platz, der Titel gratuliert. */
 export function resultsTitle(items: GameResultItem[]): string {
-  const best = items.filter(i => i.kind === 'placement').map(i => i.place ?? 3).sort()[0]
-  if (best) return best === 1 ? 'Meister!' : best === 2 ? 'Vizemeister!' : 'Aufs Treppchen!'
+  if (items.some(i => i.kind === 'placement')) return 'Glückwunsch!'
   return items.length === 1 ? 'Neues Ergebnis' : 'Neue Ergebnisse'
 }

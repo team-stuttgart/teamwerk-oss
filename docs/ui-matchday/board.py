@@ -17,6 +17,7 @@ TITLES = {
     '2.5': 'Anwesenheit und Trainingstagebuch', '3.1': 'Videos', '3.2': 'Dokumente', '3.3': 'Spielberichte', '3.4': 'Einstieg',
     '4.1': 'Mitglieder und Nutzer', '4.2': 'Kader, Übungsgruppen, Vereinsfunktionen', '4.3': 'Diensttypen, Vorlagen, Orte, Trainings',
     '4.4': 'Beitragslauf, Tresor, Einstellungen, Wartung, Protokoll',
+    'E': 'Ergebnis-Meldung', 'E.1': 'Ergebnis-Modal mit Platzierungen', 'E.2': 'Profil: Ergebnis-Schalter',
 }
 
 def rows(path):

@@ -19,6 +19,8 @@ const PERSONAS = {
   eltern: { email: 'eltern.musterfrau@beispiel.de', mobile: false },
   'eltern-mobil': { email: 'eltern.musterfrau@beispiel.de', mobile: true },
   'anonym-mobil': { email: null, mobile: true },
+  fan: { email: 'fan.ergebnis@beispiel.de', mobile: false },
+  'fan-mobil': { email: 'fan.ergebnis@beispiel.de', mobile: true },
 }
 
 const shots = readFileSync(listFile, 'utf8').split('\n')

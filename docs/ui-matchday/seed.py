@@ -633,6 +633,53 @@ def _():
     ids["video"] = vid
 
 
+@section("Ergebnis-Meldungen")
+def _():
+    # Change ergebnis-meldung: ein eigenes Ergebnis (Herren), ein fremdes (Damen),
+    # Meisterschaft der Damen und Platz 3 der D-Jugend. Nur die Persona
+    # fan.ergebnis@beispiel.de (Elternteil eines Herren-Spielers) sieht sie offen;
+    # alle anderen Konten haben sie bestätigt, sonst läge das Modal über jedem Bild.
+    fan = user("fan.ergebnis@beispiel.de", "Lena", "Musterfrau")
+    ins("family_links", parent_user_id=fan, member_id=M["h1"][12])
+    me = "Team Stuttgart"
+    st_d = ins("bwhv_staffeln", season_id=season, code="F-LL-DEMO", name="Landesliga Damen Demo",
+               org_id=216, period_id="demo")
+    db.execute("UPDATE kader SET staffel=? WHERE id=?", ("F-LL-DEMO", kader["d1"]))
+    for dd, gid, h, g, hg, gg in (("2026-10-11", games["d1_p1"], "HSG Nordhausen", me, 21, 26),
+                                  ("2026-10-18", games["d1_p2"], me, "TSV Probstadt", 29, 23)):
+        db.execute("UPDATE games SET external_id=? WHERE id=?", ("F" + dd.replace("-", ""), gid))
+        ins("bwhv_games", staffel_id=st_d, game_no="F" + dd.replace("-", ""), sgid="", game_id=gid,
+            date=dd, time="16:00", home_team=h, guest_team=g, home_goals=hg, guest_goals=gg,
+            home_goals_ht=hg // 2, guest_goals_ht=gg // 2)
+    table_d = [{"Position": 1, "TeamName": me, "Games": 18, "Won": 16, "Drawn": 1, "Lost": 1, "GoalsFor": 512,
+                "GoalsAgainst": 401, "PointsPlus": 33, "PointsMinus": 3},
+               {"Position": 2, "TeamName": "TSV Probstadt", "Games": 18, "Won": 13, "Drawn": 1, "Lost": 4,
+                "GoalsFor": 470, "GoalsAgainst": 420, "PointsPlus": 27, "PointsMinus": 9}]
+    db.execute("UPDATE bwhv_staffeln SET table_json=? WHERE id=?", (json.dumps(table_d), st_d))
+    st_j = ins("bwhv_staffeln", season_id=season, code="mD-BL-DEMO", name="Bezirksliga D-Jugend Demo",
+               org_id=216, period_id="demo")
+    table_j = [{"Position": i + 1, "TeamName": t, "PointsPlus": p, "PointsMinus": 20 - p}
+               for i, (t, p) in enumerate((("SG Beispielhausen", 18), ("TSV Probstadt", 15), (me, 13)))]
+    db.execute("UPDATE bwhv_staffeln SET table_json=? WHERE id=?", (json.dumps(table_j), st_j))
+
+    st_h2 = ins("bwhv_staffeln", season_id=season, code="M-BL-DEMO", name="Bezirksliga Herren Demo",
+                org_id=216, period_id="demo")
+    table_h2 = [{"Position": i + 1, "TeamName": t, "PointsPlus": p, "PointsMinus": 36 - p}
+                for i, (t, p) in enumerate((("TV Musterbach 2", 31), (me + " 2", 28), ("HSG Nordhausen 2", 22)))]
+    db.execute("UPDATE bwhv_staffeln SET table_json=? WHERE id=?", (json.dumps(table_h2), st_h2))
+
+    h1_bid = db.execute("SELECT id FROM bwhv_games WHERE game_id=?", (games["h1_p3"],)).fetchone()[0]
+    d1_bid = db.execute("SELECT id FROM bwhv_games WHERE game_id=?", (games["d1_p2"],)).fetchone()[0]
+    sent = "2026-10-18 18:30:00"
+    ins("result_announcements", kind="placement", staffel_id=st_d, team_id=teams["d1"], team_name=me, place=1, notified_at=sent)
+    ins("result_announcements", kind="placement", staffel_id=st_h2, team_id=teams["h2"], team_name=me + " 2", place=2, notified_at=sent)
+    ins("result_announcements", kind="placement", staffel_id=st_j, team_id=teams["dj"], team_name=me, place=3, notified_at=sent)
+    ins("result_announcements", kind="result", bwhv_game_id=h1_bid, game_id=games["h1_p3"], notified_at=sent)
+    last = ins("result_announcements", kind="result", bwhv_game_id=d1_bid, game_id=games["d1_p2"], notified_at=sent)
+    for (uid,) in db.execute("SELECT id FROM users WHERE id <> ?", (fan,)).fetchall():
+        ins("game_result_acks", user_id=uid, last_id=last)
+
+
 ids["training"] = next((t for t, past, day in trainings if day.isoformat() == "2026-10-20"), None)
 # Rückmelde-Übersicht im Termin-Detail: Voreinstellung als Symbol neben dem Balken
 db.execute("UPDATE training_sessions SET rsvp_default_players='confirmed' WHERE id=?", (ids["training"],))

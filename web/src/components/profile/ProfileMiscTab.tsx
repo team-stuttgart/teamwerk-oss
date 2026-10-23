@@ -207,7 +207,7 @@ export default function ProfileMiscTab() {
         </div>
       </div>
 
-      <div className={`${CARD} overflow-hidden`}>
+      <div className={`${CARD} overflow-hidden`} data-card="ergebnisse">
         <div className="p-6 pb-2">
           <h2 className={`${SECTION_TITLE} mb-1`}>Ergebnisse</h2>
           <p className="text-xs text-brand-text-subtle mb-3">Push aufs Handy und Anzeige beim Öffnen der App, sobald ein Endstand feststeht.</p>
