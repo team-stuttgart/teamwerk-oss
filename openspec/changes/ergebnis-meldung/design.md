@@ -95,7 +95,8 @@ letzte Begegnung höchstens drei Tage zurück (Flut-Schutz wie bei Ergebnissen, 
 wie `CatchUpDays`), werden die eigenen Mannschaften der Staffel bestimmt, über dieselbe
 Ableitung wie `ownTeams` (verknüpfte Begegnungen → `game_teams`), nur ohne
 Nutzerfilter. Ihr Platz kommt aus dem frisch gespeicherten `table_json`
-(`TableRow.Position`). Platz 1–3 ergibt eine `placement`-Zeile per `INSERT OR IGNORE`
+(`TableRow.Position`). Jeder Platz ergibt eine `placement`-Zeile per `INSERT OR IGNORE`
+(bis Migration 091 nur Platz 1–3; ab Platz 4 Holzmedaille, siehe unten)
 über den Partial-Unique-Index. Kein Namensabgleich mit `teams.name`: Der BWHV-Name
 stammt aus den verknüpften Begegnungen, wie in den Staffel-Statistiken.
 *Annahme:* Die Tabelle im selben Abruf enthält das letzte Ergebnis schon, denn
@@ -177,7 +178,9 @@ last_id INTEGER NOT NULL)`.
   Der Abruf ist billig und braucht keine Kennzeichnung im Payload, `push.SendToUsers`
   bleibt deshalb unverändert.
 - Platzierungen stehen oben im Modal als eigene Karte: große Grafik (Pokal für Platz 1,
-  Medaille mit „2"/„3"), Hallenboden-Hintergrund mit Spielfeldlinien wie der Seitenkopf,
+  Medaille mit „2"/„3", ab Platz 4 Holzmedaille mit der Platznummer, ohne Konfetti und
+  Strahlenkranz, Modal-Titel „Saisonabschluss"; das Band trägt die Vereinsfarben
+  Akzent/Ink mit weißer Kante), Hallenboden-Hintergrund mit Spielfeldlinien wie der Seitenkopf,
   Konfetti-Streifen in den Markenfarben als CSS-Animation (bei
   `prefers-reduced-motion` aus). Die Grafik ist ein Inline-SVG mit
   `var(--color-brand-*)`, keine Bilddatei, damit sie dem Instanz-Branding folgt.

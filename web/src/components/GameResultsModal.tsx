@@ -3,7 +3,7 @@ import { Button, Sheet } from './ui'
 import PlacementGraphic from './PlacementGraphic'
 import OutcomeGraphic from './OutcomeGraphic'
 import { OVERLINE } from '../lib/typography'
-import { OUTCOME_LABEL, PLACE_LABEL, resultsTitle, type GameResultItem } from '../lib/gameResults'
+import { OUTCOME_LABEL, placeLabel, resultsTitle, type GameResultItem } from '../lib/gameResults'
 
 function formatDay(date?: string): string {
   if (!date) return ''
@@ -26,11 +26,11 @@ function PlacementCard({ item, onOpen }: { item: GameResultItem; onOpen: (url: s
     <section
       className="ui-placement relative overflow-hidden rounded-lg px-5 pt-5 pb-6 text-center bg-brand-ink text-brand-white"
       data-place={place}
-      aria-label={`${PLACE_LABEL[place]}: ${item.team}`}
+      aria-label={`${placeLabel(place)}: ${item.team}`}
     >
-      <Confetti />
+      {place <= 3 && <Confetti />}
       <PlacementGraphic place={place} className="relative mx-auto w-28 h-28" />
-      <p className="ui-placement-label relative mt-2 text-3xl font-extrabold uppercase tracking-wide">{PLACE_LABEL[place]}</p>
+      <p className="ui-placement-label relative mt-2 text-3xl font-extrabold uppercase tracking-wide">{placeLabel(place)}</p>
       <p className="ui-placement-team relative text-lg font-semibold">{item.team}</p>
       <p className="ui-placement-meta relative text-sm opacity-80">
         {item.staffel}

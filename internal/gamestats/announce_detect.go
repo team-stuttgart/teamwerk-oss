@@ -68,8 +68,8 @@ func announceResult(ctx context.Context, tx *sql.Tx, staffelID int, gameNo strin
 	return err
 }
 
-// announcePlacements legt für eine abgeschlossene Staffel die Platzierungen
-// 1–3 der eigenen Mannschaften an.
+// announcePlacements legt für eine abgeschlossene Staffel die Platzierung jeder
+// eigenen Mannschaft an (1–3 mit Pokal/Medaille, ab Platz 4 Holzmedaille).
 //
 // Abgeschlossen heißt: mindestens eine Begegnung, keine ohne Endstand. Die
 // eigenen Mannschaften kommen aus den verknüpften Begegnungen — dieselbe
@@ -132,7 +132,7 @@ func announcePlacements(ctx context.Context, tx *sql.Tx, staffelID int, table []
 	}
 	for _, o := range owns {
 		p := place[o.name]
-		if p < 1 || p > 3 {
+		if p < 1 {
 			continue
 		}
 		if _, err := tx.ExecContext(ctx, `

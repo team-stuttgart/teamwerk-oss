@@ -16,7 +16,7 @@ export interface GameResultItem {
   htFor?: number
   htAgainst?: number
   outcome?: 'win' | 'draw' | 'loss'
-  place?: 1 | 2 | 3
+  place?: number
   staffel?: string
   pointsPlus?: number
   pointsMinus?: number
@@ -43,14 +43,20 @@ export const OUTCOME_LABEL: Record<NonNullable<GameResultItem['outcome']>, strin
   loss: 'Niederlage',
 }
 
-export const PLACE_LABEL: Record<1 | 2 | 3, string> = {
-  1: 'Meister',
-  2: 'Vizemeister',
-  3: 'Platz 3',
+const PLACE_WORD: Record<number, string> = { 1: 'Meister', 2: 'Vizemeister' }
+
+/** Bezeichnung der Platzierung: Meister, Vizemeister, sonst „Platz N". */
+export function placeLabel(place: number): string {
+  return PLACE_WORD[place] ?? `Platz ${place}`
 }
 
-/** Titel des Modals. Bei Platzierungen nennt die Karte den Platz, der Titel gratuliert. */
+/**
+ * Titel des Modals. Bei Platzierungen nennt die Karte den Platz; der Titel
+ * gratuliert bei Platz 1–3, ab Platz 4 (Holzmedaille) zieht er nur Bilanz.
+ */
 export function resultsTitle(items: GameResultItem[]): string {
-  if (items.some(i => i.kind === 'placement')) return 'Glückwunsch!'
+  const places = items.filter(i => i.kind === 'placement')
+  if (places.some(i => (i.place ?? 0) <= 3)) return 'Glückwunsch!'
+  if (places.length > 0) return 'Saisonabschluss'
   return items.length === 1 ? 'Neues Ergebnis' : 'Neue Ergebnisse'
 }

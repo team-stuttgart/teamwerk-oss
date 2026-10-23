@@ -56,10 +56,12 @@
   --color-brand-danger-light: #fceef1;
   /* Platzierungs-Grafik (Change ergebnis-meldung): Pokal und Medaillen. Eigene
      Tokens, weil Gold/Silber/Bronze Bedeutung tragen, nicht Marke; eine Instanz
-     kann sie über theme.css ersetzen, matchday setzt Gold auf den Akzent. */
+     kann sie über theme.css ersetzen, matchday setzt Gold auf den Akzent.
+     Holz für Platz 4 und schlechter. */
   --color-brand-medal-gold: #e5b524;
   --color-brand-medal-silver: #aab4c3;
   --color-brand-medal-bronze: #c27c3e;
+  --color-brand-medal-wood: #b98a57;
 
   --font-sans: 'Hanken Grotesk', sans-serif;
 

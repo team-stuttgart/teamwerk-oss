@@ -154,11 +154,11 @@ bestimmt werden.
 - **WHEN** `GET /api/game-results/pending` ohne gültiges Token aufgerufen wird
 - **THEN** antwortet der Server mit HTTP 401
 
-### Requirement: Spezial-Event bei Meisterschaft, Platz 2 und Platz 3
+### Requirement: Platzierungs-Meldung am Saisonende
 
 Das System SHALL eine Platzierungs-Meldung anlegen, wenn eine Staffel mit Vereinsbezug
-abgeschlossen ist und eine eigene Mannschaft in der Abschlusstabelle auf Platz 1, 2
-oder 3 steht. Abgeschlossen ist eine Staffel, wenn keine Begegnung ohne Endstand mehr aussteht;
+abgeschlossen ist, für jede eigene Mannschaft der Abschlusstabelle, gleich auf welchem
+Platz. Abgeschlossen ist eine Staffel, wenn keine Begegnung ohne Endstand mehr aussteht;
 eine Begegnung ohne Endstand, die länger als 21 Tage zurückliegt (spielfrei,
 abgesetzt), zählt nicht als ausstehend. Kürzer zurückliegende halten die Staffel offen,
 weil ein Endstand oder Urteil nachgereicht werden kann.
@@ -171,9 +171,9 @@ anlegen.
 - **WHEN** die letzte Begegnung einer Staffel ihren Endstand bekommt und die eigene Mannschaft in der Tabelle auf Platz 1 steht
 - **THEN** entsteht eine Platzierungs-Meldung mit Platz 1, und Push und Modal nennen die Meisterschaft
 
-#### Scenario: Platz 4 ist kein Spezial-Event
-- **WHEN** die Staffel abgeschlossen ist und die eigene Mannschaft auf Platz 4 steht
-- **THEN** entsteht keine Platzierungs-Meldung
+#### Scenario: Platz 4 und schlechter
+- **WHEN** die Staffel abgeschlossen ist und die eigene Mannschaft auf Platz 7 steht
+- **THEN** entsteht eine Platzierungs-Meldung mit Platz 7; der Push-Titel lautet „Platz 7: <Mannschaft>" ohne Ausrufezeichen
 
 #### Scenario: Staffel noch nicht abgeschlossen
 - **WHEN** die eigene Mannschaft auf Platz 1 steht, aber noch eine Begegnung der Staffel ohne Endstand ist
@@ -196,12 +196,16 @@ anlegen.
 Das System SHALL Platzierungs-Meldungen an dieselben Zielgruppen und über dieselben
 Kategorien und Schalter wie Ergebnis-Meldungen ausliefern. Eine Platzierungs-Meldung
 SHALL nicht gebündelt werden. Die App SHALL sie in einer eigenen, hervorgehobenen
-Darstellung mit Pokal (Platz 1) oder Medaille (Platz 2, 3) zeigen, vor allen
-Ergebnissen.
+Darstellung mit Pokal (Platz 1), Medaille (Platz 2, 3) oder Holzmedaille mit der
+Platznummer (ab Platz 4) zeigen, vor allen Ergebnissen.
 
 #### Scenario: Platzierung im Modal
 - **WHEN** ein Nutzer eine offene Platzierungs-Meldung und zwei offene Ergebnisse hat
 - **THEN** zeigt die App zuerst die Platzierung mit Grafik, danach die Ergebnisse, und Schließen bestätigt alle
+
+#### Scenario: Holzmedaille ab Platz 4
+- **WHEN** ein Nutzer nur eine offene Platzierungs-Meldung mit Platz 11 hat
+- **THEN** zeigt die Karte eine Holzmedaille mit „11" und „Platz 11", ohne Konfetti, und das Modal heißt „Saisonabschluss"
 
 #### Scenario: Platzierung nicht gebündelt
 - **WHEN** in einem Lauf eine Platzierung und drei Ergebnisse fremder Mannschaften entstehen

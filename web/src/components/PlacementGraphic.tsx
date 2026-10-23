@@ -1,21 +1,34 @@
+import { useId } from 'react'
+
+const METAL: Record<number, string> = {
+  1: 'var(--color-brand-medal-gold)',
+  2: 'var(--color-brand-medal-silver)',
+  3: 'var(--color-brand-medal-bronze)',
+}
+
 /**
- * Pokal (Platz 1) bzw. Medaille (Platz 2, 3) für das Ergebnis-Modal
- * (Change ergebnis-meldung). Inline-SVG mit Farb-Tokens statt Bilddatei, damit
- * die Grafik dem Instanz-Branding und der Variante folgt (matchday setzt Gold
- * auf Ink, siehe matchday.css).
+ * Pokal (Platz 1), Medaille (Platz 2, 3) bzw. Holzmedaille (ab Platz 4) für das
+ * Ergebnis-Modal (Change ergebnis-meldung). Inline-SVG mit Farb-Tokens statt
+ * Bilddatei, damit die Grafik dem Instanz-Branding und der Variante folgt
+ * (matchday setzt Gold auf Ink, siehe matchday.css).
  */
-export default function PlacementGraphic({ place, className = '' }: { place: 1 | 2 | 3; className?: string }) {
-  const metal = place === 1 ? 'var(--color-brand-medal-gold)' : place === 2 ? 'var(--color-brand-medal-silver)' : 'var(--color-brand-medal-bronze)'
+export default function PlacementGraphic({ place, className = '' }: { place: number; className?: string }) {
+  const wood = place > 3
+  const metal = METAL[place] ?? 'var(--color-brand-medal-wood)'
+  // useId liefert Sonderzeichen (« » :), die in url(#…) nicht sicher sind
+  const grainClip = `grain${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const shine = `color-mix(in srgb, ${metal} 55%, var(--color-brand-white))`
   const shade = `color-mix(in srgb, ${metal} 70%, var(--color-brand-ink))`
   return (
     <svg viewBox="0 0 120 120" className={`ui-placement-graphic ${className}`.trim()} aria-hidden="true" focusable="false">
-      {/* Strahlenkranz: zwölf Keile, dreht sich langsam (aus bei reduzierter Bewegung) */}
-      <g className="ui-placement-rays" style={{ transformOrigin: '60px 54px' }}>
-        {Array.from({ length: 12 }, (_, i) => (
-          <path key={i} d="M60 54 L56 4 L64 4 Z" fill={metal} opacity="0.22" transform={`rotate(${i * 30} 60 54)`} />
-        ))}
-      </g>
+      {/* Strahlenkranz: zwölf Keile, dreht sich langsam (aus bei reduzierter Bewegung); Holz bleibt ohne */}
+      {!wood && (
+        <g className="ui-placement-rays" style={{ transformOrigin: '60px 54px' }}>
+          {Array.from({ length: 12 }, (_, i) => (
+            <path key={i} d="M60 54 L56 4 L64 4 Z" fill={metal} opacity="0.22" transform={`rotate(${i * 30} 60 54)`} />
+          ))}
+        </g>
+      )}
       {place === 1 ? (
         <g>
           {/* Henkel */}
@@ -45,9 +58,21 @@ export default function PlacementGraphic({ place, className = '' }: { place: 1 |
           {/* Medaille */}
           <circle cx="60" cy="74" r="34" fill={shade} />
           <circle cx="60" cy="72" r="32" fill={metal} />
+          {wood && <clipPath id={grainClip}><circle cx="60" cy="72" r="32" /></clipPath>}
+          {wood && (
+            <g clipPath={`url(#${grainClip})`} fill="none" stroke={shade} strokeWidth="1.6" strokeLinecap="round" opacity="0.55">
+              {/* Maserung: Jahresringe um einen Ast unten links, dazu Längsfasern */}
+              <ellipse cx="44" cy="90" rx="5" ry="3" />
+              <ellipse cx="44" cy="90" rx="11" ry="6.5" />
+              <path d="M24 60 C44 54 56 70 96 58" />
+              <path d="M28 50 C48 44 62 58 92 46" />
+              <path d="M30 80 C40 76 50 82 60 96 C66 104 80 100 94 94" />
+              <path d="M36 40 C54 36 66 46 86 38" />
+            </g>
+          )}
           <circle cx="60" cy="72" r="24" fill="none" stroke={shine} strokeWidth="3" />
           <path d="M42 56 A24 24 0 0 1 60 48" fill="none" stroke="var(--color-brand-white)" strokeWidth="3" strokeLinecap="round" opacity="0.7" />
-          <text x="60" y="84" textAnchor="middle" fontSize="34" fontWeight="900" fill="var(--color-brand-ink)" fontFamily="inherit">{place}</text>
+          <text x="60" y={place > 9 ? 82 : 84} textAnchor="middle" fontSize={place > 9 ? 28 : 34} fontWeight="900" fill="var(--color-brand-ink)" fontFamily="inherit">{place}</text>
         </g>
       )}
     </svg>

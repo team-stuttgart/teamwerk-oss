@@ -131,7 +131,7 @@ func TestSaveSchedule_Platzierung(t *testing.T) {
 		wantPlace int
 	}{
 		{"Meister", "2026-09-20T20:00:00+02:00", intp(25), meister, 1, 1},
-		{"Platz 4 kein Event", "2026-09-20T20:00:00+02:00", intp(25), vierter, 0, 0},
+		{"Platz 4", "2026-09-20T20:00:00+02:00", intp(25), vierter, 1, 4},
 		{"Staffel offen", "2026-09-20T20:00:00+02:00", nil, meister, 0, 0},
 		{"Saisonende vor zwei Wochen", "2026-10-04T20:00:00+02:00", intp(25), meister, 0, 0},
 	}

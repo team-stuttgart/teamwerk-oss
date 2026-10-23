@@ -293,3 +293,12 @@ func TestSendAnnouncements_DerbyWirdUebergangen(t *testing.T) {
 		t.Errorf("Derby gemeldet: n=%d err=%v msgs=%v", n, err, rec.msgs)
 	}
 }
+
+// Platz 1–3 jubeln, ab Platz 4 nennt der Titel nur den Platz.
+func TestAnnouncement_TitelPlatzierung(t *testing.T) {
+	for place, want := range map[int]string{1: "Meister! Männer 2", 2: "Vizemeister! Männer 2", 3: "Platz 3! Männer 2", 7: "Platz 7: Männer 2"} {
+		if got := (Announcement{Kind: "placement", Place: place, Team: "Männer 2"}).Title(); got != want {
+			t.Errorf("Title(Platz %d) = %q, want %q", place, got, want)
+		}
+	}
+}

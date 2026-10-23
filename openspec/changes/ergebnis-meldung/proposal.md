@@ -32,14 +32,14 @@ ab, und `bwhv-spielberichte` schließt Benachrichtigungen ausdrücklich aus.
   Spielberichte (PDF), nicht mehr für Ergebnisse.
 - **Spezial-Events:** Ist eine Staffel abgeschlossen (alle Begegnungen mit Endstand) und
   steht eine eigene Mannschaft auf Platz 1, 2 oder 3, gibt es eine eigene Meldung
-  (Meister, Vizemeister, Platz 3) mit Pokal- bzw. Medaillengrafik im Modal. Gleiche
+  (Meister, Vizemeister, Platz 3, ab Platz 4 „Platz N“) mit Pokal-, Medaillen- bzw. Holzmedaillengrafik im Modal. Gleiche
   Zielgruppen und Schalter, einmal je Staffel und Mannschaft.
 - Nicht Teil dieses Changes: die Anzeigetafel als zusätzlicher, schnellerer Auslöser.
 
 ## Capabilities
 
 ### New Capabilities
-- `ergebnis-meldung`: Erkennen neuer Endstände eigener Begegnungen und der Platzierungen 1–3 am Saisonende, Zielgruppen
+- `ergebnis-meldung`: Erkennen neuer Endstände eigener Begegnungen und der Platzierung jeder eigenen Mannschaft am Saisonende, Zielgruppen
   „Meine Mannschaft"/„Alle Mannschaften", Push, Ergebnis-Modal mit Bestätigung,
   Opt-out-Schalter.
 

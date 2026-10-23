@@ -66,6 +66,15 @@ describe('GameResultsModal', () => {
     expect(screen.getByRole('region', { name: 'Vizemeister: wA1' })).toBeInTheDocument()
   })
 
+  test('ab Platz 4 Holzmedaille mit Nummer, ohne Konfetti und ohne Glückwunsch', () => {
+    renderModal([{ id: 7, kind: 'placement', scope: 'own', team: 'Männer 3', url: '/staffeln', isHome: true, place: 11, staffel: 'KL' }])
+    const card = screen.getByRole('region', { name: 'Platz 11: Männer 3' })
+    expect(card.querySelector('svg.ui-placement-graphic text')).toHaveTextContent('11')
+    expect(card.querySelector('.ui-confetti')).toBeNull()
+    expect(screen.getByText('Saisonabschluss')).toBeInTheDocument()
+    expect(screen.queryByText('Glückwunsch!')).toBeNull()
+  })
+
   test('Zeile springt zum Termin und schließt (bestätigt)', () => {
     const onClose = renderModal([result({})])
     fireEvent.click(screen.getByRole('button', { name: /^Sieg 28:24/ }))

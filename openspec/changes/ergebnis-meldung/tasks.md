@@ -43,6 +43,12 @@
 - [x] 6.2b Visualisierung im lokalen vBoard prüfen (Bildpaar klassisch/matchday für Modal, Platzierung, Profil).
 - [x] 6.2 `/verify-change`, `openspec validate ergebnis-meldung`, `make ui-vergleich FILTER=ergebnis` für Modal und Profil (beide Varianten).
 
+## 7. Platzierung für jeden Platz (Holzmedaille)
+
+- [x] 7.1 Migration `091`: `result_announcements` neu gebaut mit `place >= 1` statt `BETWEEN 1 AND 3`, `sqlite_sequence` übernommen (Wasserstand `game_result_acks.last_id`). Test `TestMigration091_PlatzAbVier` (Bestand, Zähler, Down).
+- [x] 7.2 Erkennung legt jeden Platz an; Push-Titel ab Platz 4 „Platz N: <Mannschaft>". Tests: Platz 4 → Zeile, `TestAnnouncement_TitelPlatzierung`.
+- [x] 7.3 Modal: Holzmedaille mit Platznummer ab Platz 4 (Token `--color-brand-medal-wood`), ohne Konfetti/Strahlenkranz, Titel „Saisonabschluss". Vitest: Platz 11.
+
 ## Workflow follow-up
 
 - Nach dem ersten Spielwochenende: `minuten_nach_anwurf` aus dem Log auswerten (D3) und Push-Menge „Alle Mannschaften" bewerten.

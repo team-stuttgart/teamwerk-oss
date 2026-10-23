@@ -86,7 +86,11 @@ var placeWord = map[int]string{1: "Meister", 2: "Vizemeister", 3: "Platz 3"}
 // Title und Body sind die Texte für Push und Event-Log.
 func (a Announcement) Title() string {
 	if a.Kind == "placement" {
-		return placeWord[a.Place] + "! " + a.Team
+		if w, ok := placeWord[a.Place]; ok {
+			return w + "! " + a.Team
+		}
+		// ab Platz 4 kein Jubel, nur der Stand am Saisonende
+		return fmt.Sprintf("Platz %d: %s", a.Place, a.Team)
 	}
 	return fmt.Sprintf("%s: %s", a.Team, a.score())
 }

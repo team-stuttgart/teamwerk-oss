@@ -676,6 +676,13 @@ def _():
     table_h2 = [{"Position": i + 1, "TeamName": t, "PointsPlus": p, "PointsMinus": 36 - p}
                 for i, (t, p) in enumerate((("TV Musterbach 2", 31), (me + " 2", 28), ("HSG Nordhausen 2", 22)))]
     db.execute("UPDATE bwhv_staffeln SET table_json=? WHERE id=?", (json.dumps(table_h2), st_h2))
+    # Holzmedaille: Herren 1 auf Platz 6
+    st_h1 = ins("bwhv_staffeln", season_id=season, code="M-KL-DEMO", name="Kreisliga Herren Demo",
+                org_id=216, period_id="demo")
+    table_h1 = [{"Position": i + 1, "TeamName": t, "PointsPlus": p, "PointsMinus": 36 - p}
+                for i, (t, p) in enumerate((("SG Beispielhausen", 30), ("TSV Probstadt", 27), ("HSG Nordhausen", 24),
+                                            ("TV Musterbach", 21), ("SV Nebenort", 19), (me, 17)))]
+    db.execute("UPDATE bwhv_staffeln SET table_json=? WHERE id=?", (json.dumps(table_h1), st_h1))
 
     db.execute("UPDATE games SET external_id=? WHERE id=?", ("J20261017", games["dj_p1"]))
     dj_bid = ins("bwhv_games", staffel_id=st_j, game_no="J20261017", sgid="", game_id=games["dj_p1"],
@@ -688,6 +695,7 @@ def _():
     ins("result_announcements", kind="placement", staffel_id=st_d, team_id=teams["d1"], team_name=me, place=1, notified_at=sent)
     ins("result_announcements", kind="placement", staffel_id=st_h2, team_id=teams["h2"], team_name=me + " 2", place=2, notified_at=sent)
     ins("result_announcements", kind="placement", staffel_id=st_j, team_id=teams["dj"], team_name=me, place=3, notified_at=sent)
+    ins("result_announcements", kind="placement", staffel_id=st_h1, team_id=teams["h1"], team_name=me, place=6, notified_at=sent)
     ins("result_announcements", kind="result", bwhv_game_id=h1_bid, game_id=games["h1_p3"], notified_at=sent)
     ins("result_announcements", kind="result", bwhv_game_id=d1_bid, game_id=games["d1_p2"], notified_at=sent)
     d1_draw = db.execute("SELECT id FROM bwhv_games WHERE game_id=?", (games["d1_p1"],)).fetchone()[0]
