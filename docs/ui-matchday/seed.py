@@ -654,7 +654,7 @@ def _():
     st_d = ins("bwhv_staffeln", season_id=season, code="F-LL-DEMO", name="Landesliga Damen Demo",
                org_id=216, period_id="demo")
     db.execute("UPDATE kader SET staffel=? WHERE id=?", ("F-LL-DEMO", kader["d1"]))
-    for dd, gid, h, g, hg, gg in (("2026-10-11", games["d1_p1"], "HSG Nordhausen", me, 21, 26),
+    for dd, gid, h, g, hg, gg in (("2026-10-11", games["d1_p1"], "HSG Nordhausen", me, 23, 23),
                                   ("2026-10-18", games["d1_p2"], me, "TSV Probstadt", 29, 23)):
         db.execute("UPDATE games SET external_id=? WHERE id=?", ("F" + dd.replace("-", ""), gid))
         ins("bwhv_games", staffel_id=st_d, game_no="F" + dd.replace("-", ""), sgid="", game_id=gid,
@@ -677,6 +677,11 @@ def _():
                 for i, (t, p) in enumerate((("TV Musterbach 2", 31), (me + " 2", 28), ("HSG Nordhausen 2", 22)))]
     db.execute("UPDATE bwhv_staffeln SET table_json=? WHERE id=?", (json.dumps(table_h2), st_h2))
 
+    db.execute("UPDATE games SET external_id=? WHERE id=?", ("J20261017", games["dj_p1"]))
+    dj_bid = ins("bwhv_games", staffel_id=st_j, game_no="J20261017", sgid="", game_id=games["dj_p1"],
+                 date="2026-10-17", time="14:00", home_team="TSV Probstadt", guest_team=me,
+                 home_goals=24, guest_goals=19, home_goals_ht=11, guest_goals_ht=10)
+
     h1_bid = db.execute("SELECT id FROM bwhv_games WHERE game_id=?", (games["h1_p3"],)).fetchone()[0]
     d1_bid = db.execute("SELECT id FROM bwhv_games WHERE game_id=?", (games["d1_p2"],)).fetchone()[0]
     sent = "2026-10-18 18:30:00"
@@ -684,7 +689,10 @@ def _():
     ins("result_announcements", kind="placement", staffel_id=st_h2, team_id=teams["h2"], team_name=me + " 2", place=2, notified_at=sent)
     ins("result_announcements", kind="placement", staffel_id=st_j, team_id=teams["dj"], team_name=me, place=3, notified_at=sent)
     ins("result_announcements", kind="result", bwhv_game_id=h1_bid, game_id=games["h1_p3"], notified_at=sent)
-    last = ins("result_announcements", kind="result", bwhv_game_id=d1_bid, game_id=games["d1_p2"], notified_at=sent)
+    ins("result_announcements", kind="result", bwhv_game_id=d1_bid, game_id=games["d1_p2"], notified_at=sent)
+    d1_draw = db.execute("SELECT id FROM bwhv_games WHERE game_id=?", (games["d1_p1"],)).fetchone()[0]
+    ins("result_announcements", kind="result", bwhv_game_id=d1_draw, game_id=games["d1_p1"], notified_at=sent)
+    last = ins("result_announcements", kind="result", bwhv_game_id=dj_bid, game_id=games["dj_p1"], notified_at=sent)
     for (uid,) in db.execute("SELECT id FROM users WHERE id <> ?", (fan,)).fetchall():
         ins("game_result_acks", user_id=uid, last_id=last)
     # Event-Log der Elternteil-Persona (Kind in der D-Jugend), wie es der Versand

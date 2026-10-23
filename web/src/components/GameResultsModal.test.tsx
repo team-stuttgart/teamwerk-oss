@@ -30,10 +30,17 @@ describe('GameResultsModal', () => {
     expect(screen.getByRole('dialog', { name: 'Neue Ergebnisse' })).toBeInTheDocument()
     const labels = screen.getAllByText(/Meine Mannschaft|Weitere Mannschaften/).map(e => e.textContent)
     expect(labels).toEqual(['Meine Mannschaft', 'Weitere Mannschaften'])
-    expect(screen.getByText('Sieg', { exact: false }).parentElement).toHaveTextContent('Sieg 28:24')
-    expect(screen.getByText('Niederlage', { exact: false }).parentElement).toHaveTextContent('Niederlage 20:22')
-    expect(screen.getAllByText('gegen TV Musterbach')).toHaveLength(2)
-    expect(screen.getByText(/^Männer 2 · Auswärts · /)).toBeInTheDocument()
+    const win = screen.getByRole('button', { name: 'Sieg 28:24: Männer 2 gegen TV Musterbach' })
+    expect(win).toHaveAttribute('data-outcome', 'win')
+    expect(win).toHaveTextContent('Auswärtsspiel')
+    // Auswärts: Gegner links (Heim), eigene Mannschaft rechts und markiert
+    const sides = Array.from(win.querySelectorAll('.ui-result-side')).map(e => e.textContent)
+    expect(sides).toEqual(['TV Musterbach', 'Männer 2'])
+    expect(win.querySelector('.ui-result-own')).toHaveTextContent('Männer 2')
+    expect(win.querySelector('.ui-result-board')).toHaveTextContent('24:28')
+    const loss = screen.getByRole('button', { name: 'Niederlage 20:22: Männer 1 gegen TV Musterbach' })
+    expect(loss).toHaveAttribute('data-outcome', 'loss')
+    expect(loss).toHaveTextContent('Kopf hoch')
   })
 
   test('Meisterschaft steht oben mit Pokal, der Titel gratuliert', () => {
@@ -46,7 +53,7 @@ describe('GameResultsModal', () => {
     expect(card).toHaveTextContent('Bezirksliga · 30:6 Punkte')
     expect(card.querySelector('[data-place="1"]') ?? card).toHaveAttribute('data-place', '1')
     // Reihenfolge: Platzierung vor der Ergebnisliste.
-    const order = Array.from(document.querySelectorAll('[data-place], .ui-row')).map(e => e.hasAttribute('data-place'))
+    const order = Array.from(document.querySelectorAll('[data-place], .ui-result-card')).map(e => e.hasAttribute('data-place'))
     expect(order[0]).toBe(true)
   })
 
@@ -61,9 +68,16 @@ describe('GameResultsModal', () => {
 
   test('Zeile springt zum Termin und schließt (bestätigt)', () => {
     const onClose = renderModal([result({})])
-    fireEvent.click(screen.getByText('gegen TV Musterbach'))
+    fireEvent.click(screen.getByRole('button', { name: /^Sieg 28:24/ }))
     expect(onClose).toHaveBeenCalled()
     expect(navigate).toHaveBeenCalledWith('/termine/spiel/1')
+  })
+
+  test('Unentschieden zeigt das Remis-Bild', () => {
+    renderModal([result({ outcome: 'draw', goalsFor: 25, goalsAgainst: 25 })])
+    const card = screen.getByRole('button', { name: /^Unentschieden 25:25/ })
+    expect(card).toHaveAttribute('data-outcome', 'draw')
+    expect(card.querySelector('svg.ui-outcome-graphic')).not.toBeNull()
   })
 
   test('Weiter schließt', () => {
