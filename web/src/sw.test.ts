@@ -149,3 +149,14 @@ describe('applyClickTarget (Handler-Pfad mit Fake-Clients)', () => {
     expect(match.navigate).toHaveBeenCalledWith('/dienste')
   })
 })
+
+describe('notifyClientsOfPush', () => {
+  test('jedes offene Fenster bekommt {type: push}', async () => {
+    const mod = await import('./sw')
+    const a = { postMessage: vi.fn() }
+    const b = { postMessage: vi.fn() }
+    mod.notifyClientsOfPush([a, b])
+    expect(a.postMessage).toHaveBeenCalledWith({ type: 'push' })
+    expect(b.postMessage).toHaveBeenCalledWith({ type: 'push' })
+  })
+})

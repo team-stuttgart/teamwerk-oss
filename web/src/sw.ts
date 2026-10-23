@@ -140,8 +140,17 @@ self.addEventListener('push', (event) => {
       if (badgePromise) tasks.push(badgePromise.catch(() => {}))
     }
   }
+  // Offene Fenster fragen ihre Ergebnis-Meldungen neu ab (Change ergebnis-meldung):
+  // der Cron-Abruf erreicht sie nicht per SSE, der Push schon.
+  tasks.push(self.clients.matchAll({ type: 'window' }).then(notifyClientsOfPush).catch(() => {}))
   event.waitUntil(Promise.all(tasks))
 })
+
+// Meldet einen eingegangenen Push an alle offenen Fenster. Exportiert und ohne
+// Service-Worker-Laufzeit testbar (wie resolveClickTarget).
+export function notifyClientsOfPush(clients: readonly { postMessage(msg: unknown): void }[]): void {
+  for (const c of clients) c.postMessage({ type: 'push' })
+}
 
 // Bis die Schrift selbst gehostet war, cachte der SW Google Fonts. Die Caches
 // installierter Clients räumt der nächste aktivierte SW ab.
