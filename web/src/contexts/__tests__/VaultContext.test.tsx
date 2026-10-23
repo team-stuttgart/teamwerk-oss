@@ -82,7 +82,9 @@ describe('VaultContext: Schlüssel-Caching ohne exportierbares Material', () => 
     mount()
     await unlockVault()
 
-    expect(captured).not.toBeNull()
+    // `captured` setzt ein Passiv-Effekt nach dem Commit; unter Last der vollen Suite
+    // sieht waitFor das DOM schon „unlocked", bevor der Effekt gelaufen ist.
+    await waitFor(() => expect(captured).not.toBeNull())
     expect(captured!.extractable).toBe(false)
     await expect(crypto.subtle.exportKey('pkcs8', captured!)).rejects.toBeDefined()
 
