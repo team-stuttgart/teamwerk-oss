@@ -687,6 +687,18 @@ def _():
     last = ins("result_announcements", kind="result", bwhv_game_id=d1_bid, game_id=games["d1_p2"], notified_at=sent)
     for (uid,) in db.execute("SELECT id FROM users WHERE id <> ?", (fan,)).fetchall():
         ins("game_result_acks", user_id=uid, last_id=last)
+    # Event-Log der Elternteil-Persona (Kind in der D-Jugend), wie es der Versand
+    # schreibt (Texte aus Announcement.Title/Body, Sammelmeldung aus sendBundled):
+    # eigene Platzierung einzeln, Vereins-Platzierung einzeln, Vereinsergebnisse gebündelt.
+    for cat, title, body, url, ago in (
+            ("ergebnisse_verein", "2 neue Ergebnisse",
+             "Herren männlich 1 – HSG Nordhausen 31:27 · Damen weiblich – TSV Probstadt 29:23", "/", "-3 hours"),
+            ("ergebnisse_verein", "Meister! Damen weiblich",
+             "Abschlusstabelle Landesliga Damen Demo · 33:3 Punkte", f"/staffeln?staffel={st_d}", "-2 hours"),
+            ("ergebnisse_eigene", "Platz 3! D-Jugend männlich",
+             "Abschlusstabelle Bezirksliga D-Jugend Demo · 13:7 Punkte", f"/staffeln?staffel={st_j}", "-1 hours")):
+        db.execute("INSERT INTO user_events (user_id, category, title, body, url, created_at) "
+                   "VALUES (?, ?, ?, ?, ?, datetime('now', ?))", (parent_u, cat, title, body, url, ago))
 
 
 ids["training"] = next((t for t, past, day in trainings if day.isoformat() == "2026-10-20"), None)

@@ -116,5 +116,7 @@ E.1 | fan-mobil      | /                                  | e-ergebnisse-modal
 E.1 | fan-mobil      | /                                  | e-ergebnisse-platz3      |                        | [data-place="3"]
 E.1 | fan-mobil      | /                                  | e-ergebnisse-platz2      |                        | [data-place="2"]
 E.1 | fan-mobil      | /                                  | e-ergebnisse-liste       |                        | .ui-results-group
+E.1 | fan-mobil      | /                                  | e-ergebnisse-verein      |                        | .ui-results-group + .ui-results-group
 E.1 | fan            | /                                  | e-ergebnisse-desktop
+E.3 | eltern-mobil   | /                                  | e-ereignisse-start       | Ereignisse             | div:has(> button[aria-controls="section-ereignisse"])
 E.2 | trainer-mobil  | /profil                            | e-profil-ergebnisse      | Sonstiges              | [data-card="ergebnisse"]
