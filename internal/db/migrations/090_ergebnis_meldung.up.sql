@@ -16,6 +16,10 @@ CREATE TABLE result_announcements (
     team_name     TEXT,
     place         INTEGER,
     created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    -- Versand beansprucht: gesetzt, bevor Push und Event-Log rausgehen. Erkennen
+    -- (im Abruf, gleiche Transaktion wie der Endstand) und Versenden (danach)
+    -- sind getrennt, damit ein Absturz dazwischen keine Meldung verliert.
+    notified_at   DATETIME,
     CHECK ((kind = 'result' AND bwhv_game_id IS NOT NULL AND game_id IS NOT NULL)
         OR (kind = 'placement' AND staffel_id IS NOT NULL AND team_id IS NOT NULL
             AND place BETWEEN 1 AND 3))
@@ -23,6 +27,7 @@ CREATE TABLE result_announcements (
 CREATE UNIQUE INDEX idx_result_announcements_placement
     ON result_announcements(staffel_id, team_id) WHERE kind = 'placement';
 CREATE INDEX idx_result_announcements_created ON result_announcements(created_at);
+CREATE INDEX idx_result_announcements_unsent ON result_announcements(id) WHERE notified_at IS NULL;
 
 CREATE TABLE game_result_acks (
     user_id  INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,

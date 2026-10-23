@@ -25,6 +25,14 @@ func (s *Store) SaveSchedule(ctx context.Context, staffelID int, sch *bwhv.Sched
 	}
 	defer func() { _ = tx.Rollback() }()
 
+	// Endstand VOR dem Upsert merken: danach ist er überschrieben, und ein
+	// erster Endstand wäre von einer Korrektur nicht mehr zu unterscheiden.
+	hadResult, err := resultsBefore(ctx, tx, staffelID)
+	if err != nil {
+		return 0, err
+	}
+	since := announceSince()
+
 	for _, g := range sch.Games {
 		gameID, err := lookupOwnGame(ctx, tx, g.GameNo)
 		if err != nil {
@@ -65,6 +73,14 @@ func (s *Store) SaveSchedule(ctx context.Context, staffelID int, sch *bwhv.Sched
 		if n, _ := res.RowsAffected(); n > 0 {
 			changed++
 		}
+		if g.Played() && !hadResult[g.GameNo] && g.Date >= since {
+			if err := announceResult(ctx, tx, staffelID, g.GameNo); err != nil {
+				return 0, err
+			}
+		}
+	}
+	if err := announcePlacements(ctx, tx, staffelID, sch.Table); err != nil {
+		return 0, err
 	}
 
 	tableJSON, err := json.Marshal(sch.Table)
