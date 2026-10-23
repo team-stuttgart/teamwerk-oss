@@ -1,6 +1,7 @@
 package gamestats
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
@@ -27,6 +28,27 @@ type Handler struct {
 	client  *bwhv.Client
 	reports *ReportStore
 	orgID   int
+	// announce versendet erkannte Ergebnis-Meldungen nach einem manuellen
+	// Abruf; die Komposition setzt ihn (WithAnnouncer), weil der Versand die
+	// Konfiguration braucht. nil = kein Versand (Tests ohne Push).
+	announce func(ctx context.Context) int
+}
+
+// WithAnnouncer setzt den Versand der Ergebnis-Meldungen (siehe Announcer).
+func (h *Handler) WithAnnouncer(fn func(ctx context.Context) int) *Handler {
+	h.announce = fn
+	return h
+}
+
+// announceAfterRun versendet Meldungen und stößt offene Sitzungen an, ihre
+// offenen Ergebnisse neu abzufragen.
+func (h *Handler) announceAfterRun(ctx context.Context) {
+	if h.announce == nil {
+		return
+	}
+	if h.announce(ctx) > 0 {
+		h.hub.Broadcast(EventResults)
+	}
 }
 
 // NewHandler liefert einen Handler.
@@ -416,6 +438,7 @@ func (h *Handler) PollNow(w http.ResponseWriter, r *http.Request) {
 		if res.Changed() {
 			h.hub.Broadcast(EventStaffeln)
 		}
+		h.announceAfterRun(ctx)
 	})
 	h.hub.Broadcast(EventStaffeln)
 	httpx.WriteJSON(w, http.StatusOK, map[string]string{"status": "gestartet", "staffel": st.Code})
@@ -483,6 +506,7 @@ func (h *Handler) SyncNow(w http.ResponseWriter, r *http.Request) {
 		if res.Changed() {
 			h.hub.Broadcast(EventStaffeln)
 		}
+		h.announceAfterRun(ctx)
 	})
 	h.hub.Broadcast(EventStaffeln)
 	httpx.WriteJSON(w, http.StatusOK, map[string]string{"status": "gestartet"})

@@ -394,7 +394,7 @@ func serve() {
 		MatchReports:   matchreports.NewHandler(database, hubInstance, cfg),
 		Scoreboard:     scoreboard.NewHandler(database, hubInstance),
 		GameStats: gamestats.NewHandler(database, hubInstance, bwhv.NewClient(),
-			gamestats.NewReportStore(cfg.BwhvReportDir), cfg.BwhvOrgID),
+			gamestats.NewReportStore(cfg.BwhvReportDir), cfg.BwhvOrgID).WithAnnouncer(gamestats.Announcer(database, cfg)),
 		Settings:            settings.NewHandler(database, settingsStore, hubInstance),
 		Instance:            instance.NewHandler(database, hubInstance, cfg),
 		SettingsStore:       settingsStore,

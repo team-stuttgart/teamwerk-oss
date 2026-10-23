@@ -158,3 +158,44 @@ func audienceByKader(db *sql.DB, keyColumn, label string, ids []int) []int {
 	}
 	return out
 }
+
+// ClubAudience liefert die Zielgruppe „Alle Mannschaften" einer
+// Ergebnis-Meldung (Change ergebnis-meldung): alle login-fähigen Konten ohne
+// `exclude` (die Zielgruppe „Meine Mannschaft", die Vorrang hat) und ohne
+// Nutzer, die für `ergebnisse_verein` Push UND Anzeige abgeschaltet haben.
+//
+// Anders als bei TeamAudience ist die Menge interessenbasiert: wer beide
+// Schalter abschaltet, den betrifft das Ergebnis einer fremden Mannschaft
+// nicht, und er bekommt deshalb auch keine Zeile im Event-Log. Konten
+// ausgetretener Mitglieder bleiben bewusst drin (Entscheidung im Change).
+func ClubAudience(db *sql.DB, exclude []int) []int {
+	rows, err := db.Query(`
+		SELECT u.id FROM users u
+		 WHERE u.can_login = 1
+		   AND NOT EXISTS (
+		       SELECT 1 FROM notification_preferences p
+		        WHERE p.user_id = u.id AND p.category = 'ergebnisse_verein'
+		          AND p.push_enabled = 0 AND p.display_enabled = 0)
+		 ORDER BY u.id`)
+	if err != nil {
+		slog.Error("notify.ClubAudience: query failed", "error", err)
+		return nil
+	}
+	defer rows.Close()
+	skip := make(map[int]bool, len(exclude))
+	for _, id := range exclude {
+		skip[id] = true
+	}
+	var out []int
+	for rows.Next() {
+		var id int
+		if err := rows.Scan(&id); err != nil {
+			slog.Error("notify.ClubAudience: scan failed", "error", err)
+			return out
+		}
+		if !skip[id] {
+			out = append(out, id)
+		}
+	}
+	return out
+}

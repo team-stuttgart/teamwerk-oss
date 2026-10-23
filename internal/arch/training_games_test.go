@@ -34,6 +34,7 @@ var gamesQueryRE = regexp.MustCompile(`(?i)\b(from|join)\s+games\b`)
 // planen oder anzeigen, nicht auswerten. Schlüssel = "<Datei unter internal/>:<Funktion>".
 // Jeder Eintrag MUSS auf eine real vorhandene, ungefilterte Abfrage zeigen.
 var trainingAllowlist = map[string]string{
+	"gamestats/announce_send.go:LoadAnnouncements": "Ergebnis-Meldung: liest nur Heim/Auswärts des schon gemeldeten Spiels; ein Trainingsspiel hat keine BWHV-Begegnung",
 	"attendance/matrix.go:loadMatrixEvents": "Zusagen-Matrix: Planung (wer kommt), keine Statistik",
 	"attendance/matrix.go:loadMatrixFacts":  "Zusagen-Matrix: Fakten zu den Terminen der Matrix",
 

@@ -11,6 +11,7 @@ import (
 	"database/sql"
 
 	"github.com/UlrichFrank/teamwerk-oss/internal/bwhv"
+	"github.com/UlrichFrank/teamwerk-oss/internal/notify"
 	"github.com/UlrichFrank/teamwerk-oss/internal/timez"
 )
 
@@ -106,6 +107,7 @@ func runPollTick(db *sql.DB, cfg *appconfig.Config, client *bwhv.Client, now tim
 			return
 		}
 		slog.Info("bwhv: Katalog-Lauf", "staffeln", res.Staffeln, "spiele_geaendert", res.GamesChanged)
+		announce(runCtx, db, cfg)
 		return
 	}
 
@@ -119,5 +121,31 @@ func runPollTick(db *sql.DB, cfg *appconfig.Config, client *bwhv.Client, now tim
 			"staffeln", res.Staffeln, "spiele_geaendert", res.GamesChanged,
 			"berichte_geparst", res.ReportsParsed, "berichte_fehlgeschlagen", res.ReportsFailed,
 			"spieler_zugeordnet", res.PlayersLinked)
+	}
+	announce(runCtx, db, cfg)
+}
+
+// announce versendet die im Lauf erkannten Ergebnis- und Platzierungs-
+// Meldungen. SYNCHRON mit notify.Send: der Cron-Prozess endet nach dem
+// letzten Job, ein SendAsync stürbe mit ihm (gleiche Falle wie der Lauf selbst).
+// Die Meldungen sind schon in der Transaktion des Spielplans angelegt; fällt
+// der Versand hier aus, holt ihn der nächste Lauf nach.
+func announce(ctx context.Context, db *sql.DB, cfg *appconfig.Config) {
+	Announcer(db, cfg)(ctx)
+}
+
+// Announcer liefert den Versand der Ergebnis-Meldungen über notify.Send. Im
+// Server (manueller Abruf) läuft er bereits in einem background.Go-Lauf.
+func Announcer(db *sql.DB, cfg *appconfig.Config) func(ctx context.Context) int {
+	return func(ctx context.Context) int {
+		n, err := SendAnnouncements(ctx, db, cfg, notify.Send)
+		if err != nil {
+			slog.Error("bwhv: Ergebnis-Meldungen nicht versandt", "error", err)
+			return 0
+		}
+		if n > 0 {
+			slog.Info("bwhv: Ergebnis-Meldungen versandt", "anzahl", n)
+		}
+		return n
 	}
 }

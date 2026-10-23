@@ -98,7 +98,7 @@ func buildHandlers(t *testing.T, database *sql.DB) (*app.Handlers, *hub.EventHub
 		MatchReports:   matchreports.NewHandler(database, hubInstance, cfg),
 		Scoreboard:     scoreboard.NewHandler(database, hubInstance),
 		GameStats: gamestats.NewHandler(database, hubInstance, bwhv.NewClient(),
-			gamestats.NewReportStore(cfg.BwhvReportDir), cfg.BwhvOrgID),
+			gamestats.NewReportStore(cfg.BwhvReportDir), cfg.BwhvOrgID).WithAnnouncer(gamestats.Announcer(database, cfg)),
 		// Media fehlte hier bis zur Objekt-Matrix: GET /api/media/{id} lief mit
 		// nil-Receiver in einen Panic (500) statt in das Objekt-Gate des Handlers.
 		Media:         media.NewHandler(database, t.TempDir()),

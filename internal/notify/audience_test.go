@@ -320,3 +320,27 @@ func TestTeamAudience_TrainerUndSpielerInEinerPerson(t *testing.T) {
 		t.Errorf("TeamAudience = %v, want genau [%d]", sorted(got), u)
 	}
 }
+
+// ClubAudience: alle login-fähigen Konten ohne die eigene Zielgruppe und ohne
+// Doppel-Opt-out für ergebnisse_verein; Nutzer ohne Präferenz sind drin.
+func TestClubAudience(t *testing.T) {
+	db := newTestDB(t)
+	uOwn := insertUser(t, db, "own@test.local")
+	uPlain := insertUser(t, db, "plain@test.local")
+	uPushOff := insertUser(t, db, "pushoff@test.local")
+	uBothOff := insertUser(t, db, "bothoff@test.local")
+	uNoLogin := insertUser(t, db, "nologin@test.local")
+	if _, err := db.Exec(`
+		INSERT INTO notification_preferences (user_id, category, push_enabled, display_enabled) VALUES
+			(?, 'ergebnisse_verein', 0, 1), (?, 'ergebnisse_verein', 0, 0)`, uPushOff, uBothOff); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`UPDATE users SET can_login = 0 WHERE id = ?`, uNoLogin); err != nil {
+		t.Fatal(err)
+	}
+	got := ClubAudience(db, []int{uOwn})
+	want := []int{uPlain, uPushOff}
+	if !equalIDs(got, want) {
+		t.Errorf("ClubAudience = %v, want %v", sorted(got), sorted(want))
+	}
+}

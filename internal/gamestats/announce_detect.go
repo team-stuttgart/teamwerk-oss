@@ -94,7 +94,7 @@ func announcePlacements(ctx context.Context, tx *sql.Tx, staffelID int, table []
 		  FROM bwhv_games bg
 		  JOIN games own ON own.id = bg.game_id
 		  JOIN game_teams gt ON gt.game_id = own.id
-		 WHERE bg.staffel_id = ?`, staffelID)
+		 WHERE bg.staffel_id = ? AND own.is_training = 0`, staffelID)
 	if err != nil {
 		return err
 	}
