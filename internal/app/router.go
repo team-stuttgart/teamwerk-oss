@@ -691,6 +691,11 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 			r.Get("/api/games/{id}/bwhv-report", h.GameStats.GetReportForOwnGame)
 			r.Get("/api/bwhv-reports/{id}/pdf", h.GameStats.GetReportPDF)
 			r.Get("/api/members/{id}/saisonstatistik", h.GameStats.GetMemberStats)
+			// Ergebnis-Modal (Change ergebnis-meldung): eigene offene Meldungen
+			// lesen und bestätigen; Ergebnisse eigener Mannschaften sind im
+			// ganzen Verein sichtbar wie die Staffeln selbst.
+			r.Get("/api/game-results/pending", h.GameStats.PendingResults)
+			r.Post("/api/game-results/ack", h.GameStats.AckResults)
 		}
 
 		// Admin only
