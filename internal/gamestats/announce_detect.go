@@ -70,18 +70,22 @@ func announcePlacements(ctx context.Context, tx *sql.Tx, staffelID int, table []
 	if len(table) == 0 {
 		return nil
 	}
-	var total, open int
+	// Offen ist eine Begegnung ohne Endstand, die noch kommt oder höchstens
+	// placementCatchUpDays zurückliegt (Endstand kann nachgereicht werden).
+	// Ältere ohne Endstand (spielfrei, abgesetzt, nie eingetragen) halten die
+	// Staffel nicht offen — sonst gäbe es zu ihr nie eine Platzierung.
+	// „Letzte Begegnung" ist die letzte MIT Endstand.
+	cutoff := clock().In(timez.Berlin()).AddDate(0, 0, -placementCatchUpDays).Format("2006-01-02")
+	var played, open int
 	var last sql.NullString
 	if err := tx.QueryRowContext(ctx, `
-		SELECT COUNT(*), COALESCE(SUM(CASE WHEN home_goals IS NULL OR guest_goals IS NULL THEN 1 ELSE 0 END), 0), MAX(date)
-		  FROM bwhv_games WHERE staffel_id = ?`, staffelID).Scan(&total, &open, &last); err != nil {
+		SELECT COALESCE(SUM(CASE WHEN home_goals IS NOT NULL AND guest_goals IS NOT NULL THEN 1 ELSE 0 END), 0),
+		       COALESCE(SUM(CASE WHEN (home_goals IS NULL OR guest_goals IS NULL) AND date >= ? THEN 1 ELSE 0 END), 0),
+		       MAX(CASE WHEN home_goals IS NOT NULL AND guest_goals IS NOT NULL THEN date END)
+		  FROM bwhv_games WHERE staffel_id = ?`, cutoff, staffelID).Scan(&played, &open, &last); err != nil {
 		return err
 	}
-	if total == 0 || open > 0 || !last.Valid {
-		return nil
-	}
-	cutoff := clock().In(timez.Berlin()).AddDate(0, 0, -placementCatchUpDays).Format("2006-01-02")
-	if dateOnly(last.String) < cutoff {
+	if played == 0 || open > 0 || !last.Valid || dateOnly(last.String) < cutoff {
 		return nil
 	}
 

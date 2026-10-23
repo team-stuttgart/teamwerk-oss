@@ -161,3 +161,32 @@ func TestSaveSchedule_Platzierung(t *testing.T) {
 		})
 	}
 }
+
+// Eine abgesetzte Begegnung ohne Endstand, die länger als CatchUpDays
+// zurückliegt, hält die Staffel nicht offen; eine von gestern schon.
+func TestSaveSchedule_PlatzierungTrotzAbgesetzterBegegnung(t *testing.T) {
+	meister := []bwhv.TableRow{{Position: 1, TeamName: "Wir 2"}}
+	for _, c := range []struct {
+		name, abgesetzt string
+		want            int
+	}{
+		{"abgesetzt vor einem Monat", "2026-08-20", 1},
+		{"offen von gestern", "2026-09-19", 0},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			fixClock(t, "2026-09-20T20:00:00+02:00")
+			db, s, seasonID, staffelID := newStaffel(t)
+			teamID := testutil.CreateTeam(t, db, "Männer 2")
+			ownGame(t, db, seasonID, teamID, "2026-09-13", "1", true)
+			ownGame(t, db, seasonID, teamID, "2026-09-20", "2", false)
+			sch := placementSchedule(intp(25), meister)
+			sch.Games = append(sch.Games, game("9", c.abgesetzt, "TV X", "TV Y", nil, nil))
+			if _, err := s.SaveSchedule(context.Background(), staffelID, sch); err != nil {
+				t.Fatal(err)
+			}
+			if n := announcements(t, db, "placement"); n != c.want {
+				t.Errorf("Platzierungen = %d, want %d", n, c.want)
+			}
+		})
+	}
+}

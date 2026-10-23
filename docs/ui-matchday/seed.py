@@ -149,6 +149,15 @@ def user(email, fn, ln, role="standard"):
                can_login=1, password_changed_at="2026-10-01 10:00:00")
 
 
+def read(conv, uid, upto, at):
+    """Lesestand bis Nachricht upto (Wasserstand + Lese-Marke, Migration 089)."""
+    from datetime import datetime, timezone
+    db.execute("UPDATE conversation_members SET last_read_message_id=? WHERE conversation_id=? AND user_id=?",
+               (upto, conv, uid))
+    unix = int(datetime.strptime(at, "%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc).timestamp())
+    ins("message_read_marks", conversation_id=conv, user_id=uid, up_to_message_id=upto, read_at=unix)
+
+
 def name_of(mid):
     return db.execute("SELECT first_name,last_name FROM members WHERE id=?", (mid,)).fetchone()
 
@@ -352,12 +361,12 @@ def _():
             (vorstand_u, "2026-10-19", "11:03", "Bitte bis Freitag zu- oder absagen.")]
     ids = []
     for s, day, hm, body in msgs:
-        mid = ins("messages", conversation_id=conv, sender_id=s, body=body, sent_at=ts(day, hm))
-        ids.append(mid)
-        for u in h1_users:
-            # Trainer hat die jüngsten drei Nachrichten noch nicht gelesen
-            if u != s and not (u == trainer_u and len(ids) > 5):
-                ins("message_reads", message_id=mid, user_id=u, read_at=ts(day, "20:00"))
+        ids.append(ins("messages", conversation_id=conv, sender_id=s, body=body, sent_at=ts(day, hm)))
+    # Lesestand als Wasserstand (Migration 089): alle haben alles gelesen, der
+    # Trainer die jüngsten drei Nachrichten noch nicht. Eine Lese-Marke je Leser.
+    for u in h1_users:
+        upto = ids[4] if u == trainer_u else ids[-1]
+        read(conv, u, upto, "2026-10-19 20:00")
     direct = ins("conversations", type="direct", created_by=vorstand_u, created_at=ts("2026-10-18", "12:00"))
     ins("conversation_members", conversation_id=direct, user_id=vorstand_u)
     ins("conversation_members", conversation_id=direct, user_id=trainer_u)
@@ -367,7 +376,7 @@ def _():
               body="Die Halle ist am 29.10. belegt, wir müssen das Training verlegen.")
     # erste Nachricht gelesen, die zweite nicht
     first = db.execute("SELECT MIN(id) FROM messages WHERE conversation_id=?", (direct,)).fetchone()[0]
-    ins("message_reads", message_id=first, user_id=trainer_u, read_at=ts("2026-10-18", "13:00"))
+    read(direct, trainer_u, first, "2026-10-18 13:00")
 
 
 # --- BWHV-Staffel (alles erfunden, kein Abruf beim Verband) -----------------
