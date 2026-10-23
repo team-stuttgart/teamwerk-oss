@@ -35,8 +35,9 @@ func (h *Handler) UpdateNotificationPreferences(w http.ResponseWriter, r *http.R
 	claims := auth.ClaimsFromCtx(r.Context())
 
 	var body map[string]struct {
-		Push  bool `json:"push"`
-		Email bool `json:"email"`
+		Push    bool  `json:"push"`
+		Email   bool  `json:"email"`
+		Display *bool `json:"display"` // nur Ergebnis-Kategorien; sonst ignoriert
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		http.Error(w, "bad request", http.StatusBadRequest)
@@ -70,13 +71,23 @@ func (h *Handler) UpdateNotificationPreferences(w http.ResponseWriter, r *http.R
 		if pref.Email {
 			emailVal = 1
 		}
+		// display bleibt beim Fehlen unverändert (bzw. Default an): ältere
+		// Clients schicken das Feld nicht und sollen den Schalter nicht kippen.
+		var displayVal any
+		if pref.Display != nil && push.HasDisplay(category) {
+			displayVal = 0
+			if *pref.Display {
+				displayVal = 1
+			}
+		}
 		_, err := tx.ExecContext(r.Context(), `
-			INSERT INTO notification_preferences (user_id, category, push_enabled, email_enabled)
-			VALUES (?, ?, ?, ?)
+			INSERT INTO notification_preferences (user_id, category, push_enabled, email_enabled, display_enabled)
+			VALUES (?, ?, ?, ?, COALESCE(?, 1))
 			ON CONFLICT(user_id, category) DO UPDATE SET
-			  push_enabled  = excluded.push_enabled,
-			  email_enabled = excluded.email_enabled`,
-			claims.UserID, category, pushVal, emailVal)
+			  push_enabled    = excluded.push_enabled,
+			  email_enabled   = excluded.email_enabled,
+			  display_enabled = COALESCE(?, notification_preferences.display_enabled)`,
+			claims.UserID, category, pushVal, emailVal, displayVal, displayVal)
 		if err != nil {
 			slog.Error("update notification preferences failed", "user", claims.UserID, "category", category, "error", err)
 			http.Error(w, "internal error", http.StatusInternalServerError)

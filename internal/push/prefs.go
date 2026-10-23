@@ -8,10 +8,36 @@ import (
 
 // ValidCategories is the single source of truth for notification_preferences
 // categories. It MUST stay in sync with the CHECK constraint on
-// notification_preferences.category (migration 026). Callers that persist a
+// notification_preferences.category (migration 090). Callers that persist a
 // category (e.g. the preferences PUT handler) validate against this set so an
 // unknown category is rejected before it hits the DB CHECK.
-var ValidCategories = []string{"games", "trainings", "duties", "duty_reminders", "carpooling", "membership", "chat", "operativ", "sonstiges"}
+var ValidCategories = []string{"games", "trainings", "duties", "duty_reminders", "carpooling", "membership", "chat", "operativ", "sonstiges", "ergebnisse_eigene", "ergebnisse_verein"}
+
+// DisplayCategories tragen neben Push einen Anzeige-Schalter (display_enabled):
+// das Ergebnis-Modal in der App. Für alle anderen Kategorien gibt es ihn nicht.
+var DisplayCategories = []string{"ergebnisse_eigene", "ergebnisse_verein"}
+
+// HasDisplay meldet, ob die Kategorie einen Anzeige-Schalter trägt.
+func HasDisplay(category string) bool {
+	for _, c := range DisplayCategories {
+		if c == category {
+			return true
+		}
+	}
+	return false
+}
+
+// DisplayEnabled liefert den Anzeige-Schalter eines Nutzers (Default an).
+func DisplayEnabled(db *sql.DB, userID int, category string) bool {
+	var enabled int
+	if err := db.QueryRow(
+		`SELECT display_enabled FROM notification_preferences WHERE user_id = ? AND category = ?`,
+		userID, category,
+	).Scan(&enabled); err != nil {
+		return true
+	}
+	return enabled == 1
+}
 
 // IsValidCategory reports whether category is a known notification category.
 func IsValidCategory(category string) bool {
@@ -80,15 +106,19 @@ func HasEmailEnabled(db *sql.DB, userID int, category string) bool {
 }
 
 // GetAllPreferences returns all notification preferences for a user as a map.
-// Categories without a row get their defaults (push=true, email=false).
+// Categories without a row get their defaults (push=true, email=false, und
+// display=true für die DisplayCategories).
 func GetAllPreferences(db *sql.DB, userID int) map[string]map[string]bool {
 	result := make(map[string]map[string]bool, len(ValidCategories))
 	for _, c := range ValidCategories {
 		result[c] = map[string]bool{"push": true, "email": false}
+		if HasDisplay(c) {
+			result[c]["display"] = true
+		}
 	}
 
 	rows, err := db.Query(
-		`SELECT category, push_enabled, email_enabled FROM notification_preferences WHERE user_id = ?`,
+		`SELECT category, push_enabled, email_enabled, display_enabled FROM notification_preferences WHERE user_id = ?`,
 		userID,
 	)
 	if err != nil {
@@ -98,12 +128,15 @@ func GetAllPreferences(db *sql.DB, userID int) map[string]map[string]bool {
 
 	for rows.Next() {
 		var category string
-		var pushEnabled, emailEnabled int
-		rows.Scan(&category, &pushEnabled, &emailEnabled)
+		var pushEnabled, emailEnabled, displayEnabled int
+		rows.Scan(&category, &pushEnabled, &emailEnabled, &displayEnabled)
 		if _, ok := result[category]; ok {
 			result[category] = map[string]bool{
 				"push":  pushEnabled == 1,
 				"email": emailEnabled == 1,
+			}
+			if HasDisplay(category) {
+				result[category]["display"] = displayEnabled == 1
 			}
 		}
 	}

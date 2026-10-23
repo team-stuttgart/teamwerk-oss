@@ -267,3 +267,48 @@ func TestSubscribe_FremderEndpoint_400(t *testing.T) {
 		t.Errorf("kein Abo darf gespeichert sein, gefunden %d", n)
 	}
 }
+
+// TestPreferences_ErgebnisseDisplay — die Ergebnis-Kategorien tragen einen
+// Anzeige-Schalter (Default an); PUT mit display:false persistiert, ein PUT
+// ohne display lässt ihn stehen, andere Kategorien bekommen kein display-Feld.
+func TestPreferences_ErgebnisseDisplay(t *testing.T) {
+	database := testutil.NewDB(t)
+	srv := prefsServer(t, database)
+	uid := testutil.CreateUser(t, database, "standard")
+	tok := testutil.Token(t, uid, "standard", nil)
+
+	get := func() map[string]map[string]bool {
+		t.Helper()
+		res := testutil.Get(t, srv, "/api/profile/notification-preferences", tok)
+		defer res.Body.Close()
+		var prefs map[string]map[string]bool
+		json.NewDecoder(res.Body).Decode(&prefs)
+		return prefs
+	}
+	prefs := get()
+	for _, c := range []string{"ergebnisse_eigene", "ergebnisse_verein"} {
+		if !prefs[c]["push"] || !prefs[c]["display"] {
+			t.Errorf("%s = %v, want push=true/display=true (Default)", c, prefs[c])
+		}
+	}
+	if _, ok := prefs["games"]["display"]; ok {
+		t.Errorf("games trägt display, soll es nicht")
+	}
+
+	put := func(body any) {
+		t.Helper()
+		res := testutil.Do(t, srv, http.MethodPut, "/api/profile/notification-preferences", tok, body)
+		res.Body.Close()
+		if res.StatusCode != http.StatusNoContent {
+			t.Fatalf("PUT status %d, want 204", res.StatusCode)
+		}
+	}
+	put(map[string]map[string]bool{"ergebnisse_verein": {"push": true, "display": false}})
+	if p := get()["ergebnisse_verein"]; !p["push"] || p["display"] {
+		t.Errorf("nach display:false = %v", p)
+	}
+	put(map[string]map[string]bool{"ergebnisse_verein": {"push": false}, "games": {"push": true}})
+	if p := get()["ergebnisse_verein"]; p["push"] || p["display"] {
+		t.Errorf("PUT ohne display hat den Schalter verändert: %v", p)
+	}
+}
