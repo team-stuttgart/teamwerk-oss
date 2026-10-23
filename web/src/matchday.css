@@ -1237,7 +1237,7 @@
 [data-ui='matchday'] .ui-placement .ui-confetti span { background: var(--color-brand-ink); }
 [data-ui='matchday'] .ui-placement .ui-confetti span:nth-child(4n + 3) { background: var(--color-brand-blue); }
 [data-ui='matchday'] .ui-placement .ui-confetti span:nth-child(4n) { background: var(--color-brand-white); }
-[data-ui='matchday'] .ui-result-card { --outcome-ball: var(--color-brand-white); }
+[data-ui='matchday'] .ui-result-card { --outcome-ball: var(--color-brand-white); --outcome-trophy: var(--color-brand-ink); }
 [data-ui='matchday'] .ui-result-headline { font: italic 900 2.25rem/0.9 var(--md-display); letter-spacing: -0.01em; }
 [data-ui='matchday'] .ui-result-board { font: italic 900 3rem/1 var(--md-display); }
 [data-ui='matchday'] .ui-result-side { font-family: var(--md-display); font-style: italic; font-weight: 800; text-transform: uppercase; font-size: 1rem; line-height: 1.1; }
