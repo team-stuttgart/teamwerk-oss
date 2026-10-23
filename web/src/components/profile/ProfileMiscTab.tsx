@@ -14,6 +14,30 @@ interface Pref {
 
 type Prefs = Record<Category, Pref>
 
+// Ergebnis-Meldungen (Change ergebnis-meldung): je Zielgruppe Push und Anzeige
+// (Modal in der App), kein E-Mail-Schalter.
+type ResultCategory = 'ergebnisse_eigene' | 'ergebnisse_verein'
+interface ResultPref {
+  push: boolean
+  display: boolean
+}
+type ResultPrefs = Record<ResultCategory, ResultPref>
+
+const resultDefaults: ResultPrefs = {
+  ergebnisse_eigene: { push: true, display: true },
+  ergebnisse_verein: { push: true, display: true },
+}
+
+const resultLabels: Record<ResultCategory, string> = {
+  ergebnisse_eigene: 'Meine Mannschaft',
+  ergebnisse_verein: 'Alle Mannschaften',
+}
+
+const resultDescriptions: Record<ResultCategory, string> = {
+  ergebnisse_eigene: 'Endstand und Platzierung am Saisonende der Mannschaften, in denen du oder dein Kind spielt oder die du trainierst.',
+  ergebnisse_verein: 'Endstände und Meisterschaften aller anderen Mannschaften des Vereins.',
+}
+
 const defaults: Prefs = {
   games: { push: true, email: false },
   trainings: { push: true, email: false },
@@ -50,6 +74,7 @@ export default function ProfileMiscTab() {
   // Eigenschaft „zählt als Spieler“ aus dem Token (Claim fx), kein Funktionsname.
   const isSpieler = user?.isPlayer === true
   const [prefs, setPrefs] = useState<Prefs>(defaults)
+  const [resultPrefs, setResultPrefs] = useState<ResultPrefs>(resultDefaults)
   const [changed, setChanged] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
@@ -75,6 +100,13 @@ export default function ProfileMiscTab() {
         }
       }
       setPrefs(loaded)
+      const loadedResults: ResultPrefs = { ...resultDefaults }
+      for (const cat of Object.keys(resultDefaults) as ResultCategory[]) {
+        if (r.data?.[cat]) {
+          loadedResults[cat] = { push: r.data[cat].push ?? true, display: r.data[cat].display ?? true }
+        }
+      }
+      setResultPrefs(loadedResults)
     }).catch(() => {})
     // Einmaliger Initial-Load (nur Mount).
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -95,6 +127,11 @@ export default function ProfileMiscTab() {
 
   const togglePush = (cat: Category) => {
     setPrefs(p => ({ ...p, [cat]: { ...p[cat], push: !p[cat].push } }))
+    setChanged(true)
+  }
+
+  const toggleResult = (cat: ResultCategory, field: keyof ResultPref) => {
+    setResultPrefs(p => ({ ...p, [cat]: { ...p[cat], [field]: !p[cat][field] } }))
     setChanged(true)
   }
 
@@ -126,7 +163,7 @@ export default function ProfileMiscTab() {
     setSaving(true)
     setError('')
     try {
-      await api.put('/profile/notification-preferences', prefs)
+      await api.put('/profile/notification-preferences', { ...prefs, ...resultPrefs })
       setSaved(true)
       setChanged(false)
       setTimeout(() => setSaved(false), 2000)
@@ -164,6 +201,38 @@ export default function ProfileMiscTab() {
                 enabled={prefs[cat].email}
                 onToggle={() => toggleEmail(cat)}
                 label={`E-Mail ${categoryLabels[cat]}`}
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className={`${CARD} overflow-hidden`}>
+        <div className="p-6 pb-2">
+          <h2 className={`${SECTION_TITLE} mb-1`}>Ergebnisse</h2>
+          <p className="text-xs text-brand-text-subtle mb-3">Push aufs Handy und Anzeige beim Öffnen der App, sobald ein Endstand feststeht.</p>
+          <div className="grid grid-cols-[1fr_auto_auto] items-center gap-x-6 gap-y-0 text-xs text-brand-text-muted uppercase mb-2 px-0">
+            <span />
+            <span className="text-center w-11">Push</span>
+            <span className="text-center w-11">Anzeige</span>
+          </div>
+        </div>
+        <div className="divide-y divide-brand-border-subtle">
+          {(Object.keys(resultDefaults) as ResultCategory[]).map(cat => (
+            <div key={cat} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-6 px-6 py-3">
+              <div>
+                <p className="text-sm font-medium text-brand-text">{resultLabels[cat]}</p>
+                <p className="text-xs text-brand-text-subtle mt-0.5">{resultDescriptions[cat]}</p>
+              </div>
+              <Toggle
+                enabled={resultPrefs[cat].push}
+                onToggle={() => toggleResult(cat, 'push')}
+                label={`Push Ergebnisse ${resultLabels[cat]}`}
+              />
+              <Toggle
+                enabled={resultPrefs[cat].display}
+                onToggle={() => toggleResult(cat, 'display')}
+                label={`Anzeige Ergebnisse ${resultLabels[cat]}`}
               />
             </div>
           ))}
