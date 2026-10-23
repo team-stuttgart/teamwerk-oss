@@ -16,7 +16,12 @@ Das System SHALL für Begegnungen ohne Vereinsbezug keine Ergebnis-Meldung anleg
 
 Die Meldung SHALL den Mannschaftsnamen in der Langform, den Gegner, den Endstand aus
 Sicht der eigenen Mannschaft, Heim/Auswärts und, sofern vorhanden, den Halbzeitstand
-enthalten. Ihr Sprungziel SHALL die Detailseite des Spieltermins sein.
+enthalten. Ihr Sprungziel SHALL für die Zielgruppe „Meine Mannschaft" die Detailseite des
+Spieltermins sein, für „Alle Mannschaften" die Staffel (den Termin sehen nur Kader, Eltern
+und Spielbetrieb).
+
+Das System SHALL einen Termin, an dem zwei eigene Mannschaften beteiligt sind, nicht
+melden, weil sich die Seiten nicht zuordnen lassen.
 
 #### Scenario: Erster Endstand löst eine Meldung aus
 - **WHEN** der Abruf für eine heutige eigene Begegnung erstmals den Endstand 28:24 speichert
@@ -33,6 +38,10 @@ enthalten. Ihr Sprungziel SHALL die Detailseite des Spieltermins sein.
 #### Scenario: Erstbefüllung meldet keine alten Spiele
 - **WHEN** der manuelle Komplettabruf Endstände für Begegnungen der letzten drei Monate erstmals speichert
 - **THEN** entsteht nur für Begegnungen von heute und gestern eine Ergebnis-Meldung
+
+#### Scenario: Vereinsfremdes Mitglied springt zur Staffel
+- **WHEN** ein Nutzer der Zielgruppe „Alle Mannschaften" die Meldung öffnet
+- **THEN** führt das Sprungziel zur Staffel, nicht zum Termin
 
 #### Scenario: Fremde Begegnung wird nicht gemeldet
 - **WHEN** eine Begegnung zweier fremder Vereine einen Endstand bekommt
@@ -99,6 +108,8 @@ Das System SHALL einem eingeloggten Nutzer die Ergebnis-Meldungen der letzten 48
 liefern, die er noch nicht bestätigt hat und für deren Zielgruppe er die Anzeige nicht
 abgeschaltet hat (`GET /api/game-results/pending`). Die Anzeige SHALL ohne gespeicherte
 Präferenz eingeschaltet sein.
+
+Hat der Nutzer alle offenen Meldungen ausgeblendet, SHALL die App sie still bestätigen.
 
 Das System SHALL dem Nutzer erlauben, alle bis zu einer Meldung gelieferten Ergebnisse als
 gesehen zu bestätigen (`POST /api/game-results/ack` mit der höchsten gesehenen ID). Die

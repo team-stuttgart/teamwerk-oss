@@ -216,3 +216,27 @@ last_id INTEGER NOT NULL)`.
 - **Rebuild von `user_events` und `notification_preferences`** während des Deploys:
   kleine Tabellen, Migration läuft vor dem Start. Kein Rückweg nötig, weil die
   Migrationen additiv sind.
+
+**Review (Architektur, UX, Performance, Sicherheit), Stand nach den Fixes:**
+- Behoben:
+  - Sprungziel je Zielgruppe (Termin nur für die eigene Mannschaft).
+  - Laden vor Beanspruchen, Meldungen best effort.
+  - Derby wird übergangen.
+  - Stille Bestätigung ausgeblendeter Meldungen.
+  - Epoche und Nachlauf im Hook.
+  - Ausgang als Screenreader-Text.
+  - Texte.
+  - Zielgruppen je Mannschaft bzw. je Lauf nur einmal.
+- Bewusst offen:
+  - Jeder Push (auch Chat) löst einen `/pending`-Abruf aus. Er ist billig, seit leere
+    Antworten bestätigt werden.
+  - SSE `game-results` geht nach einem manuellen Abruf an alle. Das ist selten und nur ein
+    Abruf je Sitzung.
+  - Antippen außerhalb des Modals bestätigt, wie bei jedem `Sheet`.
+- Ungeprüft:
+  - Ob Handball4All spielfreie oder abgesetzte Begegnungen ohne Endstand im Spielplan
+    behält. Dann gälte die Staffel nie als abgeschlossen, und es gäbe keine
+    Platzierungs-Meldung.
+  - Prüfen am ersten echten Saisonende.
+- Sicherheit: kein Befund. Ergebnisse eigener Mannschaften sind öffentliche Verbandsdaten
+  und über `/staffeln` ohnehin vereinsweit sichtbar. Ack ist gekappt und monoton.

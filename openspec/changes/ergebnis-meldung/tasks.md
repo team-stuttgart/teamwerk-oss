@@ -39,9 +39,9 @@
 ## 6. Doku und Verifikation
 
 - [x] 6.1 `docs/agent/domains/bwhv.md` („keine Benachrichtigung" nur noch für Spielberichte, Ergebnis-Fenster), `docs/agent/domains/benachrichtigungen.md` (Zielgruppen, interessenbasierter Log, Bündelung, Cron-Versand), Index in `06-gotchas.md`.
-- [ ] 6.2a Review: Architektur (Gates, Paketgrenzen), UX (Modal-Fluss, Mobile 375 px), Performance (Abfragen je Lauf, Index-Nutzung), Sicherheit (Objektrechte, keine fremden Daten im Feed). Befunde beheben oder begründet festhalten.
+- [x] 6.2a Review: Architektur (Gates, Paketgrenzen), UX (Modal-Fluss, Mobile 375 px), Performance (Abfragen je Lauf, Index-Nutzung), Sicherheit (Objektrechte, keine fremden Daten im Feed). Befunde beheben oder begründet festhalten.
 - [x] 6.2b Visualisierung im lokalen vBoard prüfen (Bildpaar klassisch/matchday für Modal, Platzierung, Profil).
-- [ ] 6.2 `/verify-change`, `openspec validate ergebnis-meldung`, `make ui-vergleich FILTER=ergebnis` für Modal und Profil (beide Varianten).
+- [x] 6.2 `/verify-change`, `openspec validate ergebnis-meldung`, `make ui-vergleich FILTER=ergebnis` für Modal und Profil (beide Varianten).
 
 ## Workflow follow-up
 
