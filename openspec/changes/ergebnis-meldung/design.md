@@ -233,9 +233,14 @@ last_id INTEGER NOT NULL)`.
   - SSE `game-results` geht nach einem manuellen Abruf an alle. Das ist selten und nur ein
     Abruf je Sitzung.
   - Antippen außerhalb des Modals bestätigt, wie bei jedem `Sheet`.
-- Nachgezogen: Begegnungen ohne Endstand, die länger als `CatchUpDays` zurückliegen
+- Nachgezogen: Begegnungen ohne Endstand, die länger als 21 Tage (`placementAbandonDays`) zurückliegen
   (spielfrei, abgesetzt), halten eine Staffel nicht mehr offen; „letzte Begegnung" ist
   die letzte mit Endstand. Ob Handball4All solche Begegnungen im Spielplan behält, ist
   damit unerheblich.
+- Gegenprüfung der Fixes (zweiter Agent), daraus nachgezogen:
+  - Derbys werden schon beim Erkennen ausgeschlossen (keine offene Zeile, kein Log je Abruf).
+  - Eigenes Termin-Ziel nur, wenn `auth.UserCanSeeGame` den Termin zeigt, sonst Staffel.
+  - Fehler beim Beanspruchen überspringt nur diese Meldung.
+  - Der Hook filtert lokal bestätigte Meldungen (Flackern nach dem Schließen).
 - Sicherheit: kein Befund. Ergebnisse eigener Mannschaften sind öffentliche Verbandsdaten
   und über `/staffeln` ohnehin vereinsweit sichtbar. Ack ist gekappt und monoton.

@@ -17,6 +17,13 @@ var clock = time.Now
 // Einrichtung einer Staffel, deren Saison längst vorbei ist, deren Abschluss.
 const placementCatchUpDays = CatchUpDays
 
+// placementAbandonDays: erst nach so vielen Tagen gilt eine Begegnung ohne
+// Endstand als abgesetzt und hält die Staffel nicht mehr offen. Deutlich länger
+// als CatchUpDays, weil ein Urteil der Spielleitung oder ein verspätet
+// eingetragenes Ergebnis Tage dauern kann — eine Platzierung auf einer
+// vorläufigen Tabelle ließe sich nicht zurücknehmen.
+const placementAbandonDays = 21
+
 // announceSince ist das früheste Spieldatum, dessen erster Endstand noch
 // gemeldet wird: gestern (Berlin). Ältere Endstände kommen beim ersten Abruf
 // einer Staffel oder beim manuellen Komplettabruf auf einmal herein; sie zu
@@ -49,12 +56,15 @@ func resultsBefore(ctx context.Context, tx *sql.Tx, staffelID int) (map[string]b
 // Begegnung an — nur mit Vereinsbezug (game_id), höchstens einmal
 // (bwhv_game_id UNIQUE). Der Bezug kommt aus der gespeicherten Zeile, nicht
 // aus dem Lookup dieses Laufs: game_id bleibt per COALESCE erhalten, auch wenn
-// external_id inzwischen fehlt.
+// external_id inzwischen fehlt. Ein Termin mit zwei eigenen Mannschaften
+// (Vereinsderby) wird nicht gemeldet: welche Seite welche ist, verrät
+// games.is_home nicht.
 func announceResult(ctx context.Context, tx *sql.Tx, staffelID int, gameNo string) error {
 	_, err := tx.ExecContext(ctx, `
 		INSERT OR IGNORE INTO result_announcements (kind, bwhv_game_id, game_id)
 		SELECT 'result', id, game_id FROM bwhv_games
-		 WHERE staffel_id = ? AND game_no = ? AND game_id IS NOT NULL`, staffelID, gameNo)
+		 WHERE staffel_id = ? AND game_no = ? AND game_id IS NOT NULL
+		   AND (SELECT COUNT(*) FROM game_teams gt WHERE gt.game_id = bwhv_games.game_id) = 1`, staffelID, gameNo)
 	return err
 }
 
@@ -71,18 +81,19 @@ func announcePlacements(ctx context.Context, tx *sql.Tx, staffelID int, table []
 		return nil
 	}
 	// Offen ist eine Begegnung ohne Endstand, die noch kommt oder höchstens
-	// placementCatchUpDays zurückliegt (Endstand kann nachgereicht werden).
+	// placementAbandonDays zurückliegt (Endstand kann nachgereicht werden).
 	// Ältere ohne Endstand (spielfrei, abgesetzt, nie eingetragen) halten die
 	// Staffel nicht offen — sonst gäbe es zu ihr nie eine Platzierung.
 	// „Letzte Begegnung" ist die letzte MIT Endstand.
 	cutoff := clock().In(timez.Berlin()).AddDate(0, 0, -placementCatchUpDays).Format("2006-01-02")
+	abandoned := clock().In(timez.Berlin()).AddDate(0, 0, -placementAbandonDays).Format("2006-01-02")
 	var played, open int
 	var last sql.NullString
 	if err := tx.QueryRowContext(ctx, `
 		SELECT COALESCE(SUM(CASE WHEN home_goals IS NOT NULL AND guest_goals IS NOT NULL THEN 1 ELSE 0 END), 0),
 		       COALESCE(SUM(CASE WHEN (home_goals IS NULL OR guest_goals IS NULL) AND date >= ? THEN 1 ELSE 0 END), 0),
 		       MAX(CASE WHEN home_goals IS NOT NULL AND guest_goals IS NOT NULL THEN date END)
-		  FROM bwhv_games WHERE staffel_id = ?`, cutoff, staffelID).Scan(&played, &open, &last); err != nil {
+		  FROM bwhv_games WHERE staffel_id = ?`, abandoned, staffelID).Scan(&played, &open, &last); err != nil {
 		return err
 	}
 	if played == 0 || open > 0 || !last.Valid || dateOnly(last.String) < cutoff {

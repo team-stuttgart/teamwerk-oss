@@ -23,6 +23,9 @@ export function useGameResults() {
   const inFlight = useRef(false)
   const again = useRef(false)
   const rerun = useRef<() => void>(() => {})
+  // Bis hierhin lokal bestätigt: ein Abruf, der nach dem Schließen startet, aber
+  // vor der Bestätigung beim Server ankommt, bringt sonst dieselben Meldungen zurück.
+  const ackedUpTo = useRef(0)
 
   const refresh = useCallback(() => {
     if (userId === null) return
@@ -35,10 +38,14 @@ export function useGameResults() {
       .then(p => {
         if (started !== epoch.current) return
         latest.current = p.latestId
-        setItems(p.items)
+        const fresh = p.items.filter(i => i.id > ackedUpTo.current)
+        setItems(fresh)
         // Nur ausgeblendete Meldungen (Anzeige-Schalter aus): still bestätigen,
         // sonst stünden sie 48 h bei jedem Abruf erneut zur Prüfung an.
-        if (p.items.length === 0 && p.latestId > 0) ackResults(p.latestId).catch(() => {})
+        if (p.items.length === 0 && p.latestId > ackedUpTo.current) {
+          ackedUpTo.current = p.latestId
+          ackResults(p.latestId).catch(() => {})
+        }
       })
       .catch(() => {})
       .finally(() => {
@@ -70,6 +77,7 @@ export function useGameResults() {
   const dismiss = useCallback(() => {
     epoch.current++
     const upTo = latest.current
+    ackedUpTo.current = Math.max(ackedUpTo.current, upTo)
     setItems([])
     ackResults(upTo).catch(() => {})
   }, [])

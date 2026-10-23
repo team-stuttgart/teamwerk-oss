@@ -159,8 +159,9 @@ bestimmt werden.
 Das System SHALL eine Platzierungs-Meldung anlegen, wenn eine Staffel mit Vereinsbezug
 abgeschlossen ist und eine eigene Mannschaft in der Abschlusstabelle auf Platz 1, 2
 oder 3 steht. Abgeschlossen ist eine Staffel, wenn keine Begegnung ohne Endstand mehr aussteht;
-eine Begegnung ohne Endstand, die länger als drei Tage zurückliegt (spielfrei,
-abgesetzt), zählt nicht als ausstehend.
+eine Begegnung ohne Endstand, die länger als 21 Tage zurückliegt (spielfrei,
+abgesetzt), zählt nicht als ausstehend. Kürzer zurückliegende halten die Staffel offen,
+weil ein Endstand oder Urteil nachgereicht werden kann.
 
 Das System SHALL je Staffel und Mannschaft höchstens eine Platzierungs-Meldung anlegen.
 Für Staffeln, deren letzte Begegnung mehr als drei Tage zurückliegt, SHALL es keine

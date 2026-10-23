@@ -105,8 +105,15 @@ func (h *Handler) PendingResults(w http.ResponseWriter, r *http.Request) {
 		if (scope == "own" && !showOwn) || (scope == "club" && !showClub) {
 			continue
 		}
+		// Den Termin sieht nicht jeder aus der Empfängermenge (etwa Stab ohne
+		// Spielbetriebs-Recht, auth.UserCanSeeGame); wer ihn nicht sieht, springt
+		// zur Staffel statt auf eine 404.
 		if scope == "club" {
 			a.URL = a.ClubURL
+		} else if a.Kind == "result" {
+			if ok, err := auth.UserCanSeeGame(ctx, db, uid, a.GameID); err != nil || !ok {
+				a.URL = a.ClubURL
+			}
 		}
 		resp.Items = append(resp.Items, pendingItem{Announcement: a, Scope: scope, Outcome: a.Outcome()})
 	}

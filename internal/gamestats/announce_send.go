@@ -44,6 +44,7 @@ type Announcement struct {
 	Kind    string `json:"kind"` // "result" | "placement"
 	Team    string `json:"team"`
 	TeamIDs []int  `json:"-"`
+	GameID  int    `json:"-"`
 	// URL ist das Sprungziel für die eigene Mannschaft (Termin-Detail); ClubURL
 	// das für alle übrigen (Staffel): den Termin sehen nur Kader, Eltern und
 	// Spielbetrieb (auth.UserCanSeeGame), die Staffel der ganze Verein.
@@ -181,6 +182,7 @@ func LoadAnnouncements(ctx context.Context, db *sql.DB, ids []int64) ([]Announce
 				continue
 			}
 		} else {
+			a.GameID = r.gameID
 			a.URL = "/termine/spiel/" + strconv.Itoa(r.gameID)
 			a.TeamIDs = gameTeamIDs(ctx, db, r.gameID)
 			if len(a.TeamIDs) > 1 {
@@ -299,7 +301,9 @@ func SendAnnouncements(ctx context.Context, db *sql.DB, cfg *appconfig.Config, s
 		res, err := db.ExecContext(ctx,
 			`UPDATE result_announcements SET notified_at = CURRENT_TIMESTAMP WHERE id = ? AND notified_at IS NULL`, a.ID)
 		if err != nil {
-			return 0, err
+			// Bereits beanspruchte Meldungen trotzdem versenden; diese bleibt offen.
+			slog.Error("gamestats: Meldung nicht beanspruchbar", "announcement", a.ID, "error", err)
+			continue
 		}
 		if n, _ := res.RowsAffected(); n == 1 {
 			anns = append(anns, a)

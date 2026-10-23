@@ -74,6 +74,17 @@ describe('useGameResults', () => {
     expect(result.current.items).toHaveLength(0)
   })
 
+  test('Abruf nach dem Schließen bringt bestätigte Meldungen nicht zurück', async () => {
+    mockGet.mockResolvedValue({ data: { items: [item], latestId: 3 } })
+    mockPost.mockResolvedValue({})
+    const { result } = renderHook(() => useGameResults())
+    await waitFor(() => expect(result.current.items).toHaveLength(1))
+    act(() => result.current.dismiss())
+    act(() => liveHandler?.('game-results'))
+    await waitFor(() => expect(mockGet).toHaveBeenCalledTimes(2))
+    expect(result.current.items).toHaveLength(0)
+  })
+
   test('Auslöser während eines Abrufs wird nachgeholt', async () => {
     let resolve: (v: unknown) => void = () => {}
     mockGet.mockReturnValueOnce(new Promise(r => { resolve = r }))

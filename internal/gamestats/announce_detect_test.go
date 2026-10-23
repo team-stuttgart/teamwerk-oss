@@ -172,6 +172,7 @@ func TestSaveSchedule_PlatzierungTrotzAbgesetzterBegegnung(t *testing.T) {
 	}{
 		{"abgesetzt vor einem Monat", "2026-08-20", 1},
 		{"offen von gestern", "2026-09-19", 0},
+		{"Urteil steht seit zehn Tagen aus", "2026-09-10", 0},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			fixClock(t, "2026-09-20T20:00:00+02:00")

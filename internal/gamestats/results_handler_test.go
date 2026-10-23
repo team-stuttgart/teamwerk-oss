@@ -69,6 +69,9 @@ func TestPendingResults_EigeneZuerstUndBestaetigen(t *testing.T) {
 		t.Errorf("erstes Item = %+v, want eigene Meisterschaft", p.Items[0])
 	}
 	r := p.Items[1]
+	if !strings.HasPrefix(r.URL, "/termine/spiel/") {
+		t.Errorf("eigenes Ergebnis verlinkt %q, want Termin", r.URL)
+	}
 	if r.Kind != "result" || r.Outcome != "win" || *r.GoalsFor != 25 || *r.GoalsAgnst != 20 || r.IsHome {
 		t.Errorf("Ergebnis = %+v, want Auswärtssieg 25:20", r)
 	}
