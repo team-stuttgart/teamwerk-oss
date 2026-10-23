@@ -5,7 +5,8 @@ import { Member, Parent, Phone, Visibility, ChangeDraft } from '../../pages/Prof
 import { UserContact } from '../../pages/ChildProfilePage'
 import ImageCropModal from '../ImageCropModal'
 import Toggle from '../Toggle'
-import { BTN_PRIMARY, BTN_PRIMARY_SPLIT_CARET, BTN_PRIMARY_SPLIT_MAIN, CARD, INPUT, LABEL } from '../../lib/buttonStyles'
+import { ListRow } from '../ui'
+import { BTN_PRIMARY, BTN_SECONDARY, BTN_PRIMARY_SPLIT_CARET, BTN_PRIMARY_SPLIT_MAIN, CARD, INPUT, LABEL } from '../../lib/buttonStyles'
 import { MENU_ITEM_DANGER, SECTION_TITLE, SUBSECTION_TITLE } from '../../lib/typography'
 
 interface Props {
@@ -401,42 +402,41 @@ export default function ProfileProfilTab({
         <h2 className={`${SECTION_TITLE} mb-4`}>Telefonnummern</h2>
         <div className="space-y-3">
           {phones.length > 0 && (
-            <div className="space-y-2">
+            <div className="border border-brand-border-subtle rounded-lg overflow-hidden">
               {phones.map(p => (
-                <div key={p.id} className="flex items-center justify-between border border-brand-border-subtle rounded-lg px-4 py-2 text-sm">
-                  <div>
-                    {p.label && <span className="text-brand-text-muted mr-2">{p.label}:</span>}
-                    <span className="font-mono">{p.number}</span>
-                  </div>
-                  <button onClick={() => handleDeletePhone(p.id)} aria-label="Telefonnummer entfernen" className="text-brand-text-subtle hover:text-brand-danger transition-colors"><X className="w-4 h-4" /></button>
-                </div>
+                <ListRow
+                  key={p.id}
+                  title={<span className="tabular-nums">{p.number}</span>}
+                  subtitle={p.label || undefined}
+                  trailing={<button onClick={() => handleDeletePhone(p.id)} aria-label="Telefonnummer entfernen" className="p-1 text-brand-text-subtle hover:text-brand-danger transition-colors"><X className="w-4 h-4" /></button>}
+                />
               ))}
             </div>
           )}
           {showAddPhone ? (
-            <div className="border border-brand-border-subtle rounded-lg p-3 space-y-2">
-              <div className="flex gap-2">
-                <div className="flex-1">
-                  <label className="block text-xs text-brand-text-muted mb-1">Bezeichnung</label>
+            <div className="border border-brand-border-subtle rounded-lg p-3 space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className={LABEL}>Bezeichnung</label>
                   <input
                     list="phone-label-suggestions"
                     value={newPhone.label}
                     onChange={e => setNewPhone({ ...newPhone, label: e.target.value })}
                     placeholder="z.B. Mobil"
-                    className="w-full border border-brand-border rounded-sm px-2 py-1.5 text-sm"
+                    className={inputCls}
                   />
                   <datalist id="phone-label-suggestions">
                     {PHONE_LABEL_SUGGESTIONS.map(s => <option key={s} value={s} />)}
                   </datalist>
                 </div>
-                <div className="flex-1">
-                  <label className="block text-xs text-brand-text-muted mb-1">Nummer</label>
+                <div>
+                  <label className={LABEL}>Nummer</label>
                   <input
                     type="tel"
                     value={newPhone.number}
                     onChange={e => setNewPhone({ ...newPhone, number: e.target.value })}
                     placeholder="+49 30 …"
-                    className="w-full border border-brand-border rounded-sm px-2 py-1.5 text-sm"
+                    className={inputCls}
                   />
                 </div>
               </div>
@@ -450,15 +450,15 @@ export default function ProfileProfilTab({
                 </button>
                 <button
                   onClick={() => { setShowAddPhone(false); setNewPhone({ label: '', number: '' }) }}
-                  className="text-sm text-brand-text-muted hover:text-brand-text px-2"
+                  className={BTN_SECONDARY}
                 >
                   Abbrechen
                 </button>
               </div>
             </div>
           ) : (
-            <button onClick={() => setShowAddPhone(true)} className="inline-flex items-center gap-1 text-sm text-brand-blue underline hover:text-brand-ink">
-              <Plus className="w-3.5 h-3.5" />Nummer hinzufügen
+            <button onClick={() => setShowAddPhone(true)} className={`${BTN_SECONDARY} inline-flex items-center gap-1.5`}>
+              <Plus className="w-4 h-4" />Nummer hinzufügen
             </button>
           )}
         </div>
