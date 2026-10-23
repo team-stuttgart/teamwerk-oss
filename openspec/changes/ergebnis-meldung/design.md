@@ -233,10 +233,9 @@ last_id INTEGER NOT NULL)`.
   - SSE `game-results` geht nach einem manuellen Abruf an alle. Das ist selten und nur ein
     Abruf je Sitzung.
   - Antippen außerhalb des Modals bestätigt, wie bei jedem `Sheet`.
-- Ungeprüft:
-  - Ob Handball4All spielfreie oder abgesetzte Begegnungen ohne Endstand im Spielplan
-    behält. Dann gälte die Staffel nie als abgeschlossen, und es gäbe keine
-    Platzierungs-Meldung.
-  - Prüfen am ersten echten Saisonende.
+- Nachgezogen: Begegnungen ohne Endstand, die länger als `CatchUpDays` zurückliegen
+  (spielfrei, abgesetzt), halten eine Staffel nicht mehr offen; „letzte Begegnung" ist
+  die letzte mit Endstand. Ob Handball4All solche Begegnungen im Spielplan behält, ist
+  damit unerheblich.
 - Sicherheit: kein Befund. Ergebnisse eigener Mannschaften sind öffentliche Verbandsdaten
   und über `/staffeln` ohnehin vereinsweit sichtbar. Ack ist gekappt und monoton.

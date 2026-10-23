@@ -158,8 +158,9 @@ bestimmt werden.
 
 Das System SHALL eine Platzierungs-Meldung anlegen, wenn eine Staffel mit Vereinsbezug
 abgeschlossen ist und eine eigene Mannschaft in der Abschlusstabelle auf Platz 1, 2
-oder 3 steht. Abgeschlossen ist eine Staffel, wenn jede gespeicherte Begegnung einen
-Endstand trägt.
+oder 3 steht. Abgeschlossen ist eine Staffel, wenn keine Begegnung ohne Endstand mehr aussteht;
+eine Begegnung ohne Endstand, die länger als drei Tage zurückliegt (spielfrei,
+abgesetzt), zählt nicht als ausstehend.
 
 Das System SHALL je Staffel und Mannschaft höchstens eine Platzierungs-Meldung anlegen.
 Für Staffeln, deren letzte Begegnung mehr als drei Tage zurückliegt, SHALL es keine
@@ -176,6 +177,10 @@ anlegen.
 #### Scenario: Staffel noch nicht abgeschlossen
 - **WHEN** die eigene Mannschaft auf Platz 1 steht, aber noch eine Begegnung der Staffel ohne Endstand ist
 - **THEN** entsteht keine Platzierungs-Meldung
+
+#### Scenario: Abgesetzte Begegnung hält die Staffel nicht offen
+- **WHEN** die letzte Begegnung gespielt ist und eine abgesetzte Begegnung von vor einem Monat keinen Endstand trägt
+- **THEN** entsteht die Platzierungs-Meldung
 
 #### Scenario: Wiederholter Abruf
 - **WHEN** eine abgeschlossene Staffel erneut abgerufen wird
