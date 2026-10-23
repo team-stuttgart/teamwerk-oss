@@ -1202,3 +1202,39 @@
   [data-ui='matchday'] .ui-hero-meta { margin-top: 0; }
   [data-ui='matchday'] .ui-hero .ui-btn { min-height: 40px; }
 }
+/* ---------- Ergebnis-Modal (Change ergebnis-meldung) ---------- */
+/* Platzierung wie der Start-Hero: Hallenboden in Akzent mit Spielfeldlinien,
+   Ink-Schrift, Pokal als Ink-Silhouette (Gold wäre auf dem Akzent unsichtbar). */
+[data-ui='matchday'] .ui-placement {
+  background: var(--color-brand-accent);
+  color: var(--color-brand-ink);
+  isolation: isolate;
+}
+[data-ui='matchday'] .ui-placement[data-place='1'] { --color-brand-medal-gold: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-placement::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: color-mix(in srgb, var(--color-brand-ink) 22%, transparent);
+  -webkit-mask: var(--md-court) center bottom / max(100%, 375px) auto no-repeat;
+  mask: var(--md-court) center bottom / max(100%, 375px) auto no-repeat;
+}
+[data-ui='matchday'] .ui-placement::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: -1px;
+  height: 18px;
+  background: var(--color-brand-white);
+  clip-path: polygon(0 100%, 100% 0, 100% 100%);
+}
+[data-ui='matchday'] .ui-placement-label {
+  font: italic 900 3rem/0.9 var(--md-display);
+  letter-spacing: -0.01em;
+}
+[data-ui='matchday'] .ui-placement-team { font: italic 800 1.375rem/1.1 var(--md-display); text-transform: uppercase; }
+[data-ui='matchday'] .ui-placement-meta { font-weight: 600; opacity: 1; }
+[data-ui='matchday'] .ui-placement .ui-confetti span { background: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-placement .ui-confetti span:nth-child(4n + 3) { background: var(--color-brand-blue); }
+[data-ui='matchday'] .ui-placement .ui-confetti span:nth-child(4n) { background: var(--color-brand-white); }
+[data-ui='matchday'] .ui-result-score { font: italic 900 1.125rem/1 var(--md-display); }

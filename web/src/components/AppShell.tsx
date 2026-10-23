@@ -9,6 +9,8 @@ import { Menu, X, Eye, RefreshCw, ChevronDown, ChevronRight, ChevronLeft, AlertT
 import { BottomNav, type BottomNavItem } from './ui'
 import { useUiVariant } from '../lib/uiVariant'
 import ChangelogModal from './ChangelogModal'
+import GameResultsModal from './GameResultsModal'
+import { useGameResults } from '../hooks/useGameResults'
 import RouteErrorBoundary from './RouteErrorBoundary'
 import MaintenanceBanner from './MaintenanceBanner'
 import { useAuth } from '../contexts/AuthContext'
@@ -132,6 +134,7 @@ export default function AppShell() {
   const isTouchTablet = useMediaQuery('(max-width: 1023px) and (pointer: coarse)')
   const instance = useInstance()
   usePushSubscription()
+  const gameResults = useGameResults()
   const { version, updateAvailable: sseUpdateAvailable } = useVersion()
   const [swUpdateAvailable, setSwUpdateAvailable] = useState(false)
   useRegisterSW({ onNeedRefresh() { setSwUpdateAvailable(true) } })
@@ -686,6 +689,7 @@ export default function AppShell() {
       </div>
 
       {showChangelog && <ChangelogModal onClose={() => setShowChangelog(false)} />}
+      {!showChangelog && <GameResultsModal items={gameResults.items} onClose={gameResults.dismiss} />}
       {maintenanceToast && (
         <div
           role="alert"

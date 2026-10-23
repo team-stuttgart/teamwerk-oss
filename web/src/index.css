@@ -54,6 +54,12 @@
   --color-brand-table-select: #e5e7eb;
   --color-brand-danger: #c0253a;
   --color-brand-danger-light: #fceef1;
+  /* Platzierungs-Grafik (Change ergebnis-meldung): Pokal und Medaillen. Eigene
+     Tokens, weil Gold/Silber/Bronze Bedeutung tragen, nicht Marke; eine Instanz
+     kann sie über theme.css ersetzen, matchday setzt Gold auf den Akzent. */
+  --color-brand-medal-gold: #e5b524;
+  --color-brand-medal-silver: #aab4c3;
+  --color-brand-medal-bronze: #c27c3e;
 
   --font-sans: 'Hanken Grotesk', sans-serif;
 
@@ -246,4 +252,34 @@ input:-webkit-autofill:active {
 }
 @media (prefers-reduced-motion: reduce) {
   .focus-flash { animation-duration: 0.01s; animation-delay: 2s; }
+}
+
+/* ---------- Ergebnis-Modal: Platzierung (Change ergebnis-meldung) ---------- */
+/* Konfetti: 16 Streifen in Markenfarben fallen einmal durch die Karte. Reine Deko
+   (aria-hidden); bei reduzierter Bewegung aus. */
+.ui-confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.ui-confetti span {
+  position: absolute;
+  top: -12%;
+  left: calc(var(--i) * 6.25% + 2%);
+  width: 7px;
+  height: 14px;
+  background: var(--color-brand-accent);
+  opacity: 0;
+  animation: ui-confetti-fall 2.6s cubic-bezier(0.25, 0.6, 0.5, 1) calc(var(--i) * 0.09s) 1 forwards;
+}
+.ui-confetti span:nth-child(4n + 2) { background: var(--color-brand-medal-gold); width: 6px; height: 10px; }
+.ui-confetti span:nth-child(4n + 3) { background: var(--color-brand-blue); }
+.ui-confetti span:nth-child(4n) { background: var(--color-brand-white); width: 5px; height: 9px; }
+@keyframes ui-confetti-fall {
+  0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(calc((var(--i) - 8) * 4px), 340px, 0) rotate(calc(var(--i) * 75deg + 240deg)); }
+}
+.ui-placement-rays { animation: ui-rays-turn 24s linear infinite; }
+@keyframes ui-rays-turn { to { transform: rotate(360deg); } }
+.ui-placement-graphic { filter: drop-shadow(0 6px 10px color-mix(in srgb, var(--color-brand-ink) 45%, transparent)); }
+@media (prefers-reduced-motion: reduce) {
+  .ui-confetti { display: none; }
+  .ui-placement-rays { animation: none; }
 }
