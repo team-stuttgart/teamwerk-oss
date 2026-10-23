@@ -16,6 +16,18 @@ const PollDelay = 2 * time.Hour
 // PollInterval ist die Kadenz innerhalb des Fensters.
 const PollInterval = 15 * time.Minute
 
+// ResultPollDelay ist der Abstand zwischen Anwurf einer EIGENEN Begegnung und
+// dem ersten Abruf ihres Endstands. 60 Minuten decken die kürzesten
+// Jugendspiele (2 × 20 min plus Pause), ohne die Schnittstelle zu früh zu fragen.
+const ResultPollDelay = 60 * time.Minute
+
+// ResultPollMax beendet das Ergebnis-Fenster, wenn ein Endstand nie kommt
+// (Zeitnehmer gibt nicht frei) — danach gilt nur noch das Berichts-Fenster.
+const ResultPollMax = 5 * time.Hour
+
+// ResultPollInterval ist die Kadenz im Ergebnis-Fenster.
+const ResultPollInterval = 5 * time.Minute
+
 // CatchUpDays ist das Fenster, in dem Nachzügler früherer Tage nachgeholt
 // werden. Ein Bericht, der am Spieltag nicht freigegeben wurde, soll nicht
 // endgültig verloren sein.
@@ -25,14 +37,18 @@ const CatchUpDays = 3
 type DueStaffel struct {
 	Staffel Staffel
 	Open    int    // Begegnungen ohne Bericht im betrachteten Zeitraum
-	Reason  string // "spieltag" | "nachzug"
+	Reason  string // "ergebnis" | "spieltag" | "nachzug"
 }
 
 // DueStaffeln liefert die Staffeln, die jetzt abgerufen werden sollen.
 //
-// Eine Staffel ist fällig, wenn sie heute mindestens eine Begegnung hat, der
-// früheste Anwurf des Tages mindestens PollDelay zurückliegt und mindestens
-// eine Begegnung des Tages noch kein sGID trägt.
+// Eine Staffel ist im Ergebnis-Fenster fällig, wenn eine eigene Begegnung
+// (game_id gesetzt) von heute noch keinen Endstand trägt und ihr Anwurf
+// zwischen ResultPollDelay und ResultPollMax zurückliegt; Kadenz
+// ResultPollInterval. Sonst ist sie im Berichts-Fenster fällig, wenn sie heute
+// mindestens eine Begegnung hat, der früheste Anwurf des Tages mindestens
+// PollDelay zurückliegt und mindestens eine Begegnung des Tages noch kein sGID
+// trägt; Kadenz PollInterval.
 //
 // Der Zustand wird vollständig aus bwhv_games abgeleitet — es gibt bewusst
 // KEIN Poll-Zustandsfeld, das von der Wirklichkeit abweichen könnte
@@ -59,6 +75,14 @@ func (s *Store) DueStaffeln(ctx context.Context, seasonID int, now time.Time) ([
 }
 
 func (s *Store) dueFor(ctx context.Context, st Staffel, local time.Time, today string) (*DueStaffel, error) {
+	if recent, err := s.polledWithin(ctx, st.ID, local, ResultPollInterval); err != nil || recent {
+		return nil, err
+	}
+	if n, err := s.openOwnResults(ctx, st.ID, local, today); err != nil {
+		return nil, err
+	} else if n > 0 {
+		return &DueStaffel{Staffel: st, Open: n, Reason: "ergebnis"}, nil
+	}
 	if recent, err := s.polledWithin(ctx, st.ID, local, PollInterval); err != nil || recent {
 		return nil, err
 	}
@@ -96,6 +120,33 @@ func (s *Store) dueFor(ctx context.Context, st Staffel, local time.Time, today s
 		return &DueStaffel{Staffel: st, Open: stale, Reason: "nachzug"}, nil
 	}
 	return nil, nil
+}
+
+// openOwnResults zählt die eigenen Begegnungen von heute ohne Endstand, deren
+// Anwurf im Ergebnis-Fenster liegt. Die Uhrzeit steht als Text in
+// bwhv_games.time, deshalb wird das Fenster in Go geprüft, nicht in SQL.
+func (s *Store) openOwnResults(ctx context.Context, staffelID int, local time.Time, today string) (int, error) {
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT time FROM bwhv_games
+		 WHERE staffel_id = ? AND date = ? AND game_id IS NOT NULL
+		   AND (home_goals IS NULL OR guest_goals IS NULL) AND TRIM(time) <> ''`, staffelID, today)
+	if err != nil {
+		return 0, err
+	}
+	defer rows.Close()
+	n := 0
+	for rows.Next() {
+		var clockTime string
+		if err := rows.Scan(&clockTime); err != nil {
+			return 0, err
+		}
+		anwurf := timez.ParseDT(today, clockTime, timez.Berlin())
+		since := local.Sub(anwurf)
+		if since >= ResultPollDelay && since <= ResultPollMax {
+			n++
+		}
+	}
+	return n, rows.Err()
 }
 
 // polledWithin meldet, ob die Staffel innerhalb der Kadenz schon abgerufen wurde.

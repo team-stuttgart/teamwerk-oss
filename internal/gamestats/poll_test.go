@@ -153,3 +153,78 @@ func TestPollResult_ChangedNurBeiEchterAenderung(t *testing.T) {
 		t.Error("ein neuer Bericht ist eine Änderung")
 	}
 }
+
+// Ergebnis-Fenster (Change ergebnis-meldung): eigene Begegnung ohne Endstand
+// ab 60 min nach Anwurf, alle 5 min, höchstens 5 h; fremde öffnen es nicht.
+func TestPollFenster_Ergebnis(t *testing.T) {
+	setup := func(t *testing.T, own bool, goals bool) (*Store, int, int) {
+		t.Helper()
+		db, s, seasonID, staffelID := newStaffel(t)
+		seedGame(t, s, staffelID, "1", "2026-09-19", "16:00", "")
+		if own {
+			gameID := ownGame(t, db, seasonID, createTeam(t, db), "2026-09-19", "1", true)
+			if _, err := db.Exec(`UPDATE bwhv_games SET game_id = ? WHERE game_no = '1'`, gameID); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if goals {
+			if _, err := db.Exec(`UPDATE bwhv_games SET home_goals = 28, guest_goals = 24`); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return s, seasonID, staffelID
+	}
+	due := func(t *testing.T, s *Store, seasonID int, clock string) []DueStaffel {
+		t.Helper()
+		d, err := s.DueStaffeln(context.Background(), seasonID, at(t, "2026-09-19", clock))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return d
+	}
+
+	t.Run("eine Stunde nach Anwurf fällig", func(t *testing.T) {
+		s, seasonID, _ := setup(t, true, false)
+		d := due(t, s, seasonID, "17:05")
+		if len(d) != 1 || d[0].Reason != "ergebnis" {
+			t.Fatalf("fällig = %+v, want ergebnis", d)
+		}
+	})
+	t.Run("vor 60 Minuten nicht", func(t *testing.T) {
+		s, seasonID, _ := setup(t, true, false)
+		if d := due(t, s, seasonID, "16:50"); len(d) != 0 {
+			t.Errorf("fällig = %+v, want keine", d)
+		}
+	})
+	t.Run("Kadenz 5 Minuten", func(t *testing.T) {
+		s, seasonID, staffelID := setup(t, true, false)
+		polled := at(t, "2026-09-19", "17:02").UTC().Format(time.RFC3339)
+		s.db.Exec(`UPDATE bwhv_staffeln SET polled_at = ? WHERE id = ?`, polled, staffelID)
+		if d := due(t, s, seasonID, "17:05"); len(d) != 0 {
+			t.Errorf("3 min nach Abruf fällig: %+v", d)
+		}
+		if d := due(t, s, seasonID, "17:08"); len(d) != 1 {
+			t.Errorf("6 min nach Abruf nicht fällig")
+		}
+	})
+	t.Run("mit Endstand nur Berichts-Fenster", func(t *testing.T) {
+		s, seasonID, _ := setup(t, true, true)
+		if d := due(t, s, seasonID, "17:05"); len(d) != 0 {
+			t.Errorf("fällig = %+v, want keine (Berichts-Fenster erst ab 18:00)", d)
+		}
+	})
+	t.Run("nach fünf Stunden nicht mehr", func(t *testing.T) {
+		s, seasonID, staffelID := setup(t, true, false)
+		polled := at(t, "2026-09-19", "21:01").UTC().Format(time.RFC3339)
+		s.db.Exec(`UPDATE bwhv_staffeln SET polled_at = ? WHERE id = ?`, polled, staffelID)
+		if d := due(t, s, seasonID, "21:08"); len(d) != 0 {
+			t.Errorf("fällig = %+v, want keine (Ergebnis-Fenster vorbei, Berichts-Kadenz 15 min)", d)
+		}
+	})
+	t.Run("fremde Begegnung öffnet kein Fenster", func(t *testing.T) {
+		s, seasonID, _ := setup(t, false, false)
+		if d := due(t, s, seasonID, "17:05"); len(d) != 0 {
+			t.Errorf("fällig = %+v, want keine", d)
+		}
+	})
+}

@@ -70,3 +70,8 @@ func itoa(n int) string {
 	}
 	return string(b)
 }
+
+func createTeam(t *testing.T, db *sql.DB) int {
+	t.Helper()
+	return testutil.CreateTeam(t, db, "Männer 2")
+}
