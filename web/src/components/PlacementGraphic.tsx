@@ -35,9 +35,13 @@ export default function PlacementGraphic({ place, className = '' }: { place: 1 |
         </g>
       ) : (
         <g>
-          {/* Band */}
-          <path d="M40 6 H58 L66 46 H50 Z" fill="var(--color-brand-blue)" />
-          <path d="M80 6 H62 L54 46 H70 Z" fill="var(--color-brand-accent)" />
+          {/* Band in den Vereinsfarben: Akzent mit Ink-Mittelstreifen. Die weiße
+              Kante trennt es vom Hintergrund, der klassisch Ink und in matchday
+              Akzent ist, also immer eine der beiden Bandfarben trägt. */}
+          <path d="M80 6 H62 L54 46 H70 Z" fill="var(--color-brand-accent)" stroke="var(--color-brand-white)" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M74 6 H68 L59.3 46 H64.7 Z" fill="var(--color-brand-ink)" />
+          <path d="M40 6 H58 L66 46 H50 Z" fill="var(--color-brand-accent)" stroke="var(--color-brand-white)" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M46 6 H52 L60.7 46 H55.3 Z" fill="var(--color-brand-ink)" />
           {/* Medaille */}
           <circle cx="60" cy="74" r="34" fill={shade} />
           <circle cx="60" cy="72" r="32" fill={metal} />
