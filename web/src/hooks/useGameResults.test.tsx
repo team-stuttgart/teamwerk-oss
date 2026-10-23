@@ -56,6 +56,35 @@ describe('useGameResults', () => {
     expect(mockGet).toHaveBeenCalledTimes(3)
   })
 
+  test('nur ausgeblendete Meldungen werden still bestätigt', async () => {
+    mockGet.mockResolvedValue({ data: { items: [], latestId: 9 } })
+    mockPost.mockResolvedValue({})
+    renderHook(() => useGameResults())
+    await waitFor(() => expect(mockPost).toHaveBeenCalledWith('/game-results/ack', { up_to_id: 9 }))
+  })
+
+  test('veraltete Antwort öffnet das Modal nach dem Schließen nicht wieder', async () => {
+    let resolve: (v: unknown) => void = () => {}
+    mockGet.mockReturnValueOnce(new Promise(r => { resolve = r }))
+    mockGet.mockResolvedValue({ data: { items: [], latestId: 0 } })
+    mockPost.mockResolvedValue({})
+    const { result } = renderHook(() => useGameResults())
+    act(() => result.current.dismiss())
+    await act(async () => { resolve({ data: { items: [item], latestId: 3 } }) })
+    expect(result.current.items).toHaveLength(0)
+  })
+
+  test('Auslöser während eines Abrufs wird nachgeholt', async () => {
+    let resolve: (v: unknown) => void = () => {}
+    mockGet.mockReturnValueOnce(new Promise(r => { resolve = r }))
+    mockGet.mockResolvedValue({ data: { items: [item], latestId: 3 } })
+    const { result } = renderHook(() => useGameResults())
+    act(() => liveHandler?.('game-results'))
+    await act(async () => { resolve({ data: { items: [], latestId: 0 } }) })
+    await waitFor(() => expect(result.current.items).toHaveLength(1))
+    expect(mockGet).toHaveBeenCalledTimes(2)
+  })
+
   test('ohne offene Meldungen kein Ack', async () => {
     mockGet.mockResolvedValue({ data: { items: [], latestId: 0 } })
     const { result } = renderHook(() => useGameResults())

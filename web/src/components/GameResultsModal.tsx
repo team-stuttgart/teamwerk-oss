@@ -55,8 +55,8 @@ function ResultRow({ item, onOpen }: { item: GameResultItem; onOpen: (url: strin
       subtitle={`${item.team} · ${where} · ${formatDay(item.date)}`}
       trailing={
         <span className="flex flex-col items-end gap-0.5">
-          <Stamp tone={STAMP_TONE[outcome]} className="ui-result-score text-sm tabular-nums" aria-label={`${OUTCOME_LABEL[outcome]} ${score}`}>
-            {score}
+          <Stamp tone={STAMP_TONE[outcome]} className="ui-result-score text-sm tabular-nums">
+            <span className="sr-only">{OUTCOME_LABEL[outcome]} </span>{score}
           </Stamp>
           {half && <span className="text-xs text-brand-text-muted tabular-nums">{half}</span>}
         </span>

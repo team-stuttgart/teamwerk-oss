@@ -105,6 +105,9 @@ func (h *Handler) PendingResults(w http.ResponseWriter, r *http.Request) {
 		if (scope == "own" && !showOwn) || (scope == "club" && !showClub) {
 			continue
 		}
+		if scope == "club" {
+			a.URL = a.ClubURL
+		}
 		resp.Items = append(resp.Items, pendingItem{Announcement: a, Scope: scope, Outcome: a.Outcome()})
 	}
 	// Platzierungen vor Ergebnissen, eigene vor fremden, sonst in Meldereihenfolge.

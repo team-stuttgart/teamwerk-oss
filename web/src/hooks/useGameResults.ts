@@ -16,19 +16,38 @@ export function useGameResults() {
   const userId = user?.id ?? null
   const [items, setItems] = useState<GameResultItem[]>([])
   const latest = useRef(0)
+  // Epoche: dismiss erhöht sie, eine Antwort aus einer älteren Epoche ist
+  // veraltet (sonst öffnete eine langsame Antwort das Modal nach dem Schließen
+  // mit schon bestätigten Meldungen wieder).
+  const epoch = useRef(0)
   const inFlight = useRef(false)
+  const again = useRef(false)
+  const rerun = useRef<() => void>(() => {})
 
   const refresh = useCallback(() => {
-    if (userId === null || inFlight.current) return
+    if (userId === null) return
+    // Ein Auslöser während eines laufenden Abrufs geht nicht verloren: genau ein
+    // Nachlauf, sobald der aktuelle fertig ist.
+    if (inFlight.current) { again.current = true; return }
     inFlight.current = true
+    const started = epoch.current
     fetchPendingResults()
       .then(p => {
+        if (started !== epoch.current) return
         latest.current = p.latestId
         setItems(p.items)
+        // Nur ausgeblendete Meldungen (Anzeige-Schalter aus): still bestätigen,
+        // sonst stünden sie 48 h bei jedem Abruf erneut zur Prüfung an.
+        if (p.items.length === 0 && p.latestId > 0) ackResults(p.latestId).catch(() => {})
       })
       .catch(() => {})
-      .finally(() => { inFlight.current = false })
+      .finally(() => {
+        inFlight.current = false
+        if (again.current) { again.current = false; rerun.current() }
+      })
   }, [userId])
+
+  useEffect(() => { rerun.current = refresh }, [refresh])
 
   useEffect(() => {
     refresh()
@@ -49,6 +68,7 @@ export function useGameResults() {
 
   /** Schließt das Modal und bestätigt alles bis zur höchsten betrachteten Meldung. */
   const dismiss = useCallback(() => {
+    epoch.current++
     const upTo = latest.current
     setItems([])
     ackResults(upTo).catch(() => {})

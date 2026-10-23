@@ -122,6 +122,9 @@ func TestSendAnnouncements_ZielgruppenUndTexte(t *testing.T) {
 			}
 		}
 	}
+	if !strings.HasPrefix(clubMsgs[0].url, "/staffeln?staffel=") {
+		t.Errorf("Vereins-URL = %q, want Staffel (den Termin sehen Vereinsfremde nicht)", clubMsgs[0].url)
+	}
 	if !contains(clubMsgs[0].users, c.playerB) || !contains(clubMsgs[0].users, c.outsider) {
 		t.Errorf("Alle Mannschaften = %v, want playerB und outsider", clubMsgs[0].users)
 	}
@@ -197,7 +200,7 @@ func TestSendAnnouncements_PlatzierungUndDoppelOptOut(t *testing.T) {
 	if len(meister) != 2 {
 		t.Fatalf("Meister-Meldungen = %d, want 2 (eigen + Verein, nicht gebündelt)", len(meister))
 	}
-	if meister[0].body != "Platz 1 in der B-Jugend RL · 30:6 Punkte" {
+	if meister[0].body != "Abschlusstabelle B-Jugend RL · 30:6 Punkte" {
 		t.Errorf("Body = %q", meister[0].body)
 	}
 	for _, m := range rec.byCategory(CategoryClub) {
@@ -268,5 +271,25 @@ func TestAnnouncer_SchreibtEventLog(t *testing.T) {
 	}
 	if err := c.db.QueryRow(`SELECT category FROM user_events WHERE user_id = ?`, c.outsider).Scan(&cat); err != nil || cat != CategoryClub {
 		t.Errorf("Event-Log Außenstehender = %q, %v; want %s", cat, err, CategoryClub)
+	}
+}
+
+// Ein Termin mit zwei eigenen Mannschaften (Vereinsderby) wird nicht gemeldet:
+// welche Seite welche ist, verrät games.is_home nicht.
+func TestSendAnnouncements_DerbyWirdUebergangen(t *testing.T) {
+	fixClock(t, "2026-09-20T18:00:00+02:00")
+	c := newClub(t)
+	ctx := context.Background()
+	gameID := ownGame(t, c.db, c.seasonID, c.team2, "2026-09-20", "1", true)
+	if _, err := c.db.Exec(`INSERT INTO game_teams (game_id, team_id) VALUES (?, ?)`, gameID, c.team1); err != nil {
+		t.Fatal(err)
+	}
+	sch := &bwhv.Schedule{Games: []bwhv.Game{game("1", "2026-09-20", "Wir 2", "Wir 1", intp(30), intp(20))}}
+	if _, err := c.store.SaveSchedule(ctx, c.staffelID, sch); err != nil {
+		t.Fatal(err)
+	}
+	rec := &recorder{}
+	if n, err := SendAnnouncements(ctx, c.db, nil, rec.send); err != nil || n != 0 || len(rec.msgs) != 0 {
+		t.Errorf("Derby gemeldet: n=%d err=%v msgs=%v", n, err, rec.msgs)
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/UlrichFrank/teamwerk-oss/internal/bwhv"
@@ -93,6 +94,11 @@ func TestPendingResults_AnzeigeSchalterUndFremdeSicht(t *testing.T) {
 	p := pending(t, srv, tokB)
 	if len(p.Items) != 2 || p.Items[0].Scope != "club" {
 		t.Fatalf("Spieler B: %+v, want 2 Vereins-Items", p.Items)
+	}
+	for _, it := range p.Items {
+		if !strings.HasPrefix(it.URL, "/staffeln?staffel=") {
+			t.Errorf("Vereins-Item %s verlinkt %q, want Staffel", it.Kind, it.URL)
+		}
 	}
 	if _, err := c.db.Exec(`INSERT INTO notification_preferences (user_id, category, display_enabled) VALUES (?, 'ergebnisse_verein', 0)`, c.playerB); err != nil {
 		t.Fatal(err)

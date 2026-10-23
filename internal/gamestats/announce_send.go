@@ -40,11 +40,15 @@ type SendFunc func(db *sql.DB, cfg *appconfig.Config, userIDs []int, category, t
 // Announcement ist eine Ergebnis- oder Platzierungs-Meldung samt den Daten,
 // die Push, Event-Log und Modal brauchen.
 type Announcement struct {
-	ID          int64  `json:"id"`
-	Kind        string `json:"kind"` // "result" | "placement"
-	Team        string `json:"team"`
-	TeamIDs     []int  `json:"-"`
+	ID      int64  `json:"id"`
+	Kind    string `json:"kind"` // "result" | "placement"
+	Team    string `json:"team"`
+	TeamIDs []int  `json:"-"`
+	// URL ist das Sprungziel für die eigene Mannschaft (Termin-Detail); ClubURL
+	// das für alle übrigen (Staffel): den Termin sehen nur Kader, Eltern und
+	// Spielbetrieb (auth.UserCanSeeGame), die Staffel der ganze Verein.
 	URL         string `json:"url"`
+	ClubURL     string `json:"-"`
 	Date        string `json:"date,omitempty"`
 	Time        string `json:"time,omitempty"`
 	Opponent    string `json:"opponent,omitempty"`
@@ -88,7 +92,7 @@ func (a Announcement) Title() string {
 
 func (a Announcement) Body() string {
 	if a.Kind == "placement" {
-		body := fmt.Sprintf("Platz %d in der %s", a.Place, a.StaffelName)
+		body := "Abschlusstabelle " + a.StaffelName
 		if a.PointsPlus != nil && a.PointsMinus != nil {
 			body += fmt.Sprintf(" · %d:%d Punkte", *a.PointsPlus, *a.PointsMinus)
 		}
@@ -161,18 +165,30 @@ func LoadAnnouncements(ctx context.Context, db *sql.DB, ids []int64) ([]Announce
 		return nil, err
 	}
 
+	// Je Meldung best effort: eine Zeile, deren Staffel oder Tabelle sich nicht
+	// lesen lässt, fällt heraus und wird protokolliert, statt den ganzen Lauf
+	// (Versand) bzw. jede Modal-Abfrage scheitern zu lassen.
 	out := make([]Announcement, 0, len(list))
 	for _, r := range list {
 		a := r.a
+		staffelURL := "/staffeln?staffel=" + strconv.Itoa(r.staffel)
+		a.ClubURL = staffelURL
 		if a.Kind == "placement" {
 			a.TeamIDs = []int{r.teamID}
-			a.URL = "/staffeln?staffel=" + strconv.Itoa(r.staffel)
+			a.URL = staffelURL
 			if err := placementDetails(ctx, db, &a, r.staffel, r.teamName); err != nil {
-				return nil, err
+				slog.Error("gamestats: Platzierung nicht lesbar", "announcement", a.ID, "error", err)
+				continue
 			}
 		} else {
 			a.URL = "/termine/spiel/" + strconv.Itoa(r.gameID)
 			a.TeamIDs = gameTeamIDs(ctx, db, r.gameID)
+			if len(a.TeamIDs) > 1 {
+				// Zwei eigene Mannschaften in EINEM Termin (Vereinsderby): games.is_home
+				// sagt nicht, welche Seite welche ist — die Perspektive wäre geraten.
+				slog.Warn("gamestats: Ergebnis mit mehreren eigenen Mannschaften übergangen", "game_id", r.gameID)
+				continue
+			}
 			if a.IsHome {
 				a.Opponent, a.GoalsFor, a.GoalsAgnst, a.HTFor, a.HTAgainst = r.guest, r.hg, r.gg, r.hht, r.ght
 			} else {
@@ -268,21 +284,29 @@ func SendAnnouncements(ctx context.Context, db *sql.DB, cfg *appconfig.Config, s
 		candidates = append(candidates, id)
 	}
 	rows.Close()
+	if len(candidates) == 0 {
+		return 0, nil
+	}
 
-	var claimed []int64
-	for _, id := range candidates {
+	// Erst laden, dann beanspruchen: scheitert das Laden, bleibt alles offen und
+	// der nächste Lauf versucht es erneut, statt die Meldungen still abzuhaken.
+	loaded, err := LoadAnnouncements(ctx, db, candidates)
+	if err != nil {
+		return 0, err
+	}
+	var anns []Announcement
+	for _, a := range loaded {
 		res, err := db.ExecContext(ctx,
-			`UPDATE result_announcements SET notified_at = CURRENT_TIMESTAMP WHERE id = ? AND notified_at IS NULL`, id)
+			`UPDATE result_announcements SET notified_at = CURRENT_TIMESTAMP WHERE id = ? AND notified_at IS NULL`, a.ID)
 		if err != nil {
 			return 0, err
 		}
 		if n, _ := res.RowsAffected(); n == 1 {
-			claimed = append(claimed, id)
+			anns = append(anns, a)
 		}
 	}
-	anns, err := LoadAnnouncements(ctx, db, claimed)
-	if err != nil {
-		return 0, err
+	if len(anns) == 0 {
+		return 0, nil
 	}
 
 	// Platzierungen zuerst: sie sind das größere Ereignis.
@@ -297,7 +321,7 @@ func SendAnnouncements(ctx context.Context, db *sql.DB, cfg *appconfig.Config, s
 		send(db, cfg, own, CategoryOwn, a.Title(), a.Body(), a.URL, notify.NoEmail())
 		club := without(allClub, own)
 		if a.Kind == "placement" {
-			send(db, cfg, club, CategoryClub, a.Title(), a.Body(), a.URL, notify.NoEmail())
+			send(db, cfg, club, CategoryClub, a.Title(), a.Body(), a.ClubURL, notify.NoEmail())
 			continue
 		}
 		for _, uid := range club {
@@ -336,12 +360,12 @@ func sendBundled(db *sql.DB, cfg *appconfig.Config, send SendFunc, perUser map[i
 		list := content[k]
 		if len(list) == 1 {
 			a := list[0]
-			send(db, cfg, users, CategoryClub, a.Title(), a.Body(), a.URL, notify.NoEmail())
+			send(db, cfg, users, CategoryClub, a.Title(), a.Body(), a.ClubURL, notify.NoEmail())
 			continue
 		}
 		lines := make([]string, len(list))
 		for i, a := range list {
-			lines[i] = fmt.Sprintf("%s %s %s", a.Team, a.score(), a.Opponent)
+			lines[i] = fmt.Sprintf("%s – %s %s", a.Team, a.Opponent, a.score())
 		}
 		send(db, cfg, users, CategoryClub, fmt.Sprintf("%d neue Ergebnisse", len(list)),
 			strings.Join(lines, " · "), "/", notify.NoEmail())
