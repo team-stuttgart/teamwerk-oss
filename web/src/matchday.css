@@ -335,11 +335,21 @@
 }
 
 /* Detail: Hero (.ui-hero), Teilnahme-Balken, feste Aktionsleiste über der Tab-Leiste */
-[data-ui='matchday'] .ui-termin-bar { display: flex; height: 0.625rem; background: var(--md-hair); }
+/* Balken-Farben wie RsvpMark: Zusage Grün, Absage Rot; vielleicht Ink abgetönt, keine Rückmeldung Haarlinie.
+   Dieselben Klassen färben die Muster in der Legende (.ui-termin-sw). */
+[data-ui='matchday'] .ui-termin-bar { display: flex; height: 0.625rem; padding: 0; border: 0; background: var(--md-hair); }
 [data-ui='matchday'] .ui-termin-bar i { display: block; height: 100%; }
-[data-ui='matchday'] .ui-termin-bar-yes { background: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-termin-bar-yes { background: var(--color-brand-green); }
 [data-ui='matchday'] .ui-termin-bar-no { background: var(--color-brand-danger); }
+[data-ui='matchday'] .ui-termin-bar-maybe { background: color-mix(in srgb, var(--color-brand-ink) 35%, var(--color-brand-white)); }
 [data-ui='matchday'] .ui-termin-bar-open { background: var(--md-hair); }
+[data-ui='matchday'] :is(.ui-termin-bar, .ui-termin-rules):focus-visible { outline: 0; box-shadow: 0 0 0 3px var(--color-brand-accent); }
+[data-ui='matchday'] .ui-termin-rules { padding: 0.25rem; border: 0; background: transparent; color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-termin-rules .ui-rsvp-mark, [data-ui='matchday'] .ui-mx-legend .ui-termin-rule-ic { width: 1rem; height: 1rem; }
+[data-ui='matchday'] .ui-termin-rules .ui-rsvp-mark > svg { width: 0.6875rem; height: 0.6875rem; }
+[data-ui='matchday'] .ui-termin-rule-ic { stroke-width: 2.5; color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-termin-sw { display: inline-block; flex: none; width: 1.25rem; height: 0.625rem; }
+[data-ui='matchday'] .ui-termin-n { font-variant-numeric: tabular-nums; color: var(--color-brand-text); }
 [data-ui='matchday'] .ui-termin-abar {
   position: sticky; bottom: 0; z-index: 20;
   margin: 0 -1rem -1rem; padding: 0.75rem 1rem;

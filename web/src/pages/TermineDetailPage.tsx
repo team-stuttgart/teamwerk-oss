@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { isAxiosError } from 'axios'
-import { AlertTriangle, Ban, Calendar, Check, Clock, Dumbbell, HelpCircle, Home, Plane, MessageCircle, X } from 'lucide-react'
+import { AlertTriangle, Ban, Calendar, Check, Clock, Dumbbell, FilePen, HelpCircle, Home, Plane, MessageCircle, X } from 'lucide-react'
 import { api } from '../lib/api'
 import ActionMenu from '../components/ActionMenu'
 import PersonChip from '../components/PersonChip'
@@ -15,7 +15,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import LineupBadge from '../components/LineupBadge'
 import LineupCheckbox from '../components/LineupCheckbox'
-import { RsvpMark } from '../components/ui'
+import { RsvpMark, Sheet, type RsvpState } from '../components/ui'
 import type { LineupState } from '../lib/lineup'
 import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, CARD_FRAME, INPUT, MODAL } from '../lib/buttonStyles'
 import { errorMessage } from '../lib/errors'
@@ -52,17 +52,76 @@ function DetailHero({ tag, kind, time, title, cancelled }: { tag: string; kind: 
   )
 }
 
-/** Balken der Rückmeldungen (dabei / abgesagt / offen), nur Variante matchday. */
-function ParticipationBar({ yes, no, open }: { yes: number; no: number; open: number }) {
-  const total = yes + no + open
-  if (total === 0) return null
+const DEFAULT_LABEL: Record<string, string> = { confirmed: 'standardmäßig zugesagt', declined: 'standardmäßig abgesagt' }
+
+/** Voreinstellung als blasses Kästchen, wie „Voreinstellung“ in der Legende der Terminübersicht. */
+function DefaultMark({ d, label }: { d: RsvpDefault; label?: string }) {
+  return <RsvpMark state={d === 'confirmed' ? 'yes' : 'no'} className="opacity-40" label={label} classic={null} />
+}
+
+/**
+ * Rückmeldungen in der Variante matchday: Balken (zugesagt / abgesagt / vielleicht / keine
+ * Rückmeldung) und daneben die Regeln des Termins als Symbole. Beides öffnet die Legende mit
+ * den Zahlen und den Regeln im Wortlaut (Aufbau wie die Legende der Terminübersicht).
+ * `none` ist null, wenn die Zahl ohne Rückmeldung nicht bekannt ist.
+ */
+function RsvpOverview({ yes, no, maybe, none, defaultPlayers, defaultExtended, requireReason }: {
+  yes: number; no: number; maybe: number; none: number | null
+  defaultPlayers?: RsvpDefault; defaultExtended?: RsvpDefault; requireReason?: number
+}) {
+  const [open, setOpen] = useState(false)
+  const rest = none ?? 0
+  const total = yes + no + maybe + rest
   const w = (n: number) => `${(n / total) * 100}%`
+  const rules: { key: string; icon: React.ReactNode; text: string }[] = []
+  if (defaultPlayers && DEFAULT_LABEL[defaultPlayers]) rules.push({ key: 'p', icon: <DefaultMark d={defaultPlayers} />, text: `Kader-Spieler: ${DEFAULT_LABEL[defaultPlayers]}` })
+  if (defaultExtended && DEFAULT_LABEL[defaultExtended]) rules.push({ key: 'e', icon: <DefaultMark d={defaultExtended} />, text: `Erweiterter Kader: ${DEFAULT_LABEL[defaultExtended]}` })
+  if (requireReason === 1) rules.push({ key: 'r', icon: <FilePen className="ui-termin-rule-ic w-4 h-4" />, text: 'Absage nur mit Begründung' })
+  if (total === 0 && rules.length === 0) return null
+  // Gleiche Voreinstellung für beide Gruppen erscheint neben dem Balken nur einmal.
+  const defaults = [...new Set([defaultPlayers, defaultExtended])].filter((d): d is RsvpDefault => !!d && d in DEFAULT_LABEL)
+  const rows: { state: RsvpState; label: string; n: number | null; bar: string }[] = [
+    { state: 'yes', label: 'zugesagt', n: yes, bar: 'yes' },
+    { state: 'no', label: 'abgesagt', n: no, bar: 'no' },
+    { state: 'maybe', label: 'vielleicht', n: maybe, bar: 'maybe' },
+    { state: 'none', label: 'keine Rückmeldung', n: none, bar: 'open' },
+  ]
+  const summary = rows.filter(r => r.n !== null).map(r => `${r.n} ${r.label}`).join(', ')
   return (
-    <div className="ui-termin-bar mt-4" aria-hidden="true">
-      <i style={{ width: w(yes) }} className="ui-termin-bar-yes" />
-      <i style={{ width: w(no) }} className="ui-termin-bar-no" />
-      <i style={{ width: w(open) }} className="ui-termin-bar-open" />
-    </div>
+    <>
+      <div className="ui-termin-overview mt-4 flex items-center gap-3">
+        {total > 0 && (
+          <button type="button" className="ui-termin-bar flex-1" aria-label={`Rückmeldungen: ${summary}`} onClick={() => setOpen(true)}>
+            {rows.map(r => <i key={r.bar} style={{ width: w(r.n ?? 0) }} className={`ui-termin-bar-${r.bar}`} />)}
+          </button>
+        )}
+        {rules.length > 0 && (
+          <button type="button" className="ui-termin-rules flex items-center gap-1.5 shrink-0" aria-label={`Regeln: ${rules.map(r => r.text).join(', ')}`} onClick={() => setOpen(true)}>
+            {defaults.map(d => <DefaultMark key={d} d={d} />)}
+            {requireReason === 1 && <FilePen className="ui-termin-rule-ic w-4 h-4" />}
+          </button>
+        )}
+      </div>
+      <Sheet open={open} title="Rückmeldungen" onClose={() => setOpen(false)}>
+        {total > 0 && (
+          <ul className="ui-mx-legend grid gap-2 text-sm text-brand-text" aria-label="Stand">
+            {rows.filter(r => r.n !== null).map(r => (
+              <li key={r.bar} className="flex items-center gap-2">
+                <span className={`ui-termin-sw ui-termin-bar-${r.bar}`} />
+                <RsvpMark state={r.state} classic={null} />
+                <span className="flex-1">{r.label}</span>
+                <span className="ui-termin-n">{r.n}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {rules.length > 0 && (
+          <ul className={`ui-mx-legend grid gap-2 text-sm text-brand-text${total > 0 ? ' mt-4' : ''}`} aria-label="Regeln">
+            {rules.map(r => <li key={r.key} className="flex items-center gap-2">{r.icon}<span>{r.text}</span></li>)}
+          </ul>
+        )}
+      </Sheet>
+    </>
   )
 }
 
@@ -576,8 +635,8 @@ export default function TermineDetailPage() {
                 </div>
                 <MapsLink venue={session.venue} />
               </div>
-              <RsvpConfigBadges defaultPlayers={session.rsvp_default_players} defaultExtended={session.rsvp_default_extended} requireReason={session.rsvp_require_reason} />
-              <div className="mt-4 flex flex-wrap gap-2">
+              {!matchday && <RsvpConfigBadges defaultPlayers={session.rsvp_default_players} defaultExtended={session.rsvp_default_extended} requireReason={session.rsvp_require_reason} />}
+              {!matchday && <div className="mt-4 flex flex-wrap gap-2">
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-brand-green text-white">
                   <Check className="w-3 h-3" /> {session.confirmed_count}
                 </span>
@@ -592,8 +651,14 @@ export default function TermineDetailPage() {
                     – {noRsvpCount}
                   </span>
                 )}
-              </div>
-              {matchday && <ParticipationBar yes={session.confirmed_count} no={session.declined_count} open={Math.max(noRsvpCount, 0) + session.maybe_count} />}
+              </div>}
+              {matchday && (
+                <RsvpOverview
+                  yes={session.confirmed_count} no={session.declined_count} maybe={session.maybe_count}
+                  none={attendances.length > 0 ? Math.max(noRsvpCount, 0) : null}
+                  defaultPlayers={session.rsvp_default_players} defaultExtended={session.rsvp_default_extended} requireReason={session.rsvp_require_reason}
+                />
+              )}
             </div>
           </div>
         </div>
@@ -723,8 +788,8 @@ export default function TermineDetailPage() {
               className="mt-1.5"
             />
             <MapsLink venue={g.venue} className="mt-1.5" />
-            <RsvpConfigBadges defaultPlayers={g.rsvp_default_players} defaultExtended={g.rsvp_default_extended} requireReason={g.rsvp_require_reason} />
-            <div className="mt-4 flex flex-wrap gap-2">
+            {!matchday && <RsvpConfigBadges defaultPlayers={g.rsvp_default_players} defaultExtended={g.rsvp_default_extended} requireReason={g.rsvp_require_reason} />}
+            {!matchday && <div className="mt-4 flex flex-wrap gap-2">
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-brand-green text-white">
                 <Check className="w-3 h-3" /> {confirmedCount}
               </span>
@@ -734,8 +799,14 @@ export default function TermineDetailPage() {
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-brand-border-subtle text-brand-text-muted">
                 <HelpCircle className="w-3 h-3" /> {maybeCount}
               </span>
-            </div>
-            {matchday && <ParticipationBar yes={confirmedCount} no={declinedCount} open={Math.max(participants.filter(p => !p.is_trainer).length - confirmedCount - declinedCount, 0)} />}
+            </div>}
+            {matchday && (
+              <RsvpOverview
+                yes={confirmedCount} no={declinedCount} maybe={maybeCount}
+                none={Math.max(participants.filter(p => !p.is_trainer).length - confirmedCount - declinedCount - maybeCount, 0)}
+                defaultPlayers={g.rsvp_default_players} defaultExtended={g.rsvp_default_extended} requireReason={g.rsvp_require_reason}
+              />
+            )}
           </div>
         </div>
       </div>
