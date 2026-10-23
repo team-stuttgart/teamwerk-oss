@@ -42,10 +42,14 @@
 ## Decisions
 
 ### D1 Erkennung im Upsert, nicht durch Vergleich nach dem Lauf
-`SaveSchedule` liest für Begegnungen mit `gameID != nil` vor dem Upsert den bisherigen
-`home_goals`. Ein Übergang von NULL zu einem Wert ergibt ein `NewResult{BwhvGameID,
-GameID}` im Rückgabewert. Danach ist der alte Wert überschrieben, deshalb muss das vorher
-passieren (Muster RSVP-Umentscheidung).
+`SaveSchedule` liest vor dem Upsert einmal je Staffel, welche Begegnungen schon einen
+Endstand tragen (`resultsBefore`). Bekommt eine Begegnung mit `game_id` erstmals einen,
+legt es in **derselben Transaktion** die Meldung an. Danach wäre der alte Wert
+überschrieben, deshalb muss das vorher passieren (Muster RSVP-Umentscheidung).
+Erkennen und Versenden sind getrennt: Der Versand (`SendAnnouncements`) beansprucht jede
+Meldung per `UPDATE … SET notified_at = … WHERE notified_at IS NULL`. Ein Absturz
+zwischen Commit und Versand verliert so nichts, und Cron-Lauf und manueller Abruf senden
+nie doppelt.
 *Alternative:* ein Feld „gemeldet" an `bwhv_games`. Verworfen, weil es eine zweite
 Wahrheit neben dem Endstand wäre. Die Idempotenz übernimmt D2.
 
@@ -61,6 +65,7 @@ CREATE TABLE result_announcements (
     team_name     TEXT,     -- BWHV-Schreibweise der eigenen Mannschaft (Platzierung)
     place         INTEGER,
     created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    notified_at   DATETIME,  -- Versand beansprucht (D1)
     CHECK ((kind = 'result' AND bwhv_game_id IS NOT NULL AND game_id IS NOT NULL)
         OR (kind = 'placement' AND staffel_id IS NOT NULL AND team_id IS NOT NULL
             AND place BETWEEN 1 AND 3))
@@ -70,9 +75,8 @@ CREATE UNIQUE INDEX idx_result_announcements_placement
 ```
 Eine Tabelle für beide Arten, weil die Bestätigung (D4) ein gemeinsamer Wasserstand
 über eine fortlaufende ID ist.
-- Meldung über `INSERT OR IGNORE`. Nur bei `RowsAffected = 1` wird gesendet. Das macht
-  den Vorgang idempotent gegen wiederholte Abrufe und gegen den manuellen Lauf parallel
-  zum Cron.
+- Meldung über `INSERT OR IGNORE`: idempotent gegen wiederholte Abrufe. Versendet wird,
+  was `notified_at IS NULL` trägt und jünger als 6 h ist (siehe D1).
 - **`AUTOINCREMENT` ist Pflicht:** Die Bestätigung ist ein Wasserstand (D4). Eine
   wiederverwendete ID würde als gesehen gelten (gleiche Lehre wie
   `messages.id`/Chat-Lesestand).
