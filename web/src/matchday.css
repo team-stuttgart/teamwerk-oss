@@ -162,11 +162,15 @@
 
 /* ---------- Seitenkopf: Hallenboden mit Spielfeld ---------- */
 [data-ui='matchday'] .ui-page-header {
-  background-color: var(--color-brand-accent);
+  /* Die Fläche malt ::after, damit die schräge Kante auch beim Scrollen schneidet:
+     Inhalt unter dem Kopf scheint durch den Keil unten rechts. Ein clip-path am Kopf
+     selbst schnitte auch seine aufklappenden Menüs ab. */
+  background-color: transparent;
   color: var(--color-brand-ink);
   border-bottom-width: 0;
   padding-bottom: 1.75rem;
   isolation: isolate;
+  --_slant: polygon(0 0, 100% 0, 100% calc(100% - 16px), 0 100%);
 }
 [data-ui='matchday'] .ui-page-header-tabs { padding-bottom: 1.25rem; }
 /* Parkettfugen + Spielfeldlinien (28 % Ink) hinter dem Inhalt */
@@ -178,18 +182,17 @@
   background-color: color-mix(in srgb, var(--color-brand-ink) 28%, transparent);
   -webkit-mask: var(--md-court) center bottom / max(100%, 375px) auto no-repeat;
   mask: var(--md-court) center bottom / max(100%, 375px) auto no-repeat;
+  clip-path: var(--_slant);
   pointer-events: none;
 }
-/* Schräge Unterkante: ein Keil in der Inhaltsfarbe deckt unten rechts ab */
+/* Hallenboden mit schräger Unterkante */
 [data-ui='matchday'] .ui-page-header::after {
   content: '';
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 16px;
-  background: var(--md-surface);
-  clip-path: polygon(0 100%, 100% 0, 100% 100%);
+  inset: 0;
+  z-index: -2;
+  background: var(--color-brand-accent);
+  clip-path: var(--_slant);
   pointer-events: none;
 }
 [data-ui='matchday'] .ui-page-header :is(.text-brand-text-muted, .text-brand-text-subtle, .ui-subtitle) { color: var(--color-brand-ink); }
