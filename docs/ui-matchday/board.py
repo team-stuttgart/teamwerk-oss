@@ -88,7 +88,8 @@ for idx, t in enumerate(tasks):
     w = max(1900, x)
     color = {'abgenommen': '#C9EFC5', 'umgesetzt': '#E4F5C8', 'in-arbeit': '#FFF1A6'}.get(st, '#F4F5F9')
     items.append({"type": "frame", "x": 0, "y": y, "w": w, "h": 1120, "key": f"task-{t}", "data": {"title": f"Task {t} · {TITLES.get(t, TITLES.get(group, ''))}", "color": color}})
-    items.append({"type": "text", "x": 40, "y": y + 30, "w": w - 80, "h": 60, "key": f"task-{t}-t", "fit": True,
+    # kein "fit": vboard erlaubt es nur an Rahmen, Tabellen und HTML-Kacheln
+    items.append({"type": "text", "x": 40, "y": y + 30, "w": w - 80, "h": 60, "key": f"task-{t}-t",
                   "data": {"fontSize": 22, "text": f"**Task {t} · {TITLES.get(t, '')}** · Status: **{st}**{' · ' + note if note else ''}"}})
     keys += [f"task-{t}", f"task-{t}-t"]
     items += made
