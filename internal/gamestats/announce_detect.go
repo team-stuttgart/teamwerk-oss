@@ -32,26 +32,6 @@ func announceSince() string {
 	return clock().In(timez.Berlin()).AddDate(0, 0, -1).Format("2006-01-02")
 }
 
-// resultsBefore liefert je Spielnummer, ob die Begegnung schon einen Endstand
-// trug. Eine Abfrage je Staffel statt einer je Begegnung.
-func resultsBefore(ctx context.Context, tx *sql.Tx, staffelID int) (map[string]bool, error) {
-	rows, err := tx.QueryContext(ctx,
-		`SELECT game_no FROM bwhv_games WHERE staffel_id = ? AND home_goals IS NOT NULL`, staffelID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := map[string]bool{}
-	for rows.Next() {
-		var no string
-		if err := rows.Scan(&no); err != nil {
-			return nil, err
-		}
-		out[no] = true
-	}
-	return out, rows.Err()
-}
-
 // announceResult legt die Ergebnis-Meldung einer eben gespeicherten
 // Begegnung an — nur mit Vereinsbezug (game_id), höchstens einmal
 // (bwhv_game_id UNIQUE). Der Bezug kommt aus der gespeicherten Zeile, nicht

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"strings"
 	"time"
 
 	"github.com/UlrichFrank/teamwerk-oss/internal/bwhv"
@@ -25,12 +26,6 @@ func (s *Store) SaveSchedule(ctx context.Context, staffelID int, sch *bwhv.Sched
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	// Endstand VOR dem Upsert merken: danach ist er überschrieben, und ein
-	// erster Endstand wäre von einer Korrektur nicht mehr zu unterscheiden.
-	hadResult, err := resultsBefore(ctx, tx, staffelID)
-	if err != nil {
-		return 0, err
-	}
 	since := announceSince()
 
 	for _, g := range sch.Games {
@@ -73,7 +68,11 @@ func (s *Store) SaveSchedule(ctx context.Context, staffelID int, sch *bwhv.Sched
 		if n, _ := res.RowsAffected(); n > 0 {
 			changed++
 		}
-		if g.Played() && !hadResult[g.GameNo] && g.Date >= since {
+		// Gemeldet wird erst mit freigegebenem Spielbericht (sgid): die
+		// Schnittstelle liefert den Spielstand schon während der Partie, ein
+		// Zwischenstand wäre kein Endstand. Einmaligkeit sichert
+		// result_announcements.bwhv_game_id UNIQUE, nicht ein Vorher-Nachher-Vergleich.
+		if g.Played() && strings.TrimSpace(g.SGID) != "" && g.Date >= since {
 			if err := announceResult(ctx, tx, staffelID, g.GameNo); err != nil {
 				return 0, err
 			}

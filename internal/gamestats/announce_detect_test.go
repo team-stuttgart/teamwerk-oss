@@ -38,7 +38,11 @@ func ownGame(t *testing.T, db *sql.DB, seasonID, teamID int, date, gameNo string
 }
 
 func game(no, date, home, guest string, hg, gg *int) bwhv.Game {
-	return bwhv.Game{GameNo: no, Date: date, Time: "16:00", HomeTeam: home, GuestTeam: guest, HomeGoals: hg, GuestGoals: gg}
+	g := bwhv.Game{GameNo: no, Date: date, Time: "16:00", HomeTeam: home, GuestTeam: guest, HomeGoals: hg, GuestGoals: gg}
+	if hg != nil && gg != nil {
+		g.SGID = "9" + no // Spielbericht freigegeben = Spiel zu Ende
+	}
+	return g
 }
 
 func announcements(t *testing.T, db *sql.DB, kind string) int {
@@ -63,6 +67,16 @@ func TestSaveSchedule_ErsterEndstandWirdEinmalGemeldet(t *testing.T) {
 	}
 	if n := announcements(t, db, "result"); n != 0 {
 		t.Fatalf("ohne Endstand %d Meldungen, want 0", n)
+	}
+
+	// Zwischenstand während der Partie: Stand da, Spielbericht noch nicht.
+	live := game("1", "2026-09-20", "Wir 2", "TV Musterbach", intp(14), intp(12))
+	live.SGID = ""
+	if _, err := s.SaveSchedule(ctx, staffelID, &bwhv.Schedule{Games: []bwhv.Game{live}}); err != nil {
+		t.Fatal(err)
+	}
+	if n := announcements(t, db, "result"); n != 0 {
+		t.Fatalf("Zwischenstand ohne Spielbericht %d Meldungen, want 0", n)
 	}
 
 	played := &bwhv.Schedule{Games: []bwhv.Game{game("1", "2026-09-20", "Wir 2", "TV Musterbach", intp(28), intp(24))}}

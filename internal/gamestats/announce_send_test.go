@@ -80,7 +80,7 @@ func TestSendAnnouncements_ZielgruppenUndTexte(t *testing.T) {
 	ctx := context.Background()
 	ownGame(t, c.db, c.seasonID, c.team2, "2026-09-20", "1", false)
 	sch := &bwhv.Schedule{Games: []bwhv.Game{{
-		GameNo: "1", Date: "2026-09-20", Time: "16:00", HomeTeam: "TV Musterbach", GuestTeam: "Wir 2",
+		GameNo: "1", SGID: "91", Date: "2026-09-20", Time: "16:00", HomeTeam: "TV Musterbach", GuestTeam: "Wir 2",
 		HomeGoals: intp(24), GuestGoals: intp(28), HomeGoalsHT: intp(12), GuestGoalsHT: intp(14),
 	}}}
 	if _, err := c.store.SaveSchedule(ctx, c.staffelID, sch); err != nil {
