@@ -10,15 +10,15 @@ ab, und `bwhv-spielberichte` schließt Benachrichtigungen ausdrücklich aus.
 
 ## What Changes
 
-- **Neues Ergebnis erkennen:** Bekommt eine Begegnung mit Vereinsbezug
-  (`bwhv_games.game_id` gesetzt) zum ersten Mal einen Endstand, legt der Abruf eine
-  Ergebnis-Meldung an, einmal je Begegnung. Begegnungen, die länger als einen Tag
+- **Neues Ergebnis erkennen:** Trägt eine Begegnung mit Vereinsbezug
+  (`bwhv_games.game_id` gesetzt) einen Endstand **und** einen freigegebenen Spielbericht
+  (`sGID`), legt der Abruf eine Ergebnis-Meldung an, einmal je Begegnung. Der Stand allein
+  genügt nicht: die Schnittstelle liefert ihn schon während der Partie. Begegnungen, die länger als einen Tag
   zurückliegen, lösen keine Meldung aus. So meldet weder die erste Einrichtung noch der
   manuelle Komplettabruf die ganze Saison.
-- **Häufiger abrufen:** Für eigene Begegnungen beginnt ein Ergebnis-Fenster
-  60 Minuten nach deren Anwurf, Kadenz 5 Minuten. Es endet, sobald der Endstand
-  vorliegt, spätestens 5 Stunden nach Anwurf. Das bestehende Fenster für die
-  Spielberichte (sGID) bleibt.
+- **Kein eigenes Abruf-Fenster:** Es bleibt beim Berichts-Fenster (sGID, 2 h nach
+  Anwurf, Kadenz 15 min). Ein zunächst geplantes Ergebnis-Fenster (60 min, 5 min Kadenz)
+  entfällt, weil ein früher Abruf nur Zwischenstände fände.
 - **Zwei Zielgruppen:**
   - „Meine Mannschaft": die Empfängermenge des Spieltermins (`notify.TeamAudience`).
   - „Alle Mannschaften": alle übrigen Konten des Vereins.
@@ -44,7 +44,7 @@ ab, und `bwhv-spielberichte` schließt Benachrichtigungen ausdrücklich aus.
   Opt-out-Schalter.
 
 ### Modified Capabilities
-- `bwhv-spielberichte`: Ergebnis-Fenster mit 5-Minuten-Kadenz neben dem Berichts-Fenster.
+- `bwhv-spielberichte`: Die Meldung hängt am Berichts-Fenster; kein zusätzliches Fenster.
   „Live-Aktualisierung ohne Benachrichtigung" gilt nur noch für Spielberichte.
 - `event-log`: zwei weitere Kategorien `ergebnisse_eigene` und `ergebnisse_verein`.
 - `notification-preferences`: die beiden Kategorien plus ein Anzeige-Schalter
@@ -68,9 +68,8 @@ ab, und `bwhv-spielberichte` schließt Benachrichtigungen ausdrücklich aus.
     eingehendem Push. Die Push-Benachrichtigung meldet der Service Worker an offene
     Fenster.
   - Schalter im Profil-Tab „Sonstiges".
-- **Betrieb:** mehr Abrufe an Spieltagen, nur für Staffeln mit eigener Begegnung im
-  Ergebnis-Fenster (Größenordnung 10–50 Abrufe je Staffel und Spieltag statt 2–8).
-  Kein neuer externer Dienst.
+- **Betrieb:** keine zusätzlichen Abrufe, die Meldung nutzt das Berichts-Fenster. Kein
+  neuer externer Dienst.
 - **Rechte:** Keine neuen Rechte-Blöcke. Lesen eigener Meldungen steht jedem
   Eingeloggten zu, gefiltert nach Zielgruppe und Schaltern.
 - **RAM:** vernachlässigbar, eine Handvoll Zeilen je Spieltag.

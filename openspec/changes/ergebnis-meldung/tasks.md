@@ -7,8 +7,8 @@
 
 ## 2. Abruf und Erkennung (`internal/gamestats`)
 
-- [x] 2.1 Ergebnis-Fenster in `dueFor`: eigene Begegnung ohne Endstand, Anwurf in `[jetzt−5h, jetzt−60min]`, Kadenz `ResultPollInterval` = 5 min, `Reason: "ergebnis"`. Tests in `window_test`/`job_test`: 17:05 bei Anwurf 16:00 fällig, 16:50 nicht, 4 min nach letztem Abruf nicht, mit Endstand nur Berichts-Fenster, nach 5 h nicht mehr, fremde Begegnung öffnet kein Fenster.
-- [x] 2.2 `SaveSchedule` legt in derselben Transaktion Meldungen an für Übergänge `home_goals` NULL → Wert bei `game_id IS NOT NULL` und `date >= gestern` (Berlin). Tests: erster Endstand → 1 Eintrag, Korrektur → 0, gleicher Endstand erneut → 0, Spiel von vorgestern → 0, fremde Begegnung → 0.
+- [x] 2.1 Kein Ergebnis-Fenster (zunächst umgesetzt, dann entfernt: die Schnittstelle liefert Zwischenstände). `dueFor` kennt nur Berichts-Fenster und Nachzug. Test `TestPollFenster_KeinErgebnisFenster`: eine Stunde nach Anwurf nicht fällig, nach zwei Stunden `spieltag`, danach Kadenz 15 min.
+- [x] 2.2 `SaveSchedule` legt in derselben Transaktion Meldungen an, wenn Endstand **und** `sGID` vorliegen, bei `game_id IS NOT NULL` und `date >= gestern` (Berlin). Tests: Zwischenstand ohne `sGID` → 0, Endstand mit `sGID` → 1 Eintrag, Korrektur → 0, gleicher Endstand erneut → 0, Spiel von vorgestern → 0, fremde Begegnung → 0.
 - [x] 2.3 Idempotenz per `INSERT OR IGNORE` in `result_announcements` (umgesetzt in `announceResult`), Versand-Anspruch über `notified_at`. Test: zwei Aufrufe mit derselben Begegnung → genau eine Zeile, zweiter Aufruf liefert leer.
 
 - [x] 2.4 Platzierung: nach `SaveSchedule` Staffel abgeschlossen? → eigene Mannschaften (ohne Nutzerfilter) mit Platz 1–3 aus `table_json` als `placement` anlegen (≤ 3 Tage nach letzter Begegnung, `INSERT OR IGNORE`). Tests: Meister → Zeile Platz 1, Platz 4 → keine, offene Begegnung → keine, zweiter Lauf → keine weitere, Saisonende vor 2 Wochen → keine.
@@ -38,7 +38,7 @@
 
 ## 6. Doku und Verifikation
 
-- [x] 6.1 `docs/agent/domains/bwhv.md` („keine Benachrichtigung" nur noch für Spielberichte, Ergebnis-Fenster), `docs/agent/domains/benachrichtigungen.md` (Zielgruppen, interessenbasierter Log, Bündelung, Cron-Versand), Index in `06-gotchas.md`.
+- [x] 6.1 `docs/agent/domains/bwhv.md` („keine Benachrichtigung" nur noch für Spielberichte, kein Ergebnis-Fenster, Meldung erst mit `sGID`), `docs/agent/domains/benachrichtigungen.md` (Zielgruppen, interessenbasierter Log, Bündelung, Cron-Versand), Index in `06-gotchas.md`.
 - [x] 6.2a Review: Architektur (Gates, Paketgrenzen), UX (Modal-Fluss, Mobile 375 px), Performance (Abfragen je Lauf, Index-Nutzung), Sicherheit (Objektrechte, keine fremden Daten im Feed). Befunde beheben oder begründet festhalten.
 - [x] 6.2b Visualisierung im lokalen vBoard prüfen (Bildpaar klassisch/matchday für Modal, Platzierung, Profil).
 - [x] 6.2 `/verify-change`, `openspec validate ergebnis-meldung`, `make ui-vergleich FILTER=ergebnis` für Modal und Profil (beide Varianten).

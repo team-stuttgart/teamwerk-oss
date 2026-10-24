@@ -3,8 +3,9 @@
 ### Requirement: Neuer Endstand einer eigenen Begegnung wird einmal gemeldet
 
 Das System SHALL eine Ergebnis-Meldung anlegen, wenn eine Begegnung mit Vereinsbezug
-(eine BWHV-Begegnung, die einem Spieltermin des Vereins zugeordnet ist) beim Abruf zum
-ersten Mal einen Endstand trägt.
+(eine BWHV-Begegnung, die einem Spieltermin des Vereins zugeordnet ist) beim Abruf einen
+Endstand **und** einen freigegebenen Spielbericht (`sGID`) trägt. Ein Spielstand ohne
+`sGID` ist ein Zwischenstand und SHALL keine Meldung auslösen.
 
 Das System SHALL je Begegnung höchstens eine Ergebnis-Meldung anlegen. Eine spätere
 Änderung des Endstands (Korrektur, Umwertung) SHALL keine weitere Meldung auslösen.
@@ -23,8 +24,12 @@ und Spielbetrieb).
 Das System SHALL einen Termin, an dem zwei eigene Mannschaften beteiligt sind, nicht
 melden, weil sich die Seiten nicht zuordnen lassen.
 
-#### Scenario: Erster Endstand löst eine Meldung aus
-- **WHEN** der Abruf für eine heutige eigene Begegnung erstmals den Endstand 28:24 speichert
+#### Scenario: Zwischenstand löst keine Meldung aus
+- **WHEN** der Abruf für eine laufende eigene Begegnung den Stand 14:12 ohne `sGID` speichert
+- **THEN** entsteht keine Ergebnis-Meldung
+
+#### Scenario: Endstand mit Spielbericht löst eine Meldung aus
+- **WHEN** der Abruf für eine heutige eigene Begegnung den Endstand 28:24 mit `sGID` speichert, auch wenn der Stand schon vorher ohne `sGID` bekannt war
 - **THEN** entsteht genau eine Ergebnis-Meldung für diese Begegnung
 
 #### Scenario: Korrektur löst keine zweite Meldung aus

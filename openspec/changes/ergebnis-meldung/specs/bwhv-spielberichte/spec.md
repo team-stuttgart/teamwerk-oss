@@ -7,11 +7,9 @@ Spielplan über die öffentliche Handball4All-JSON-Schnittstelle abrufen
 (`cmd=ps`, mit `og`, optional `o`, `p`, `cl`, `ca=1`) und Spielplan, Ergebnisse und
 Tabellenstand speichern.
 
-Das System SHALL eine Staffel in zwei Fenstern abfragen:
+Das System SHALL eine Staffel im Berichts-Fenster abfragen und KEIN eigenes Fenster für
+Endstände führen (die Schnittstelle liefert den Stand schon während der Partie):
 
-- **Ergebnis-Fenster:** Die Staffel hat am laufenden Tag mindestens eine Begegnung mit
-  Vereinsbezug ohne Endstand, deren Anwurf mindestens 60 Minuten und höchstens 5 Stunden
-  zurückliegt. Die Abfragekadenz SHALL 5 Minuten betragen.
 - **Berichts-Fenster:** Die Staffel hat am laufenden Tag mindestens eine Begegnung, der
   früheste Anwurf dieses Tages liegt mindestens zwei Stunden zurück, und mindestens eine
   Begegnung des Tages trägt noch keinen Spielbericht-Verweis (`sGID`). Die
@@ -27,17 +25,13 @@ Staffeln unabhängig von Spieltagen aktualisieren.
 - **WHEN** eine Staffel heute nur eine fremde Begegnung mit Anwurf 16:00 hat und es 17:30 Uhr ist
 - **THEN** erfolgt kein Abruf für diese Staffel
 
-#### Scenario: Eigene Begegnung ohne Endstand eine Stunde nach Anwurf
-- **WHEN** eine eigene Begegnung um 16:00 angepfiffen wurde, es 17:05 Uhr ist, sie noch keinen Endstand trägt und die Staffel zuletzt vor mehr als 5 Minuten abgefragt wurde
-- **THEN** wird der Spielplan dieser Staffel abgerufen und gespeichert
+#### Scenario: Eigene Begegnung eine Stunde nach Anwurf wird nicht abgefragt
+- **WHEN** eine eigene Begegnung um 16:00 angepfiffen wurde, es 17:05 Uhr ist und sie noch keinen `sGID` trägt
+- **THEN** erfolgt kein Abruf für diese Staffel
 
-#### Scenario: Ergebnis-Fenster endet mit dem Endstand
-- **WHEN** jede eigene Begegnung des Tages einen Endstand trägt
-- **THEN** gilt für diese Staffel nur noch das Berichts-Fenster mit 15 Minuten Kadenz
-
-#### Scenario: Ergebnis-Fenster endet spätestens fünf Stunden nach Anwurf
-- **WHEN** eine eigene Begegnung um 12:00 angepfiffen wurde und um 17:05 Uhr noch keinen Endstand trägt
-- **THEN** begründet sie kein Ergebnis-Fenster mehr
+#### Scenario: Kadenz im Berichts-Fenster
+- **WHEN** die Staffel um 18:05 Uhr abgefragt wurde und es 18:11 Uhr ist
+- **THEN** erfolgt kein weiterer Abruf vor Ablauf von 15 Minuten
 
 #### Scenario: Staffel mit offenen Berichten wird abgefragt
 - **WHEN** der früheste heutige Anwurf mehr als zwei Stunden zurückliegt und mindestens eine heutige Begegnung kein `sGID` trägt

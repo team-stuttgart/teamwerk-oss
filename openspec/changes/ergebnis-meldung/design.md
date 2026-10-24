@@ -42,10 +42,12 @@
 ## Decisions
 
 ### D1 Erkennung im Upsert, nicht durch Vergleich nach dem Lauf
-`SaveSchedule` liest vor dem Upsert einmal je Staffel, welche Begegnungen schon einen
-Endstand tragen (`resultsBefore`). Bekommt eine Begegnung mit `game_id` erstmals einen,
-legt es in **derselben Transaktion** die Meldung an. Danach wäre der alte Wert
-überschrieben, deshalb muss das vorher passieren (Muster RSVP-Umentscheidung).
+`SaveSchedule` legt in **derselben Transaktion** wie der Upsert die Meldung an, sobald
+eine Begegnung mit `game_id` Endstand **und** `sGID` trägt (Spielbericht freigegeben =
+Spielende). Ein Vorher-Nachher-Vergleich des Stands (zuvor `resultsBefore`) entfällt: die
+Schnittstelle liefert den Stand schon während der Partie (live beobachtet, Zwischenstand
+40:36 zur Halbzeit-Zeit), und kommt der `sGID` später als der Stand, hätte der Vergleich
+die Meldung nie ausgelöst. Einmaligkeit trägt `bwhv_game_id UNIQUE` mit `INSERT OR IGNORE`.
 Erkennen und Versenden sind getrennt: Der Versand (`SendAnnouncements`) beansprucht jede
 Meldung per `UPDATE … SET notified_at = … WHERE notified_at IS NULL`. Ein Absturz
 zwischen Commit und Versand verliert so nichts, und Cron-Lauf und manueller Abruf senden
@@ -102,18 +104,14 @@ stammt aus den verknüpften Begegnungen, wie in den Staffel-Statistiken.
 *Annahme:* Die Tabelle im selben Abruf enthält das letzte Ergebnis schon, denn
 Handball4All rechnet beides aus derselben Quelle.
 
-### D3 Ergebnis-Fenster in `dueFor`
-- Neu und vor dem Berichts-Fenster geprüft: Gibt es heute eine Begegnung mit
-  `game_id IS NOT NULL AND home_goals IS NULL`, deren Anwurf in `[jetzt − 5 h, jetzt − 60 min]`
-  liegt, ist die Staffel fällig mit `Reason: "ergebnis"`.
-- Für die Kadenz gilt dann `ResultPollInterval` = 5 min statt 15 min, weiterhin über
-  `polled_at`, ohne Zustandsfeld.
-- 60 min deckt die kürzesten Jugendspiele (2 × 20 min plus Pause) ab, ohne zu früh zu
-  fragen. 5 h begrenzt einen Spieltag, an dem der Zeitnehmer nie freigibt.
-- **Offene Annahme:** Die H4A-Schnittstelle liefert den Endstand vor oder mit dem `sGID`.
-  Kommt er nur zusammen mit dem Bericht, verkürzt das Fenster nur die Wartezeit auf den
-  ersten Abruf. Der Job protokolliert deshalb je Meldung `minuten_nach_anwurf`, um das
-  nach den ersten Spieltagen zu prüfen.
+### D3 Kein Ergebnis-Fenster (verworfen)
+Vorgesehen war ein eigenes Fenster in `dueFor` (eigene Begegnung ohne Endstand, 60 min
+bis 5 h nach Anwurf, Kadenz 5 min). Verworfen, weil die H4A-Schnittstelle den Spielstand
+schon während der Partie liefert und der Endstand nur über den `sGID` als solcher zu
+erkennen ist. Ein früher Abruf hätte Zwischenstände als Endstand gemeldet (Meldungen zu
+verschiedenen Zeiten mit verschiedenen Ständen). Es gilt allein das Berichts-Fenster
+(2 h nach frühestem Anwurf, 15 min); der Job protokolliert je Meldung
+`minuten_nach_anwurf`, um die Verzögerung zu beobachten.
 
 ### D4 Bestätigung als Wasserstand
 `game_result_acks(user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
