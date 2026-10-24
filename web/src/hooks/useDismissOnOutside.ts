@@ -24,16 +24,38 @@ export function useDismissOnOutside(
 ) {
   useEffect(() => {
     if (!open) return
-    const closeIfOutside = (e: Event) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) close()
+    // Eine Geste, die im Dropdown beginnt, bleibt dessen Geste: scrollt sie dabei die
+    // Seite dahinter (Wischen über das Menü bis zur Kante des Kopfs), schließt das
+    // nicht. Das Ende läuft kurz nach, weil iOS nach dem Loslassen weiterrollt.
+    let gestureInside = false
+    let release: ReturnType<typeof setTimeout> | undefined
+    const inside = (e: Event) => !!ref.current && ref.current.contains(e.target as Node)
+    const start = (e: Event) => {
+      clearTimeout(release)
+      gestureInside = inside(e)
+      if (!gestureInside) close()
     }
-    document.addEventListener('mousedown', closeIfOutside)
-    document.addEventListener('touchstart', closeIfOutside, { passive: true })
-    window.addEventListener('scroll', closeIfOutside, { capture: true, passive: true })
+    const end = () => {
+      clearTimeout(release)
+      release = setTimeout(() => { gestureInside = false }, 600)
+    }
+    const onScroll = (e: Event) => {
+      if (!gestureInside && !inside(e)) close()
+    }
+    document.addEventListener('mousedown', start)
+    document.addEventListener('touchstart', start, { passive: true })
+    document.addEventListener('touchend', end, { passive: true })
+    document.addEventListener('touchcancel', end, { passive: true })
+    document.addEventListener('mouseup', end)
+    window.addEventListener('scroll', onScroll, { capture: true, passive: true })
     return () => {
-      document.removeEventListener('mousedown', closeIfOutside)
-      document.removeEventListener('touchstart', closeIfOutside)
-      window.removeEventListener('scroll', closeIfOutside, { capture: true })
+      clearTimeout(release)
+      document.removeEventListener('mousedown', start)
+      document.removeEventListener('touchstart', start)
+      document.removeEventListener('touchend', end)
+      document.removeEventListener('touchcancel', end)
+      document.removeEventListener('mouseup', end)
+      window.removeEventListener('scroll', onScroll, { capture: true })
     }
     // `close` kommt als stabile Setter-Referenz (useState) aus den Aufrufern.
     // eslint-disable-next-line react-hooks/exhaustive-deps
