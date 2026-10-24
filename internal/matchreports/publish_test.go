@@ -212,3 +212,39 @@ func TestPublish_FallbackNameNeutral(t *testing.T) {
 		t.Errorf("MatchTeams = %q, erwartet Präfix „Eigener Verein – “", got)
 	}
 }
+
+// Anpfiffzeit und Heim/Auswärts aus games gehen in den Payload.
+func TestPublish_PayloadHasKickoffAndAway(t *testing.T) {
+	db := testutil.NewDB(t)
+	seasonID, teamID, gameID := setupBasicGame(t, db)
+	testutil.CreateKader(t, db, teamID, seasonID)
+	if _, err := db.Exec(`UPDATE games SET time='16:30', is_home=0 WHERE id=?`, gameID); err != nil {
+		t.Fatal(err)
+	}
+
+	authorID := testutil.CreateUser(t, db, auth.RoleStandard)
+	slotID := createSlotWithAssignee(t, db, seasonID, teamID, gameID, authorID)
+	reportID := testutil.CreateMatchReport(t, db, gameID, authorID, slotID)
+	if _, err := db.Exec(
+		`UPDATE match_reports SET state='pending_review', submitted_at=CURRENT_TIMESTAMP WHERE id=?`,
+		reportID); err != nil {
+		t.Fatal(err)
+	}
+
+	reviewerID := testutil.CreateMedienUser(t, db)
+	fp := &fakePublisher{Result: &matchreports.PublishResult{PageUID: 1, URL: "https://example.org/x"}}
+	srv := testServer(t, newHandlerWithPublisher(db, fp))
+	token := testutil.Token(t, reviewerID, auth.RoleStandard, []string{"medien"})
+
+	res := testutil.Post(t, srv, fmt.Sprintf("/api/match-reports/%d/publish", reportID), token, nil)
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("expected 200, got %d — %s", res.StatusCode, readBody(t, res))
+	}
+	// 2026-05-15 16:30 Europe/Berlin (MESZ) = 14:30 UTC.
+	if want := int64(1778855400); fp.Last.Meta.MatchDate != want {
+		t.Errorf("MatchDate = %d, want %d", fp.Last.Meta.MatchDate, want)
+	}
+	if !fp.Last.Meta.MatchAway {
+		t.Error("MatchAway = false, want true (is_home=0)")
+	}
+}

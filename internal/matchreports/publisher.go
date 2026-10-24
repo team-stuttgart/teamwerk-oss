@@ -43,11 +43,14 @@ type PublishMeta struct {
 	// Season ist das Format-Segment "YYYY-YYYY" (z. B. "2026-2027"). Die
 	// Extension legt darunter einen Ordner-Knoten an, falls er noch nicht
 	// existiert; darunter dann die pages-Zeile (doktype=126).
-	Season           string `json:"season"`
-	Abstract         string `json:"abstract"`
-	MatchDate        int64  `json:"match_date"`
-	MatchScore       string `json:"match_score"`
-	MatchTeams       string `json:"match_teams"`
+	Season     string `json:"season"`
+	Abstract   string `json:"abstract"`
+	MatchDate  int64  `json:"match_date"`
+	MatchScore string `json:"match_score"`
+	MatchTeams string `json:"match_teams"`
+	// MatchAway: Team Stuttgart war Gast. match_teams steht immer als
+	// "Eigene Mannschaft – Gegner"; die Website dreht die Paarung dann um.
+	MatchAway        bool   `json:"match_away"`
 	Tournament       bool   `json:"tournament"`
 	TeamCategoryName string `json:"team_category_name"`
 	BodyHTML         string `json:"body_html"`

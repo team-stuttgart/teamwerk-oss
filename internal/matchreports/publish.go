@@ -12,6 +12,7 @@ import (
 
 	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
 	"github.com/UlrichFrank/teamwerk-oss/internal/db"
+	"github.com/UlrichFrank/teamwerk-oss/internal/timez"
 )
 
 // ErrNoActiveSeason signalisiert, dass keine `seasons.is_active=1`-Zeile
@@ -204,6 +205,8 @@ func (h *Handler) assemblePublishRequest(reportID int) (*PublishRequest, error) 
 		awayGoalsHT   sql.NullInt64
 		opponent      string
 		matchDate     string
+		matchTime     string
+		isHome        int
 		teamShortName sql.NullString
 		teamName      sql.NullString
 		clubName      string
@@ -214,7 +217,7 @@ func (h *Handler) assemblePublishRequest(reportID int) (*PublishRequest, error) 
 	// existieren (bewusst gleiche Konvention wie andere Publisher-Selects).
 	query := `SELECT r.game_id, r.title, r.abstract, r.body_md, r.tournament,
 	        r.home_goals, r.away_goals, r.home_goals_ht, r.away_goals_ht,
-	        g.opponent, g.date,
+	        g.opponent, g.date, g.time, g.is_home,
 	        ` + db.TeamDisplayShort("t") + ` AS team_short_name,
 	        ` + db.TeamLongName("t") + `,
 	        COALESCE((SELECT name FROM clubs LIMIT 1), 'Eigener Verein')
@@ -229,7 +232,7 @@ func (h *Handler) assemblePublishRequest(reportID int) (*PublishRequest, error) 
 	err := h.db.QueryRow(query, reportID).Scan(
 		&gameID, &title, &abstract, &bodyMD, &tournamentInt,
 		&homeGoals, &awayGoals, &homeGoalsHT, &awayGoalsHT,
-		&opponent, &matchDate,
+		&opponent, &matchDate, &matchTime, &isHome,
 		&teamShortName, &teamName,
 		&clubName,
 	)
@@ -237,7 +240,7 @@ func (h *Handler) assemblePublishRequest(reportID int) (*PublishRequest, error) 
 		return nil, fmt.Errorf("load report meta: %w", err)
 	}
 
-	matchDateUnix, err := parseMatchDate(matchDate)
+	matchDateUnix, err := parseMatchDate(matchDate, matchTime)
 	if err != nil {
 		return nil, err
 	}
@@ -297,6 +300,7 @@ func (h *Handler) assemblePublishRequest(reportID int) (*PublishRequest, error) 
 			MatchDate:        matchDateUnix,
 			MatchScore:       FormatMatchScore(homeInt, awayInt, htHomeInt, htAwayInt, tournamentInt != 0),
 			MatchTeams:       matchTeams,
+			MatchAway:        isHome == 0,
 			Tournament:       tournamentInt != 0,
 			TeamCategoryName: nullString(teamShortName),
 			BodyHTML:         bodyHTML,
@@ -392,19 +396,27 @@ func (h *Handler) finalizeFailed(reportID int, msg string) {
 	}
 }
 
-// parseMatchDate wandelt games.date (String "YYYY-MM-DD" oder ISO-Timestamp)
-// in einen Unix-Timestamp (Mittags UTC — vermeidet Zeitzonen-Kippen).
-func parseMatchDate(raw string) (int64, error) {
-	if len(raw) >= 10 {
-		raw = raw[:10]
+// parseMatchDate macht aus games.date ("YYYY-MM-DD" oder ISO-Timestamp) und
+// games.time ("HH:MM") einen Unix-Timestamp in Europe/Berlin. Die Website
+// sortiert Spielberichte desselben Tages nach dieser Uhrzeit. Ohne verwertbare
+// Uhrzeit (leer oder "00:00" als Platzhalter) wird Mittag genommen.
+func parseMatchDate(rawDate, hhmm string) (int64, error) {
+	if len(rawDate) >= 10 {
+		rawDate = rawDate[:10]
 	}
-	t, err := time.Parse("2006-01-02", raw)
+	day, err := time.Parse("2006-01-02", rawDate)
 	if err != nil {
-		return 0, fmt.Errorf("parse match_date %q: %w", raw, err)
+		return 0, fmt.Errorf("parse match_date %q: %w", rawDate, err)
 	}
-	// 12:00 UTC — SQLite DATE-Felder haben keine Zeit, wir liefern Mittag,
-	// damit der TYPO3-Endpoint einen sinnvollen match_date-Wert bekommt.
-	return time.Date(t.Year(), t.Month(), t.Day(), 12, 0, 0, 0, time.UTC).Unix(), nil
+	if len(hhmm) > 5 {
+		hhmm = hhmm[:5]
+	}
+	if hhmm != "" && hhmm != "00:00" {
+		if t, err := time.ParseInLocation("2006-01-02 15:04", rawDate+" "+hhmm, timez.Berlin()); err == nil {
+			return t.Unix(), nil
+		}
+	}
+	return time.Date(day.Year(), day.Month(), day.Day(), 12, 0, 0, 0, timez.Berlin()).Unix(), nil
 }
 
 func nullString(s sql.NullString) string {
