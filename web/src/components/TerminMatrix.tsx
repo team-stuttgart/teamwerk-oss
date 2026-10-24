@@ -149,7 +149,7 @@ export default function TerminMatrix({ matrix, columns, today, onCellClick, canO
           beiden Achsen. So stehen Seitenkopf und Spaltenköpfe (`sticky top-0`)
           immer. Die Legende liegt im Dialog hinter dem Info-Symbol im Kopf „Spieler",
           damit die Tabelle im Querformat auf dem Handy Platz behält. */}
-      <div className={`${CARD} ui-mx-card overflow-hidden min-h-0 flex flex-col`}>
+      <div className={`${CARD} ui-mx-card overflow-hidden isolate min-h-0 flex flex-col`}>
         <div className="min-h-0 overflow-auto">
           <table className="ui-mx-table border-separate border-spacing-0 text-sm">
             <thead>
