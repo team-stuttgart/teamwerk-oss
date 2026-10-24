@@ -370,6 +370,16 @@ describe('StaffelnPage', () => {
     expect(await screen.findByRole('combobox', { name: /Mannschaft der Spielerübersicht/ })).toHaveValue('Verein B')
   })
 
+  // Der Tabellenverlauf kennt nur Mannschaften mit gespieltem Spiel; die
+  // Auswahl muss trotzdem jede Mannschaft der Tabelle tragen.
+  test('Klick auf eine Mannschaft ohne gespieltes Spiel wählt sie in der Übersicht', async () => {
+    mockAll()
+    mock.onGet(/\/staffeln\/\d+\/tabellenverlauf/).reply(200, [])
+    setup('/staffeln?tab=tabelle')
+    fireEvent.click(await screen.findByRole('button', { name: 'Verein B' }))
+    expect(await screen.findByRole('combobox', { name: /Mannschaft der Spielerübersicht/ })).toHaveValue('Verein B')
+  })
+
   test('der Reiter verlauf nennt den Grund, wenn die Spielmatrix fehlt', async () => {
     mockAll(affiliation, [])
     setup('/staffeln?tab=spieler')

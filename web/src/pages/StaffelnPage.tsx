@@ -182,6 +182,17 @@ export default function StaffelnPage() {
     setParams(next)
   }
   const focusGameId = Number(params.get('bericht')) || null
+  // Alle Mannschaften der Staffel: der Verlauf kennt nur Teams mit gespieltem
+  // Spiel, Tabelle und Spielplan auch die übrigen. Ein Klick auf eine Mannschaft
+  // darf nicht an einer fehlenden Auswahl-Option scheitern.
+  const staffelTeams = useMemo(
+    () => Array.from(new Set([
+      ...table.map((r) => r.TeamName),
+      ...games.flatMap((g) => [g.HomeTeam, g.GuestTeam]),
+      ...progression.flatMap((d) => d.entries.map((e) => e.team)),
+    ].filter(Boolean))).sort(),
+    [table, games, progression],
+  )
 
   if (loading) return <p className="text-sm text-brand-text-muted">Lade…</p>
 
@@ -307,7 +318,7 @@ export default function StaffelnPage() {
           {tab === 'spieler' && (
             <SpielerView
               staffelId={selected?.id ?? 0}
-              days={progression}
+              teamNames={staffelTeams}
               ownTeams={affiliation.teamNames}
               matrices={matrices}
               ownPlayers={affiliation.playerIds}
@@ -342,9 +353,9 @@ const ALLE = '*'
  * (?team=), damit ein Klick auf eine Mannschaft in Tabelle oder Verlauf direkt
  * hierher springen kann.
  */
-function SpielerView({ staffelId, days, ownTeams, matrices, ownPlayers, onOpenGame, auswahl, onAuswahl }: {
+function SpielerView({ staffelId, teamNames, ownTeams, matrices, ownPlayers, onOpenGame, auswahl, onAuswahl }: {
   staffelId: number
-  days: ProgressionDay[]
+  teamNames: string[]
   ownTeams: string[]
   matrices: TeamMatrix[]
   ownPlayers: number[]
@@ -355,9 +366,13 @@ function SpielerView({ staffelId, days, ownTeams, matrices, ownPlayers, onOpenGa
   // Das Ergebnis trägt die Auswahl, zu der es gehört: nach einem Wechsel zeigt
   // die Ansicht "lädt", bis die passende Antwort da ist, statt kurz die alte.
   const [geladen, setGeladen] = useState<{ auswahl: string; data: TeamMatrix[] | null }>({ auswahl: EIGENE, data: null })
+  // Die per Adresse gewählte Mannschaft bleibt wählbar, auch wenn die Liste sie
+  // (noch) nicht enthält; sonst zeigte das Auswahlfeld stillschweigend "Eigene".
   const teams = useMemo(
-    () => Array.from(new Set(days.flatMap((d) => d.entries.map((e) => e.team)))).sort(),
-    [days],
+    () => (auswahl !== EIGENE && auswahl !== ALLE && !teamNames.includes(auswahl)
+      ? [...teamNames, auswahl].sort()
+      : teamNames),
+    [teamNames, auswahl],
   )
 
   // `matrices` steht mit in den Abhängigkeiten: ein Live-Update lädt die
