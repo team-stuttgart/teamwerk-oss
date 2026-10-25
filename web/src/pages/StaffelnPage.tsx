@@ -13,7 +13,8 @@ import {
   CrossTable as CrossTableData, ProgressionDay, TeamStats, Affiliation, TeamMatrix,
   fetchStaffeln, fetchTable, fetchSchedule, fetchRanglisten, syncStaffeln,
   fetchCrossTable, fetchProgression, fetchTeamStats, fetchAffiliation,
-  fetchPlayerGames,
+  fetchPlayerGames, fetchPlayerOverview,
+  type StaffelTeam,
   goalRatio, pointsLabel, sevenMeterRate, matchesSearch, gameSearchFields,
 } from '../lib/staffeln'
 import { sharedRanks } from '../lib/ranking'
@@ -69,6 +70,7 @@ export default function StaffelnPage() {
   const [progression, setProgression] = useState<ProgressionDay[]>([])
   const [teamStats, setTeamStats] = useState<TeamStats | null>(null)
   const [matrices, setMatrices] = useState<TeamMatrix[]>([])
+  const [teamList, setTeamList] = useState<StaffelTeam[]>([])
   const [affiliation, setAffiliation] = useState<Affiliation>({ teamNames: [], playerIds: [] })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -105,19 +107,19 @@ export default function StaffelnPage() {
     if (!selected || selected.id === 0) {
       setTable([]); setGames([]); setStats([])
       setCross(null); setProgression([]); setTeamStats(null)
-      setAffiliation({ teamNames: [], playerIds: [] }); setMatrices([])
+      setAffiliation({ teamNames: [], playerIds: [] }); setMatrices([]); setTeamList([])
       return
     }
     const id = selected.id
     Promise.all([
       fetchTable(id), fetchSchedule(id), fetchRanglisten(id),
       fetchCrossTable(id), fetchProgression(id), fetchTeamStats(id),
-      fetchAffiliation(id), fetchPlayerGames(id),
+      fetchAffiliation(id), fetchPlayerOverview(id),
     ])
       .then(([t, g, s, ct, pr, ts, aff, mx]) => {
         setTable(t); setGames(g); setStats(s)
         setCross(ct); setProgression(pr); setTeamStats(ts); setAffiliation(aff)
-        setMatrices(mx)
+        setMatrices(mx.teams); setTeamList(mx.staffelTeams)
       })
       .catch(() => setError('Staffeldaten konnten nicht geladen werden.'))
   }
@@ -319,6 +321,7 @@ export default function StaffelnPage() {
             <SpielerView
               staffelId={selected?.id ?? 0}
               teamNames={staffelTeams}
+              teamList={teamList}
               ownTeams={affiliation.teamNames}
               matrices={matrices}
               ownPlayers={affiliation.playerIds}
@@ -353,9 +356,10 @@ const ALLE = '*'
  * (?team=), damit ein Klick auf eine Mannschaft in Tabelle oder Verlauf direkt
  * hierher springen kann.
  */
-function SpielerView({ staffelId, teamNames, ownTeams, matrices, ownPlayers, onOpenGame, auswahl, onAuswahl }: {
+function SpielerView({ staffelId, teamNames, teamList, ownTeams, matrices, ownPlayers, onOpenGame, auswahl, onAuswahl }: {
   staffelId: number
   teamNames: string[]
+  teamList: StaffelTeam[]
   ownTeams: string[]
   matrices: TeamMatrix[]
   ownPlayers: number[]
@@ -365,31 +369,53 @@ function SpielerView({ staffelId, teamNames, ownTeams, matrices, ownPlayers, onO
 }) {
   // Das Ergebnis trägt die Auswahl, zu der es gehört: nach einem Wechsel zeigt
   // die Ansicht "lädt", bis die passende Antwort da ist, statt kurz die alte.
-  const [geladen, setGeladen] = useState<{ auswahl: string; data: TeamMatrix[] | null }>({ auswahl: EIGENE, data: null })
+  // `fehlend` nennt die Mannschaften, deren Abruf scheiterte (bei "Alle" zeigt
+  // die Ansicht die übrigen trotzdem).
+  const [geladen, setGeladen] = useState<{ auswahl: string; data: TeamMatrix[] | null; fehlend: string[] }>(
+    { auswahl: EIGENE, data: null, fehlend: [] },
+  )
+  // Tabelle, Spielplan und Verlauf schreiben dieselbe Mannschaft verschieden
+  // ("HRR Meißenheim/Nonnenweier/Ottenheim" / "HRR M/N/O"). Die Liste der Staffel
+  // führt sie einmal; ein Adress-Parameter in anderer Schreibweise wird auf den
+  // Anzeigenamen zurückgeführt, sonst zeigte das Auswahlfeld stillschweigend "Eigene".
+  const gewaehlt = useMemo(
+    () => teamList.find((t) => t.name === auswahl || t.aliases.includes(auswahl))?.name ?? auswahl,
+    [teamList, auswahl],
+  )
+  const basis = useMemo(
+    () => (teamList.length > 0 ? teamList.map((t) => t.name).sort() : teamNames),
+    [teamList, teamNames],
+  )
   // Die per Adresse gewählte Mannschaft bleibt wählbar, auch wenn die Liste sie
   // (noch) nicht enthält; sonst zeigte das Auswahlfeld stillschweigend "Eigene".
   const teams = useMemo(
-    () => (auswahl !== EIGENE && auswahl !== ALLE && !teamNames.includes(auswahl)
-      ? [...teamNames, auswahl].sort()
-      : teamNames),
-    [teamNames, auswahl],
+    () => (gewaehlt !== EIGENE && gewaehlt !== ALLE && !basis.includes(gewaehlt)
+      ? [...basis, gewaehlt].sort()
+      : basis),
+    [basis, gewaehlt],
   )
 
   // `matrices` steht mit in den Abhängigkeiten: ein Live-Update lädt die
   // eigenen neu, und die gewählte Ansicht soll dabei nicht veralten.
   useEffect(() => {
-    if (auswahl === EIGENE || staffelId === 0) return
+    if (gewaehlt === EIGENE || staffelId === 0) return
     let alive = true
-    const namen = auswahl === ALLE ? teams : [auswahl]
-    Promise.all(namen.map((t) => fetchPlayerGames(staffelId, t)))
-      .then((listen) => { if (alive) setGeladen({ auswahl, data: listen.flat() }) })
-      .catch(() => { if (alive) setGeladen({ auswahl, data: null }) })
+    const namen = gewaehlt === ALLE ? teams : [gewaehlt]
+    Promise.allSettled(namen.map((t) => fetchPlayerGames(staffelId, t)))
+      .then((ergebnisse) => {
+        if (!alive) return
+        const fehlend = namen.filter((_, i) => ergebnisse[i].status === 'rejected')
+        const data = ergebnisse.flatMap((e) => (e.status === 'fulfilled' ? e.value : []))
+        // Scheitern alle, gilt die Ansicht als fehlgeschlagen; sonst zeigt sie die übrigen.
+        setGeladen({ auswahl: gewaehlt, data: fehlend.length === namen.length ? null : data, fehlend })
+      })
     return () => { alive = false }
-  }, [auswahl, staffelId, teams, matrices])
+  }, [gewaehlt, staffelId, teams, matrices])
 
-  const passt = geladen.auswahl === auswahl
-  const fehler = auswahl !== EIGENE && passt && geladen.data === null
-  const gezeigt = auswahl === EIGENE ? matrices : passt ? geladen.data : null
+  const passt = geladen.auswahl === gewaehlt
+  const fehler = gewaehlt !== EIGENE && passt && geladen.data === null
+  const gezeigt = gewaehlt === EIGENE ? matrices : passt ? geladen.data : null
+  const fehlend = gewaehlt !== EIGENE && passt ? geladen.fehlend : []
 
   return (
     <div className="space-y-6">
@@ -398,7 +424,7 @@ function SpielerView({ staffelId, teamNames, ownTeams, matrices, ownPlayers, onO
           <h2 className={SUBSECTION_TITLE}>Spielerübersicht</h2>
           <select
             className={HEADER_FIELD}
-            value={auswahl}
+            value={gewaehlt}
             onChange={(e) => onAuswahl(e.target.value)}
             aria-label="Mannschaft der Spielerübersicht"
           >
@@ -410,9 +436,16 @@ function SpielerView({ staffelId, teamNames, ownTeams, matrices, ownPlayers, onO
           </select>
         </div>
       )}
+      {!fehler && fehlend.length > 0 && (
+        <div className="p-3 bg-brand-danger-light border border-brand-danger/30 rounded-lg text-sm text-brand-danger">
+          Nicht geladen werden konnte: {fehlend.join(', ')}.
+        </div>
+      )}
       {fehler ? (
         <div className="p-3 bg-brand-danger-light border border-brand-danger/30 rounded-lg text-sm text-brand-danger">
-          Die Spielerübersicht konnte nicht geladen werden.
+          {gewaehlt === ALLE
+            ? 'Die Spielerübersicht konnte nicht geladen werden.'
+            : `Die Spielerübersicht für ${gewaehlt} konnte nicht geladen werden.`}
         </div>
       ) : gezeigt === null ? (
         <p className="text-sm text-brand-text-muted">Lade Spielerübersicht…</p>

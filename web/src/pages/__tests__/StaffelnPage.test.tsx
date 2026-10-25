@@ -380,6 +380,42 @@ describe('StaffelnPage', () => {
     expect(await screen.findByRole('combobox', { name: /Mannschaft der Spielerübersicht/ })).toHaveValue('Verein B')
   })
 
+  // Tabelle und Spielplan nennen dieselbe Mannschaft verschieden; die Staffel-Liste
+  // des Servers führt sie einmal, und ein Kürzel in der Adresse wählt sie an.
+  test('Kürzel in der Adresse wählt die Mannschaft unter ihrem Anzeigenamen', async () => {
+    mockAll()
+    const fremd = { ...spielmatrix[0], team: 'Verein B', players: [{ ...spielmatrix[0].players[0], playerId: 9, name: 'Bea Fremd' }] }
+    mock.onGet(/\/staffeln\/\d+\/player-games/).reply((cfg) => [200, cfg.params?.team
+      ? { teams: cfg.params.team === 'Verein B Langname' ? [fremd] : [] }
+      : { teams: spielmatrix, staffel_teams: [{ name: 'Verein B Langname', aliases: ['Verein B'] }] }])
+    setup('/staffeln?tab=spieler&team=Verein B')
+    expect(await screen.findByText('Bea Fremd')).toBeInTheDocument()
+    const feld = screen.getByRole('combobox', { name: /Mannschaft der Spielerübersicht/ })
+    expect(feld).toHaveValue('Verein B Langname')
+    expect(screen.getAllByRole('option', { name: /Verein B/ })).toHaveLength(1)
+  })
+
+  test('bei „Alle Mannschaften“ verdrängt eine gescheiterte Mannschaft die übrigen nicht', async () => {
+    mockAll()
+    const fremd = { ...spielmatrix[0], team: 'Verein B', players: [{ ...spielmatrix[0].players[0], playerId: 9, name: 'Bea Fremd' }] }
+    mock.onGet(/\/staffeln\/\d+\/player-games/).reply((cfg) => {
+      const team = cfg.params?.team
+      if (!team) return [200, { teams: spielmatrix }]
+      return team === 'Verein B' ? [200, { teams: [fremd] }] : [404, { error: 'not_found' }]
+    })
+    setup('/staffeln?tab=spieler&team=*')
+    expect(await screen.findByText('Bea Fremd')).toBeInTheDocument()
+    expect(screen.getByText(/Nicht geladen werden konnte:/)).toBeInTheDocument()
+  })
+
+  test('scheitert die gewählte Mannschaft, nennt die Meldung ihren Namen', async () => {
+    mockAll()
+    mock.onGet(/\/staffeln\/\d+\/player-games/).reply((cfg) =>
+      cfg.params?.team ? [404, { error: 'not_found' }] : [200, { teams: spielmatrix }])
+    setup('/staffeln?tab=spieler&team=Verein B')
+    expect(await screen.findByText('Die Spielerübersicht für Verein B konnte nicht geladen werden.')).toBeInTheDocument()
+  })
+
   test('der Reiter verlauf nennt den Grund, wenn die Spielmatrix fehlt', async () => {
     mockAll(affiliation, [])
     setup('/staffeln?tab=spieler')

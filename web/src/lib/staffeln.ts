@@ -317,6 +317,15 @@ export const fetchAffiliation = (id: number) =>
 export const fetchPlayerGames = (id: number, team?: string) =>
   api.get<{ teams: TeamMatrix[] }>(`/staffeln/${id}/player-games`, { params: team ? { team } : undefined })
     .then((r) => r.data.teams)
+
+/** Eine Mannschaft der Auswahl: Anzeigename und die Schreibweisen, unter denen
+ *  Spielplan und Verlauf sie führen (Tabelle: Langname, Spielplan: Kürzel). */
+export interface StaffelTeam { name: string; aliases: string[] }
+
+/** Eigene Matrizen samt der Mannschaftsliste der Staffel (je Mannschaft einmal). */
+export const fetchPlayerOverview = (id: number) =>
+  api.get<{ teams: TeamMatrix[]; staffel_teams?: StaffelTeam[] }>(`/staffeln/${id}/player-games`)
+    .then((r) => ({ teams: r.data.teams, staffelTeams: r.data.staffel_teams ?? [] }))
 export const fetchReport = (bwhvGameId: number) =>
   api.get<ReportDetail>(`/bwhv-games/${bwhvGameId}/report`).then((r) => r.data)
 
