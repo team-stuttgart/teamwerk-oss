@@ -628,12 +628,15 @@
    AuthImage, feste Raster-Geometrie) und das DOM, an dem die Scroll-Logik hängt,
    bleiben unberührt (Gotchas in docs/agent/domains/chat.md). */
 
-/* Kopf einer geöffneten Unterhaltung: Spielfeld wie .ui-page-header (der Seitenkopf „Nachrichten“ ist selbst einer) */
+/* Kopf einer geöffneten Unterhaltung: Spielfeld wie .ui-page-header (der Seitenkopf „Nachrichten“ ist selbst einer).
+   Die Fläche malt ::after mit clip-path wie dort, damit der Keil unten rechts den Inhalt dahinter freigibt,
+   statt ein Dreieck in Seitenfarbe darüberzulegen (das stand als graue Ecke auf der weißen Leiste darunter). */
 [data-ui='matchday'] .ui-chat-conv-head {
   position: relative;
   isolation: isolate;
-  background-color: var(--color-brand-accent);
+  background-color: transparent;
   color: var(--color-brand-ink);
+  --_slant: polygon(0 0, 100% 0, 100% calc(100% - 16px), 0 100%);
 }
 [data-ui='matchday'] .ui-chat-conv-head::before {
   content: '';
@@ -643,15 +646,16 @@
   background-color: color-mix(in srgb, var(--color-brand-ink) 28%, transparent);
   -webkit-mask: var(--md-court) center bottom / max(100%, 375px) auto no-repeat;
   mask: var(--md-court) center bottom / max(100%, 375px) auto no-repeat;
+  clip-path: var(--_slant);
   pointer-events: none;
 }
 [data-ui='matchday'] .ui-chat-conv-head::after {
   content: '';
   position: absolute;
-  left: 0; right: 0; bottom: -1px;
-  height: 16px;
-  background: var(--md-surface);
-  clip-path: polygon(0 100%, 100% 0, 100% 100%);
+  inset: 0;
+  z-index: -2;
+  background: var(--color-brand-accent);
+  clip-path: var(--_slant);
   pointer-events: none;
 }
 
