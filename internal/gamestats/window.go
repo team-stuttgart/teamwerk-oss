@@ -16,6 +16,14 @@ const PollDelay = 2 * time.Hour
 // PollInterval ist die Kadenz innerhalb des Fensters.
 const PollInterval = 15 * time.Minute
 
+// TickerPollInterval ist die Kadenz im Ticker-Fenster: der Minutentakt des Schedulers
+// (etwas darunter, damit die Kadenzprüfung gegen polled_at nicht jeden zweiten
+// Tick überspringt).
+const TickerPollInterval = 55 * time.Second
+
+// TickerPollMax beendet das Ticker-Fenster, wenn das Spielende nie erkannt wird.
+const TickerPollMax = 5 * time.Hour
+
 // CatchUpDays ist das Fenster, in dem Nachzügler früherer Tage nachgeholt
 // werden. Ein Bericht, der am Spieltag nicht freigegeben wurde, soll nicht
 // endgültig verloren sein.
@@ -25,7 +33,7 @@ const CatchUpDays = 3
 type DueStaffel struct {
 	Staffel Staffel
 	Open    int    // Begegnungen ohne Bericht im betrachteten Zeitraum
-	Reason  string // "spieltag" | "nachzug"
+	Reason  string // "ticker" | "spieltag" | "nachzug"
 }
 
 // DueStaffeln liefert die Staffeln, die jetzt abgerufen werden sollen.
@@ -60,6 +68,17 @@ func (s *Store) DueStaffeln(ctx context.Context, seasonID int, now time.Time) ([
 }
 
 func (s *Store) dueFor(ctx context.Context, st Staffel, local time.Time, today string) (*DueStaffel, error) {
+	if recent, err := s.polledWithin(ctx, st.ID, local, TickerPollInterval); err != nil || recent {
+		return nil, err
+	}
+	// Ticker-Fenster: eine eigene Begegnung läuft. Der Spielplan trägt das
+	// Ticker-Token nur während des Spiels, das Berichts-Fenster beginnt erst
+	// zwei Stunden nach Anwurf — zu spät, das Token wäre längst zurückgenommen.
+	if games, err := s.tickerGames(ctx, local, st.ID); err != nil {
+		return nil, err
+	} else if len(games) > 0 {
+		return &DueStaffel{Staffel: st, Open: len(games), Reason: "ticker"}, nil
+	}
 	if recent, err := s.polledWithin(ctx, st.ID, local, PollInterval); err != nil || recent {
 		return nil, err
 	}

@@ -2,6 +2,7 @@ package gamestats
 
 import (
 	"context"
+	"database/sql"
 	"testing"
 	"time"
 
@@ -154,18 +155,23 @@ func TestPollResult_ChangedNurBeiEchterAenderung(t *testing.T) {
 	}
 }
 
-// Es gibt kein eigenes Ergebnis-Fenster: die Schnittstelle liefert den Stand
-// schon während der Partie, gemeldet wird erst mit freigegebenem Bericht. Auch
-// eine eigene Begegnung ohne sGID öffnet daher nur das Berichts-Fenster
-// (2 h nach Anwurf, Kadenz 15 min).
-func TestPollFenster_KeinErgebnisFenster(t *testing.T) {
-	db, s, seasonID, staffelID := newStaffel(t)
-	seedGame(t, s, staffelID, "1", "2026-09-19", "16:00", "")
-	gameID := ownGame(t, db, seasonID, createTeam(t, db), "2026-09-19", "1", true)
-	if _, err := db.Exec(`UPDATE bwhv_games SET game_id = ? WHERE game_no = '1'`, gameID); err != nil {
-		t.Fatal(err)
+// Ticker-Fenster: eine eigene Begegnung läuft (Anwurf erreicht, höchstens 5 h
+// her, noch keine Meldung). Der Spielplan trägt das Token nur während des
+// Spiels, deshalb wird er dann im Minutentakt geholt.
+func TestPollFenster_Ticker(t *testing.T) {
+	setup := func(t *testing.T, own bool) (*sql.DB, *Store, int, int) {
+		t.Helper()
+		db, s, seasonID, staffelID := newStaffel(t)
+		seedGame(t, s, staffelID, "1", "2026-09-19", "16:00", "")
+		if own {
+			gameID := ownGame(t, db, seasonID, createTeam(t, db), "2026-09-19", "1", true)
+			if _, err := db.Exec(`UPDATE bwhv_games SET game_id = ? WHERE game_no = '1'`, gameID); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return db, s, seasonID, staffelID
 	}
-	due := func(clock string) []DueStaffel {
+	due := func(t *testing.T, s *Store, seasonID int, clock string) []DueStaffel {
 		t.Helper()
 		d, err := s.DueStaffeln(context.Background(), seasonID, at(t, "2026-09-19", clock))
 		if err != nil {
@@ -173,17 +179,49 @@ func TestPollFenster_KeinErgebnisFenster(t *testing.T) {
 		}
 		return d
 	}
-	if d := due("17:05"); len(d) != 0 {
-		t.Errorf("eine Stunde nach Anwurf fällig: %+v, want keine", d)
-	}
-	if d := due("18:05"); len(d) != 1 || d[0].Reason != "spieltag" {
-		t.Errorf("zwei Stunden nach Anwurf: %+v, want spieltag", d)
-	}
-	polled := at(t, "2026-09-19", "18:05").UTC().Format(time.RFC3339)
-	if _, err := db.Exec(`UPDATE bwhv_staffeln SET polled_at = ? WHERE id = ?`, polled, staffelID); err != nil {
-		t.Fatal(err)
-	}
-	if d := due("18:11"); len(d) != 0 {
-		t.Errorf("6 min nach Abruf fällig: %+v, want Kadenz 15 min", d)
-	}
+
+	t.Run("vor Anwurf nicht", func(t *testing.T) {
+		_, s, seasonID, _ := setup(t, true)
+		if d := due(t, s, seasonID, "15:50"); len(d) != 0 {
+			t.Errorf("fällig = %+v, want keine", d)
+		}
+	})
+	t.Run("nach Anwurf im Minutentakt", func(t *testing.T) {
+		_, s, seasonID, staffelID := setup(t, true)
+		if d := due(t, s, seasonID, "16:05"); len(d) != 1 || d[0].Reason != "ticker" {
+			t.Fatalf("fällig = %+v, want ticker", d)
+		}
+		polled := at(t, "2026-09-19", "16:05").UTC().Format(time.RFC3339)
+		if _, err := s.db.Exec(`UPDATE bwhv_staffeln SET polled_at = ? WHERE id = ?`, polled, staffelID); err != nil {
+			t.Fatal(err)
+		}
+		if d := due(t, s, seasonID, "16:05"); len(d) != 0 {
+			t.Errorf("sofort nach Abruf fällig: %+v", d)
+		}
+		if d := due(t, s, seasonID, "16:07"); len(d) != 1 {
+			t.Errorf("2 min nach Abruf nicht fällig")
+		}
+	})
+	t.Run("fremde Begegnung öffnet kein Fenster", func(t *testing.T) {
+		_, s, seasonID, _ := setup(t, false)
+		if d := due(t, s, seasonID, "16:05"); len(d) != 0 {
+			t.Errorf("fällig = %+v, want keine", d)
+		}
+	})
+	t.Run("mit Meldung endet das Fenster", func(t *testing.T) {
+		db, s, seasonID, _ := setup(t, true)
+		if _, err := db.Exec(`INSERT INTO result_announcements (kind, bwhv_game_id, game_id)
+			SELECT 'result', id, game_id FROM bwhv_games`); err != nil {
+			t.Fatal(err)
+		}
+		if d := due(t, s, seasonID, "16:05"); len(d) != 0 {
+			t.Errorf("fällig = %+v, want keine", d)
+		}
+	})
+	t.Run("nach fünf Stunden nur noch Berichts-Fenster", func(t *testing.T) {
+		_, s, seasonID, _ := setup(t, true)
+		if d := due(t, s, seasonID, "21:05"); len(d) != 1 || d[0].Reason != "spieltag" {
+			t.Errorf("fällig = %+v, want spieltag", d)
+		}
+	})
 }

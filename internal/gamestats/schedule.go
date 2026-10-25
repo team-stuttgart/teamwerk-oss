@@ -36,8 +36,8 @@ func (s *Store) SaveSchedule(ctx context.Context, staffelID int, sch *bwhv.Sched
 		res, err := tx.ExecContext(ctx, `
 			INSERT INTO bwhv_games (staffel_id, game_no, sgid, game_id, date, time,
 				home_team, guest_team, home_goals, guest_goals,
-				home_goals_ht, guest_goals_ht, hall_number)
-			VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
+				home_goals_ht, guest_goals_ht, hall_number, ticker_token)
+			VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
 			ON CONFLICT (staffel_id, game_no) DO UPDATE SET
 				sgid           = excluded.sgid,
 				game_id        = COALESCE(excluded.game_id, bwhv_games.game_id),
@@ -61,12 +61,23 @@ func (s *Store) SaveSchedule(ctx context.Context, staffelID int, sch *bwhv.Sched
 			   OR bwhv_games.guest_team     IS NOT excluded.guest_team`,
 			staffelID, g.GameNo, g.SGID, gameID, g.Date, g.Time,
 			g.HomeTeam, g.GuestTeam, g.HomeGoals, g.GuestGoals,
-			g.HomeGoalsHT, g.GuestGoalsHT, g.HallNumber)
+			g.HomeGoalsHT, g.GuestGoalsHT, g.HallNumber, g.Token)
 		if err != nil {
 			return 0, err
 		}
 		if n, _ := res.RowsAffected(); n > 0 {
 			changed++
+		}
+		// Das Ticker-Token steht außerhalb des Upserts: es gehört nicht zur
+		// Änderungserkennung (ein neues Token allein ist kein Broadcast wert),
+		// und es wird nur gesetzt, nie geleert — der Dienst nimmt es in der
+		// Halbzeitpause zurück, der Ticker soll danach weiter abfragbar bleiben.
+		if g.Token != "" {
+			if _, err := tx.ExecContext(ctx,
+				`UPDATE bwhv_games SET ticker_token = ? WHERE staffel_id = ? AND game_no = ? AND ticker_token <> ?`,
+				g.Token, staffelID, g.GameNo, g.Token); err != nil {
+				return 0, err
+			}
 		}
 		// Gemeldet wird erst mit freigegebenem Spielbericht (sgid): die
 		// Schnittstelle liefert den Spielstand schon während der Partie, ein

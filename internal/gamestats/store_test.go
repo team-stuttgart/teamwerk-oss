@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/UlrichFrank/teamwerk-oss/internal/bwhv"
 	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
 )
 
@@ -206,5 +207,45 @@ func TestListStaffelnWithTeam_OhneZuordnungLeer(t *testing.T) {
 	}
 	if len(list) != 0 {
 		t.Errorf("erwartet leer, bekam %+v", list)
+	}
+}
+
+func TestSaveSchedule_TickerTokenWirdGemerktUndNieGeleert(t *testing.T) {
+	db, s, _, staffelID := newStaffel(t)
+	ctx := context.Background()
+	token := func() string {
+		var tok string
+		if err := db.QueryRow(`SELECT ticker_token FROM bwhv_games WHERE game_no = '1'`).Scan(&tok); err != nil {
+			t.Fatal(err)
+		}
+		return tok
+	}
+	g := game("1", "2026-09-20", "Wir 2", "TV A", nil, nil)
+
+	g.Token = "tok1"
+	if _, err := s.SaveSchedule(ctx, staffelID, &bwhv.Schedule{Games: []bwhv.Game{g}}); err != nil {
+		t.Fatal(err)
+	}
+	if token() != "tok1" {
+		t.Fatalf("Token = %q, want tok1", token())
+	}
+
+	// Halbzeitpause: der Dienst liefert kein Token. Das gemerkte bleibt.
+	g.Token = ""
+	if _, err := s.SaveSchedule(ctx, staffelID, &bwhv.Schedule{Games: []bwhv.Game{g}}); err != nil {
+		t.Fatal(err)
+	}
+	if token() != "tok1" {
+		t.Errorf("Token nach leerer Lieferung = %q, want tok1", token())
+	}
+
+	// Ein neues Token ersetzt das alte, zählt aber nicht als Änderung.
+	g.Token = "tok2"
+	changed, err := s.SaveSchedule(ctx, staffelID, &bwhv.Schedule{Games: []bwhv.Game{g}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if token() != "tok2" || changed != 0 {
+		t.Errorf("Token = %q, changed = %d, want tok2 und 0", token(), changed)
 	}
 }
