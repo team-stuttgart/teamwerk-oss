@@ -36,6 +36,8 @@
 
 (9) **Die dritte Zeitstrafe ist die Rote Karte und zählt nur einmal.** Der Bericht trägt dafür beide Einträge (drei Hinausstellungszeiten plus Disqualifikation, im Verlauf mit derselben Uhrzeit); `twoMinCounted`/`redCounted` (`stats.go`) rechnen das in **allen** Auswertungen (Spieler-Ranglisten, Mannschafts-Fair-Play, Schiedsrichter) zu 2× 2 min + 1× Rot um — in der Abfrage statt im Parser, damit `bwhv_player_games` den Beleg unverändert hält und Bestandsberichte ohne erneuten Abruf stimmen. Eine Rote Karte nach null bis zwei Zeitstrafen bleibt unberührt. Neue Abfragen auf `bwhv_player_games.two_min`/`red` müssen die beiden Ausdrücke nutzen, nicht die Rohspalten.
 
+**Mannschaftsnamen: Tabelle ≠ Spielplan (`teamname.go`):** Die Verbandstabelle (`bwhv_staffeln.table_json`) führt Langnamen („HRR Meißenheim/Nonnenweier/Ottenheim“), `bwhv_games` Kürzel („HRR M/N/O“, „JANO Filder 2“) — in nahezu jeder Staffel. Ein Gleichheitsvergleich gegen `bwhv_games` liefert 404 (Spielerübersicht „konnte nicht geladen werden“). `ResolveTeams` ordnet jedem Namen den **ähnlichsten** Spielplan-Namen zu (Wörter, Wortanfänge, Kürzel als Buchstabenfolge, Mannschaftsnummer trennt „Team Stuttgart“ von „… 2“, Jahreszahlen zählen nicht; jeder Spielplan-Name nur einmal, Rest durch Ausschluss). `TeamGameMatrix` löst darüber auf, `StaffelTeams` liefert die Auswahlliste (`staffel_teams` in `GET /api/staffeln/{id}/player-games`) mit je einer Zeile und den Aliasen. Neue Namenskonflikte als Testfall in `teamname_test.go` (Namen aus echten Staffeln) aufnehmen.
+
 ## Betrieb
 
 Der Abruf von Spielplänen, Tabellen und Spielberichten (`internal/bwhv`,

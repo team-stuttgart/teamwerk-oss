@@ -277,7 +277,12 @@ func (h *Handler) GetPlayerGames(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{"teams": teams})
+	staffelTeams, err := h.store.StaffelTeams(r.Context(), st.ID)
+	if err != nil {
+		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"teams": teams, "staffel_teams": staffelTeams})
 }
 
 // GetReport liefert den ausgewerteten Bericht einer Begegnung.

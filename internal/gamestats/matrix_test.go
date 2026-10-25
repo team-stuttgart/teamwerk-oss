@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"testing"
 
@@ -437,4 +438,64 @@ func TestGetPlayerGames_UnbekannteMannschaft(t *testing.T) {
 	if code != http.StatusNotFound {
 		t.Errorf("Status = %d, erwartet 404", code)
 	}
+}
+
+// Die Tabelle nennt den Langnamen, der Spielplan das Kürzel: die Auswahl aus der
+// Tabelle muss trotzdem die Begegnungen der Mannschaft liefern.
+func TestTeamGameMatrix_LangnameAusTabelleFindetKuerzelImSpielplan(t *testing.T) {
+	db, s, _, staffelID := newStaffel(t)
+	seedResult(t, db, staffelID, "1", "2026-09-20", "HRR M/N/O", "HSG Konstanz", intp(30), intp(25))
+	seedResult(t, db, staffelID, "2", "2026-09-27", "HSG Konstanz", "Team Stuttgart", intp(20), intp(22))
+	if _, err := db.Exec(`UPDATE bwhv_staffeln SET table_json = ? WHERE id = ?`,
+		`[{"TeamName":"HRR Meißenheim/Nonnenweier/Ottenheim"},{"TeamName":"HSG Konstanz"},{"TeamName":"Team Stuttgart"}]`,
+		staffelID); err != nil {
+		t.Fatal(err)
+	}
+
+	m, err := s.TeamGameMatrix(context.Background(), staffelID, 0, "HRR Meißenheim/Nonnenweier/Ottenheim")
+	if err != nil {
+		t.Fatalf("Langname: %v", err)
+	}
+	if len(m.Games) != 1 || !m.Games[0].IsHome || m.Games[0].HomeTeam != "HRR M/N/O" {
+		t.Fatalf("Begegnungen = %+v", m.Games)
+	}
+	if m.Team != "HRR Meißenheim/Nonnenweier/Ottenheim" {
+		t.Errorf("Team = %q, erwartet der angefragte Name", m.Team)
+	}
+}
+
+func TestTeamGameMatrix_UnbekannteMannschaftBleibtFehler(t *testing.T) {
+	db, s, _, staffelID := newStaffel(t)
+	seedResult(t, db, staffelID, "1", "2026-09-20", "HRR M/N/O", "HSG Konstanz", intp(30), intp(25))
+	_, err := s.TeamGameMatrix(context.Background(), staffelID, 0, "Völlig Anderer Verein")
+	if !errors.Is(err, ErrUnknownTeam) {
+		t.Fatalf("err = %v, erwartet ErrUnknownTeam", err)
+	}
+}
+
+func TestStaffelTeams_EineZeileJeMannschaft(t *testing.T) {
+	db, s, _, staffelID := newStaffel(t)
+	seedResult(t, db, staffelID, "1", "2026-09-20", "HRR M/N/O", "HSG Konstanz", intp(30), intp(25))
+	seedResult(t, db, staffelID, "2", "2026-09-27", "HSG Konstanz", "Team Stuttgart", intp(20), intp(22))
+	if _, err := db.Exec(`UPDATE bwhv_staffeln SET table_json = ? WHERE id = ?`,
+		`[{"TeamName":"HRR Meißenheim/Nonnenweier/Ottenheim"},{"TeamName":"HSG Konstanz"},{"TeamName":"Team Stuttgart"},{"TeamName":"Nur In Tabelle"}]`,
+		staffelID); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.StaffelTeams(context.Background(), staffelID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 3 {
+		t.Fatalf("Mannschaften = %+v, erwartet drei (ohne die nur in der Tabelle)", got)
+	}
+	for _, g := range got {
+		if g.Name == "HRR Meißenheim/Nonnenweier/Ottenheim" {
+			if len(g.Aliases) != 1 || g.Aliases[0] != "HRR M/N/O" {
+				t.Errorf("Aliase = %v", g.Aliases)
+			}
+			return
+		}
+	}
+	t.Errorf("Langname fehlt: %+v", got)
 }

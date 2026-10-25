@@ -828,28 +828,54 @@ var ErrUnknownTeam = errors.New("gamestats: unknown team")
 // alle Mannschaften einer Staffel spielen in derselben Altersklasse. Ohne eigene
 // Mannschaft bleibt sie NIL — bewusst kein Standardwert (design.md §7).
 func (s *Store) TeamGameMatrix(ctx context.Context, staffelID, userID int, team string) (*TeamMatrix, error) {
-	var known bool
-	if err := s.db.QueryRowContext(ctx, `
-		SELECT EXISTS (SELECT 1 FROM bwhv_games
-		                WHERE staffel_id = ? AND (home_team = ? OR guest_team = ?))`,
-		staffelID, team, team).Scan(&known); err != nil {
+	name, err := s.resolveTeam(ctx, staffelID, team)
+	if err != nil {
 		return nil, err
-	}
-	if !known {
-		return nil, ErrUnknownTeam
 	}
 	own, err := s.ownTeams(ctx, staffelID, userID)
 	if err != nil {
 		return nil, err
 	}
-	t := ownTeam{Name: team}
+	t := ownTeam{Name: name}
 	for _, o := range own {
 		if o.HalfDuration != nil {
 			t.HalfDuration = o.HalfDuration
 			break
 		}
 	}
-	return s.matrixForTeam(ctx, staffelID, t)
+	m, err := s.matrixForTeam(ctx, staffelID, t)
+	if err != nil {
+		return nil, err
+	}
+	m.Team = team // wie angefragt: die Oberfläche kennt den Namen aus der Tabelle
+	return m, nil
+}
+
+// resolveTeam übersetzt einen Mannschaftsnamen in die Schreibweise des
+// Spielplans. Die Tabelle des Verbands nennt "HRR Meißenheim/Nonnenweier/
+// Ottenheim", der Spielplan "HRR M/N/O"; ein Gleichheitsvergleich fände dort
+// nichts (ErrUnknownTeam). Gewählt wird der ähnlichste Name (ResolveTeams).
+func (s *Store) resolveTeam(ctx context.Context, staffelID int, team string) (string, error) {
+	games, err := s.loadGames(ctx, staffelID)
+	if err != nil {
+		return "", err
+	}
+	canonical := teamsOf(games)
+	for _, c := range canonical {
+		if c == team {
+			return team, nil
+		}
+	}
+	names := []string{team}
+	if rows, err := s.StaffelTable(ctx, staffelID); err == nil {
+		for _, r := range rows {
+			names = append(names, r.TeamName)
+		}
+	}
+	if c, ok := ResolveTeams(names, canonical)[team]; ok {
+		return c, nil
+	}
+	return "", ErrUnknownTeam
 }
 
 // matrixGames liefert die gespielten Begegnungen einer Mannschaft als Spalten.
