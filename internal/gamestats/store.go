@@ -27,7 +27,12 @@ type Staffel struct {
 }
 
 // Store kapselt den Datenbankzugriff dieses Pakets.
-type Store struct{ db *sql.DB }
+type Store struct {
+	db *sql.DB
+	// diagDir ist das Verzeichnis der Roh-Aufzeichnung des Live-Tickers
+	// (ticker_diag.go); leer schaltet sie aus.
+	diagDir string
+}
 
 // NewStore liefert einen Store.
 func NewStore(db *sql.DB) *Store { return &Store{db: db} }

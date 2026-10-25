@@ -2,10 +2,15 @@ package gamestats
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/UlrichFrank/teamwerk-oss/internal/bwhv"
 	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
@@ -109,4 +114,60 @@ func TestTickerStep(t *testing.T) {
 			t.Errorf("Meldungen = %d, want 0", n)
 		}
 	})
+}
+
+func TestTickerStep_Diagnose(t *testing.T) {
+	fixClock(t, "2026-09-19T18:00:00+02:00")
+	db, s, seasonID, staffelID := newStaffel(t)
+	teamID := testutil.CreateTeam(t, db, "Männer 2")
+	ownGame(t, db, seasonID, teamID, "2026-09-19", "1", true)
+	save := func(token string, h, g *int) {
+		t.Helper()
+		game := bwhv.Game{GameNo: "1", Date: "2026-09-19", Time: "16:00", HomeTeam: "Wir 2", GuestTeam: "TV A",
+			HomeGoals: h, GuestGoals: g, Token: token}
+		if _, err := s.SaveSchedule(context.Background(), staffelID, &bwhv.Schedule{Games: []bwhv.Game{game}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	save("tok", intp(14), intp(12))
+	dir := t.TempDir()
+	s.SetTickerDiagDir(dir)
+
+	var body atomic.Value
+	var status atomic.Int32
+	body.Store("[" + tickerHalf + "]")
+	c := tickerServer(t, &body, &status)
+	now := at(t, "2026-09-19", "17:00")
+
+	lines := func() []diagLine {
+		t.Helper()
+		b, err := os.ReadFile(filepath.Join(dir, "2026-09-19_1.jsonl"))
+		if err != nil {
+			t.Fatalf("keine Aufzeichnung: %v", err)
+		}
+		var out []diagLine
+		for _, raw := range strings.Split(strings.TrimSpace(string(b)), "\n") {
+			var l diagLine
+			if err := json.Unmarshal([]byte(raw), &l); err != nil {
+				t.Fatal(err)
+			}
+			out = append(out, l)
+		}
+		return out
+	}
+
+	s.TickerStep(context.Background(), c, now)
+	s.TickerStep(context.Background(), c, now.Add(time.Minute)) // unverändert: keine zweite Zeile
+	if got := lines(); len(got) != 1 || got[0].Decision != decNotFinished || got[0].Count != 1 || got[0].Tail[0].Message == "" {
+		t.Fatalf("Aufzeichnung = %+v, want eine Zeile kein_ende mit Meldung", got)
+	}
+
+	body.Store("[" + tickerHalf + "," + tickerEnd + "]")
+	save("tok", intp(28), intp(24))
+	s.TickerStep(context.Background(), c, now.Add(2*time.Minute))
+	got := lines()
+	if len(got) != 2 || got[1].Decision != decAnnounced || got[1].Ticker == nil || *got[1].Ticker != [2]int{28, 24} ||
+		got[1].Stored == nil || *got[1].Stored != [2]int{28, 24} {
+		t.Fatalf("Aufzeichnung = %+v, want zweite Zeile ende_gemeldet mit Ticker- und gespeichertem Stand", got)
+	}
 }

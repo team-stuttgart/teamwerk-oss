@@ -40,6 +40,7 @@ type Game struct {
 	HallName     string
 	HallTown     string
 	Token        string // gToken: Ticker-Token, leer außerhalb des Spiels
+	Live         bool   // live: Live-Flag des Dienstes (Diagnose)
 }
 
 // Played meldet, ob für die Begegnung ein Ergebnis vorliegt.

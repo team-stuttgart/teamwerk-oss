@@ -30,3 +30,9 @@
 
 - [x] 6.1 `docs/agent/domains/bwhv.md` (Ticker-Auslöser, Token wird in der Halbzeit zurückgenommen, `ticker_token` nie überschreiben, Rückfall `sGID`) und Index in `06-gotchas.md`; `docs/agent/domains/benachrichtigungen.md`, falls der Auslöser dort steht.
 - [x] 6.2 `/verify-change`: Build, Test, Lint, `openspec validate liveticker-ergebnis`. Danach `make metrics-gate`, falls Schwellwerte berührt sind.
+
+## 7. Diagnose
+
+- [x] 7.1 `ticker_diag.go`: slog-Zeile `event="ticker_diag"` je Begegnung und Tick (`TickerStep`), `source="ps"` bei Token-Erhalt/-Wechsel/-Ausbleiben (`logTokenChange`), Roh-Aufzeichnung unter `BWHV_REPORT_DIR/ticker-diag/` nur bei Änderung. Test `TestTickerStep_Diagnose`: erste Zeile `kein_ende`, unveränderter Tick schreibt nichts, Ende → zweite Zeile `ende_gemeldet` mit Ticker- und gespeichertem Stand.
+- [ ] 7.2 Vector-Datei-Quelle für `/var/log/teamwerk-scheduler.log` (nur `ticker_diag`) in `teamwerk-ops/vector.toml`: vorbereitet, noch nicht ausgerollt. Verifikation: nach dem Rollout erscheint eine Zeile `event:ticker_diag` in Better Stack.
+

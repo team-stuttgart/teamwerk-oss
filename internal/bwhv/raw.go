@@ -83,6 +83,8 @@ type rawGame struct {
 	// GToken ist das Ticker-Token; der Dienst setzt es nur während des Spiels
 	// und nimmt es in der Halbzeitpause zurück.
 	GToken string `json:"gToken"`
+	// Live ist das Live-Flag des Dienstes (nur für die Diagnose gelesen).
+	Live bool `json:"live"`
 }
 
 // optInt liest ein Ergebnisfeld. Ein nicht gespieltes Spiel trägt dort " "
@@ -154,6 +156,7 @@ func (r rawGame) toGame() (Game, bool) {
 		HallName:     strings.TrimSpace(r.GGymnasiumNm),
 		HallTown:     strings.TrimSpace(r.GGymnasiumTwn),
 		Token:        strings.TrimSpace(r.GToken),
+		Live:         r.Live,
 	}, true
 }
 

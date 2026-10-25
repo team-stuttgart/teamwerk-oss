@@ -4,11 +4,14 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"log/slog"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/UlrichFrank/teamwerk-oss/internal/bwhv"
 	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
+	"github.com/UlrichFrank/teamwerk-oss/internal/timez"
 )
 
 // SaveSchedule schreibt Begegnungen und Tabellenstand einer Staffel.
@@ -32,6 +35,9 @@ func (s *Store) SaveSchedule(ctx context.Context, staffelID int, sch *bwhv.Sched
 		gameID, err := lookupOwnGame(ctx, tx, g.GameNo)
 		if err != nil {
 			return 0, err
+		}
+		if gameID != nil {
+			logTokenChange(ctx, tx, staffelID, g)
 		}
 		res, err := tx.ExecContext(ctx, `
 			INSERT INTO bwhv_games (staffel_id, game_no, sgid, game_id, date, time,
@@ -103,6 +109,51 @@ func (s *Store) SaveSchedule(ctx context.Context, staffelID int, sch *bwhv.Sched
 		return 0, err
 	}
 	return changed, tx.Commit()
+}
+
+// logTokenChange protokolliert für eigene Begegnungen, wann der Dienst das
+// Ticker-Token liefert, wechselt oder zurücknimmt (Halbzeitpause), samt Live-Flag
+// und Stand der Spielplan-Antwort. Zeile event="ticker_diag" source="ps": zeigt im
+// Betrieb, wie sich Token und Stand im Spielplan tatsächlich verhalten. Läuft vor
+// dem Upsert, damit der gespeicherte Wert noch der alte ist.
+func logTokenChange(ctx context.Context, tx *sql.Tx, staffelID int, g bwhv.Game) {
+	var stored string
+	err := tx.QueryRowContext(ctx,
+		`SELECT ticker_token FROM bwhv_games WHERE staffel_id = ? AND game_no = ?`, staffelID, g.GameNo).Scan(&stored)
+	if err != nil && err != sql.ErrNoRows {
+		return
+	}
+	var change string
+	switch {
+	case g.Token != "" && stored == "":
+		change = "erhalten"
+	case g.Token != "" && g.Token != stored:
+		change = "gewechselt"
+	case g.Token == "" && stored != "" && inTickerRange(g):
+		change = "nicht_geliefert"
+	default:
+		return
+	}
+	slog.Info("bwhv: Ticker-Diagnose", "event", "ticker_diag", "source", "ps", "game_no", g.GameNo,
+		"token_change", change, "ps_live", g.Live, "ps_sgid_set", g.SGID != "",
+		"ps_score", scoreText(g.HomeGoals, g.GuestGoals), "stored_token_known", stored != "")
+}
+
+// inTickerRange: Anwurf erreicht und höchstens TickerPollMax + 1 h her. Außerhalb
+// ist ein fehlendes Token der Normalfall und keine Zeile wert.
+func inTickerRange(g bwhv.Game) bool {
+	if g.Time == "" {
+		return false
+	}
+	since := clock().Sub(timez.ParseDT(g.Date, g.Time, timez.Berlin()))
+	return since >= 0 && since <= TickerPollMax+time.Hour
+}
+
+func scoreText(h, g *int) string {
+	if h == nil || g == nil {
+		return ""
+	}
+	return strconv.Itoa(*h) + ":" + strconv.Itoa(*g)
 }
 
 // lookupOwnGame sucht ein eigenes Spiel über die BWHV-Spielnummer. Das ist der

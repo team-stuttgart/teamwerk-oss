@@ -88,6 +88,18 @@ wie die übrigen). Das Token liest `internal/games` per eigenem SQL aus `bwhv_ga
 nach Spielende bleibt der Link, bis das Token nicht mehr trägt (die Homepage zeigt dann
 das Endergebnis) — wir blenden ihn spätestens 6 h nach Anwurf aus.
 
+### D6 Diagnose im Betrieb
+Der Ticker ist undokumentiert; im Betrieb soll sichtbar sein, wie seine Daten aussehen und
+ob sie berücksichtigt werden. Je Begegnung und Tick eine slog-Zeile
+`event="ticker_diag"` (Entscheidung, letzte Meldung, Ticker- und gespeicherter Stand) und
+bei Token-Erhalt, -Wechsel oder -Ausbleiben im Spielplan eine Zeile `source="ps"`. Dazu
+eine Roh-Aufzeichnung der letzten Meldungen als JSON-Zeilen unter dem vorhandenen
+`BWHV_REPORT_DIR` (kein neuer Storage-Pfad), nur bei Änderung, 30 Tage. Der Cron-Prozess
+loggt nach `/var/log/teamwerk-scheduler.log`, nicht ins journald; Better Stack erreicht
+die Zeilen über eine Vector-Datei-Quelle in `teamwerk-ops` (Filter auf `ticker_diag`).
+*Alternative:* Zeilen an `scheduler:run` vorbei ins journald schicken (Wrapper-Änderung auf
+dem Server). Verworfen: Eingriff in alle Instanzen statt einer Betriebsregel.
+
 ## Risks / Trade-offs
 
 - **Undokumentierte Schnittstelle:** Format oder Wortlaut können sich ändern. Gegenmittel:

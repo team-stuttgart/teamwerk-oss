@@ -88,7 +88,10 @@ func (s *Store) TickerStep(ctx context.Context, client *bwhv.Client, now time.Ti
 	}
 	created := 0
 	for _, g := range games {
+		d := tickerDiag{game: g, minutes: int(local.Sub(g.Kickoff).Minutes()), tokenKnown: g.Token != ""}
 		if g.Token == "" {
+			d.decision = decNoToken
+			s.recordDiag(d, now)
 			continue
 		}
 		msgs, err := client.FetchTicker(ctx, g.Token)
@@ -96,15 +99,21 @@ func (s *Store) TickerStep(ctx context.Context, client *bwhv.Client, now time.Ti
 			// Handball4All begrenzt die Anfragen (HTTP 429, so auch auf der Homepage
 			// beobachtet): nach dem ersten Fehler in diesem Tick nicht weiter bedrängen.
 			slog.Warn("bwhv: Ticker nicht abrufbar", "game_no", g.GameNo, "error", err)
+			d.fetchErr, d.decision = err, decTickerError
+			s.recordDiag(d, now)
 			break
 		}
+		d.msgs = msgs
 		home, guest, ok := bwhv.FinishedTicker(msgs)
 		if !ok {
+			d.decision = decNotFinished
+			s.recordDiag(d, now)
 			continue
 		}
+		d.ended, d.endHome, d.endGuest = true, home, guest
 		if g.HomeGoals == nil || g.GuestGoals == nil || *g.HomeGoals != home || *g.GuestGoals != guest {
-			slog.Info("bwhv: Ticker-Ende erkannt, Stand noch nicht übernommen",
-				"game_no", g.GameNo, "ticker", [2]int{home, guest})
+			d.decision = decScoreMismatch
+			s.recordDiag(d, now)
 			continue
 		}
 		n, err := s.announceFinished(ctx, g)
@@ -112,10 +121,13 @@ func (s *Store) TickerStep(ctx context.Context, client *bwhv.Client, now time.Ti
 			slog.Error("bwhv: Ergebnis-Meldung nicht angelegt", "game_no", g.GameNo, "error", err)
 			continue
 		}
+		d.decision = decAlready
 		if n > 0 {
+			d.decision = decAnnounced
 			slog.Info("bwhv: Ticker: Spielende erkannt", "game_no", g.GameNo,
-				"minuten_nach_anwurf", int(local.Sub(g.Kickoff).Minutes()))
+				"minuten_nach_anwurf", d.minutes)
 		}
+		s.recordDiag(d, now)
 		created += n
 	}
 	return created

@@ -124,6 +124,7 @@ func runPollTick(db *sql.DB, cfg *appconfig.Config, client *bwhv.Client, now tim
 	}
 	// Ticker: das früheste Spielende laufender eigener Begegnungen. Nach dem
 	// Spielplan-Abruf desselben Ticks, damit der Stand schon gespeichert ist.
+	store.SetTickerDiagDir(filepath.Join(cfg.BwhvReportDir, "ticker-diag"))
 	store.TickerStep(runCtx, client, now)
 	announce(runCtx, db, cfg)
 }
