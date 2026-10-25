@@ -6,27 +6,27 @@
 
 ## 2. Ticker-Client (`internal/bwhv`)
 
-- [ ] 2.1 `Client.FetchTicker(ctx, token)` (POST `if_ticker_data.php`, `getAllTickerMessages`), getypte Meldungen, Größen- und Höflichkeitsgrenzen wie `get`. Test mit `httptest`: Happy-Path, 502/Timeout → Fehler, ungültiges JSON → Fehler.
-- [ ] 2.2 `Finished(messages)` + `normalize` (Tor-Rücknahme): Tabellentest gegen die Fixtures aus 1.1: nach 2. Halbzeit beendet → `Finished`; Halbzeit → nicht; Unterbrechung → nicht; leere Liste → nicht; zurückgenommenes Tor → richtiger Endstand.
-- [ ] 2.3 `Game.Token` aus `gToken` lesen (bzw. über `pcu`, je nach 1.1). Test: Token gelesen, leer bleibt leer.
+- [x] 2.1 `Client.FetchTicker(ctx, token)` (POST `if_ticker_data.php`, `getAllTickerMessages`) in `internal/bwhv/ticker.go`, getypte Meldungen, Größen- und Höflichkeitsgrenzen wie `get` (neu: `do` mit Methode). Tests `TestFetchTicker_*`: Happy-Path (POST, Token, Felder als String oder Zahl), leeres Token, HTTP 502 und Objekt statt Liste → Fehler.
+- [x] 2.2 `FinishedTicker(messages)` + `NormalizeTicker` (Tor-Rücknahme). `TestFinishedTicker`: Ende nach Halbzeit → Endstand; nur Halbzeit, Ende ohne Halbzeit, Unterbrechung, leer → nicht; zurückgenommenes Tor → richtiger Endstand. **Wortlaut der Ende-Meldung ist eine Annahme** (`tickerEnd`), Abgleich in 1.1.
+- [x] 2.3 `Game.Token` aus `gToken` (`cmd=ps` liefert es, geprüft 25.10.2026). Test über `TestSaveSchedule_TickerTokenWirdGemerktUndNieGeleert`.
 
 ## 3. Datenmodell
 
-- [ ] 3.1 Migration `092_ticker_token`: `bwhv_games.ticker_token TEXT NOT NULL DEFAULT ''`, Down entfernt die Spalte. Nummer gegen `ls internal/db/migrations/` prüfen. Test `TestMigration092`: Bestand unverändert, Spalte vorhanden, Down läuft.
-- [ ] 3.2 `SaveSchedule`: Token nur setzen, wenn nicht leer; Token-Änderung allein zählt nicht als `changed`. Test: Token bleibt nach Abruf ohne Token erhalten (Halbzeit), neues Token überschreibt, kein `changed` nur wegen Token.
+- [x] 3.1 Migration `092_ticker_token`: `bwhv_games.ticker_token TEXT NOT NULL DEFAULT ''`, Down entfernt die Spalte. `TestMigration092_TickerToken`: Bestand unverändert, Spalte vorhanden, Down läuft.
+- [x] 3.2 `SaveSchedule`: Token nur setzen (eigenes `UPDATE` außerhalb des Upserts), nie leeren; Token-Änderung allein zählt nicht als `changed`. `TestSaveSchedule_TickerTokenWirdGemerktUndNieGeleert`: bleibt nach leerer Lieferung (Halbzeit) erhalten, neues ersetzt, kein `changed`.
 
 ## 4. Ticker-Schritt und Auslöser (`internal/gamestats`)
 
-- [ ] 4.1 `tickerCandidates`: eigene Begegnungen von heute mit Token, Anwurf erreicht (≤ Anwurf + 5 h), ohne Meldung, ohne Derby. Test: fremde Begegnung, ohne Token, vor Anwurf, mit Meldung, nach 5 h → keine Kandidaten.
-- [ ] 4.2 `tickerStep` im Minuten-Tick (`runPollTick`): Ticker abfragen, bei `Finished` die Staffel nachladen, bei übereinstimmendem Stand `announceResult`. Test mit `httptest`-Ticker: Ende erkannt und Stand gleich → 1 Meldung ohne `sGID`; Stand abweichend → keine, nächster Tick → 1; Halbzeit → 0; Ticker-Fehler → 0 und `sGID`-Rückfall meldet.
-- [ ] 4.3 Rückfall nach 10 min Abweichung und Logzeile `Ticker: Spielende erkannt` mit `minuten_nach_anwurf`. Test: Doppelauslöser (Ticker, dann `sGID`) → genau eine Meldung.
+- [x] 4.1 Ticker-Fenster: `Store.tickerGames` (eigene Begegnungen, heute, Anwurf erreicht, ≤ 5 h, ohne Meldung, kein Derby) und Zweig `"ticker"` in `dueFor` (Kadenz 55 s). `TestPollFenster_Ticker`: vor Anwurf, Minutentakt, fremde Begegnung, mit Meldung, nach 5 h → je erwartet.
+- [x] 4.2 `Store.TickerStep` im Minuten-Tick (`runPollTick`, nach dem Spielplan-Abruf): Ticker abfragen, bei `FinishedTicker` und gleichem Stand `announceResult`. `TestTickerStep`: Ende → 1 Meldung ohne Spielbericht, zweiter Tick 0; später `sGID` → weiter 1; nur Halbzeit 0; Stand abweichend 0; Ticker-Fehler 0; ohne Token und vor Anwurf kein Abruf.
+- [x] 4.3 Rückfall und Protokoll: bei abweichendem Stand wartet der nächste Tick, spätestens löst der Spielbericht (kein eigener Zeitgeber); Logzeile `Ticker: Spielende erkannt` mit `minuten_nach_anwurf`. Abgedeckt durch `TestTickerStep` (Doppelauslöser → eine Meldung).
 
 ## 5. API und Frontend
 
-- [ ] 5.1 `GET /api/games/{id}`: `live_ticker_url` (leer ohne Token, vor Anwurf, nach Anwurf + 6 h oder ohne `CLUB_HOMEPAGE_URL`; Token URL-kodiert). Tests in `internal/games`: Happy-Path (Link gesetzt), Fehlerfälle (ohne Token, vor Anwurf, ohne Homepage → leer), Token mit Sonderzeichen kodiert; fremdes Spiel weiter 403/404 (Objektrechte-Matrix unverändert grün).
-- [ ] 5.2 `TermineDetailPage`: Link „Live-Ticker" (`lucide-react`-Icon, `brand-*`-Tokens, `target="_blank"` + `rel="noopener noreferrer"`) nur bei gesetztem `live_ticker_url`. Vitest: Link mit Ziel sichtbar; ohne Feld nicht vorhanden.
+- [x] 5.1 `GET /api/games/{id}`: `live_ticker_url` (leer ohne Token, vor Anwurf, nach Anwurf + 6 h, ohne `CLUB_HOMEPAGE_URL`, bei Trainingsspiel; Token URL-kodiert). `TestLiveTickerURL` in `internal/games`; Objektrechte unverändert (Zugriff wie bisher über `UserCanSeeGame`).
+- [x] 5.2 `LiveTickerLink` (`lucide-react` `Radio`, `target="_blank"`, `rel="noopener noreferrer"`) in `TermineDetailPage`, nur bei gesetztem `live_ticker_url`. Vitest `LiveTickerLink.test.tsx`, `TermineDetailPage.liveticker.test.tsx`.
 
 ## 6. Doku und Abschluss
 
-- [ ] 6.1 `docs/agent/domains/bwhv.md` (Ticker-Auslöser, Token wird in der Halbzeit zurückgenommen, `ticker_token` nie überschreiben, Rückfall `sGID`) und Index in `06-gotchas.md`; `docs/agent/domains/benachrichtigungen.md`, falls der Auslöser dort steht.
-- [ ] 6.2 `/verify-change`: Build, Test, Lint, `openspec validate liveticker-ergebnis`. Danach `make metrics-gate`, falls Schwellwerte berührt sind.
+- [x] 6.1 `docs/agent/domains/bwhv.md` (Ticker-Auslöser, Token wird in der Halbzeit zurückgenommen, `ticker_token` nie überschreiben, Rückfall `sGID`) und Index in `06-gotchas.md`; `docs/agent/domains/benachrichtigungen.md`, falls der Auslöser dort steht.
+- [x] 6.2 `/verify-change`: Build, Test, Lint, `openspec validate liveticker-ergebnis`. Danach `make metrics-gate`, falls Schwellwerte berührt sind.

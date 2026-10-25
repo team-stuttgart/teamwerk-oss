@@ -37,35 +37,38 @@ zählt eine Token-Änderung nicht als „geändert" (kein Broadcast wegen Token 
 keinen gemeinsamen Cache mit dem Server; die DB ist der einzige geteilte Zustand und
 passt zum Grundsatz „Zustand aus `bwhv_games` ableiten".
 
-Offen, in Task 1.1 geprüft: Liefert `cmd=ps` (Staffel) `gToken` überhaupt? Die Homepage
-liest es aus `cmd=pcu` (Verein). Falls nicht, holt der Ticker-Schritt das Token einmal je
-Tick über `cmd=pcu` (`og`, `c`=Verein) und ordnet es über `gNo` zu; der Rest bleibt gleich.
+Geprüft (25.10.2026): `cmd=ps` liefert `gToken` und `live` wie `cmd=pcu` (gleiche Felder je
+Begegnung). Ein Umweg über `pcu` und eine Vereins-ID in der Konfiguration entfällt.
 
 ### D2 Ticker-Client in `internal/bwhv`
-`Client.FetchTicker(ctx, token)` ruft `getAllTickerMessages` (und bei Bedarf
-`getGameInfo`) per POST ab, mit denselben Höflichkeits- und Größengrenzen wie die
-übrigen Abrufe. Er liefert getypte Meldungen und den **Endstand-Befund**
-(`Finished bool`, `Home`, `Guest`). Die Erkennung steht als reine Funktion
-`ticker.Finished(messages)` mit Tabellentest gegen die aufgezeichneten Fixtures.
+`Client.FetchTicker(ctx, token)` ruft `getAllTickerMessages` per POST ab, mit denselben
+Höflichkeits- und Größengrenzen wie die übrigen Abrufe, und liefert getypte Meldungen. Die
+Erkennung steht als reine Funktion `FinishedTicker(messages)` (Halbzeit gesehen, danach die
+Ende-Meldung; liefert den Endstand) mit Tabellentest. **Der Wortlaut der Ende-Meldung ist
+bis zur Aufzeichnung eine Annahme** (`tickerEnd` in `ticker.go`, Aufgabe 1.1).
 Wie bei der Homepage gilt: sinkt der Gesamtstand, wurde ein Tor zurückgenommen
 (`normalize`); der Endstand ist der letzte gültige.
 
-### D3 Ticker-Schritt im Minuten-Tick, kein neues Zustandsfeld
-`runPollTick` ruft nach dem Staffel-Abruf `tickerStep` auf. Kandidaten sind eigene
-Begegnungen (`game_id IS NOT NULL`, ohne Derby), Datum heute, Anwurf erreicht
-(`timez.ParseDT`), `ticker_token <> ''`, keine Zeile in `result_announcements`. Das ist
-das **Ticker-Fenster**: abgeleitet, ohne Zustandsfeld, endet von selbst mit der Meldung.
-Ein oberer Rand (Anwurf + 5 h) verhindert endlose Abfragen, wenn das Ende nie kommt.
-Der Schritt läuft synchron im selben Tick, unter derselben `flock`-Sperre.
+### D3 Ticker-Fenster: Spielplan im Minutentakt, dann Ticker
+Das Berichts-Fenster beginnt erst 2 h nach Anwurf, das Token gibt es aber nur während des
+Spiels. Ohne eigenes Fenster würde es nie gemerkt. `dueFor` kennt deshalb zusätzlich das
+**Ticker-Fenster**: eigene Begegnung (`game_id IS NOT NULL`, ohne Derby), Datum heute,
+Anwurf erreicht, höchstens 5 h her, keine Zeile in `result_announcements`. Die Staffel ist
+dann im Minutentakt fällig (`Reason: "ticker"`, Kadenz 55 s über `polled_at`, ein Request
+`cmd=ps` je Staffel mit laufendem eigenem Spiel). Das Fenster ist abgeleitet, ohne
+Zustandsfeld, und endet mit der Meldung von selbst.
+`runPollTick` ruft nach dem Staffel-Abruf `Store.TickerStep` auf: für jede Begegnung des
+Fensters mit Token wird der Ticker abgefragt. Alles synchron im selben Tick, unter
+derselben `flock`-Sperre.
 
 ### D4 Spielende → Meldung, Stand gegen den Ticker prüfen
-Erkennt `ticker.Finished` das Ende, ruft der Schritt für die Staffel `syncSchedule` auf
-(holt den Stand aus `cmd=ps`) und legt die Meldung über das bestehende `announceResult`
-an, **nur wenn** `bwhv_games.home_goals/guest_goals` dem Ticker-Endstand entsprechen. Der
+Erkennt `FinishedTicker` das Ende, legt der Schritt die Meldung über das bestehende
+`announceResult` an, **nur wenn** der im selben Tick geholte Stand
+`bwhv_games.home_goals/guest_goals` dem Ticker-Endstand entspricht. Der
 Feed (`/api/game-results/pending`) liest den Stand live aus `bwhv_games`; eine Meldung
 mit abweichendem Stand zeigte Spielern kurz eine falsche Zahl. Weicht er ab, wartet der
-Schritt den nächsten Tick ab. Nach 10 Minuten Abweichung fällt die Begegnung auf den
-`sGID`-Auslöser zurück (Logzeile mit beiden Ständen).
+Schritt den nächsten Tick ab (Logzeile mit dem Ticker-Stand); spätestens löst der
+`sGID`-Auslöser.
 `announceResult` bleibt der einzige Schreibweg; `INSERT OR IGNORE` über
 `bwhv_game_id UNIQUE` macht beide Auslöser idempotent. Die Voraussetzung `sGID` in
 `SaveSchedule` bleibt für den Rückfall bestehen.

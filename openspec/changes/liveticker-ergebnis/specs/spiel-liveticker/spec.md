@@ -37,7 +37,7 @@ zuerst greift.
 
 #### Scenario: Stand noch nicht übernommen
 - **WHEN** der Ticker das Spielende zeigt, der gespeicherte Stand der Begegnung aber vom Ticker-Endstand abweicht
-- **THEN** entsteht noch keine Meldung und der nächste Abruf prüft erneut
+- **THEN** entsteht noch keine Meldung und der nächste Abruf prüft erneut; spätestens der Spielbericht löst aus
 
 #### Scenario: Spielbericht nach Ticker-Ende
 - **WHEN** nach einer Meldung über das Ticker-Ende später der Spielbericht freigegeben wird
@@ -68,17 +68,18 @@ konfigurierte Vereins-Homepage SHALL kein Link erscheinen.
 
 ### Requirement: Ticker-Fenster für laufende eigene Begegnungen
 
-Das System SHALL den Ticker einer Begegnung abfragen, solange sie eine eigene Begegnung
-ist (Vereinsbezug, kein Spiel zweier eigener Mannschaften), heute angepfiffen wurde, ein
-Ticker-Token bekannt ist und noch keine Ergebnis-Meldung existiert. Die Abfragekadenz
-SHALL dem Minutentakt des Schedulers entsprechen. Das System SHALL die Abfrage spätestens
-fünf Stunden nach dem Anwurf beenden. Das Fenster SHALL ausschließlich aus den
+Das System SHALL für eine Begegnung, die eine eigene Begegnung ist (Vereinsbezug, kein
+Spiel zweier eigener Mannschaften), heute angepfiffen wurde und noch keine
+Ergebnis-Meldung hat, den Spielplan ihrer Staffel im Minutentakt abrufen (damit das nur
+während des Spiels gelieferte Token gemerkt wird) und, sobald ein Ticker-Token bekannt ist,
+ihren Ticker abfragen. Das System SHALL beides spätestens fünf Stunden nach dem Anwurf
+beenden. Das Fenster SHALL ausschließlich aus den
 gespeicherten Begegnungen abgeleitet werden und KEIN eigenes Zustandsfeld führen. Das
 Berichts-Fenster (`bwhv-spielberichte`) bleibt unverändert.
 
 #### Scenario: Ticker-Fenster nur für laufende eigene Begegnung
 - **WHEN** eine eigene Begegnung angepfiffen wurde, ein Token bekannt ist und noch keine Meldung existiert
-- **THEN** wird ihr Ticker bei jedem Minuten-Tick abgefragt
+- **THEN** wird ihr Spielplan und ihr Ticker bei jedem Minuten-Tick abgefragt
 
 #### Scenario: Fremde Begegnung öffnet kein Ticker-Fenster
 - **WHEN** eine Begegnung zweier fremder Vereine ein Token trägt
@@ -86,5 +87,5 @@ Berichts-Fenster (`bwhv-spielberichte`) bleibt unverändert.
 
 #### Scenario: Fünf Stunden nach Anwurf
 - **WHEN** der Anwurf einer Begegnung mehr als fünf Stunden zurückliegt und das Ende nie erkannt wurde
-- **THEN** wird ihr Ticker nicht mehr abgefragt
+- **THEN** gilt für sie nur noch das Berichts-Fenster
 
