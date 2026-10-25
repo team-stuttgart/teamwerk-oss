@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import {
   Calendar, BarChart2, Users, Car, ArrowRight,
   Home, Plane, Dumbbell, ChevronDown, ChevronRight, Check, Search, Info,
-  MessageSquare, MessageCircle, Megaphone, Activity, Handshake
+  MessageSquare, MessageCircle, Megaphone, Activity, Handshake, Radio, ExternalLink
 } from 'lucide-react'
 import { api } from '../lib/api'
 import { chatUnreadCounts } from '../lib/chatUnread'
@@ -149,6 +149,16 @@ interface EventItem {
   createdAt: string
 }
 
+/** Laufendes Spiel eines eigenen Teams; `url` führt zum Live-Ticker der Vereins-Homepage. */
+interface LiveGame {
+  id: number
+  title: string
+  teamName: string
+  isHome: boolean
+  time: string
+  url: string
+}
+
 interface DashboardData {
   currentSeason: Season | null
   meineTermine: NextEvent[]
@@ -156,6 +166,7 @@ interface DashboardData {
   carpoolingConfirmed: CarpoolingConfirmed[]
   carpoolingOpenGroups: CarpoolingOpenGroup[]
   events: EventItem[]
+  liveGames?: LiveGame[]
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -231,13 +242,15 @@ function Accordion({
 }
 
 function DashboardRow({
-  to, dateISO, kind, timeLabel, icon, title, subtitle, badge,
+  to, href, dateISO, kind, timeLabel, icon, title, subtitle, badge,
 }: {
   to?: string
+  /** Externes Ziel (neuer Tab), z. B. der Live-Ticker der Homepage. */
+  href?: string
   dateISO?: string
   /** Typ des Termins: färbt den Datumsblock wie auf /termine. */
   kind?: string
-  timeLabel?: string
+  timeLabel?: React.ReactNode
   icon: React.ReactNode
   title: string
   subtitle?: string | React.ReactNode
@@ -274,10 +287,20 @@ function DashboardRow({
         <span className="shrink-0 text-xs text-brand-text-subtle whitespace-nowrap">{timeLabel}</span>
       )}
       {to && <ArrowRight className="w-4 h-4 shrink-0 text-brand-text-subtle" />}
+      {href && <ExternalLink className="w-4 h-4 shrink-0 text-brand-text-subtle" />}
     </>
   )
 
   const rowClass = 'flex items-center gap-3 py-1.5 rounded-sm px-2 -mx-2 transition-colors'
+
+  if (href) {
+    return (
+      <a href={href} target="_blank" rel="noopener noreferrer" className={`${rowClass} hover:bg-brand-border-subtle`}>
+        {inner}
+        <span className="sr-only">, öffnet in neuem Tab</span>
+      </a>
+    )
+  }
 
   if (!to) {
     return <div className={rowClass}>{inner}</div>
@@ -790,6 +813,43 @@ function MeineNachrichtenSection({ rows }: { rows: NachrichtRow[] }) {
   )
 }
 
+// ── Live-Ticker ───────────────────────────────────────────────────────────────
+//
+// Laufende Spiele der eigenen Teams (Server: ab Anwurf bis 6 h danach, nur mit
+// Ticker-Token). Kein eigener Ticker, nur der Link auf die Homepage des Vereins.
+
+function LiveDot() {
+  return (
+    <span className="flex w-10 justify-center" aria-hidden="true">
+      <span className="relative flex h-2.5 w-2.5">
+        <span className="absolute inline-flex h-full w-full rounded-full bg-brand-accent opacity-75 animate-ping motion-reduce:animate-none" />
+        <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-brand-accent" />
+      </span>
+    </span>
+  )
+}
+
+function LiveTickerSection({ games }: { games: LiveGame[] }) {
+  return (
+    <div>
+      <ul className="space-y-1 mt-1">
+        {games.map(g => (
+          <li key={g.id}>
+            <DashboardRow
+              href={g.url}
+              icon={<LiveDot />}
+              title={g.title}
+              subtitle={`${g.isHome ? 'Heimspiel' : 'Auswärts'} · Anwurf ${g.time}`}
+              timeLabel={<span className="font-semibold text-brand-text">LIVE</span>}
+            />
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-brand-text-muted pt-2">Öffnet den Live-Ticker auf der Vereins-Homepage.</p>
+    </div>
+  )
+}
+
 // ── Ereignisse ────────────────────────────────────────────────────────────────
 //
 // Bewusst getrennt von „Nachrichten": „Nachrichten" = jemand spricht mich an
@@ -859,7 +919,7 @@ export default function DashboardPage() {
 
   const [openSection, setOpenSection] = useState<string>('termine')
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
-    termine: true, nachrichten: true, ereignisse: true, dienste: true, team: true, fahrt: true,
+    termine: true, nachrichten: true, ereignisse: true, dienste: true, team: true, fahrt: true, liveticker: true,
   })
 
   const isOpen = (id: string) => isMobile ? openSection === id : openSections[id]
@@ -875,7 +935,12 @@ export default function DashboardPage() {
   const load = useCallback((silent = false) => {
     if (!silent) setLoadState('loading')
     api.get('/dashboard')
-      .then(res => { setData(res.data); setLoadState('loaded') })
+      .then(res => {
+        setData(res.data)
+        setLoadState('loaded')
+        // Handy: immer nur eine Karte offen. Läuft ein Spiel, ist der erste Blick der Ticker.
+        if (!silent && (res.data.liveGames?.length ?? 0) > 0) setOpenSection('liveticker')
+      })
       .catch(err => { setError(err.message); setLoadState('error') })
   }, [])
 
@@ -948,6 +1013,12 @@ export default function DashboardPage() {
         <Accordion id="team" title="Mein Team" icon={Users} isOpen={isOpen('team')} onToggle={() => toggle('team')}>
           <MeinTeamSection />
         </Accordion>
+
+        {(data.liveGames?.length ?? 0) > 0 && (
+          <Accordion id="liveticker" title="Live-Ticker" icon={Radio} isOpen={isOpen('liveticker')} onToggle={() => toggle('liveticker')} badge={data.liveGames!.length}>
+            <LiveTickerSection games={data.liveGames!} />
+          </Accordion>
+        )}
 
         <Accordion id="ereignisse" title="Ereignisse" icon={Activity} isOpen={isOpen('ereignisse')} onToggle={() => toggle('ereignisse')}>
           <EreignisseSection events={data.events ?? []} />

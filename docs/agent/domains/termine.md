@@ -37,3 +37,6 @@ festgehaltener Vorbehalt aus `openspec/changes/h4a-import/design.md` §2.
 **Der Vereins-Account ist geteilt.** Der Server sieht das Passwort transient (er stellt den
 H4A-Request), speichert es aber nirgends. Diese Modellgrenze muss dem Vorstand bewusst
 sein — sie ist bewusst schwächer als der Zero-Knowledge-Kurs bei den Bankdaten.
+
+**Live-Ticker-Link (`internal/liveticker`, Foundation):** Eine Regel für Spieltermin (`live_ticker_url` in `GET /api/games/{id}`) und die Dashboard-Karte „Live-Ticker“ (`liveGames` in `GET /api/dashboard`): ein Spiel läuft von Anwurf bis `ShowFor` (6 h) danach, der Link `<CLUB_HOMEPAGE_URL>/liveticker?token=…` braucht das Ticker-Token aus `bwhv_games` (gamestats legt es ab). Ohne Homepage, Token oder laufendes Spiel bleibt der Link leer bzw. die Karte fehlt. Die Karte zeigt nur Spiele der **eigenen Teams des Nutzers** (`user_accessible_teams`, wie „Meine Termine“) und keine Trainingsspiele (`is_training = 0`, Gate `TestArchitecture_SpieleAbfragenFilternTrainingsspiele`). Das Dashboard lädt bei `games`-Events neu, nicht von selbst zum Anwurf: ein Spiel, das beginnt, während die Seite offen ist, erscheint erst beim nächsten Laden.
+
