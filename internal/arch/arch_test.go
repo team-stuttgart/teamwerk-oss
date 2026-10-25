@@ -60,6 +60,10 @@ var foundation = map[string]bool{
 	// dutyfairness: Dienst-Bilanz je Kind; Foundation, weil dashboard (Domain)
 	// dieselbe Berechnung wiederverwendet, statt sie zu duplizieren.
 	"dutyfairness": true,
+	// liveticker: Link auf den Live-Ticker der Homepage und das Fenster "läuft";
+	// Foundation, weil games (Spieltermin) und dashboard (Karte Live-Ticker)
+	// dieselbe Regel brauchen. Importiert nur stdlib + timez.
+	"liveticker": true,
 }
 
 // domain = one HTTP handler package per business domain. May import FOUNDATION only.

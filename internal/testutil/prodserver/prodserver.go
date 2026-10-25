@@ -70,13 +70,15 @@ func buildHandlers(t *testing.T, database *sql.DB) (*app.Handlers, *hub.EventHub
 	if err != nil {
 		t.Fatalf("trainingdiary.NewHandler: %v", err)
 	}
+	dashboardH := dashboard.NewHandler(database)
+	dashboardH.SetLiveTicker(cfg.ClubHomepageURL)
 	return &app.Handlers{
 		Auth:           auth.NewHandler(database, cfg, testutil.TestJWTSecret, m, "http://localhost", hubInstance),
 		Config:         appconfig.NewHandler(database, hubInstance),
 		Members:        members.NewHandler(database, hubInstance),
 		WelcomeEmail:   members.NewWelcomeEmailHandler(database, m, cfg),
 		Duties:         duties.NewHandler(database, cfg, hubInstance),
-		Dashboard:      dashboard.NewHandler(database),
+		Dashboard:      dashboardH,
 		Games:          games.NewHandler(database, cfg, hubInstance),
 		Kader:          kader.NewHandler(database, hubInstance),
 		PracticeGroups: practicegroups.NewHandler(database, hubInstance),

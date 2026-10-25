@@ -360,13 +360,15 @@ func serve() {
 			notifyVaultRotation(ctx, database, cfg, keypair)
 		},
 	)
+	dashboardH := dashboard.NewHandler(database)
+	dashboardH.SetLiveTicker(cfg.ClubHomepageURL)
 	handlers := &app.Handlers{
 		Auth:           auth.NewHandler(database, cfg, cfg.JWTSecret, m, cfg.BaseURL, hubInstance),
 		Config:         configHandler,
 		Members:        members.NewHandler(database, hubInstance),
 		WelcomeEmail:   members.NewWelcomeEmailHandler(database, m, cfg),
 		Duties:         duties.NewHandler(database, cfg, hubInstance),
-		Dashboard:      dashboard.NewHandler(database),
+		Dashboard:      dashboardH,
 		DutyFairness:   dutyfairness.NewHandler(database),
 		Games:          games.NewHandler(database, cfg, hubInstance),
 		Kader:          kader.NewHandler(database, hubInstance),

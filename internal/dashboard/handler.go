@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
 	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
@@ -17,9 +18,13 @@ import (
 	"github.com/UlrichFrank/teamwerk-oss/internal/timez"
 )
 
-type Handler struct{ db *sql.DB }
+type Handler struct {
+	db       *sql.DB
+	homepage string // CLUB_HOMEPAGE_URL, für die Karte Live-Ticker
+	now      func() time.Time
+}
 
-func NewHandler(db *sql.DB) *Handler { return &Handler{db: db} }
+func NewHandler(db *sql.DB) *Handler { return &Handler{db: db, now: time.Now} }
 
 type Season struct {
 	ID       int    `json:"id"`
@@ -173,6 +178,7 @@ type Response struct {
 	CarpoolingConfirmed  []CarpoolingConfirmed `json:"carpoolingConfirmed"`
 	CarpoolingOpenGroups []CarpoolingOpenGroup `json:"carpoolingOpenGroups"`
 	Events               []Event               `json:"events"`
+	LiveGames            []LiveGame            `json:"liveGames"`
 }
 
 // GET /api/dashboard
@@ -187,6 +193,7 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 		CarpoolingConfirmed:  []CarpoolingConfirmed{},
 		CarpoolingOpenGroups: []CarpoolingOpenGroup{},
 		Events:               h.queryEvents(ctx, userID),
+		LiveGames:            []LiveGame{},
 	}
 
 	var season Season
@@ -209,6 +216,7 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 	resp.MeineDienste = h.queryMeineDienste(r, userID, roles, seasonID)
 	resp.CarpoolingConfirmed = h.queryCarpoolingConfirmed(r, userID, seasonID)
 	resp.CarpoolingOpenGroups = h.queryCarpoolingOpenRequests(r, userID, seasonID)
+	resp.LiveGames = h.queryLiveGames(ctx, userID, seasonID)
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(resp)
