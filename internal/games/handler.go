@@ -881,6 +881,7 @@ func (h *Handler) GetGame(w http.ResponseWriter, r *http.Request) {
 		AmIParticipant      bool                `json:"am_i_participant"`
 		AttendanceTracked   bool                `json:"attendance_tracked"`
 		Can                 policy.GameCanFlags `json:"can"`
+		LiveTickerURL       string              `json:"live_ticker_url,omitempty"`
 	}
 	var templateIDNull sql.NullInt64
 	var endTimeNull, endDateNull sql.NullString
@@ -933,6 +934,10 @@ func (h *Handler) GetGame(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
 		return
+	}
+
+	if !g.IsTraining {
+		g.LiveTickerURL = h.liveTickerURL(r.Context(), g.ID, g.Date, g.Time)
 	}
 
 	teamRows, _ := h.db.QueryContext(r.Context(),

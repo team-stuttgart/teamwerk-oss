@@ -7,6 +7,7 @@ import ActionMenu from '../components/ActionMenu'
 import PersonChip from '../components/PersonChip'
 import MapsLink from '../components/MapsLink'
 import SpielberichtPanel from '../components/SpielberichtPanel'
+import LiveTickerLink from '../components/LiveTickerLink'
 import ScoreboardPanel from '../components/ScoreboardPanel'
 import EventNoteIndicator from '../components/EventNoteIndicator'
 import MeetingPointLine from '../components/MeetingPointLine'
@@ -250,6 +251,7 @@ interface GameDetail {
   meet_place?: string
   can?: { edit: boolean; delete: boolean; manage_lineup: boolean }
   attendance_tracked?: boolean
+  live_ticker_url?: string
 }
 
 function RsvpConfigBadges({ defaultPlayers, defaultExtended, requireReason }: { defaultPlayers?: RsvpDefault; defaultExtended?: RsvpDefault; requireReason?: number }) {
@@ -788,6 +790,7 @@ export default function TermineDetailPage() {
               className="mt-1.5"
             />
             <MapsLink venue={g.venue} className="mt-1.5" />
+            {g.live_ticker_url && <div className="mt-1.5"><LiveTickerLink url={g.live_ticker_url} /></div>}
             {!matchday && <RsvpConfigBadges defaultPlayers={g.rsvp_default_players} defaultExtended={g.rsvp_default_extended} requireReason={g.rsvp_require_reason} />}
             {!matchday && <div className="mt-4 flex flex-wrap gap-2">
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-brand-green text-white">
