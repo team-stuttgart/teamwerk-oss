@@ -1,5 +1,5 @@
-import { describe, test, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
+import { render, screen, fireEvent, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import DashboardPage from './DashboardPage'
 
@@ -74,5 +74,40 @@ describe('DashboardPage — Karte Live-Ticker', () => {
 
     await screen.findByRole('button', { name: /Ereignisse/ })
     expect(screen.queryByRole('button', { name: /Live-Ticker/ })).not.toBeInTheDocument()
+  })
+
+  describe('Minuten-Takt', () => {
+    const dashboardCalls = () => mockGet.mock.calls.filter(c => String(c[0]).startsWith('/dashboard')).length
+
+    beforeEach(() => { vi.useFakeTimers({ shouldAdvanceTime: true }) })
+    afterEach(() => { vi.useRealTimers() })
+
+    test('lädt jede Minute still nach, und ein beginnendes Spiel erscheint', async () => {
+      mockDashboard({ liveGames: [] })
+      render(<MemoryRouter><DashboardPage /></MemoryRouter>)
+      await screen.findByRole('button', { name: /Ereignisse/ })
+      expect(screen.queryByRole('button', { name: /Live-Ticker/ })).not.toBeInTheDocument()
+      const before = dashboardCalls()
+
+      mockDashboard({ liveGames: LIVE })
+      await act(async () => { await vi.advanceTimersByTimeAsync(60_000) })
+
+      expect(dashboardCalls()).toBe(before + 1)
+      expect(await screen.findByRole('button', { name: /Live-Ticker/ })).toBeInTheDocument()
+      // still: das Dashboard springt nicht in den Ladezustand zurück
+      expect(screen.queryByText('Dashboard konnte nicht geladen werden.')).not.toBeInTheDocument()
+    })
+
+    test('lädt nicht nach, solange die Seite verborgen ist', async () => {
+      mockDashboard({ liveGames: [] })
+      render(<MemoryRouter><DashboardPage /></MemoryRouter>)
+      await screen.findByRole('button', { name: /Ereignisse/ })
+      const before = dashboardCalls()
+
+      const vis = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+      await act(async () => { await vi.advanceTimersByTimeAsync(180_000) })
+      expect(dashboardCalls()).toBe(before)
+      vis.mockRestore()
+    })
   })
 })

@@ -907,6 +907,9 @@ function StartHero({ event }: { event: NextEvent }) {
   )
 }
 
+/** Abstand des stillen Nachladens, damit ein beginnendes Spiel in der Karte Live-Ticker erscheint. */
+const LIVE_REFRESH_MS = 60_000
+
 export default function DashboardPage() {
   const { user } = useAuth()
   const isMobile = useMediaQuery('(max-width: 639px)')
@@ -935,17 +938,21 @@ export default function DashboardPage() {
   const load = useCallback((silent = false) => {
     if (!silent) setLoadState('loading')
     api.get('/dashboard')
-      .then(res => {
-        setData(res.data)
-        setLoadState('loaded')
-        // Handy: immer nur eine Karte offen. Läuft ein Spiel, ist der erste Blick der Ticker.
-        if (!silent && (res.data.liveGames?.length ?? 0) > 0) setOpenSection('liveticker')
-      })
+      .then(res => { setData(res.data); setLoadState('loaded') })
       .catch(err => { setError(err.message); setLoadState('error') })
   }, [])
 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- bewusster Zustand-Sync im Effekt (Prop-/Abhängigkeits-getrieben), kein Ableitungs-Bug
   useEffect(() => { load() }, [load])
+
+  // Ein Spiel beginnt zur Anwurfzeit, ohne dass ein Event kommt: die Karte
+  // "Live-Ticker" lädt deshalb jede Minute nach, solange die Seite sichtbar ist.
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (document.visibilityState === 'visible') load(true)
+    }, LIVE_REFRESH_MS)
+    return () => window.clearInterval(id)
+  }, [load])
 
   useLiveUpdates(event => {
     if (event === 'mitfahrgelegenheiten' || event === 'games' || event === 'trainings' || event === 'duties' || event === 'absences' || event === 'event-note') load(true)
