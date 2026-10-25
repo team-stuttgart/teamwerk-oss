@@ -701,7 +701,9 @@
 }
 
 /* Gespräch: kompakter Spielfeld-Kopf, Verlauf auf grauem Grund */
-[data-ui='matchday'] .ui-chat-pane { background: var(--color-brand-white); border: 1px solid var(--md-hair); }
+[data-ui='matchday'] .ui-chat-pane { border: 1px solid var(--md-hair); }
+/* .kachel.bg-brand-surface-card (oben) setzt Weiß mit Spezifität 0,3,0; der Keil am Kopf zeigt diesen Grund. */
+[data-ui='matchday'] .kachel.ui-chat-pane { background: var(--md-surface); }
 [data-ui='matchday'] .ui-chat-conv-head { border-bottom: 0; padding-bottom: 1.5rem; }
 [data-ui='matchday'] .ui-chat-conv-head :is(button, span) { color: var(--color-brand-ink); }
 [data-ui='matchday'] .ui-chat-conv-name { font: italic 900 1.5rem/1 var(--md-display); text-transform: uppercase; }
