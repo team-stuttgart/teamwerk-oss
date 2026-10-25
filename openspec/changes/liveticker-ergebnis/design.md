@@ -43,9 +43,12 @@ Begegnung). Ein Umweg über `pcu` und eine Vereins-ID in der Konfiguration entf�
 ### D2 Ticker-Client in `internal/bwhv`
 `Client.FetchTicker(ctx, token)` ruft `getAllTickerMessages` per POST ab, mit denselben
 Höflichkeits- und Größengrenzen wie die übrigen Abrufe, und liefert getypte Meldungen. Die
-Erkennung steht als reine Funktion `FinishedTicker(messages)` (Halbzeit gesehen, danach die
-Ende-Meldung; liefert den Endstand) mit Tabellentest. **Der Wortlaut der Ende-Meldung ist
-bis zur Aufzeichnung eine Annahme** (`tickerEnd` in `ticker.go`, Aufgabe 1.1).
+Erkennung steht als reine Funktion `FinishedTicker(messages)` mit Tabellentest: Das Ende ist
+die letzte Meldung „Spielstand … 2. Halbzeit“ (Unterbrechungen „Spielzeit gestartet/gestoppt“
+zählen nicht, ein späteres Tor hebt das Ende auf); sie liefert den Endstand. Der Wortlaut
+stammt aus der Vereins-Homepage, die dieselbe Schnittstelle liest (Handball4All nimmt das
+Token erst Minuten nach dem Ende zurück); die Bestätigung an einem eigenen Spiel steht in
+Aufgabe 1.1 aus. Bei HTTP 429 (Anfragelimit) bricht der Ticker-Schritt den Tick ab.
 Wie bei der Homepage gilt: sinkt der Gesamtstand, wurde ein Tor zurückgenommen
 (`normalize`); der Endstand ist der letzte gültige.
 

@@ -76,27 +76,30 @@ func NormalizeTicker(msgs []TickerMessage) []TickerMessage {
 	return out
 }
 
-var (
-	tickerHalftime = regexp.MustCompile(`(?i)^Spielstand .*Halbzeit`)
-	// tickerEnd erkennt die Meldung, mit der der Ticker das Spiel beendet.
-	// ANNAHME: Der Wortlaut ist nicht dokumentiert und noch nicht an einem
-	// echten Spiel bestätigt (openspec liveticker-ergebnis, Aufgabe 1.1).
-	tickerEnd = regexp.MustCompile(`(?i)^(Spielstand .*(Spielende|Endstand|Ende)|Spielende|Abpfiff|Spiel beendet|Endstand)`)
-)
+// tickerEnd erkennt die Meldung, mit der der Ticker das Spiel beendet: „Spielstand …
+// 2. Halbzeit“. Quelle: die Vereins-Homepage, die dieselbe Schnittstelle liest und
+// diese Meldung als Spielende anzeigt; Handball4All nimmt das Token erst einige
+// Minuten danach zurück. („Spielstand … Halbzeit“ ohne die 2. ist die Pause.)
+var tickerEnd = regexp.MustCompile(`(?i)^Spielstand .*2\. Halbzeit`)
 
-// FinishedTicker meldet, ob der Ticker das Spielende NACH der Halbzeit zeigt,
-// und liefert dann den Endstand. Eine Halbzeit-Meldung ist kein Spielende:
-// das Ende zählt nur, wenn zuvor die Halbzeit gemeldet wurde.
+// tickerPause erkennt die Unterbrechungen („Spielzeit gestartet/gestoppt“), die auch
+// nach dem Ende noch kommen können und das Ende nicht aufheben.
+var tickerPause = regexp.MustCompile(`(?i)^Spielzeit gest`)
+
+// FinishedTicker meldet, ob der Ticker das Spielende zeigt, und liefert dann den
+// Endstand. Das Ende gilt, wenn die letzte Meldung — von Zeitnehmer-Unterbrechungen
+// abgesehen — „Spielstand … 2. Halbzeit“ ist: folgt danach noch ein Tor oder eine
+// Strafe, war es keines, und eine Halbzeit-Pause ist ohnehin kein Ende.
 func FinishedTicker(msgs []TickerMessage) (home, guest int, ok bool) {
 	msgs = NormalizeTicker(msgs)
-	seenHalf := false
-	for _, m := range msgs {
-		switch {
-		case tickerHalftime.MatchString(m.Message):
-			seenHalf = true
-		case seenHalf && tickerEnd.MatchString(m.Message):
-			return m.HomeScore, m.GuestScore, true
+	for i := len(msgs) - 1; i >= 0; i-- {
+		if tickerPause.MatchString(msgs[i].Message) {
+			continue
 		}
+		if tickerEnd.MatchString(msgs[i].Message) {
+			return msgs[i].HomeScore, msgs[i].GuestScore, true
+		}
+		return 0, 0, false
 	}
 	return 0, 0, false
 }

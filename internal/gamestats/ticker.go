@@ -93,8 +93,10 @@ func (s *Store) TickerStep(ctx context.Context, client *bwhv.Client, now time.Ti
 		}
 		msgs, err := client.FetchTicker(ctx, g.Token)
 		if err != nil {
+			// Handball4All begrenzt die Anfragen (HTTP 429, so auch auf der Homepage
+			// beobachtet): nach dem ersten Fehler in diesem Tick nicht weiter bedrängen.
 			slog.Warn("bwhv: Ticker nicht abrufbar", "game_no", g.GameNo, "error", err)
-			continue
+			break
 		}
 		home, guest, ok := bwhv.FinishedTicker(msgs)
 		if !ok {

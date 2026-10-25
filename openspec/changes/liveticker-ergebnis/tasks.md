@@ -2,12 +2,12 @@
 
 ## 1. Format klären (Aufzeichnung)
 
-- [ ] 1.1 Aufzeichnung eines echten Spiels auswerten (`getAllTickerMessages`, `getGameInfo`, `pcu`; Recorder 25.10.2026, Spiel 907134). Festhalten: Wortlaut des Spielendes, Halbzeit-Marke, Zeitpunkt des Tokens, ob `cmd=ps` `gToken` liefert. Ergebnis als Fixtures unter `internal/bwhv/testdata/ticker_*.json` (nur Pseudonyme, keine Spielernamen) und Korrektur von D1/D2, falls nötig. Verifikation: Fixtures liegen im Repo, `design.md` nennt den Wortlaut.
+- [ ] 1.1 Aufzeichnung eines echten Spiels auswerten (Wortlaut „Spielstand … 2. Halbzeit“ ist aus der Vereins-Homepage übernommen und nur noch zu bestätigen) (`getAllTickerMessages`, `getGameInfo`, `pcu`; Recorder 25.10.2026, Spiel 907134). Festhalten: Wortlaut des Spielendes, Halbzeit-Marke, Zeitpunkt des Tokens, ob `cmd=ps` `gToken` liefert. Ergebnis als Fixtures unter `internal/bwhv/testdata/ticker_*.json` (nur Pseudonyme, keine Spielernamen) und Korrektur von D1/D2, falls nötig. Verifikation: Fixtures liegen im Repo, `design.md` nennt den Wortlaut.
 
 ## 2. Ticker-Client (`internal/bwhv`)
 
 - [x] 2.1 `Client.FetchTicker(ctx, token)` (POST `if_ticker_data.php`, `getAllTickerMessages`) in `internal/bwhv/ticker.go`, getypte Meldungen, Größen- und Höflichkeitsgrenzen wie `get` (neu: `do` mit Methode). Tests `TestFetchTicker_*`: Happy-Path (POST, Token, Felder als String oder Zahl), leeres Token, HTTP 502 und Objekt statt Liste → Fehler.
-- [x] 2.2 `FinishedTicker(messages)` + `NormalizeTicker` (Tor-Rücknahme). `TestFinishedTicker`: Ende nach Halbzeit → Endstand; nur Halbzeit, Ende ohne Halbzeit, Unterbrechung, leer → nicht; zurückgenommenes Tor → richtiger Endstand. **Wortlaut der Ende-Meldung ist eine Annahme** (`tickerEnd`), Abgleich in 1.1.
+- [x] 2.2 `FinishedTicker(messages)` + `NormalizeTicker` (Tor-Rücknahme). `TestFinishedTicker`: Ende nach Halbzeit → Endstand; nur Halbzeit, Ende ohne Halbzeit, Unterbrechung, leer → nicht; zurückgenommenes Tor → richtiger Endstand. Ende = letzte Meldung „Spielstand … 2. Halbzeit“ (Wortlaut aus der Vereins-Homepage), Abgleich am eigenen Spiel in 1.1.
 - [x] 2.3 `Game.Token` aus `gToken` (`cmd=ps` liefert es, geprüft 25.10.2026). Test über `TestSaveSchedule_TickerTokenWirdGemerktUndNieGeleert`.
 
 ## 3. Datenmodell

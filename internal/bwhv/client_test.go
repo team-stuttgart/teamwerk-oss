@@ -342,7 +342,7 @@ func TestFetchTicker_Meldungen(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		method, gotToken, gotCmd = r.Method, r.URL.Query().Get("token"), r.URL.Query().Get("cmd")
 		_, _ = w.Write([]byte(`[{"game_time":"61","message":"Tor durch die Nummer 7 der Heimmannschaft","home_score":"1","guest_score":0},
-			{"game_time":1500,"message":"Spielstand 14:12 Halbzeit","home_score":14,"guest_score":"12"}]`))
+			{"game_time":1500,"message":"Spielstand 14:12 1. Halbzeit","home_score":14,"guest_score":"12"}]`))
 	}))
 	defer srv.Close()
 

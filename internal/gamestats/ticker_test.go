@@ -12,8 +12,8 @@ import (
 )
 
 const (
-	tickerHalf = `{"game_time":1500,"message":"Spielstand 14:12 Halbzeit","home_score":14,"guest_score":12}`
-	tickerEnd  = `{"game_time":3000,"message":"Spielende","home_score":28,"guest_score":24}`
+	tickerHalf = `{"game_time":1500,"message":"Spielstand 14:12 1. Halbzeit","home_score":14,"guest_score":12}`
+	tickerEnd  = `{"game_time":3000,"message":"Spielstand 28:24 2. Halbzeit","home_score":28,"guest_score":24}`
 )
 
 // tickerServer liefert die Meldungen, die der Test vorgibt (oder einen Fehler).
