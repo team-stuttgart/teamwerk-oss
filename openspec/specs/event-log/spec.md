@@ -2,14 +2,16 @@
 
 ## Purpose
 TBD - created by archiving change event-log. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: Vollständiger Event-Log je Nutzer
 
 Das System SHALL jede über `notify.Send` versandte Meldung als Zeile in `user_events` festhalten — eine Zeile je Empfänger, geschrieben aus der **ungefilterten** Empfängerliste, bevor Push- oder Email-Präferenzen ausgewertet werden.
 
 Der Log SHALL für jede Kategorie außer `chat` eine **Obermenge** der tatsächlich zugestellten Pushes sein. Ein Nutzer, der Push für eine Kategorie abgeschaltet hat, keine Push-Subscription besitzt oder dessen Push am Transport scheitert, SHALL die Meldung dennoch im Log vorfinden.
 
-Eine Zeile SHALL `category`, `title`, `body`, `url`, `created_at` und `seen_at` tragen. `category` SHALL auf die acht Nicht-Chat-Kategorien beschränkt sein (`games`, `trainings`, `duties`, `duty_reminders`, `carpooling`, `membership`, `operativ`, `sonstiges`).
+Eine Zeile SHALL `category`, `title`, `body`, `url`, `created_at` und `seen_at` tragen. `category` SHALL auf die Nicht-Chat-Kategorien beschränkt sein (`games`, `trainings`, `duties`, `duty_reminders`, `carpooling`, `membership`, `operativ`, `sonstiges`, `admin`, `ergebnisse_eigene`, `ergebnisse_verein`).
 
 Der Log SHALL **keine** Fremdschlüssel auf Domänen-Objekte tragen. Die Meldung wird zum Sendezeitpunkt eingefroren, weil die referenzierten Objekte (gelöschte Termine, entfernte Dienst-Slots) danach nicht mehr existieren — genau die Fälle, in denen Nachlesen am wichtigsten ist. `url` ist ein Sprungziel und DARF ins Leere zeigen.
 
@@ -34,6 +36,11 @@ Der Log SHALL **keine** Fremdschlüssel auf Domänen-Objekte tragen. Die Meldung
 
 - **WHEN** eine Chat-Nachricht oder eine Mitteilung versandt wird
 - **THEN** entsteht keine `user_events`-Zeile — Chat läuft über `push.SendToUserWithBadge` und hat eigene Ungelesen-Zähler
+
+#### Scenario: Ergebnis-Kategorien sind speicherbar
+
+- **WHEN** eine Ergebnis-Meldung in der Kategorie `ergebnisse_eigene` oder `ergebnisse_verein` versandt wird
+- **THEN** entstehen die `user_events`-Zeilen ohne CHECK-Fehler
 
 ### Requirement: Empfängermenge wird beim Schreiben eingefroren
 
@@ -168,4 +175,3 @@ Betroffen sind vier Meldungstypen: Termin abgesagt, Training abgesagt, Trainings
 
 - **WHEN** ein Berechtigter mit der Capability `suppress_event_notification` `silent: true` setzt
 - **THEN** entsteht keine Benachrichtigung und keine `user_events`-Zeile
-
