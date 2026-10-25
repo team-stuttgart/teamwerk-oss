@@ -336,3 +336,45 @@ func TestFetchOrgs_LiefertVerbandUndBezirke(t *testing.T) {
 		t.Error("Platzhalter -1 darf nicht in der Liste stehen")
 	}
 }
+
+func TestFetchTicker_Meldungen(t *testing.T) {
+	var method, gotToken, gotCmd string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		method, gotToken, gotCmd = r.Method, r.URL.Query().Get("token"), r.URL.Query().Get("cmd")
+		_, _ = w.Write([]byte(`[{"game_time":"61","message":"Tor durch die Nummer 7 der Heimmannschaft","home_score":"1","guest_score":0},
+			{"game_time":1500,"message":"Spielstand 14:12 Halbzeit","home_score":14,"guest_score":"12"}]`))
+	}))
+	defer srv.Close()
+
+	msgs, err := NewClientWithBase(srv.URL).FetchTicker(context.Background(), "abc123")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if method != "POST" || gotToken != "abc123" || gotCmd != "getAllTickerMessages" {
+		t.Errorf("Anfrage = %s token=%q cmd=%q", method, gotToken, gotCmd)
+	}
+	if len(msgs) != 2 || msgs[0].Seconds != 61 || msgs[0].HomeScore != 1 || msgs[1].GuestScore != 12 {
+		t.Errorf("Meldungen = %+v", msgs)
+	}
+}
+
+func TestFetchTicker_Fehler(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("token") == "kaputt" {
+			_, _ = w.Write([]byte(`{"error":"x"}`))
+			return
+		}
+		http.Error(w, "weg", http.StatusBadGateway)
+	}))
+	defer srv.Close()
+	c := NewClientWithBase(srv.URL)
+	if _, err := c.FetchTicker(context.Background(), ""); err == nil {
+		t.Error("leeres Token muss scheitern")
+	}
+	if _, err := c.FetchTicker(context.Background(), "abc"); err == nil {
+		t.Error("HTTP 502 muss scheitern")
+	}
+	if _, err := c.FetchTicker(context.Background(), "kaputt"); err == nil {
+		t.Error("Objekt statt Liste muss scheitern")
+	}
+}

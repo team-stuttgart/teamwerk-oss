@@ -87,6 +87,12 @@ func NewClientWithBase(base string) *Client {
 
 // get führt einen GET aus und hält dabei die Pause zwischen zwei Abrufen ein.
 func (c *Client) get(ctx context.Context, rawURL string, limit int64) ([]byte, string, error) {
+	return c.do(ctx, http.MethodGet, rawURL, limit)
+}
+
+// do führt einen Abruf mit der angegebenen Methode aus. Die Ticker-Schnittstelle
+// erwartet POST (ohne Body, Parameter in der Adresse).
+func (c *Client) do(ctx context.Context, method, rawURL string, limit int64) ([]byte, string, error) {
 	if wait := c.pause - time.Since(c.lastCall); wait > 0 && !c.lastCall.IsZero() {
 		select {
 		case <-ctx.Done():
@@ -101,7 +107,7 @@ func (c *Client) get(ctx context.Context, rawURL string, limit int64) ([]byte, s
 		return nil, "", fmt.Errorf("BWHV-Zugriff nur über HTTPS erlaubt: %s", rawURL)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
+	req, err := http.NewRequestWithContext(ctx, method, rawURL, nil)
 	if err != nil {
 		return nil, "", err
 	}

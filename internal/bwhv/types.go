@@ -39,6 +39,7 @@ type Game struct {
 	HallNumber   string // gGymnasiumNo = venues.hall_number
 	HallName     string
 	HallTown     string
+	Token        string // gToken: Ticker-Token, leer außerhalb des Spiels
 }
 
 // Played meldet, ob für die Begegnung ein Ergebnis vorliegt.

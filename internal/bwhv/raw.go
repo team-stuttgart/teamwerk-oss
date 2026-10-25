@@ -80,6 +80,9 @@ type rawGame struct {
 	GGuestGoals   string     `json:"gGuestGoals"`
 	GHomeGoals1   string     `json:"gHomeGoals_1"`
 	GGuestGoals1  string     `json:"gGuestGoals_1"`
+	// GToken ist das Ticker-Token; der Dienst setzt es nur während des Spiels
+	// und nimmt es in der Halbzeitpause zurück.
+	GToken string `json:"gToken"`
 }
 
 // optInt liest ein Ergebnisfeld. Ein nicht gespieltes Spiel trägt dort " "
@@ -150,6 +153,7 @@ func (r rawGame) toGame() (Game, bool) {
 		HallNumber:   r.GGymnasiumNo.String(),
 		HallName:     strings.TrimSpace(r.GGymnasiumNm),
 		HallTown:     strings.TrimSpace(r.GGymnasiumTwn),
+		Token:        strings.TrimSpace(r.GToken),
 	}, true
 }
 
