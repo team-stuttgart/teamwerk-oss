@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CheckCircle, Mail } from 'lucide-react'
 import { api } from '../../lib/api'
 import { errorData, errorStatus } from '../../lib/errors'
@@ -6,6 +6,13 @@ import { isLikelyNameMatch } from '../../lib/nameMatch'
 import SearchableSelect from '../SearchableSelect'
 import { BTN_PRIMARY, CARD, LABEL } from '../../lib/buttonStyles'
 import { SECTION_TITLE } from '../../lib/typography'
+
+interface WelcomeRecipient {
+  user_id: number
+  name: string
+  email: string
+  relation: 'member' | 'parent'
+}
 
 interface User {
   id: number
@@ -58,6 +65,26 @@ export default function MemberAdminTab({
   const [selected, setSelected] = useState<string>(initialValue)
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState('')
+  // Mögliche Empfänger der Begrüßungsmail (Mitglied und Eltern) und die Auswahl.
+  const [recipients, setRecipients] = useState<WelcomeRecipient[]>([])
+  const [recipientsLoaded, setRecipientsLoaded] = useState(false)
+  const [chosen, setChosen] = useState<number[]>([])
+
+  // currentUserId steht mit in den Abhängigkeiten: nach dem Verknüpfen eines
+  // Kontos ändert sich die Empfängerliste.
+  useEffect(() => {
+    if (memberId == null || welcomeEmailSentAt) return
+    let alive = true
+    api.get<{ recipients: WelcomeRecipient[] }>(`/members/${memberId}/welcome-email/recipients`)
+      .then(r => {
+        if (!alive) return
+        setRecipients(r.data.recipients)
+        setChosen(r.data.recipients.map(x => x.user_id))
+        setRecipientsLoaded(true)
+      })
+      .catch(() => { if (alive) { setRecipients([]); setChosen([]); setRecipientsLoaded(true) } })
+    return () => { alive = false }
+  }, [memberId, currentUserId, welcomeEmailSentAt])
 
   const currentUser = currentUserId ? users.find(u => u.id === currentUserId) : null
 
@@ -97,7 +124,7 @@ export default function MemberAdminTab({
     setSending(true)
     setSendError('')
     try {
-      const res = await api.post<{ sent_at: string }>(`/members/${memberId}/welcome-email`)
+      const res = await api.post<{ sent_at: string }>(`/members/${memberId}/welcome-email`, { recipient_user_ids: chosen })
       onWelcomeEmailSent(res.data.sent_at)
     } catch (e) {
       setSendError(
@@ -168,16 +195,36 @@ export default function MemberAdminTab({
         ) : (
           <div className="space-y-3">
             <p className="text-sm text-brand-text-muted">
-              Sendet die Willkommensmail mit Vereinssatzung, Gebührenordnung und Leitbild an das Mitglied.
+              Sendet die Willkommensmail mit den markierten Dokumenten an das Mitglied und die verknüpften Eltern.
             </p>
-            {!currentUserId && (
+            {recipientsLoaded && recipients.length === 0 && (
               <p className="text-sm text-brand-text-subtle italic">
-                Bitte zuerst einen Nutzeraccount verknüpfen.
+                Weder ein Nutzeraccount des Mitglieds noch ein Elternkonto mit E-Mail-Adresse ist verknüpft.
               </p>
+            )}
+            {recipients.length > 0 && (
+              <fieldset className="space-y-2">
+                <legend className={LABEL}>Empfänger</legend>
+                {recipients.map(rc => (
+                  <label key={rc.user_id} className="flex items-start gap-2 text-sm text-brand-text">
+                    <input
+                      type="checkbox"
+                      className="mt-1"
+                      checked={chosen.includes(rc.user_id)}
+                      onChange={e => setChosen(prev => e.target.checked
+                        ? [...prev, rc.user_id]
+                        : prev.filter(id => id !== rc.user_id))}
+                    />
+                    <span>
+                      {rc.name || rc.email} ({rc.email}) – {rc.relation === 'member' ? 'Mitglied' : 'Elternteil'}
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
             )}
             <button
               onClick={handleSendWelcome}
-              disabled={!currentUserId || sending}
+              disabled={chosen.length === 0 || sending}
               className={`${BTN_PRIMARY} inline-flex items-center gap-2`}
             >
               <Mail className="w-4 h-4" />

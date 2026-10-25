@@ -825,6 +825,7 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 			r.Put("/api/members/{id}/user", h.Members.LinkUser)
 			r.Post("/api/members/{id}/proxy-account", h.Members.CreateProxyAccount)
 			r.Post("/api/members/{id}/welcome-email", h.WelcomeEmail.Send)
+			r.Get("/api/members/{id}/welcome-email/recipients", h.WelcomeEmail.Recipients)
 			r.Post("/api/users/{id}/create-member", h.Members.CreateMemberFromUser)
 			r.Post("/api/family-links", h.Members.CreateFamilyLink)
 			r.Delete("/api/family-links", h.Members.DeleteFamilyLink)

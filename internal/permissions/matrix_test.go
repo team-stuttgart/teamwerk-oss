@@ -824,6 +824,7 @@ var matrix = []endpointCase{
 	{method: "PUT", path: "/api/members/{id}/user", expected: exVorstand},
 	{method: "POST", path: "/api/members/{id}/proxy-account", expected: exVorstand},
 	{method: "POST", path: "/api/members/{id}/welcome-email", expected: exVorstand},
+	{method: "GET", path: "/api/members/{id}/welcome-email/recipients", expected: exVorstand},
 	{method: "POST", path: "/api/users/{id}/create-member", expected: exVorstand},
 	{method: "POST", path: "/api/family-links", expected: exVorstand},
 	{method: "DELETE", path: "/api/family-links", expected: exVorstand},
