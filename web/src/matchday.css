@@ -705,6 +705,14 @@
 /* .kachel.bg-brand-surface-card (oben) setzt Weiß mit Spezifität 0,3,0; der Keil am Kopf zeigt diesen Grund. */
 [data-ui='matchday'] .kachel.ui-chat-pane { background: var(--md-surface); }
 [data-ui='matchday'] .ui-chat-conv-head { border-bottom: 0; padding-bottom: 1.5rem; }
+/* Der Verlauf scrollt in einem eigenen Container unter dem Kopf; ohne Überlappung gibt der Keil nur
+   leeren Grund frei und die Nachrichten enden an einer geraden Kante. Der Bereich darunter rückt deshalb
+   um die Keilhöhe unter den Kopf (der liegt per z-index darüber, Klicks gehen nur an seine Bedienelemente). */
+[data-ui='matchday'] .ui-chat-conv-head { z-index: 1; pointer-events: none; }
+[data-ui='matchday'] .ui-chat-conv-head > * { pointer-events: auto; }
+[data-ui='matchday'] .ui-chat-conv-head + div { margin-top: -16px; }
+[data-ui='matchday'] .ui-chat-conv-head + div > :first-child:not(.ui-chat-msgs) { margin-top: calc(0.5rem + 16px); }
+[data-ui='matchday'] .ui-chat-conv-head + div > .ui-chat-msgs:first-child { padding-top: calc(1rem + 16px); }
 [data-ui='matchday'] .ui-chat-conv-head :is(button, span) { color: var(--color-brand-ink); }
 [data-ui='matchday'] .ui-chat-conv-name { font: italic 900 1.5rem/1 var(--md-display); text-transform: uppercase; }
 [data-ui='matchday'] .ui-chat-conv-count { font-size: 0.875rem; font-weight: 600; }
