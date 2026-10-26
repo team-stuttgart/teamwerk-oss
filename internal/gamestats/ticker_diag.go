@@ -26,12 +26,12 @@ import (
 
 // Entscheidungen von TickerStep je Begegnung und Tick.
 const (
-	decNoToken       = "kein_token"
-	decTickerError   = "ticker_fehler"
-	decNotFinished   = "kein_ende"
-	decScoreMismatch = "ende_stand_abweichend"
-	decAnnounced     = "ende_gemeldet"
-	decAlready       = "ende_schon_gemeldet"
+	decNoToken     = "kein_token"
+	decTickerError = "ticker_fehler"
+	decNotFinished = "kein_ende"
+	decScoreTaken  = "ende_stand_uebernommen" // gemeldet, Stand aus dem Ticker
+	decAnnounced   = "ende_gemeldet"
+	decAlready     = "ende_schon_gemeldet"
 )
 
 // diagKeepDays begrenzt die Aufbewahrung der Roh-Aufzeichnungen.

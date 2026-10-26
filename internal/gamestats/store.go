@@ -11,6 +11,7 @@ import (
 	"context"
 	"database/sql"
 	"strings"
+	"time"
 
 	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
 )
@@ -24,6 +25,7 @@ type Staffel struct {
 	OrgID    int
 	SubOrgID int
 	PeriodID string
+	ClassID  string // gClassID der Saison; leer = über den Katalog auflösen
 }
 
 // Store kapselt den Datenbankzugriff dieses Pakets.
@@ -68,12 +70,13 @@ func (s *Store) StaffelCodes(ctx context.Context, seasonID int) (map[string]int,
 
 func (s *Store) upsertStaffel(ctx context.Context, st Staffel) (*Staffel, error) {
 	_, err := s.db.ExecContext(ctx, `
-		INSERT INTO bwhv_staffeln (season_id, code, name, org_id, sub_org_id, period_id)
-		VALUES (?, ?, ?, ?, ?, ?)
+		INSERT INTO bwhv_staffeln (season_id, code, name, org_id, sub_org_id, period_id, class_id)
+		VALUES (?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (season_id, code) DO UPDATE SET
 			name = excluded.name, org_id = excluded.org_id,
-			sub_org_id = excluded.sub_org_id, period_id = excluded.period_id`,
-		st.SeasonID, st.Code, st.Name, st.OrgID, nullableInt(st.SubOrgID), st.PeriodID)
+			sub_org_id = excluded.sub_org_id, period_id = excluded.period_id,
+			class_id = CASE WHEN excluded.class_id <> '' THEN excluded.class_id ELSE bwhv_staffeln.class_id END`,
+		st.SeasonID, st.Code, st.Name, st.OrgID, nullableInt(st.SubOrgID), st.PeriodID, st.ClassID)
 	if err != nil {
 		return nil, err
 	}
@@ -84,9 +87,9 @@ func (s *Store) staffelByCode(ctx context.Context, seasonID int, code string) (*
 	var st Staffel
 	var sub sql.NullInt64
 	err := s.db.QueryRowContext(ctx, `
-		SELECT id, season_id, code, name, org_id, sub_org_id, period_id
+		SELECT id, season_id, code, name, org_id, sub_org_id, period_id, class_id
 		  FROM bwhv_staffeln WHERE season_id = ? AND code = ?`, seasonID, code).
-		Scan(&st.ID, &st.SeasonID, &st.Code, &st.Name, &st.OrgID, &sub, &st.PeriodID)
+		Scan(&st.ID, &st.SeasonID, &st.Code, &st.Name, &st.OrgID, &sub, &st.PeriodID, &st.ClassID)
 	if err != nil {
 		return nil, err
 	}
@@ -99,7 +102,7 @@ func (s *Store) staffelByCode(ctx context.Context, seasonID int, code string) (*
 // ListStaffeln liefert alle gespeicherten Staffeln einer Saison.
 func (s *Store) ListStaffeln(ctx context.Context, seasonID int) ([]Staffel, error) {
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT id, season_id, code, name, org_id, sub_org_id, period_id
+		SELECT id, season_id, code, name, org_id, sub_org_id, period_id, class_id
 		  FROM bwhv_staffeln WHERE season_id = ? ORDER BY code`, seasonID)
 	if err != nil {
 		return nil, err
@@ -109,7 +112,7 @@ func (s *Store) ListStaffeln(ctx context.Context, seasonID int) ([]Staffel, erro
 	for rows.Next() {
 		var st Staffel
 		var sub sql.NullInt64
-		if err := rows.Scan(&st.ID, &st.SeasonID, &st.Code, &st.Name, &st.OrgID, &sub, &st.PeriodID); err != nil {
+		if err := rows.Scan(&st.ID, &st.SeasonID, &st.Code, &st.Name, &st.OrgID, &sub, &st.PeriodID, &st.ClassID); err != nil {
 			return nil, err
 		}
 		if sub.Valid {
@@ -118,6 +121,16 @@ func (s *Store) ListStaffeln(ctx context.Context, seasonID int) ([]Staffel, erro
 		out = append(out, st)
 	}
 	return out, rows.Err()
+}
+
+// markPolled setzt polled_at auch nach einem gescheiterten Abruf. polled_at ist
+// die Kadenz-Bremse: bliebe es nach einem Fehlschlag stehen, wäre die Staffel
+// jede Minute wieder fällig — bei einer Drosselung (HTTP 429) hielte der Abruf
+// sie damit selbst aufrecht (so am 25.10.2026 über einen Tag lang).
+func (s *Store) markPolled(ctx context.Context, staffelID int) error {
+	_, err := s.db.ExecContext(ctx, `UPDATE bwhv_staffeln SET polled_at = ? WHERE id = ?`,
+		clock().UTC().Format(time.RFC3339), staffelID)
+	return err
 }
 
 func nullableInt(v int) any {
@@ -132,9 +145,9 @@ func (s *Store) StaffelByID(ctx context.Context, id, seasonID int) (*Staffel, er
 	var st Staffel
 	var sub sql.NullInt64
 	err := s.db.QueryRowContext(ctx, `
-		SELECT id, season_id, code, name, org_id, sub_org_id, period_id
+		SELECT id, season_id, code, name, org_id, sub_org_id, period_id, class_id
 		  FROM bwhv_staffeln WHERE id = ? AND season_id = ?`, id, seasonID).
-		Scan(&st.ID, &st.SeasonID, &st.Code, &st.Name, &st.OrgID, &sub, &st.PeriodID)
+		Scan(&st.ID, &st.SeasonID, &st.Code, &st.Name, &st.OrgID, &sub, &st.PeriodID, &st.ClassID)
 	if err != nil {
 		return nil, err
 	}

@@ -29,6 +29,21 @@ type Poller struct {
 	client  *bwhv.Client
 	reports *ReportStore
 	orgID   int
+	cat     *catalog // je Lauf höchstens einmal geladen (catalogFor)
+}
+
+// catalogFor lädt den Katalog beim ersten Bedarf eines Laufs und hält ihn für
+// alle weiteren Staffeln desselben Laufs. Ein Poller lebt einen Lauf lang.
+func (p *Poller) catalogFor(ctx context.Context) (*catalog, error) {
+	if p.cat != nil {
+		return p.cat, nil
+	}
+	cat, err := loadCatalog(ctx, p.client, p.orgID)
+	if err != nil {
+		return nil, err
+	}
+	p.cat = cat
+	return cat, nil
 }
 
 // NewPoller liefert einen Poller.
@@ -48,7 +63,7 @@ func (p *Poller) SyncStaffeln(ctx context.Context, seasonID int) (PollResult, er
 	if len(codes) == 0 {
 		return res, nil
 	}
-	cat, err := loadCatalog(ctx, p.client, p.orgID)
+	cat, err := p.catalogFor(ctx)
 	if err != nil {
 		return res, err
 	}
@@ -60,7 +75,7 @@ func (p *Poller) SyncStaffeln(ctx context.Context, seasonID int) (PollResult, er
 		}
 		st, err := p.store.upsertStaffel(ctx, Staffel{
 			SeasonID: seasonID, Code: code, Name: entry.Name,
-			OrgID: p.orgID, SubOrgID: entry.SubOrgID, PeriodID: cat.Period,
+			OrgID: p.orgID, SubOrgID: entry.SubOrgID, PeriodID: cat.Period, ClassID: entry.ClassID,
 		})
 		if err != nil {
 			return res, err
@@ -89,23 +104,36 @@ func (p *Poller) syncSchedule(ctx context.Context, st Staffel, classID string) (
 
 // PollStaffel ruft Spielplan und offene Berichte einer Staffel ab.
 //
-// cat darf nil sein; dann wird der Katalog für diesen einen Lauf geladen. Ein
-// Aufrufer, der mehrere Staffeln abklappert, reicht denselben Katalog durch.
-func (p *Poller) PollStaffel(ctx context.Context, seasonID int, st Staffel, cat *catalog) (PollResult, error) {
+// Die Klassen-ID kommt aus bwhv_staffeln.class_id; nur wenn sie fehlt, wird
+// der Katalog geladen (einmal je Lauf, catalogFor). Im Ticker-Fenster läuft
+// das jede Minute: mit gespeicherter ID ist es eine Anfrage statt rund zwölf.
+//
+// Scheitert der Abruf, wird polled_at trotzdem gesetzt (markPolled), damit
+// die Kadenz greift und ein gedrosselter Dienst nicht jede Minute neu bedrängt
+// wird.
+func (p *Poller) PollStaffel(ctx context.Context, seasonID int, st Staffel) (PollResult, error) {
 	var res PollResult
-	if cat == nil {
-		var err error
-		if cat, err = loadCatalog(ctx, p.client, p.orgID); err != nil {
+	classID := st.ClassID
+	if classID == "" {
+		cat, err := p.catalogFor(ctx)
+		if err != nil {
+			p.markFailed(ctx, st)
+			return res, err
+		}
+		entry, ok := cat.lookup(st.Code)
+		if !ok {
+			slog.Error("bwhv: Staffel im Katalog verschwunden", "code", st.Code)
+			return res, nil
+		}
+		classID = entry.ClassID
+		st.ClassID = classID
+		if _, err := p.store.upsertStaffel(ctx, st); err != nil {
 			return res, err
 		}
 	}
-	entry, ok := cat.lookup(st.Code)
-	if !ok {
-		slog.Error("bwhv: Staffel im Katalog verschwunden", "code", st.Code)
-		return res, nil
-	}
-	changed, err := p.syncSchedule(ctx, st, entry.ClassID)
+	changed, err := p.syncSchedule(ctx, st, classID)
 	if err != nil {
+		p.markFailed(ctx, st)
 		return res, err
 	}
 	res.Staffeln = 1
@@ -174,15 +202,8 @@ func (p *Poller) fetchOne(ctx context.Context, seasonID int, pr PendingReport, r
 // RunDue führt einen fälligen Lauf über alle offenen Staffeln aus.
 func (p *Poller) RunDue(ctx context.Context, seasonID int, due []DueStaffel) (PollResult, error) {
 	var total PollResult
-	if len(due) == 0 {
-		return total, nil
-	}
-	cat, err := loadCatalog(ctx, p.client, p.orgID)
-	if err != nil {
-		return total, err
-	}
 	for _, d := range due {
-		res, err := p.PollStaffel(ctx, seasonID, d.Staffel, cat)
+		res, err := p.PollStaffel(ctx, seasonID, d.Staffel)
 		if err != nil {
 			slog.Error("bwhv: Poll fehlgeschlagen", "staffel", d.Staffel.Code, "error", err)
 			continue
@@ -214,15 +235,8 @@ func (p *Poller) SyncAndPollAll(ctx context.Context, seasonID int) (PollResult, 
 	if err != nil {
 		return total, err
 	}
-	if len(staffeln) == 0 {
-		return total, nil
-	}
-	cat, err := loadCatalog(ctx, p.client, p.orgID)
-	if err != nil {
-		return total, err
-	}
 	for _, st := range staffeln {
-		res, err := p.PollStaffel(ctx, seasonID, st, cat)
+		res, err := p.PollStaffel(ctx, seasonID, st)
 		if err != nil {
 			slog.Error("bwhv: Nachhol-Abruf fehlgeschlagen", "staffel", st.Code, "error", err)
 			continue
@@ -235,4 +249,11 @@ func (p *Poller) SyncAndPollAll(ctx context.Context, seasonID int) (PollResult, 
 		total.PlayersLinked += res.PlayersLinked
 	}
 	return total, nil
+}
+
+// markFailed setzt nach einem gescheiterten Abruf polled_at (Store.markPolled).
+func (p *Poller) markFailed(ctx context.Context, st Staffel) {
+	if err := p.store.markPolled(ctx, st.ID); err != nil {
+		slog.Error("bwhv: polled_at nach Fehlschlag nicht gesetzt", "staffel", st.Code, "error", err)
+	}
 }

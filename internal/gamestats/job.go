@@ -81,7 +81,12 @@ func runPollTick(db *sql.DB, cfg *appconfig.Config, client *bwhv.Client, now tim
 			return
 		}
 		if len(due) == 0 {
-			return
+			// Ein laufendes Spiel braucht den Ticker auch in einem Tick, in dem
+			// keine Staffel fällig ist (Spielplan eben erst geholt).
+			running, err := store.tickerGames(ctx, now, 0)
+			if err != nil || len(running) == 0 {
+				return
+			}
 		}
 	}
 
@@ -114,16 +119,18 @@ func runPollTick(db *sql.DB, cfg *appconfig.Config, client *bwhv.Client, now tim
 	res, err := poller.RunDue(runCtx, seasonID, due)
 	if err != nil {
 		slog.Error("bwhv: Poll fehlgeschlagen", "error", err)
-		return
-	}
-	if res.Changed() {
+	} else if res.Changed() {
 		slog.Info("bwhv: Poll",
 			"staffeln", res.Staffeln, "spiele_geaendert", res.GamesChanged,
 			"berichte_geparst", res.ReportsParsed, "berichte_fehlgeschlagen", res.ReportsFailed,
 			"spieler_zugeordnet", res.PlayersLinked)
 	}
 	// Ticker: das früheste Spielende laufender eigener Begegnungen. Nach dem
-	// Spielplan-Abruf desselben Ticks, damit der Stand schon gespeichert ist.
+	// Spielplan-Abruf desselben Ticks, damit der Stand schon gespeichert ist —
+	// aber auch, wenn der scheitert: der Ticker braucht nur das gemerkte Token
+	// und ist eine andere Schnittstelle. Am 25.10.2026 drosselte Handball4All
+	// den Spielplan (HTTP 429), der Ticker lief weiter (die Homepage zeigte
+	// ihn), und der Abbruch an dieser Stelle verschluckte das Spielende.
 	store.SetTickerDiagDir(filepath.Join(cfg.BwhvReportDir, "ticker-diag"))
 	store.TickerStep(runCtx, client, now)
 	announce(runCtx, db, cfg)

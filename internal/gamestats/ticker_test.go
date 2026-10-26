@@ -89,10 +89,19 @@ func TestTickerStep(t *testing.T) {
 			t.Errorf("Meldungen = %d, want 0", n)
 		}
 	})
-	t.Run("Stand noch nicht übernommen wartet", func(t *testing.T) {
-		s, _, _, c, _ := setup(t, "tok", intp(27), intp(24))
-		if n := s.TickerStep(context.Background(), c, now); n != 0 || count(s) != 0 {
-			t.Errorf("Meldungen = %d, want 0 (Stand 27:24 ≠ Ticker 28:24)", n)
+	// Der Spielplan hinkt hinterher oder ist gedrosselt (25.10.2026: gespeichert
+	// 16:7, Ticker-Ende 45:26): der Ticker gilt, sein Endstand wird übernommen.
+	t.Run("veralteter Stand: Ticker-Endstand gilt", func(t *testing.T) {
+		s, _, _, c, _ := setup(t, "tok", intp(16), intp(7))
+		if n := s.TickerStep(context.Background(), c, now); n != 1 || count(s) != 1 {
+			t.Fatalf("Meldungen = %d, want 1", n)
+		}
+		var h, g int
+		if err := s.db.QueryRow(`SELECT home_goals, guest_goals FROM bwhv_games`).Scan(&h, &g); err != nil {
+			t.Fatal(err)
+		}
+		if h != 28 || g != 24 {
+			t.Errorf("gespeicherter Stand = %d:%d, want 28:24 aus dem Ticker", h, g)
 		}
 	})
 	t.Run("Ticker-Fehler ist kein Spielende", func(t *testing.T) {

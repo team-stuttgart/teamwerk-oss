@@ -3,6 +3,7 @@ package gamestats
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"strconv"
 	"strings"
 
@@ -65,9 +66,14 @@ func loadCatalog(ctx context.Context, c *bwhv.Client, orgID int) (*catalog, erro
 		}
 		subOrgs = append(subOrgs, n)
 	}
+	var lastErr error
 	for _, sub := range subOrgs {
 		classes, err := c.FetchCatalog(ctx, orgID, sub, period)
 		if err != nil {
+			// Nicht verschlucken: ohne diese Zeile stand im Log nur „Katalog leer",
+			// wo Handball4All mit HTTP 429 drosselte.
+			slog.Warn("bwhv: Katalog einer Organisation nicht abrufbar", "org", sub, "error", err)
+			lastErr = err
 			continue
 		}
 		for _, cl := range classes {
@@ -81,6 +87,9 @@ func loadCatalog(ctx context.Context, c *bwhv.Client, orgID int) (*catalog, erro
 		}
 	}
 	if len(cat.entries) == 0 {
+		if lastErr != nil {
+			return nil, fmt.Errorf("katalog des Verbands war leer: %w", lastErr)
+		}
 		return nil, fmt.Errorf("katalog des Verbands war leer")
 	}
 	return cat, nil

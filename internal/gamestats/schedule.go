@@ -105,7 +105,7 @@ func (s *Store) SaveSchedule(ctx context.Context, staffelID int, sch *bwhv.Sched
 	}
 	if _, err := tx.ExecContext(ctx,
 		`UPDATE bwhv_staffeln SET table_json = ?, polled_at = ? WHERE id = ?`,
-		string(tableJSON), time.Now().UTC().Format(time.RFC3339), staffelID); err != nil {
+		string(tableJSON), clock().UTC().Format(time.RFC3339), staffelID); err != nil {
 		return 0, err
 	}
 	return changed, tx.Commit()

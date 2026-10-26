@@ -70,12 +70,11 @@ func (s *Store) tickerGames(ctx context.Context, local time.Time, staffelID int)
 
 // TickerStep fragt den Ticker jeder laufenden eigenen Begegnung mit Token ab
 // und legt die Ergebnis-Meldung an, sobald er das Spielende nach der
-// 2. Halbzeit zeigt. Der Spielplan (und damit der Stand) ist in diesem Tick
-// schon geholt; die Meldung entsteht nur, wenn der gespeicherte Stand dem
-// Ticker-Endstand entspricht — der Feed liest den Stand live aus bwhv_games,
-// eine abweichende Zahl stünde sonst kurz falsch in der Meldung. Bei
-// Abweichung versucht es der nächste Tick erneut, spätestens löst der
-// Spielbericht (sGID) aus.
+// 2. Halbzeit zeigt. Weicht der gespeicherte Stand vom Ticker-Endstand ab,
+// gilt der Ticker: er ist das Protokoll des Zeitnehmers, der Spielplan hinkt
+// hinterher oder ist gedrosselt (25.10.2026: gespeichert 16:7 aus Minute 24,
+// Ticker-Ende 45:26, die Meldung blieb aus). Der Endstand wird deshalb in
+// bwhv_games geschrieben, denn der Feed liest ihn live von dort.
 //
 // Gibt die Zahl neu angelegter Meldungen zurück. Ein Ticker-Fehler ist kein
 // Spielende: er wird protokolliert und der Spielbericht bleibt der Rückfall.
@@ -111,12 +110,8 @@ func (s *Store) TickerStep(ctx context.Context, client *bwhv.Client, now time.Ti
 			continue
 		}
 		d.ended, d.endHome, d.endGuest = true, home, guest
-		if g.HomeGoals == nil || g.GuestGoals == nil || *g.HomeGoals != home || *g.GuestGoals != guest {
-			d.decision = decScoreMismatch
-			s.recordDiag(d, now)
-			continue
-		}
-		n, err := s.announceFinished(ctx, g)
+		scoreTaken := g.HomeGoals == nil || g.GuestGoals == nil || *g.HomeGoals != home || *g.GuestGoals != guest
+		n, err := s.announceFinished(ctx, g, home, guest)
 		if err != nil {
 			slog.Error("bwhv: Ergebnis-Meldung nicht angelegt", "game_no", g.GameNo, "error", err)
 			continue
@@ -124,6 +119,9 @@ func (s *Store) TickerStep(ctx context.Context, client *bwhv.Client, now time.Ti
 		d.decision = decAlready
 		if n > 0 {
 			d.decision = decAnnounced
+			if scoreTaken {
+				d.decision = decScoreTaken
+			}
 			slog.Info("bwhv: Ticker: Spielende erkannt", "game_no", g.GameNo,
 				"minuten_nach_anwurf", d.minutes)
 		}
@@ -133,15 +131,19 @@ func (s *Store) TickerStep(ctx context.Context, client *bwhv.Client, now time.Ti
 	return created
 }
 
-// announceFinished legt die Meldung über denselben Schreibweg an wie der
-// Spielbericht-Auslöser; INSERT OR IGNORE über bwhv_game_id UNIQUE macht beide
+// announceFinished schreibt den Ticker-Endstand und legt die Meldung über
+// denselben Schreibweg an wie der Spielbericht-Auslöser; INSERT OR IGNORE über bwhv_game_id UNIQUE macht beide
 // Auslöser idempotent.
-func (s *Store) announceFinished(ctx context.Context, g TickerGame) (int, error) {
+func (s *Store) announceFinished(ctx context.Context, g TickerGame, home, guest int) (int, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return 0, err
 	}
 	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE bwhv_games SET home_goals = ?, guest_goals = ? WHERE id = ?`, home, guest, g.BwhvGameID); err != nil {
+		return 0, err
+	}
 	before := 0
 	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM result_announcements WHERE kind = 'result'`).Scan(&before); err != nil {
 		return 0, err
