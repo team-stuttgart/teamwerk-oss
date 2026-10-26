@@ -137,3 +137,44 @@ func TestDashboard_LiveTicker_TrainingsspielNie(t *testing.T) {
 		t.Errorf("Trainingsspiel im Live-Ticker: %v", got)
 	}
 }
+
+// Mit der Ergebnis-Meldung ist das Spiel zu Ende: der Link verschwindet sofort,
+// nicht erst sechs Stunden nach Anwurf.
+func TestDashboard_LiveTicker_EndetMitErgebnisMeldung(t *testing.T) {
+	f := newLiveFixture(t)
+	if got := f.liveGames(t, "https://example.org", "19:15"); len(got) != 1 {
+		t.Fatalf("vor der Meldung: %v, erwartet das eigene Spiel", got)
+	}
+	if _, err := f.db.Exec(`INSERT INTO result_announcements (kind, bwhv_game_id, game_id)
+		SELECT 'result', id, game_id FROM bwhv_games WHERE game_id = ?`, f.ownGame); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.liveGames(t, "https://example.org", "19:16"); len(got) != 0 {
+		t.Errorf("nach der Ergebnis-Meldung: %v, erwartet leer", got)
+	}
+}
+
+// Die Karte steht immer da, sobald die Homepage konfiguriert ist; ohne Homepage
+// gibt es keinen Ticker und keine Karte.
+func TestDashboard_LiveTicker_KarteNurMitHomepage(t *testing.T) {
+	f := newLiveFixture(t)
+	for _, c := range []struct {
+		homepage string
+		want     bool
+	}{{"https://example.org", true}, {"  ", false}} {
+		h := dashboard.NewHandler(f.db)
+		h.SetLiveTicker(c.homepage)
+		srv := testServer(t, h)
+		res := testutil.Get(t, srv, "/api/dashboard", testutil.Token(t, f.playerID, "standard", nil))
+		var body struct {
+			LiveTicker *bool `json:"liveTicker"`
+		}
+		if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		if body.LiveTicker == nil || *body.LiveTicker != c.want {
+			t.Errorf("Homepage %q: liveTicker = %v, erwartet %v", c.homepage, body.LiveTicker, c.want)
+		}
+	}
+}

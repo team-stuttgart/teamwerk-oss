@@ -167,6 +167,8 @@ interface DashboardData {
   carpoolingOpenGroups: CarpoolingOpenGroup[]
   events: EventItem[]
   liveGames?: LiveGame[]
+  /** Karte „Live-Ticker“ zeigen (Vereins-Homepage konfiguriert), auch ohne laufendes Spiel. */
+  liveTicker?: boolean
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -830,6 +832,9 @@ function LiveDot() {
 }
 
 function LiveTickerSection({ games }: { games: LiveGame[] }) {
+  if (games.length === 0) {
+    return <p className="text-sm text-brand-text-muted py-1">Gerade läuft kein Spiel deiner Mannschaften.</p>
+  }
   return (
     <div>
       <ul className="space-y-1 mt-1">
@@ -1021,9 +1026,9 @@ export default function DashboardPage() {
           <MeinTeamSection />
         </Accordion>
 
-        {(data.liveGames?.length ?? 0) > 0 && (
-          <Accordion id="liveticker" title="Live-Ticker" icon={Radio} isOpen={isOpen('liveticker')} onToggle={() => toggle('liveticker')} badge={data.liveGames!.length}>
-            <LiveTickerSection games={data.liveGames!} />
+        {(data.liveTicker || (data.liveGames?.length ?? 0) > 0) && (
+          <Accordion id="liveticker" title="Live-Ticker" icon={Radio} isOpen={isOpen('liveticker')} onToggle={() => toggle('liveticker')} badge={data.liveGames?.length ?? 0}>
+            <LiveTickerSection games={data.liveGames ?? []} />
           </Accordion>
         )}
 

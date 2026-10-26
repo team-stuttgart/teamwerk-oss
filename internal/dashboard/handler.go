@@ -179,6 +179,9 @@ type Response struct {
 	CarpoolingOpenGroups []CarpoolingOpenGroup `json:"carpoolingOpenGroups"`
 	Events               []Event               `json:"events"`
 	LiveGames            []LiveGame            `json:"liveGames"`
+	// LiveTicker: die Karte "Live-Ticker" erscheint (Vereins-Homepage
+	// konfiguriert), auch ohne laufendes Spiel.
+	LiveTicker bool `json:"liveTicker"`
 }
 
 // GET /api/dashboard
@@ -194,6 +197,7 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 		CarpoolingOpenGroups: []CarpoolingOpenGroup{},
 		Events:               h.queryEvents(ctx, userID),
 		LiveGames:            []LiveGame{},
+		LiveTicker:           strings.TrimSpace(h.homepage) != "",
 	}
 
 	var season Season

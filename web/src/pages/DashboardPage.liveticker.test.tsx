@@ -65,9 +65,20 @@ describe('DashboardPage — Karte Live-Ticker', () => {
     expect(screen.queryByText('Team Stuttgart – HSG Konstanz')).not.toBeInTheDocument()
   })
 
+  test('steht ohne laufendes Spiel da und sagt, dass keines läuft', async () => {
+    mockDashboard({ liveTicker: true, liveGames: [] })
+    render(<MemoryRouter><DashboardPage /></MemoryRouter>)
+
+    const head = await screen.findByRole('button', { name: /Live-Ticker/ })
+    expect(head).not.toHaveTextContent(/\d/)
+    expect(screen.getByText('Gerade läuft kein Spiel deiner Mannschaften.')).toBeInTheDocument()
+    expect(screen.queryByText('LIVE')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Live-Ticker/ })).not.toBeInTheDocument()
+  })
+
   test.each([
-    ['ohne laufendes Spiel', { liveGames: [] }],
-    ['von einem älteren Server ohne liveGames', {}],
+    ['ohne Vereins-Homepage', { liveTicker: false, liveGames: [] }],
+    ['von einem älteren Server ohne liveTicker', {}],
   ])('fehlt die Karte %s', async (_name, extra) => {
     mockDashboard(extra)
     render(<MemoryRouter><DashboardPage /></MemoryRouter>)
@@ -82,20 +93,27 @@ describe('DashboardPage — Karte Live-Ticker', () => {
     beforeEach(() => { vi.useFakeTimers({ shouldAdvanceTime: true }) })
     afterEach(() => { vi.useRealTimers() })
 
-    test('lädt jede Minute still nach, und ein beginnendes Spiel erscheint', async () => {
-      mockDashboard({ liveGames: [] })
+    test('lädt jede Minute still nach: Spiel beginnt, Spiel endet', async () => {
+      mockDashboard({ liveTicker: true, liveGames: [] })
       render(<MemoryRouter><DashboardPage /></MemoryRouter>)
-      await screen.findByRole('button', { name: /Ereignisse/ })
-      expect(screen.queryByRole('button', { name: /Live-Ticker/ })).not.toBeInTheDocument()
+      await screen.findByText('Gerade läuft kein Spiel deiner Mannschaften.')
       const before = dashboardCalls()
 
-      mockDashboard({ liveGames: LIVE })
+      mockDashboard({ liveTicker: true, liveGames: LIVE })
       await act(async () => { await vi.advanceTimersByTimeAsync(60_000) })
 
       expect(dashboardCalls()).toBe(before + 1)
-      expect(await screen.findByRole('button', { name: /Live-Ticker/ })).toBeInTheDocument()
+      expect(await screen.findByText('Team Stuttgart – HSG Konstanz')).toBeInTheDocument()
+      expect(screen.queryByText('Gerade läuft kein Spiel deiner Mannschaften.')).not.toBeInTheDocument()
       // still: das Dashboard springt nicht in den Ladezustand zurück
       expect(screen.queryByText('Dashboard konnte nicht geladen werden.')).not.toBeInTheDocument()
+
+      // Abpfiff erkannt (Ergebnis-Meldung): der Link verschwindet, die Karte bleibt.
+      mockDashboard({ liveTicker: true, liveGames: [] })
+      await act(async () => { await vi.advanceTimersByTimeAsync(60_000) })
+      expect(await screen.findByText('Gerade läuft kein Spiel deiner Mannschaften.')).toBeInTheDocument()
+      expect(screen.queryByText('Team Stuttgart – HSG Konstanz')).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /Live-Ticker/ })).toBeInTheDocument()
     })
 
     test('lädt nicht nach, solange die Seite verborgen ist', async () => {
