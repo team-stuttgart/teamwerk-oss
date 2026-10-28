@@ -2027,7 +2027,10 @@ export default function KalenderPage() {
           training={infoItem.training}
           absence={infoItem.absence}
           onClose={() => setInfoItem(null)}
-          onEdit={canEdit && infoItem.type !== 'absence' ? () => {
+          // Trainings bearbeitet nur, wer training: write hat (manage_trainings).
+          // manage_games trägt auch der reine Vorstand, dem der Server das
+          // Speichern mit 403 verweigert.
+          onEdit={(infoItem.type === 'game' ? canEdit : infoItem.type === 'training' && canManageTrainings) ? () => {
             if (infoItem.type === 'game' && infoItem.game) { setInfoItem(null); setEditingGame(infoItem.game) }
             else if (infoItem.type === 'training' && infoItem.training) { setInfoItem(null); setEditingTraining(infoItem.training) }
           } : undefined}
