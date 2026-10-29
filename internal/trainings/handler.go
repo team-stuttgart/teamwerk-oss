@@ -291,9 +291,13 @@ func validRsvpDefault(v string) bool {
 func (h *Handler) ListSeries(w http.ResponseWriter, r *http.Request) {
 	claims := auth.ClaimsFromCtx(r.Context())
 
+	// Sichtbar wie in hasKaderAccess: vereinsweit training: write sieht alle
+	// Serien, sonst nur die der Kader, in denen man mit training: write im Stab
+	// steht. Ein reiner Rollen-Check ließ den Vorstand mit training: write leer
+	// ausgehen; der Termin-Dialog fand die Serie nicht und sperrte das Speichern.
 	var whereSQL string
 	var args []any
-	if claims.Role == "admin" {
+	if claims.Can(rights.Training, rights.Write) {
 		whereSQL = "1=1"
 	} else {
 		whereSQL = `s.kader_id IN (

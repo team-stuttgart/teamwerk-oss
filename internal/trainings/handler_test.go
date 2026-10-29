@@ -26,6 +26,7 @@ func testServer(t *testing.T, h *trainings.Handler) *httptest.Server {
 
 		r.Group(func(r chi.Router) {
 			r.Use(auth.RequirePermission(rights.Training, rights.Write))
+			r.Get("/api/training-series", h.ListSeries)
 			r.Post("/api/training-series", h.CreateSeries)
 			r.Put("/api/training-series/{id}", h.UpdateSeries)
 			r.Delete("/api/training-series/{id}", h.DeleteSeries)
