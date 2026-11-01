@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/UlrichFrank/teamwerk-oss/internal/hub"
 	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
@@ -115,6 +116,7 @@ func TestUpdateSeries_MeldetZeitraumUndAktor(t *testing.T) {
 	seriesID := testutil.CreateTrainingSeries(t, db, teamID, seasonID, adminID)
 
 	h := trainings.NewHandler(db, testutil.TestConfig(), hub.NewHub())
+	h.SetNow(func() time.Time { return time.Date(2025, 9, 1, 12, 0, 0, 0, time.UTC) })
 	srv := testServer(t, h)
 	sent := captureTrainingNotifications(t)
 
@@ -156,6 +158,7 @@ func TestUpdateSeries_RhythmusVerschiebungNenntAltenRhythmus(t *testing.T) {
 	seriesID := testutil.CreateTrainingSeries(t, db, teamID, seasonID, adminID)
 
 	h := trainings.NewHandler(db, testutil.TestConfig(), hub.NewHub())
+	h.SetNow(func() time.Time { return time.Date(2025, 9, 1, 12, 0, 0, 0, time.UTC) })
 	srv := testServer(t, h)
 	sent := captureTrainingNotifications(t)
 

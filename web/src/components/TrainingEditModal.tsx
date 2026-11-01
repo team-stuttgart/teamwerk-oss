@@ -209,6 +209,9 @@ export default function TrainingEditModal({ session, teamName, onClose, onSaved 
                 </label>
               ))}
             </div>
+            {scope !== 'this_one' && (
+              <p className="mt-2 text-xs text-brand-text-muted">Beim Speichern bleiben vergangene Termine und ihre Anwesenheiten unverändert.</p>
+            )}
           </div>
         )}
 

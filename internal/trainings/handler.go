@@ -541,10 +541,10 @@ func (h *Handler) UpdateSeries(w http.ResponseWriter, r *http.Request) {
 	// Änderungs-Benachrichtigung — nur bei echter Verschiebung wird er genannt.
 	var kader kaderRef
 	var curReqReason, prevDayOfWeek int
-	var curDefPlayers, curDefExtended, prevStart string
+	var curDefPlayers, curDefExtended, prevStart, prevNote string
 	err = h.db.QueryRowContext(r.Context(),
-		`SELECT kader_id, team_id, season_id, rsvp_default_players, rsvp_default_extended, rsvp_require_reason, day_of_week, start_time FROM training_series WHERE id = ?`, seriesID).
-		Scan(&kader.ID, &kader.TeamID, &kader.SeasonID, &curDefPlayers, &curDefExtended, &curReqReason, &prevDayOfWeek, &prevStart)
+		`SELECT kader_id, team_id, season_id, rsvp_default_players, rsvp_default_extended, rsvp_require_reason, day_of_week, start_time, note FROM training_series WHERE id = ?`, seriesID).
+		Scan(&kader.ID, &kader.TeamID, &kader.SeasonID, &curDefPlayers, &curDefExtended, &curReqReason, &prevDayOfWeek, &prevStart, &prevNote)
 	if err == sql.ErrNoRows {
 		httpx.WriteError(w, r, http.StatusNotFound, httpx.CodeNotFound, nil)
 		return
@@ -608,8 +608,6 @@ func (h *Handler) UpdateSeries(w http.ResponseWriter, r *http.Request) {
 
 	var genFrom time.Time
 	if req.Scope == "all" {
-		_, err = tx.ExecContext(r.Context(),
-			`DELETE FROM training_sessions WHERE series_id = ?`, seriesID)
 		genFrom, _ = time.Parse("2006-01-02", req.ValidFrom)
 	} else {
 		if req.FromDate == "" {
@@ -621,13 +619,6 @@ func (h *Handler) UpdateSeries(w http.ResponseWriter, r *http.Request) {
 			httpx.WriteError(w, r, http.StatusBadRequest, "invalid_from_date", nil)
 			return
 		}
-		_, err = tx.ExecContext(r.Context(),
-			`DELETE FROM training_sessions WHERE series_id = ? AND date >= ?`,
-			seriesID, req.FromDate)
-	}
-	if err != nil {
-		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
-		return
 	}
 
 	// Ein from_date hinter dem Serienende erzeugt wie bisher keine Termine;
@@ -636,8 +627,30 @@ func (h *Handler) UpdateSeries(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, http.StatusBadRequest, "invalid_series_period", nil)
 		return
 	}
+	// Die Vergangenheit bleibt, wie sie war: Ort, Rückmeldungen und Anwesenheit
+	// vergangener Einheiten sind Nachweise, auch bei Umfang „Alle der Serie".
+	now := h.now()
+	today, _ := time.Parse("2006-01-02", now.In(berlinTZ).Format("2006-01-02"))
+	if genFrom.Before(today) {
+		genFrom = today
+	}
 	dates := generateSessionDates(genFrom, until, req.DayOfWeek)
-	if err := insertSessions(r.Context(), tx, seriesID, kader, req.StartTime, req.EndTime, req.VenueID, req.Note, rsvpDefaultPlayers, rsvpDefaultExtended, rsvpRequireReason, dates); err != nil {
+	existing, err := syncSeriesSessions(r.Context(), tx, seriesID, genFrom.Format("2006-01-02"), now, dates, seriesSessionValues{
+		startTime: req.StartTime, endTime: req.EndTime, venueID: venueIDVal,
+		prevNote: prevNote, note: req.Note,
+		rsvpDefaultPlayers: rsvpDefaultPlayers, rsvpDefaultExtended: rsvpDefaultExtended, rsvpRequireReason: rsvpRequireReason,
+	})
+	if err != nil {
+		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
+		return
+	}
+	var newDates []time.Time
+	for _, d := range dates {
+		if !existing[d.Format("2006-01-02")] {
+			newDates = append(newDates, d)
+		}
+	}
+	if err := insertSessions(r.Context(), tx, seriesID, kader, req.StartTime, req.EndTime, req.VenueID, req.Note, rsvpDefaultPlayers, rsvpDefaultExtended, rsvpRequireReason, newDates); err != nil {
 		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
 		return
 	}
@@ -646,8 +659,8 @@ func (h *Handler) UpdateSeries(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.broadcastKader(r.Context(), []int{kader.ID}, "trainings")
-	// Ein PUT auf die Serie löscht und erzeugt alle Einheiten ab genFrom neu —
-	// das verschiebt potenziell Dutzende Termine im Kalender des Teams. Der Link
+	// Ein PUT auf die Serie ändert alle kommenden Einheiten ab genFrom — das
+	// verschiebt potenziell Dutzende Termine im Kalender des Teams. Der Link
 	// ist /termine ohne focus: eine Serie ist kein einzelner Termin.
 	notify.SendAsync(h.db, h.cfg, notify.KaderAudience(h.db, kader.ID),
 		"trainings", "Trainingsserie geändert",
@@ -656,7 +669,81 @@ func (h *Handler) UpdateSeries(w http.ResponseWriter, r *http.Request) {
 			previousRhythm(prevDayOfWeek, prevStart, req.DayOfWeek, req.StartTime),
 			notify.ActorName(h.db, claims.UserID)),
 		"/termine")
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{"sessions_created": len(dates)})
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"sessions_created": len(newDates)})
+}
+
+// seriesSessionValues sind die Serienwerte, die eine Änderung auf die kommenden
+// Einheiten überträgt.
+type seriesSessionValues struct {
+	startTime, endTime                      string
+	venueID                                 any
+	prevNote, note                          string
+	rsvpDefaultPlayers, rsvpDefaultExtended string
+	rsvpRequireReason                       int
+}
+
+// syncSeriesSessions gleicht die Einheiten ab fromDate mit den Solldaten ab und
+// liefert die Tage, an denen bereits eine Einheit liegt. Einheiten auf einem
+// Solldatum werden an Ort und Stelle geändert, damit Rückmeldungen, Absagen und
+// Titel erhalten bleiben; ein eigener Hinweis bleibt, nur der Serienhinweis wird
+// ersetzt. Eine heute schon begonnene Einheit bleibt unberührt, alle anderen
+// außerhalb der Solldaten entfallen.
+func syncSeriesSessions(ctx context.Context, tx *sql.Tx, seriesID int, fromDate string, now time.Time, dates []time.Time, v seriesSessionValues) (map[string]bool, error) {
+	wanted := make(map[string]bool, len(dates))
+	for _, d := range dates {
+		wanted[d.Format("2006-01-02")] = true
+	}
+	rows, err := tx.QueryContext(ctx,
+		`SELECT id, date, start_time FROM training_sessions WHERE series_id = ? AND date >= ?`, seriesID, fromDate)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	type session struct {
+		id          int
+		date, start string
+	}
+	var sessions []session
+	for rows.Next() {
+		var s session
+		if err := rows.Scan(&s.id, &s.date, &s.start); err != nil {
+			return nil, err
+		}
+		s.date = s.date[:10]
+		sessions = append(sessions, s)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	rows.Close()
+
+	existing := make(map[string]bool, len(sessions))
+	for _, s := range sessions {
+		begins, err := parseBerlinDateTime(s.date, s.start)
+		if err != nil {
+			return nil, err
+		}
+		switch {
+		case !begins.After(now):
+			existing[s.date] = true
+		case wanted[s.date]:
+			existing[s.date] = true
+			if _, err := tx.ExecContext(ctx,
+				`UPDATE training_sessions SET start_time=?, end_time=?, venue_id=?, note=CASE WHEN note=? THEN ? ELSE note END, rsvp_default_players=?, rsvp_default_extended=?, rsvp_require_reason=? WHERE id=?`,
+				v.startTime, v.endTime, v.venueID, v.prevNote, v.note, v.rsvpDefaultPlayers, v.rsvpDefaultExtended, v.rsvpRequireReason, s.id); err != nil {
+				return nil, err
+			}
+		default:
+			if _, err := tx.ExecContext(ctx,
+				`DELETE FROM pending_event_notes_push WHERE ref_type='training' AND ref_id=?`, s.id); err != nil {
+				return nil, err
+			}
+			if _, err := tx.ExecContext(ctx, `DELETE FROM training_sessions WHERE id=?`, s.id); err != nil {
+				return nil, err
+			}
+		}
+	}
+	return existing, nil
 }
 
 // seriesSubject ist der Name einer Serie im Benachrichtigungstext — das

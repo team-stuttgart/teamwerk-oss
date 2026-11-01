@@ -690,6 +690,7 @@ export default function AdminTrainingsPage() {
                       onChange={e => setEditFromDate(e.target.value)}
                       className={INPUT} />
                   )}
+                  <p className="text-xs text-brand-text-muted">Vergangene Termine und ihre Anwesenheiten bleiben unverändert.</p>
                 </div>
               )}
 
