@@ -99,6 +99,9 @@ describe('Privatschlüssel-Schutz unter der Passphrase', () => {
   })
 })
 
+// Mehrere PBKDF2-Läufe (600k) je Test: unter Vollast der Testsuite reichen 5 s nicht.
+const KDF_TEST_TIMEOUT = 30_000
+
 describe('Tresor-Einrichtung & Key-Check (End-to-End)', () => {
   it('Setup → Schreiben (public) → Entsperren (passphrase) → Lesen', async () => {
     const setup = await generateVaultSetup('eine starke passphrase')
@@ -117,7 +120,7 @@ describe('Tresor-Einrichtung & Key-Check (End-to-End)', () => {
     const priv = await decryptPrivateKey(setup.groupPrivateKeyEnc, kek)
     const dekBack = await unwrapDEK(dekEnc, priv)
     expect(await decrypt(ciphertext, dekBack)).toEqual({ iban: 'DE89' })
-  })
+  }, KDF_TEST_TIMEOUT)
 
   it('weist die falsche Passphrase ab', async () => {
     const setup = await generateVaultSetup('correct')
@@ -147,7 +150,7 @@ describe('Tresor-Einrichtung & Key-Check (End-to-End)', () => {
     const kekNew = await deriveKEK('neu', rot.vorstandKdfSalt)
     const privNew = await decryptPrivateKey(rot.groupPrivateKeyEnc, kekNew)
     expect(await decrypt(ciphertext, await unwrapDEK(dekEnc, privNew))).toEqual({ iban: 'DE89' })
-  })
+  }, KDF_TEST_TIMEOUT)
 })
 
 describe('Binäre Blobs (Mandat-PDFs)', () => {
