@@ -11,6 +11,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { useMediaQuery } from '../lib/useMediaQuery'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import { useChatEvents } from '../hooks/useChatEvents'
+import { LiveTickerAllLink } from '../components/LiveTickerLink'
 import EventNoteIndicator from '../components/EventNoteIndicator'
 import AushilfeBadge from '../components/AushilfeBadge'
 import { relativeTime } from '../lib/relativeTime'
@@ -833,7 +834,12 @@ function LiveDot() {
 
 function LiveTickerSection({ games }: { games: LiveGame[] }) {
   if (games.length === 0) {
-    return <p className="text-sm text-brand-text-muted py-1">Gerade läuft kein Spiel deiner Mannschaften.</p>
+    return (
+      <div>
+        <p className="text-sm text-brand-text-muted py-1">Gerade läuft kein Spiel deiner Mannschaften.</p>
+        <LiveTickerAllLink className="pt-1" />
+      </div>
+    )
   }
   return (
     <div>
@@ -851,6 +857,7 @@ function LiveTickerSection({ games }: { games: LiveGame[] }) {
         ))}
       </ul>
       <p className="text-xs text-brand-text-muted pt-2">Öffnet den Live-Ticker auf der Vereins-Homepage.</p>
+      <LiveTickerAllLink className="pt-1" />
     </div>
   )
 }
