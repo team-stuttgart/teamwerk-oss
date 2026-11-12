@@ -333,9 +333,15 @@ type calEvent struct {
 	Start       time.Time
 	End         time.Time
 	HasEnd      bool
-	// Stamp wird zum DTSTAMP. Er stammt aus created_at des Termins, damit
-	// derselbe Datenstand bei jedem Abruf denselben Body liefert.
+	// Stamp wird zu DTSTAMP und LAST-MODIFIED: der Zeitpunkt der letzten
+	// Änderung (updated_at), ohne Änderung created_at. Er hängt am Datenstand,
+	// nicht an der Uhr, damit derselbe Stand bei jedem Abruf denselben Body
+	// liefert.
 	Stamp time.Time
+	// Sequence wird zu SEQUENCE: der Revisionszähler des Termins (Migration
+	// 094), an dem Kalender-Apps eine geänderte Fassung erkennen. Dienste
+	// haben keinen und bleiben bei 0.
+	Sequence int
 	// AllDay schreibt DTSTART/DTEND als VALUE=DATE statt mit TZID — für
 	// Dienste ohne event_time, die sonst als Termin um Mitternacht erschienen.
 	AllDay bool
@@ -431,7 +437,7 @@ func (h *Handler) fetchGames(r *http.Request, userID int, eventTypes []string) (
 		    g.opponent, g.event_type, g.is_home, g.note,
 		    g.meet_offset_minutes, g.meet_place,
 		    COALESCE(v.name,''), COALESCE(v.street,''), COALESCE(v.postal_code,''), COALESCE(v.city,''),
-		    `+appdb.TeamLongName("t")+`, mem.is_extended, g.created_at, mem.kind,
+		    `+appdb.TeamLongName("t")+`, mem.is_extended, COALESCE(g.updated_at, g.created_at), g.revision, mem.kind,
 		    `+appdb.LineupStateSQL("g.event_type", "g.id", "mem.member_id")+` AS lineup
 		FROM games g
 		JOIN game_teams gt ON gt.game_id = g.id
@@ -466,11 +472,12 @@ func (h *Handler) fetchGames(r *http.Request, userID int, eventTypes []string) (
 		var vName, vStreet, vPostal, vCity, teamName string
 		var kind string
 		var lineup sql.NullString
-		var createdAt string
+		var changedAt string
+		var revision int
 		if err := rows.Scan(&id, &date, &startTime, &endTime, &endDate,
 			&opponent, &eventType, &isHome, &note,
 			&meetOffset, &meetPlace,
-			&vName, &vStreet, &vPostal, &vCity, &teamName, &isExtended, &createdAt,
+			&vName, &vStreet, &vPostal, &vCity, &teamName, &isExtended, &changedAt, &revision,
 			&kind, &lineup); err != nil {
 			continue
 		}
@@ -507,7 +514,8 @@ func (h *Handler) fetchGames(r *http.Request, userID int, eventTypes []string) (
 			Start:       startDT,
 			End:         endDT,
 			HasEnd:      hasEnd,
-			Stamp:       parseStamp(createdAt),
+			Stamp:       parseStamp(changedAt),
+			Sequence:    revision,
 		})
 	}
 	return events, rows.Err()
@@ -539,7 +547,7 @@ func (h *Handler) fetchTrainings(r *http.Request, userID int, includeTeams, incl
 		    ts.id, ts.date, ts.start_time, ts.end_time,
 		    COALESCE(`+appdb.TeamLongName("t")+`, k.name, ''), ts.note,
 		    COALESCE(v.name,''), COALESCE(v.street,''), COALESCE(v.postal_code,''), COALESCE(v.city,''),
-		    mem.is_extended, ts.created_at
+		    mem.is_extended, COALESCE(ts.updated_at, ts.created_at), ts.revision
 		FROM training_sessions ts
 		JOIN kader k ON k.id = ts.kader_id
 		LEFT JOIN teams t ON t.id = ts.team_id
@@ -567,9 +575,10 @@ func (h *Handler) fetchTrainings(r *http.Request, userID int, includeTeams, incl
 		var date, startTime, endTime, groupName, note string
 		var vName, vStreet, vPostal, vCity string
 		var isExtended bool
-		var createdAt string
+		var changedAt string
+		var revision int
 		if err := rows.Scan(&id, &date, &startTime, &endTime, &groupName, &note,
-			&vName, &vStreet, &vPostal, &vCity, &isExtended, &createdAt); err != nil {
+			&vName, &vStreet, &vPostal, &vCity, &isExtended, &changedAt, &revision); err != nil {
 			continue
 		}
 		if seen[id] {
@@ -590,7 +599,8 @@ func (h *Handler) fetchTrainings(r *http.Request, userID int, includeTeams, incl
 			Start:       start,
 			End:         end,
 			HasEnd:      true,
-			Stamp:       parseStamp(createdAt),
+			Stamp:       parseStamp(changedAt),
+			Sequence:    revision,
 		})
 	}
 	return events, rows.Err()
@@ -665,6 +675,9 @@ func dutyDuration(hours float64) time.Duration {
 
 // ── iCal rendering ───────────────────────────────────────────────────────────
 
+// feedRefresh ist das empfohlene Abrufintervall des Feeds (ISO-8601-Dauer).
+const feedRefresh = "PT1H"
+
 func renderICal(events []calEvent, calName string) string {
 	var sb strings.Builder
 	writeLine(&sb, "BEGIN:VCALENDAR")
@@ -673,6 +686,11 @@ func renderICal(events []calEvent, calName string) string {
 	writeLine(&sb, "X-WR-CALNAME:"+escapeText(calName))
 	writeLine(&sb, "CALSCALE:GREGORIAN")
 	writeLine(&sb, "METHOD:PUBLISH")
+	// Abrufintervall-Empfehlung (RFC 7986 bzw. Outlook). Ohne sie nimmt jede
+	// App ihren eigenen Standard, der bis zu einer Woche reichen kann; Google
+	// ignoriert beide Angaben. Eine Stunde ist bei einem Verein gut tragbar.
+	writeLine(&sb, "REFRESH-INTERVAL;VALUE=DURATION:"+feedRefresh)
+	writeLine(&sb, "X-PUBLISHED-TTL:"+feedRefresh)
 	for _, l := range vtimezoneBerlin {
 		writeLine(&sb, l)
 	}
@@ -684,6 +702,8 @@ func renderICal(events []calEvent, calName string) string {
 			stamp = time.Now()
 		}
 		writeLine(&sb, "DTSTAMP:"+stamp.UTC().Format("20060102T150405Z"))
+		writeLine(&sb, "LAST-MODIFIED:"+stamp.UTC().Format("20060102T150405Z"))
+		writeLine(&sb, "SEQUENCE:"+strconv.Itoa(e.Sequence))
 		writeField(&sb, "SUMMARY", escapeText(e.Summary))
 		if e.Location != "" {
 			writeField(&sb, "LOCATION", escapeText(e.Location))
