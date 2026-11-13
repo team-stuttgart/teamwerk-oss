@@ -93,6 +93,10 @@ const CODE_MESSAGES: Record<string, string> = {
   unknown_block: 'Unbekannter Rechte-Bereich',
   invalid_function: 'Diese Funktion lässt sich hier nicht zuordnen',
   function_exceeds_rights: 'Diese Funktion hat mehr Rechte, als du in der Mannschaft selbst hast',
+  account_closed: 'Dieses Konto ist bereits geschlossen',
+  account_not_closed: 'Dieses Konto ist noch nicht geschlossen',
+  anonymization_not_higher: 'Die Daten sind schon so weit oder weiter reduziert',
+  cannot_close_self: 'Das eigene Konto lässt sich nicht schließen',
   function_not_extern: 'Diese Funktion ist für externe Mitglieder nicht vorgesehen',
 }
 

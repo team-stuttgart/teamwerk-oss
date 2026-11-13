@@ -910,6 +910,13 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 			r.Delete("/api/duty-templates/{id}", h.Games.DeleteTemplate)
 		})
 
+		// konten_schliessen: write — Konto endgültig schließen, Daten reduzieren
+		r.Group(func(r chi.Router) {
+			r.Use(auth.RequireClubPermission(rights.KontenSchliessen, rights.Write))
+			r.Post("/api/users/{id}/close", h.Auth.CloseUser)
+			r.Post("/api/users/{id}/anonymize", h.Auth.AnonymizeUser)
+		})
+
 		// nutzer: write — Nutzer, Einladungen, Beitrittsanträge
 		r.Group(func(r chi.Router) {
 			r.Use(auth.RequireClubPermission(rights.Nutzer, rights.Write))

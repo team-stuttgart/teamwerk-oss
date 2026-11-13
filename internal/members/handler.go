@@ -1750,7 +1750,7 @@ func (h *Handler) GetFamilyProxyAccounts(w http.ResponseWriter, r *http.Request)
 		 FROM family_links fl
 		 JOIN members m ON m.id = fl.member_id
 		 JOIN users u ON u.id = m.user_id
-		 WHERE fl.parent_user_id = ? AND u.can_login = 0`,
+		 WHERE fl.parent_user_id = ? AND u.can_login = 0 AND u.closed_at IS NULL`,
 		claims.UserID,
 	)
 	type proxyChild struct {
@@ -2649,7 +2649,7 @@ func (h *Handler) GetContact(w http.ResponseWriter, r *http.Request) {
 		       COALESCE(uv.whatsapp_visible,0)
 		FROM users u
 		LEFT JOIN user_visibility uv ON uv.user_id = u.id
-		WHERE u.id = ?`, id).Scan(&resp.Name, &photoURL, &phonesJSON, &address, &email, &wv)
+		WHERE u.id = ? AND u.closed_at IS NULL`, id).Scan(&resp.Name, &photoURL, &phonesJSON, &address, &email, &wv)
 	if err == sql.ErrNoRows {
 		http.Error(w, "not found", http.StatusNotFound)
 		return

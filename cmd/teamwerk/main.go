@@ -362,8 +362,10 @@ func serve() {
 	)
 	dashboardH := dashboard.NewHandler(database)
 	dashboardH.SetLiveTicker(cfg.ClubHomepageURL)
+	authH := auth.NewHandler(database, cfg, cfg.JWTSecret, m, cfg.BaseURL, hubInstance)
+	authH.SetChatHub(chatHub)
 	handlers := &app.Handlers{
-		Auth:           auth.NewHandler(database, cfg, cfg.JWTSecret, m, cfg.BaseURL, hubInstance),
+		Auth:           authH,
 		Config:         configHandler,
 		Members:        members.NewHandler(database, hubInstance),
 		WelcomeEmail:   members.NewWelcomeEmailHandler(database, m, cfg),

@@ -262,7 +262,8 @@ func (h *Handler) Feed(w http.ResponseWriter, r *http.Request) {
 	var userID int
 	err := h.db.QueryRowContext(r.Context(),
 		`SELECT user_id, token, include_heim, include_auswaerts, include_training, include_generisch, include_duty, include_practice_groups
-		 FROM calendar_tokens WHERE token = ?`, token).
+		 FROM calendar_tokens WHERE token = ?
+		   AND user_id NOT IN (SELECT id FROM users WHERE closed_at IS NOT NULL)`, token).
 		Scan(&userID, &s.Token, &s.IncludeHeim, &s.IncludeAuswaerts, &s.IncludeTraining, &s.IncludeGenerisch, &s.IncludeDuty, &s.IncludePracticeGroups)
 	if err == sql.ErrNoRows {
 		http.Error(w, "not found", http.StatusNotFound)

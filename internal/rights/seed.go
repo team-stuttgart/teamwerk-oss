@@ -27,7 +27,7 @@ var Seed = []SeedFunction{
 			Mitglieder: Write, Nutzer: Write, Finanzen: Write, Vereinsdaten: Write, Spielbetrieb: Write,
 			SpielplanImport: Write, Kader: Write, Training: Read, Dienste: Write, DiensteVerwaltung: Write,
 			DiensteMassenlauf: Write, Spielberichte: Write, Videos: Write, Dokumente: Write,
-			Mitteilungen: Write, ChatGruppen: Write, TermineStill: Write,
+			Mitteilungen: Write, ChatGruppen: Write, TermineStill: Write, KontenSchliessen: Write,
 		}},
 	{Key: "vorstand_beisitzer", Label: "Vorstands-Beisitzer", Scope: "verein", Leadership: true, ChatVisibleDefault: true},
 	{Key: "kassierer", Label: "Kassierer", Scope: "verein", ChatVisibleDefault: true,

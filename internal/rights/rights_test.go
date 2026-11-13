@@ -51,9 +51,9 @@ func TestSensitive(t *testing.T) {
 	}
 }
 
-func TestCatalog_SiebzehnBloecke(t *testing.T) {
-	if n := len(rights.Catalog()); n != 17 {
-		t.Fatalf("Katalog hat %d Blöcke, erwartet 17 (Spec funktionsrechte)", n)
+func TestCatalog_AchtzehnBloecke(t *testing.T) {
+	if n := len(rights.Catalog()); n != 18 {
+		t.Fatalf("Katalog hat %d Blöcke, erwartet 18 (Spec funktionsrechte)", n)
 	}
 }
 

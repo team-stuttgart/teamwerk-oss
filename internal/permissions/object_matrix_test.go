@@ -211,6 +211,8 @@ var tierOnly = map[string]string{
 	"PUT /api/seasons/{id}/duty-targets":             "Vorstand-Tier",
 	"PUT /api/teams/{id}":                            "Vorstand-Tier",
 	"PUT /api/users/{id}":                            "Vorstand-Tier",
+	"POST /api/users/{id}/close":                     "Block konten_schliessen; Objektprüfung: auth.TestCloseUser_*",
+	"POST /api/users/{id}/anonymize":                 "Block konten_schliessen; Objektprüfung: auth.TestAnonymizeUser_*",
 	"PUT /api/users/{id}/role":                       "Vorstand-Tier",
 	"PUT /api/users/{id}/recovery-email":             "Vorstand-Tier",
 	"DELETE /api/users/{id}":                         "Vorstand-Tier",

@@ -156,7 +156,7 @@ func audienceByKader(db *sql.DB, keyColumn, label string, ids []int) []int {
 		slog.Error(label+" rows", "error", err)
 		return nil
 	}
-	return out
+	return DropClosed(db, out)
 }
 
 // ClubAudience liefert die Zielgruppe „Alle Mannschaften" einer
@@ -171,7 +171,7 @@ func audienceByKader(db *sql.DB, keyColumn, label string, ids []int) []int {
 func ClubAudience(db *sql.DB, exclude []int) []int {
 	rows, err := db.Query(`
 		SELECT u.id FROM users u
-		 WHERE u.can_login = 1
+		 WHERE u.can_login = 1 AND u.closed_at IS NULL
 		   AND NOT EXISTS (
 		       SELECT 1 FROM notification_preferences p
 		        WHERE p.user_id = u.id AND p.category = 'ergebnisse_verein'

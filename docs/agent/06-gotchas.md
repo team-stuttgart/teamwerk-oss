@@ -61,6 +61,10 @@ zugehörige Datei.** Gotcha-Titel sind dort unverändert, ein Verweis wie „Got
 
 **Personas in Tests:** `testutil.Token(…, []string{"trainer"})` trägt die Seed-Rechte, aber **keine** Kader-Zuordnung. Für alles, was am Kader hängt (`CanInKader`, `KaderCan`), `testutil.DBToken` mit echter Funktion und `AddKaderTrainer`/`AddKaderStaff` verwenden.
 
+## Geschlossene Konten
+
+**`can_login` allein reicht nicht.** Ein geschlossenes Konto (`users.closed_at`, Change `nutzerkonto-schliessen`, Migration `094`) trägt zusätzlich `can_login = 0`, aber `can_login = 0` heißt auch „Kinderkonto noch nicht aktiviert“, und Passwort-Reset und Aktivierung setzen es wieder auf 1. **Jeder neue Empfänger-, Picker-, Mail- oder Token-Pfad filtert `closed_at IS NULL`.** `notify.Send` und die Audience-Helfer tun das zentral (`notify.DropClosed`), Mails im Scheduler, Picker, Chat-Kontakte, Mitteilungs-Ziele, iCal-Feed, Impersonation und Aktivierung je an ihrer Stelle. Die Datenreduktion (`internal/auth/close.go`) überschreibt Namen und Personenfelder in den Daten; die rund 30 Lesestellen für Anzeigenamen bleiben unangetastet. Chat-Nachrichten werden per Soft-Delete (`deleted_at`, Text `-`) geschwärzt, nie gelöscht: Nachrichten-IDs, Wasserstände und Lese-Marken bleiben gültig. `httpx` importiert `auth`, deshalb nutzt `internal/auth` den lokalen `closeError`.
+
 ## Sicherheit am Objekt
 
 **Upload-Pfad und Objektrechte (Sicherheitswelle 1, 09/2026) — Detail- und Mutationsrouten prüfen am Objekt, nicht nur am Tier.** Fremdes Objekt → **404** (Existenz nicht erratbar) oder 403. Mutationen prüfen Rolle **und** `RowsAffected`. Die Tier-Matrix (`matrix_test.go`) läuft auf leerer DB und beweist nur das Tier. Für das Objekt gibt es die Objektrechte-Matrix (`internal/permissions/object_matrix_test.go`): eine neue `{id}`-Route braucht dort einen Fixture-Erzeuger (Objekt gehört B, Aufruf als A → 403/404), sonst ist der Test rot. Ausnahmen stehen in `openByDesign`, `knownGaps` und `todoFixtures`. Antwortet eine Route mit 400, bevor sie das Objektrecht geprüft hat, ist das ein Befund („Validierung vor Autorisierung"). Der Regressionstest für ein Objekt-Gate gehört ins Domänen-Package.

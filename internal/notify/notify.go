@@ -73,6 +73,14 @@ var Send = func(db *sql.DB, cfg *appconfig.Config, userIDs []int, category, titl
 		opt(&o)
 	}
 
+	// Geschlossene Konten bekommen weder Log-Zeile noch Push noch Mail — noch
+	// vor dem Event-Log, damit auch dort nichts Neues zu einem Konto entsteht,
+	// das ohne Personendaten stillgelegt ist.
+	userIDs = DropClosed(db, userIDs)
+	if len(userIDs) == 0 {
+		return
+	}
+
 	eventlog.Record(db, userIDs, category, title, body, url)
 
 	pushUIDs := userIDs
@@ -95,6 +103,44 @@ var Send = func(db *sql.DB, cfg *appconfig.Config, userIDs []int, category, titl
 			sendCategoryEmail(db, cfg, mailUIDs[i], title, body, url)
 		})
 	})
+}
+
+// DropClosed entfernt geschlossene Konten (users.closed_at) aus einer
+// Empfängerliste. Gefiltert wird über die geschlossenen: unbekannte IDs bleiben
+// unberührt. Bei einem Query-Fehler bleibt die Liste unverändert (Meldung vor
+// Verlust), der Fehler wird protokolliert.
+func DropClosed(db *sql.DB, userIDs []int) []int {
+	if len(userIDs) == 0 {
+		return userIDs
+	}
+	args := make([]any, len(userIDs))
+	ph := make([]string, len(userIDs))
+	for i, id := range userIDs {
+		args[i], ph[i] = id, "?"
+	}
+	rows, err := db.Query(`SELECT id FROM users WHERE closed_at IS NOT NULL AND id IN (`+strings.Join(ph, ",")+`)`, args...)
+	if err != nil {
+		slog.Error("notify.DropClosed: query failed", "error", err)
+		return userIDs
+	}
+	defer rows.Close()
+	closed := map[int]bool{}
+	for rows.Next() {
+		var id int
+		if rows.Scan(&id) == nil {
+			closed[id] = true
+		}
+	}
+	if len(closed) == 0 {
+		return userIDs
+	}
+	out := make([]int, 0, len(userIDs))
+	for _, id := range userIDs {
+		if !closed[id] {
+			out = append(out, id)
+		}
+	}
+	return out
 }
 
 // mailParallel begrenzt gleichzeitige SMTP-Verbindungen je Meldung. Vorher

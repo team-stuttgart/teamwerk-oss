@@ -39,6 +39,7 @@ const (
 	Mitteilungen      Block = "mitteilungen"
 	ChatGruppen       Block = "chat_gruppen"
 	TermineStill      Block = "termine_still"
+	KontenSchliessen  Block = "konten_schliessen"
 )
 
 // Level ist die Stufe je Block. Write schließt Read ein.
@@ -105,6 +106,7 @@ var catalog = []Info{
 	{Mitteilungen, "Mitteilungen", false, true, None},
 	{ChatGruppen, "Chat-Gruppen", false, false, None},
 	{TermineStill, "Termine still löschen", false, false, None},
+	{KontenSchliessen, "Konten schließen", false, false, Write},
 }
 
 var byBlock = func() map[Block]Info {
