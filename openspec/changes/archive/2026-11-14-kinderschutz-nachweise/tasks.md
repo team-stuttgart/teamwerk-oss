@@ -30,4 +30,4 @@
 ## 5. Doku und Abschluss
 
 - [x] 5.1 Doku: Domänen-Gotcha `docs/agent/domains/kinderschutz.md` (Pflicht über Eigenschaft, kein Upload des Führungszeugnisses, Löschfrist, Statusberechnung) mit Index-Zeile in `06-gotchas.md`, Katalogzahl in `03-go.md` (19 Blöcke), Backup-Hinweis in `10-deployment.md`, Benutzerhandbuch-Abschnitt. Verifikation: Diff-Review, PII-Hook grün (nur Pseudonyme).
-- [ ] 5.2 Gesamtprüfung `/verify-change` (Build, `make test`, Lint, `pnpm -C web build/test/lint`, `openspec validate kinderschutz-nachweise`). Verifikation: alle Schritte grün.
+- [x] 5.2 Gesamtprüfung `/verify-change` (Build, `make test`, Lint, `pnpm -C web build/test/lint`, `openspec validate kinderschutz-nachweise`). Verifikation: alle Schritte grün.
