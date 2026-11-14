@@ -67,7 +67,7 @@ Skript): ein kompromittierter Server nähme sein eigenes Backup mit.
 Restore: Dienst stoppen → DB zurück (`-wal`/`-shm` löschen) → Storage entpacken
 → `chown -R www-data:www-data /var/lib/teamwerk` → Dienst starten.
 
-**Geschlossene Konten und Backups:** Das Pseudonymisieren/Anonymisieren eines Kontos (Nutzerverwaltung → Konto schließen) entfernt die Daten nur aus der laufenden Datenbank und dem Medienverzeichnis. Server-Backups (14 Tage) und externe Archive enthalten sie bis zur Rotation weiter; für eine Löschanfrage nach Art. 17 DSGVO gilt die Frist erst mit dem Ablauf der letzten Sicherung.
+**Geschlossene Konten und Backups:** Das Pseudonymisieren/Anonymisieren eines Kontos (Nutzerverwaltung → Konto schließen) entfernt die Daten nur aus der laufenden Datenbank und dem Medienverzeichnis. Server-Backups (14 Tage) und externe Archive enthalten sie bis zur Rotation weiter; für eine Löschanfrage nach Art. 17 DSGVO gilt die Frist erst mit dem Ablauf der letzten Sicherung. Dasselbe gilt für die Führungszeugnis-Angaben der Kinderschutz-Nachweise, die der Scheduler sechs Monate nach der letzten Pflicht löscht.
 
 **Aktivitätsprotokoll nicht im Backup:** `AUDIT_DB_PATH` (`/var/lib/teamwerk/audit.db`,
 Beta `/var/lib/teamwerk-beta/audit.db`; `make deploy` ergänzt den Schlüssel) liegt
