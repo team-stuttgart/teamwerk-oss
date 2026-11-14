@@ -134,3 +134,21 @@ describe('ClubFunctionsPage', () => {
     expect(screen.getAllByRole('checkbox', { name: 'Medien: Spielplan-Import' }).length).toBeGreaterThan(0)
   })
 })
+
+describe('ClubFunctionsPage — Kinderschutz-Pflicht', () => {
+  const box = () => screen.getByRole('checkbox', { name: /Kinderschutz-Nachweise nötig/ }) as HTMLInputElement
+
+  test('Admin kann die Eigenschaft setzen', async () => {
+    await renderPage('admin', true)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Medien' })[0])
+    expect(box().disabled).toBe(false)
+    await flushAsync()
+  })
+
+  test('Vorstand ohne Admin-Rolle sieht sie nur', async () => {
+    await renderPage('vorstand', false)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Medien' })[0])
+    expect(box().disabled).toBe(true)
+    await flushAsync()
+  })
+})

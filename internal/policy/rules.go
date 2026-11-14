@@ -240,24 +240,27 @@ func CanCreateRootFolder(p *Principal) bool {
 
 // Capability constants used in /api/me responses.
 const (
-	CapManageMembers    = "manage_members"
-	CapManageGames      = "manage_games"
-	CapImportGames      = "import_games"
-	CapManageDuties     = "manage_duties"
-	CapManageKader      = "manage_kader"
-	CapManageUsers      = "manage_users"
-	CapCloseUsers       = "close_users"
-	CapManageSeasons    = "manage_seasons"
-	CapManageClub       = "manage_club"
-	CapManageFees       = "manage_fees"
-	CapManageDutyTypes  = "manage_duty_types"
-	CapImpersonate      = "impersonate"
-	CapManageTrainings  = "manage_trainings"
-	CapFulfillDuties    = "fulfill_duties"
-	CapManageDocuments  = "manage_documents"
-	CapCreateRootFolder = "create_root_folder"
-	CapBroadcast        = "broadcast_messages"
-	CapModerateChat     = "moderate_chat"
+	CapManageMembers = "manage_members"
+	CapManageGames   = "manage_games"
+	CapImportGames   = "import_games"
+	CapManageDuties  = "manage_duties"
+	CapManageKader   = "manage_kader"
+	CapManageUsers   = "manage_users"
+	CapCloseUsers    = "close_users"
+	// Kinderschutz-Nachweise: lesen (Übersicht) bzw. erfassen und Fristen setzen.
+	CapChildProtectionRead  = "child_protection_read"
+	CapChildProtectionWrite = "child_protection_write"
+	CapManageSeasons        = "manage_seasons"
+	CapManageClub           = "manage_club"
+	CapManageFees           = "manage_fees"
+	CapManageDutyTypes      = "manage_duty_types"
+	CapImpersonate          = "impersonate"
+	CapManageTrainings      = "manage_trainings"
+	CapFulfillDuties        = "fulfill_duties"
+	CapManageDocuments      = "manage_documents"
+	CapCreateRootFolder     = "create_root_folder"
+	CapBroadcast            = "broadcast_messages"
+	CapModerateChat         = "moderate_chat"
 
 	CapSuppressEventNotification = "suppress_event_notification"
 
@@ -304,6 +307,8 @@ func Capabilities(p *Principal) []string {
 	add(CanEditKader(p), CapManageKader)
 	add(Can(p, rights.Nutzer, rights.Write), CapManageUsers)
 	add(Can(p, rights.KontenSchliessen, rights.Write), CapCloseUsers)
+	add(Can(p, rights.Kinderschutz, rights.Read), CapChildProtectionRead)
+	add(Can(p, rights.Kinderschutz, rights.Write), CapChildProtectionWrite)
 	add(Can(p, rights.Vereinsdaten, rights.Write), CapManageSeasons)
 	add(Can(p, rights.DiensteVerwaltung, rights.Write), CapManageDutyTypes)
 	// Vereins-Stammdaten (SEPA) und Beitragswesen — steuert die
@@ -393,6 +398,9 @@ func NavFor(p *Principal) []NavItem {
 	}
 	if Can(p, rights.Mitglieder, rights.Read) {
 		nav = append(nav, NavItem{"Mitglieder", "/mitglieder"})
+	}
+	if Can(p, rights.Kinderschutz, rights.Read) {
+		nav = append(nav, NavItem{"Kinderschutz", "/kinderschutz"})
 	}
 	if Can(p, rights.DiensteVerwaltung, rights.Write) {
 		nav = append(nav, NavItem{"Diensttypen", "/diensttypen"})

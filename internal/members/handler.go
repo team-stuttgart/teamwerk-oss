@@ -1268,6 +1268,17 @@ func (h *Handler) LinkUser(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
 		return
 	}
+	// Ein geschlossenes Konto bekommt kein Mitglied (mehr): beim
+	// anonymisierten ist die Trennung gewollt, und jede Verknüpfung machte den
+	// Weg für den Namens-Sync wieder frei (Change nutzerkonto-schliessen).
+	if req.UserID != nil {
+		var closed bool
+		if err := h.db.QueryRowContext(r.Context(),
+			`SELECT closed_at IS NOT NULL FROM users WHERE id = ?`, *req.UserID).Scan(&closed); err == nil && closed {
+			httpx.WriteError(w, r, http.StatusConflict, "account_closed", nil)
+			return
+		}
+	}
 	query := `UPDATE members SET user_id=?, updated_at=? WHERE id=?`
 	args := []any{req.UserID, time.Now(), memberID}
 	// Betrifft die Verknüpfung das eigene Konto, darf das Mitglied keine

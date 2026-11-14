@@ -35,6 +35,7 @@ interface ClubFunction {
   leadership_group: boolean
   chat_visible_default: boolean
   is_player: boolean
+  child_protection_required: boolean
   is_system: boolean
   sort_order: number
   archived: boolean
@@ -516,6 +517,7 @@ function FunctionModal({ fn, isAdmin, onClose, onSaved }: {
     leadership_group: fn?.leadership_group ?? false,
     chat_visible_default: fn?.chat_visible_default ?? false,
     is_player: fn?.is_player ?? false,
+    child_protection_required: fn?.child_protection_required ?? false,
   })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -558,6 +560,7 @@ function FunctionModal({ fn, isAdmin, onClose, onSaved }: {
     { key: 'leadership_group', label: 'Leitungsgruppe (Chat und Zugriffskreis der Trainer)' },
     { key: 'chat_visible_default', label: 'im Chat sichtbar als Voreinstellung' },
     { key: 'is_player', label: 'zählt als Spieler', system: true },
+    { key: 'child_protection_required', label: 'Kinderschutz-Nachweise nötig (Ehrenkodex, Führungszeugnis …)' },
   ]
 
   return (

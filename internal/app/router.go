@@ -24,6 +24,7 @@ import (
 	"github.com/UlrichFrank/teamwerk-oss/internal/calendar"
 	"github.com/UlrichFrank/teamwerk-oss/internal/carpooling"
 	"github.com/UlrichFrank/teamwerk-oss/internal/chat"
+	"github.com/UlrichFrank/teamwerk-oss/internal/childprotection"
 	"github.com/UlrichFrank/teamwerk-oss/internal/clubfunctions"
 	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
 	"github.com/UlrichFrank/teamwerk-oss/internal/dashboard"
@@ -55,40 +56,41 @@ import (
 
 // Handlers holds all HTTP handler instances needed to build the router.
 type Handlers struct {
-	Auth           *auth.Handler
-	Config         *appconfig.Handler
-	Members        *members.Handler
-	WelcomeEmail   *members.WelcomeEmailHandler
-	Duties         *duties.Handler
-	Dashboard      *dashboard.Handler
-	DutyFairness   *dutyfairness.Handler
-	Games          *games.Handler
-	Kader          *kader.Handler
-	PracticeGroups *practicegroups.Handler
-	Upload         *upload.Handler
-	Files          *files.Handler
-	Media          *media.Handler
-	Carpool        *carpooling.Handler
-	Chat           *chat.Handler
-	Notif          *notifications.Handler
-	Training       *trainings.Handler
-	Absences       *absences.Handler
-	Attendance     *attendance.Handler
-	TrainingDiary  *trainingdiary.Handler
-	Teams          *teams.Handler
-	Venues         *venues.Handler
-	Beitragssaetze *beitragssaetze.Handler
-	Beitragslauf   *beitragslauf.Handler
-	Stammvereine   *stammvereine.Handler
-	ClubFunctions  *clubfunctions.Handler
-	Calendar       *calendar.Handler
-	Health         *health.Handler
-	Videos         *videos.Handler
-	MatchReports   *matchreports.Handler
-	Scoreboard     *scoreboard.Handler
-	GameStats      *gamestats.Handler
-	Settings       *settings.Handler
-	SettingsStore  *settings.Store
+	Auth            *auth.Handler
+	Config          *appconfig.Handler
+	Members         *members.Handler
+	WelcomeEmail    *members.WelcomeEmailHandler
+	Duties          *duties.Handler
+	Dashboard       *dashboard.Handler
+	DutyFairness    *dutyfairness.Handler
+	Games           *games.Handler
+	Kader           *kader.Handler
+	PracticeGroups  *practicegroups.Handler
+	Upload          *upload.Handler
+	Files           *files.Handler
+	Media           *media.Handler
+	Carpool         *carpooling.Handler
+	Chat            *chat.Handler
+	Notif           *notifications.Handler
+	Training        *trainings.Handler
+	Absences        *absences.Handler
+	Attendance      *attendance.Handler
+	TrainingDiary   *trainingdiary.Handler
+	Teams           *teams.Handler
+	Venues          *venues.Handler
+	Beitragssaetze  *beitragssaetze.Handler
+	Beitragslauf    *beitragslauf.Handler
+	Stammvereine    *stammvereine.Handler
+	ClubFunctions   *clubfunctions.Handler
+	ChildProtection *childprotection.Handler
+	Calendar        *calendar.Handler
+	Health          *health.Handler
+	Videos          *videos.Handler
+	MatchReports    *matchreports.Handler
+	Scoreboard      *scoreboard.Handler
+	GameStats       *gamestats.Handler
+	Settings        *settings.Handler
+	SettingsStore   *settings.Store
 	// Instance liefert Laufzeit-Konfiguration und Datenschutzerklärung der
 	// Instanz (öffentlich). Darf in Tests nil sein.
 	Instance *instance.Handler
@@ -533,6 +535,25 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 				r.Put("/api/club-functions/{id}", h.ClubFunctions.Update)
 				r.Post("/api/club-functions/{id}/archive", h.ClubFunctions.Archive)
 				r.Post("/api/club-functions/{id}/preview", h.ClubFunctions.Preview)
+			})
+		}
+
+		// Kinderschutz-Nachweise (Change kinderschutz-nachweise). Eigener Stand
+		// für alle; der Verlauf einer Person liegt hier, weil der Handler ohne
+		// kinderschutz: read mit 404 statt 403 antwortet.
+		if h.ChildProtection != nil {
+			r.Get("/api/me/child-protection", h.ChildProtection.Me)
+			r.Get("/api/members/{id}/child-protection", h.ChildProtection.Member)
+			r.Group(func(r chi.Router) {
+				r.Use(auth.RequireClubPermission(rights.Kinderschutz, rights.Read))
+				r.Get("/api/child-protection", h.ChildProtection.List)
+				r.Get("/api/settings/child-protection", h.ChildProtection.GetSettings)
+			})
+			r.Group(func(r chi.Router) {
+				r.Use(auth.RequireClubPermission(rights.Kinderschutz, rights.Write))
+				r.Post("/api/members/{id}/child-protection", h.ChildProtection.Create)
+				r.Delete("/api/child-protection/records/{id}", h.ChildProtection.DeleteRecord)
+				r.Put("/api/settings/child-protection", h.ChildProtection.PutSettings)
 			})
 		}
 

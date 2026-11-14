@@ -5,6 +5,7 @@ import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import ProfileAccountTab from '../components/profile/ProfileAccountTab'
 import ProfileProfilTab from '../components/profile/ProfileProfilTab'
 import ProfileMemberTab from '../components/profile/ProfileMemberTab'
+import ProfileChildProtectionCard from '../components/profile/ProfileChildProtectionCard'
 import ProfileBankTab from '../components/profile/ProfileBankTab'
 import ProfileMiscTab from '../components/profile/ProfileMiscTab'
 import ProfileKalenderTab from '../components/profile/ProfileKalenderTab'
@@ -172,7 +173,10 @@ export default function ProfilePage() {
         />
       )}
       {showMemberTabs && activeTab === 'member' && (
-        <ProfileMemberTab ownMember={ownMember} children={children} parents={parents} onDraftWithdrawn={handleDraftWithdrawn} />
+        <>
+          <ProfileMemberTab ownMember={ownMember} children={children} parents={parents} onDraftWithdrawn={handleDraftWithdrawn} />
+          <ProfileChildProtectionCard />
+        </>
       )}
       {showMemberTabs && activeTab === 'banking' && (
         <ProfileBankTab ownMember={ownMember} />

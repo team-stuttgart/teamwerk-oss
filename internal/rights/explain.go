@@ -184,6 +184,14 @@ var explanations = map[Block]Explanation{
 			"Beim Schließen oder später die Daten des Kontos pseudonymisieren oder anonymisieren",
 		},
 	},
+	Kinderschutz: {
+		Description: "Kinderschutz-Nachweise (Ehrenkodex, Selbstverpflichtung, Führungszeugnis, Schulung) der pflichtigen Personen.",
+		Read:        []string{"„Kinderschutz“ → Übersicht, welche Nachweise fehlen oder ablaufen, und den Verlauf je Person"},
+		Write: []string{
+			"Nachweise erfassen und fehlerhafte Einträge löschen",
+			"Gültigkeit je Nachweisart einstellen",
+		},
+	},
 }
 
 // Explain liefert die Erklärung zu einem Block (leer bei unbekanntem Block).

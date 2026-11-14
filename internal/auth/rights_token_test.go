@@ -55,7 +55,11 @@ func TestLogin_TokenTraegtEffektiveRechte(t *testing.T) {
 }
 
 // TestToken_Groesse: auch die umfangreichste Persona (Vorstand + Trainer mit
-// mehreren Kadern + Kassierer + Medien) bleibt unter 1 KB.
+// mehreren Kadern + Kassierer + Medien) bleibt unter 1280 Byte. Der Token
+// steht nur im Speicher und im Authorization-Header (Server-Limit 8 KB), nie
+// im Cookie; die Grenze bewacht das Wachstum je neuem Rechte-Block. Mit dem
+// 19. Block (kinderschutz) lag die Persona bei 1029 Byte, daher die Anhebung
+// von 1024 (Entscheidung im Change kinderschutz-nachweise).
 func TestToken_Groesse(t *testing.T) {
 	g := rights.SeedGrant("standard",
 		[]string{"vorstand", "trainer", "kassierer", "medien", "sportliche_leitung"},
@@ -64,8 +68,8 @@ func TestToken_Groesse(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if n := len(tok); n >= 1024 {
-		t.Errorf("Token %d Byte, Grenze 1024", n)
+	if n := len(tok); n >= 1280 {
+		t.Errorf("Token %d Byte, Grenze 1280", n)
 	}
 	if strings.Count(tok, ".") != 2 {
 		t.Fatalf("kein JWT: %q", tok)

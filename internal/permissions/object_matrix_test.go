@@ -213,6 +213,8 @@ var tierOnly = map[string]string{
 	"PUT /api/users/{id}":                            "Vorstand-Tier",
 	"POST /api/users/{id}/close":                     "Block konten_schliessen; Objektprüfung: auth.TestCloseUser_*",
 	"POST /api/users/{id}/anonymize":                 "Block konten_schliessen; Objektprüfung: auth.TestAnonymizeUser_*",
+	"POST /api/members/{id}/child-protection":        "Block kinderschutz (write); Nachweise erfasst nur, wer vereinsweit pflegt",
+	"DELETE /api/child-protection/records/{id}":      "Block kinderschutz (write)",
 	"PUT /api/users/{id}/role":                       "Vorstand-Tier",
 	"PUT /api/users/{id}/recovery-email":             "Vorstand-Tier",
 	"DELETE /api/users/{id}":                         "Vorstand-Tier",
@@ -403,6 +405,12 @@ func objectFixtures() map[string]objFixture {
 	//
 	// Anfragender ist E: selbst Elternteil, aber eines anderen Kindes. Damit
 	// prüft der 403 die Kind-Bindung (family_links), nicht nur die Eltern-Rolle.
+	// Kinderschutz-Verlauf: ohne kinderschutz: read 404, auch für das
+	// Mitglied selbst (eigener Stand nur über /api/me/child-protection).
+	add("GET /api/members/{id}/child-protection", objFixture{
+		params:       func(w *objWorld) map[string]string { return p("id", w.bMemberID) },
+		noOwnerProbe: true,
+	})
 	childFixture := func(w *objWorld) map[string]string { return p("memberId", w.bChildMemberID) }
 	add("GET /api/profile/kind/{memberId}", objFixture{who: personaE, params: childFixture})
 	add("PUT /api/profile/kind/{memberId}/account", objFixture{who: personaE, params: childFixture})

@@ -515,3 +515,32 @@ func TestNavFor_AktivitaetsprotokollNurAdmin(t *testing.T) {
 		t.Error("vorstand sieht /protokoll")
 	}
 }
+
+// Kinderschutz: Vorstand (Seed) liest und schreibt und sieht den Nav-Eintrag,
+// Trainer hat nichts davon (Change kinderschutz-nachweise).
+func TestCapabilities_Kinderschutz(t *testing.T) {
+	has := func(caps []string, c string) bool {
+		for _, x := range caps {
+			if x == c {
+				return true
+			}
+		}
+		return false
+	}
+	nav := func(p *policy.Principal) bool {
+		for _, n := range policy.NavFor(p) {
+			if n.Route == "/kinderschutz" {
+				return true
+			}
+		}
+		return false
+	}
+	v := vorstandP()
+	if c := policy.Capabilities(v); !has(c, policy.CapChildProtectionRead) || !has(c, policy.CapChildProtectionWrite) || !nav(v) {
+		t.Errorf("vorstand: caps=%v nav=%v", c, nav(v))
+	}
+	tr := trainerP()
+	if c := policy.Capabilities(tr); has(c, policy.CapChildProtectionRead) || has(c, policy.CapChildProtectionWrite) || nav(tr) {
+		t.Errorf("trainer darf nichts sehen: caps=%v nav=%v", c, nav(tr))
+	}
+}

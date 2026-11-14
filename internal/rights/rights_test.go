@@ -51,9 +51,9 @@ func TestSensitive(t *testing.T) {
 	}
 }
 
-func TestCatalog_AchtzehnBloecke(t *testing.T) {
-	if n := len(rights.Catalog()); n != 18 {
-		t.Fatalf("Katalog hat %d Blöcke, erwartet 18 (Spec funktionsrechte)", n)
+func TestCatalog_NeunzehnBloecke(t *testing.T) {
+	if n := len(rights.Catalog()); n != 19 {
+		t.Fatalf("Katalog hat %d Blöcke, erwartet 19 (Spec funktionsrechte)", n)
 	}
 }
 
@@ -318,5 +318,32 @@ func TestEffective_KaderJeFunktion(t *testing.T) {
 	}
 	if !slices.Equal(g.TeamKader(), []int{kaderA, kaderB}) {
 		t.Errorf("TeamKader = %v", g.TeamKader())
+	}
+}
+
+// TestCatalog_Kinderschutz: Lesestufe vorhanden, nicht mannschaftsfähig,
+// sensibel schon ab Lesen (Change kinderschutz-nachweise).
+func TestCatalog_Kinderschutz(t *testing.T) {
+	info, ok := rights.Lookup(rights.Kinderschutz)
+	if !ok {
+		t.Fatal("kinderschutz fehlt im Katalog")
+	}
+	if !info.HasRead || info.TeamCapable {
+		t.Errorf("kinderschutz: HasRead=%v TeamCapable=%v, erwartet true/false", info.HasRead, info.TeamCapable)
+	}
+	if !rights.Valid(rights.Kinderschutz, rights.Read) {
+		t.Error("kinderschutz: Lesestufe muss gültig sein")
+	}
+	if !rights.Sensitive(rights.Kinderschutz, rights.Read) {
+		t.Error("kinderschutz muss ab Lesen sensibel sein")
+	}
+}
+
+// Eine mannschaftsgebundene Funktion mit kinderschutz verleiht nichts.
+func TestCombine_KinderschutzNichtAusMannschaftsfunktion(t *testing.T) {
+	g := rights.Combine(false, []rights.FunctionRow{{Key: "co", Scope: "mannschaft",
+		Levels: map[rights.Block]rights.Level{rights.Kinderschutz: rights.Write}}}, map[string][]int{"co": {7}})
+	if g.Can(rights.Kinderschutz, rights.Read) || g.CanAny(rights.Kinderschutz, rights.Read) {
+		t.Error("Mannschaftsfunktion darf kein kinderschutz-Recht verleihen")
 	}
 }

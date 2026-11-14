@@ -32,7 +32,10 @@ func (h *Handler) readMemberContact(ctx context.Context, memberID int) (memberCo
 // geändert haben, in den verknüpften Nutzer. Nur geänderte Felder: was der
 // Nutzer selbst im Profil gesetzt hat, bleibt stehen, solange der Vorstand
 // dasselbe Feld nicht anfasst. Gehören einem Nutzer mehrere Mitglieder, ist
-// kein Datensatz maßgeblich — dann wird nichts übertragen.
+// kein Datensatz maßgeblich — dann wird nichts übertragen. Ein geschlossenes
+// Konto bleibt unberührt: beim pseudonymisierten hängt das Mitglied noch am
+// Konto, und ein Sync schriebe den echten Namen zurück (Change
+// nutzerkonto-schliessen).
 func (h *Handler) syncUserContact(ctx context.Context, memberID int, before memberContact) {
 	after, err := h.readMemberContact(ctx, memberID)
 	if err != nil || !after.userID.Valid {
@@ -76,7 +79,7 @@ func (h *Handler) syncUserContact(ctx context.Context, memberID int, before memb
 	for _, s := range sets {
 		q += ", " + s
 	}
-	if _, err := h.db.ExecContext(ctx, q+` WHERE id=?`, args...); err != nil {
+	if _, err := h.db.ExecContext(ctx, q+` WHERE id=? AND closed_at IS NULL`, args...); err != nil {
 		slog.Error("members: Nutzerprofil nicht nachgezogen", "member_id", memberID, "err", err)
 	}
 }
