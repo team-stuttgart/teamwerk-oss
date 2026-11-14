@@ -23,6 +23,7 @@ import (
 	"github.com/UlrichFrank/teamwerk-oss/internal/calendar"
 	"github.com/UlrichFrank/teamwerk-oss/internal/carpooling"
 	"github.com/UlrichFrank/teamwerk-oss/internal/chat"
+	"github.com/UlrichFrank/teamwerk-oss/internal/childprotection"
 	"github.com/UlrichFrank/teamwerk-oss/internal/clubfunctions"
 	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
 	"github.com/UlrichFrank/teamwerk-oss/internal/dashboard"
@@ -103,17 +104,18 @@ func buildHandlers(t *testing.T, database *sql.DB) (*app.Handlers, *hub.EventHub
 			gamestats.NewReportStore(cfg.BwhvReportDir), cfg.BwhvOrgID).WithAnnouncer(gamestats.Announcer(database, cfg)),
 		// Media fehlte hier bis zur Objekt-Matrix: GET /api/media/{id} lief mit
 		// nil-Receiver in einen Panic (500) statt in das Objekt-Gate des Handlers.
-		Media:         media.NewHandler(database, t.TempDir()),
-		Settings:      settings.NewHandler(database, settingsStore, hubInstance),
-		Instance:      instance.NewHandler(database, hubInstance, cfg),
-		SettingsStore: settingsStore,
-		Stammvereine:  stammvereine.NewHandler(database, hubInstance),
-		ClubFunctions: clubfunctions.NewHandler(database, hubInstance),
-		Hub:           hub.NewHandler(hubInstance, "test", auth.UserIDFromCtx),
-		JWTSecret:     testutil.TestJWTSecret,
-		Database:      database,
-		BaseURL:       "",
-		Audit:         auditLog,
+		Media:           media.NewHandler(database, t.TempDir()),
+		Settings:        settings.NewHandler(database, settingsStore, hubInstance),
+		Instance:        instance.NewHandler(database, hubInstance, cfg),
+		SettingsStore:   settingsStore,
+		Stammvereine:    stammvereine.NewHandler(database, hubInstance),
+		ClubFunctions:   clubfunctions.NewHandler(database, hubInstance),
+		ChildProtection: childprotection.NewHandler(database, hubInstance),
+		Hub:             hub.NewHandler(hubInstance, "test", auth.UserIDFromCtx),
+		JWTSecret:       testutil.TestJWTSecret,
+		Database:        database,
+		BaseURL:         "",
+		Audit:           auditLog,
 	}, hubInstance
 }
 
