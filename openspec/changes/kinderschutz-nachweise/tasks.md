@@ -22,10 +22,10 @@
 
 ## 4. Frontend
 
-- [ ] 4.1 Typen, API-Helfer, Fehlertexte in `web/src/lib/errors.ts`, Capabilities im Auth-Typ. Verifikation: `pnpm -C web test` (errors-Test).
-- [ ] 4.2 `KinderschutzPage.tsx` (lazy-Route `/kinderschutz`, Nav-Eintrag): Übersicht mit Tabelle bzw. `MobileCard`, Filter „nur offene“, Status-Icons, `useLiveUpdates('child-protection')`. Verifikation: Vitest (Darstellung der vier Status, Filter sendet `open=1`, ohne `child_protection_write` keine Erfassen-Aktion).
-- [ ] 4.3 Modal „Nachweise“ mit Verlauf, Formular (Führungszeugnis-Felder, Hinweis bei Ausstellung > 3 Monate vor Einsicht), Löschen; Einstellungskarte Gültigkeiten. Verifikation: Vitest für gesendeten Body je Art, Hinweis, Fehleranzeige 400. Gates `buttonStyles`/`typography`/`designTokens`/`matchday` grün.
-- [ ] 4.4 Karte „Kinderschutz“ in `ProfilePage.tsx` (nur lesend) und Checkbox in `ClubFunctionsPage.tsx`. Verifikation: Vitest „Karte nur bei `required` oder Einträgen“, „Checkbox nur für admin bedienbar“.
+- [x] 4.1 Typen, API-Helfer, Fehlertexte (das Backend nutzt nur die generischen Codes `validation`/`not_found`, die `errors.ts` schon übersetzt; keine neuen Domänen-Codes), Capabilities als Strings über `hasCapability`. Verifikation: `pnpm -C web test` (errors-Test).
+- [x] 4.2 `KinderschutzPage.tsx` (lazy-Route `/kinderschutz`, Nav-Eintrag): Übersicht mit Tabelle bzw. `MobileCard`, Filter „nur offene“, Status-Icons, `useLiveUpdates('child-protection')`. Verifikation: Vitest (Darstellung der vier Status, Filter sendet `open=1`, ohne `child_protection_write` keine Erfassen-Aktion).
+- [x] 4.3 Modal „Nachweise“ mit Verlauf, Formular (Führungszeugnis-Felder, Hinweis bei Ausstellung > 3 Monate vor Einsicht), Löschen; Einstellungskarte Gültigkeiten. Verifikation: Vitest für gesendeten Body je Art, Hinweis, Fehleranzeige 400. Gates `buttonStyles`/`typography`/`designTokens`/`matchday` grün.
+- [x] 4.4 Karte „Kinderschutz“ in `ProfilePage.tsx` (nur lesend) und Checkbox in `ClubFunctionsPage.tsx`. Verifikation: Vitest „Karte nur bei `required` oder Einträgen“, „Checkbox nur für admin bedienbar“.
 
 ## 5. Doku und Abschluss
 
