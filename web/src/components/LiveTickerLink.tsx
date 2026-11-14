@@ -22,13 +22,17 @@ export default function LiveTickerLink({ url, className = '' }: LiveTickerLinkPr
   )
 }
 
-/** Link „Alle Spiele“ auf die Live-Ticker-Übersicht der Vereins-Homepage; ohne konfigurierte Homepage nichts. */
+/**
+ * Link „Alle Spiele“ auf die Startseite der Vereins-Homepage; ohne konfigurierte Homepage nichts.
+ * Dort listet „Diese Woche“ alle Spiele samt Ticker-Link. Die Seite /liveticker selbst braucht
+ * immer ein Token und zeigt ohne „Zu diesem Link gibt es keinen Live-Ticker“.
+ */
 export function LiveTickerAllLink({ className = '' }: { className?: string }) {
   const { homepage_url } = useInstance()
   if (!homepage_url.trim()) return null
   return (
     <a
-      href={`${homepage_url.trim().replace(/\/+$/, '')}/liveticker`}
+      href={`${homepage_url.trim().replace(/\/+$/, '')}/`}
       target="_blank"
       rel="noopener noreferrer"
       className={`inline-flex items-center gap-1 text-brand-text-muted hover:text-brand-text transition-colors ${className}`}
