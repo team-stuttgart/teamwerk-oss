@@ -28,6 +28,7 @@ var Seed = []SeedFunction{
 			SpielplanImport: Write, Kader: Write, Training: Read, Dienste: Write, DiensteVerwaltung: Write,
 			DiensteMassenlauf: Write, Spielberichte: Write, Videos: Write, Dokumente: Write,
 			Mitteilungen: Write, ChatGruppen: Write, TermineStill: Write, KontenSchliessen: Write,
+			Kinderschutz: Write,
 		}},
 	{Key: "vorstand_beisitzer", Label: "Vorstands-Beisitzer", Scope: "verein", Leadership: true, ChatVisibleDefault: true},
 	{Key: "kassierer", Label: "Kassierer", Scope: "verein", ChatVisibleDefault: true,
