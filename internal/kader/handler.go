@@ -386,8 +386,14 @@ func (h *Handler) UpdateKader(w http.ResponseWriter, r *http.Request) {
 		StaffAdd    []staffChange `json:"staff_add"`
 		StaffRemove []staffChange `json:"staff_remove"`
 	}
+	if !h.requireKaderWrite(w, r, id) {
+		return
+	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		httpx.WriteError(w, r, http.StatusBadRequest, httpx.CodeInvalidBody, nil)
+		return
+	}
+	if !h.rejectSelfAssignment(w, r, req.TrainersAdd) {
 		return
 	}
 	staffUsers, ok := h.checkStaffChanges(w, r, id, append(append([]staffChange{}, req.StaffAdd...), req.StaffRemove...))
@@ -822,6 +828,9 @@ func (h *Handler) writeCreatedKader(w http.ResponseWriter, r *http.Request, newI
 // DELETE /api/admin/kader/{id}
 func (h *Handler) DeleteKader(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
+	if !h.requireKaderWrite(w, r, id) {
+		return
+	}
 
 	var memberCount int
 	h.db.QueryRowContext(r.Context(),
@@ -969,6 +978,9 @@ func (h *Handler) AutoAssign(w http.ResponseWriter, r *http.Request) {
 // PATCH /api/admin/kader/{id}/games-per-season
 func (h *Handler) PatchGamesPerSeason(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
+	if !h.requireKaderWrite(w, r, id) {
+		return
+	}
 	var req struct {
 		GamesPerSeason int `json:"games_per_season"`
 	}
@@ -989,6 +1001,45 @@ func (h *Handler) PatchGamesPerSeason(w http.ResponseWriter, r *http.Request) {
 	}
 	h.broadcastKader(r.Context(), id)
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// requireKaderWrite verlangt kader: write in genau diesem Kader (oder
+// vereinsweit). Das Router-Gate (CanAny) ließe jeden Mannschafts-Stab durch,
+// auch für fremde Kader. 403 vor jeder Validierung.
+func (h *Handler) requireKaderWrite(w http.ResponseWriter, r *http.Request, id string) bool {
+	kid, err := strconv.Atoi(id)
+	if err != nil {
+		httpx.WriteError(w, r, http.StatusBadRequest, httpx.CodeInvalidID, nil)
+		return false
+	}
+	if c := auth.ClaimsFromCtx(r.Context()); c == nil || !c.CanInKader(rights.Kader, rights.Write, kid) {
+		httpx.WriteError(w, r, http.StatusForbidden, httpx.CodeForbidden, nil)
+		return false
+	}
+	return true
+}
+
+// rejectSelfAssignment lehnt ab, dass sich jemand ohne System-Rolle admin
+// selbst als Trainer einträgt (wie bei den übrigen Mannschaftsfunktionen,
+// checkStaffChanges): eine Trainer-Zuordnung verleiht Rechte im Kader.
+func (h *Handler) rejectSelfAssignment(w http.ResponseWriter, r *http.Request, memberIDs []int) bool {
+	claims := auth.ClaimsFromCtx(r.Context())
+	if claims == nil || claims.Role == auth.RoleAdmin {
+		return true
+	}
+	for _, mid := range memberIDs {
+		var uid sql.NullInt64
+		err := h.db.QueryRowContext(r.Context(), `SELECT user_id FROM members WHERE id = ?`, mid).Scan(&uid)
+		if err != nil && err != sql.ErrNoRows {
+			httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
+			return false
+		}
+		if uid.Valid && int(uid.Int64) == claims.UserID {
+			httpx.WriteError(w, r, http.StatusForbidden, "own_functions", nil)
+			return false
+		}
+	}
+	return true
 }
 
 // checkStaffChanges prüft Zuordnungen zu Mannschaftsfunktionen, bevor etwas
