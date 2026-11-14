@@ -12,6 +12,8 @@ import { useAuth } from '../contexts/AuthContext'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import { usePagination } from '../lib/usePagination'
 import ActionMenu from '../components/ActionMenu'
+import CloseAccountModal from '../components/CloseAccountModal'
+import { ANONYMIZATION_LABEL, type Anonymization } from '../lib/accountClosing'
 import Pagination from '../components/Pagination'
 import { useEscapeKey } from '../lib/useEscapeKey'
 import { errorStatus, errorMessage, errorData } from '../lib/errors'
@@ -29,6 +31,8 @@ interface User {
   last_login_at?: string | null
   proxy?: boolean
   has_family_link?: boolean
+  closed_at?: string | null
+  anonymization?: Anonymization
 }
 interface Invitation {
   id: number
@@ -61,12 +65,16 @@ const USER_CONTENT_LABEL: Record<string, string> = {
 }
 
 export default function AdminUsersPage() {
-  const { user: self, startImpersonation } = useAuth()
+  const { user: self, startImpersonation, hasCapability } = useAuth()
+  const canClose = hasCapability('close_users')
   const [unlinkedFilter, setUnlinkedFilter] = useState(false)
+  const [statusFilter, setStatusFilter] = useState<'open' | 'closed' | 'all'>('open')
+  const [closeTarget, setCloseTarget] = useState<{ user: User; mode: 'close' | 'reduce' } | null>(null)
+  const [closeNotice, setCloseNotice] = useState('')
   const { items: users, setSearch, total, currentPage, totalPages, goToPage, refresh: refreshUsers } = usePagination<User>(
     '/users',
     20,
-    unlinkedFilter ? { unlinked: '1' } : {}
+    { ...(unlinkedFilter ? { unlinked: '1' } : {}), ...(statusFilter !== 'open' ? { status: statusFilter } : {}) }
   )
   const [invitations, setInvitations] = useState<Invitation[]>([])
   const [requests, setRequests] = useState<MembershipRequest[]>([])
@@ -443,6 +451,16 @@ export default function AdminUsersPage() {
               />
               nicht verknüpft
             </label>
+            <select
+              value={statusFilter}
+              onChange={e => setStatusFilter(e.target.value as 'open' | 'closed' | 'all')}
+              aria-label="Konten filtern"
+              className={HEADER_FIELD}
+            >
+              <option value="open">Offene Konten</option>
+              <option value="closed">Geschlossene Konten</option>
+              <option value="all">Alle Konten</option>
+            </select>
             <div ref={dropdownRef} className="relative ml-auto">
               <div className="flex">
                 <button
@@ -880,10 +898,21 @@ export default function AdminUsersPage() {
         </div>
       )}
 
+      {closeNotice && (
+        <p role="status" className="mt-4 p-3 bg-brand-info/10 border border-brand-info/30 rounded-lg text-sm text-brand-text flex items-center justify-between gap-3">
+          <span>{closeNotice}</span>
+          <button onClick={() => setCloseNotice('')} aria-label="Hinweis schließen" className="text-brand-text-muted hover:text-brand-text">
+            <X className="w-4 h-4" />
+          </button>
+        </p>
+      )}
+
       {/* Registered users */}
       <div className={`${CARD} overflow-x-auto mt-6 ui-members`}>
         <div className="px-6 py-4 border-b border-brand-border-subtle">
-          <h2 className={SECTION_TITLE}>Registrierte Nutzer ({total})</h2>
+          <h2 className={SECTION_TITLE}>
+            {statusFilter === 'closed' ? 'Geschlossene Konten' : statusFilter === 'all' ? 'Alle Konten' : 'Registrierte Nutzer'} ({total})
+          </h2>
         </div>
         <table className="w-full text-sm">
           <tbody className="divide-y divide-brand-border-subtle">
@@ -891,10 +920,15 @@ export default function AdminUsersPage() {
               const canEdit = self?.id !== u.id && self?.role === 'admin'
               return (
                 <tr key={`user-${u.id}`} className="hover:bg-brand-table-select transition-colors">
-                  <td className="px-4 py-3 font-medium text-brand-text">
+                  <td className={`px-4 py-3 font-medium ${u.closed_at ? 'text-brand-text-muted' : 'text-brand-text'}`}>
                     {u.first_name} {u.last_name}
                     {u.proxy && (
                       <span className="ml-2 inline-block px-1.5 py-0.5 rounded-sm text-xs font-medium bg-brand-border-subtle text-brand-text-muted ui-stamp ui-stamp-muted">Proxy</span>
+                    )}
+                    {u.closed_at && (
+                      <span className="ml-2 inline-block px-1.5 py-0.5 rounded-sm text-xs font-medium bg-brand-border-subtle text-brand-text-muted ui-stamp ui-stamp-muted">
+                        {u.anonymization && u.anonymization !== 'none' ? ANONYMIZATION_LABEL[u.anonymization] : 'geschlossen'}
+                      </span>
                     )}
                   </td>
                   <td className="hidden md:table-cell px-4 py-3 text-brand-text-muted">{u.email || '–'}</td>
@@ -920,7 +954,13 @@ export default function AdminUsersPage() {
                     {createMemberErrors.get(u.id) && (
                       <span className="text-xs text-brand-danger mr-2">{createMemberErrors.get(u.id)}</span>
                     )}
-                    <ActionMenu actions={[
+                    <ActionMenu actions={u.closed_at ? [
+                      ...(canClose && u.anonymization !== 'anonym' ? [{
+                        label: 'Daten reduzieren…',
+                        onClick: () => setCloseTarget({ user: u, mode: 'reduce' }),
+                        variant: 'danger' as const,
+                      }] : []),
+                    ] : [
                       ...(u.proxy ? [{
                         label: 'Aktivieren',
                         onClick: () => { setActivateModal({ userId: u.id, name: `${u.first_name} ${u.last_name}`.trim() }); setActivateEmail('') },
@@ -941,6 +981,11 @@ export default function AdminUsersPage() {
                         label: 'Eltern-E-Mail setzen',
                         onClick: () => { setRecoveryModal({ userId: u.id, name: `${u.first_name} ${u.last_name}`.trim() }); setRecoveryEmailInput('') },
                       },
+                      ...(canClose && u.id !== self?.id && (u.role !== 'admin' || self?.role === 'admin') ? [{
+                        label: 'Konto schließen…',
+                        onClick: () => setCloseTarget({ user: u, mode: 'close' }),
+                        variant: 'danger' as const,
+                      }] : []),
                       { label: 'Löschen', onClick: () => handleDeleteUser(u), variant: 'danger' as const },
                     ]} />
                   </td>
@@ -957,6 +1002,20 @@ export default function AdminUsersPage() {
       </div>
 
       <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={goToPage} />
+
+      {closeTarget && (
+        <CloseAccountModal
+          user={closeTarget.user}
+          mode={closeTarget.mode}
+          onClose={() => setCloseTarget(null)}
+          onDone={() => {
+            const name = `${closeTarget.user.first_name} ${closeTarget.user.last_name}`.trim()
+            setCloseNotice(closeTarget.mode === 'close' ? `Das Konto von ${name} ist geschlossen.` : `Die Daten von ${name} wurden weiter reduziert.`)
+            setCloseTarget(null)
+            refreshUsers()
+          }}
+        />
+      )}
     </div>
   )
 }

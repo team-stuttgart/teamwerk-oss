@@ -91,7 +91,7 @@ func TestClubFunctions_List_AdminVorstand(t *testing.T) {
 			t.Fatalf("%s: %d", name, code)
 		}
 		fns := body["functions"].([]any)
-		if len(fns) != 7 || len(body["blocks"].([]any)) != 17 {
+		if len(fns) != 7 || len(body["blocks"].([]any)) != 18 {
 			t.Errorf("%s: %d Funktionen, %d Blöcke", name, len(fns), len(body["blocks"].([]any)))
 		}
 		for _, raw := range body["blocks"].([]any) {

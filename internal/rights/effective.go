@@ -356,6 +356,7 @@ func UsersWith(ctx context.Context, q Querier, b Block, l Level, scope Scope) ([
 		JOIN club_functions cf ON cf.key = mcf.function AND cf.archived_at IS NULL
 		JOIN club_function_permissions p ON p.function_id = cf.id
 		WHERE m.user_id IS NOT NULL
+		  AND NOT EXISTS (SELECT 1 FROM users cu WHERE cu.id = m.user_id AND cu.closed_at IS NOT NULL)
 		  AND p.block = ? AND p.level IN (?`+strings.Repeat(",?", len(levels)-1)+`)
 		  AND cf.scope IN (`+strings.Join(scopes, ",")+`)
 		ORDER BY m.user_id`, args...)

@@ -732,7 +732,7 @@ func (s *Scheduler) boardOverviewRecipients() []reminderUser {
 	rows, err := s.db.Query(`
 		SELECT u.id, u.email, u.first_name || ' ' || u.last_name
 		FROM users u
-		WHERE u.id IN (?`+strings.Repeat(",?", len(ids)-1)+`)`, args...)
+		WHERE u.closed_at IS NULL AND u.id IN (?`+strings.Repeat(",?", len(ids)-1)+`)`, args...)
 	if err != nil {
 		logIfBusy(err, "boardOverviewRecipients.query")
 		slog.Error("scheduler board overview recipients query failed", "error", err)
@@ -1040,7 +1040,7 @@ const (
 )
 
 func (s *Scheduler) eligibleUsers(sl openSlot) ([]reminderUser, error) {
-	notAssigned := `NOT EXISTS (
+	notAssigned := `u.closed_at IS NULL AND NOT EXISTS (
 		SELECT 1 FROM duty_assignments da
 		WHERE da.duty_slot_id = ? AND da.user_id = u.id
 	)`

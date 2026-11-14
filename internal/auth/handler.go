@@ -33,6 +33,7 @@ type Handler struct {
 	mailer    *mailer.Mailer
 	baseURL   string
 	hub       *hub.EventHub
+	chatHub   *hub.EventHub // eigener Kanal, nur für Chat-Reloads nach Konto-Reduktion
 
 	// forgot-password Konto-Drosselung (in-process, best-effort): letzter
 	// Mailversand je Konto-Name, geschützt durch fpMu. Resettet bei Neustart.
@@ -198,7 +199,7 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 	// geprüft. ident ist die Identität fürs JWT: E-Mail, sonst der login_name.
 	err := h.db.QueryRowContext(r.Context(),
 		`SELECT id, password, role, COALESCE(NULLIF(email, ''), login_name, ''), failed_login_count, locked_until
-		 FROM users WHERE (LOWER(email) = LOWER(?) OR LOWER(login_name) = LOWER(?)) AND can_login = 1`,
+		 FROM users WHERE (LOWER(email) = LOWER(?) OR LOWER(login_name) = LOWER(?)) AND can_login = 1 AND closed_at IS NULL`,
 		req.Email, req.Email,
 	).Scan(&id, &hash, &role, &ident, &failedCount, &lockedUntil)
 	if err == sql.ErrNoRows {
@@ -374,7 +375,7 @@ func (h *Handler) Refresh(w http.ResponseWriter, r *http.Request) {
 	err = h.db.QueryRowContext(r.Context(),
 		`SELECT u.id, COALESCE(NULLIF(u.email, ''), u.login_name, ''), u.role, rt.expires_at
 		 FROM refresh_tokens rt JOIN users u ON u.id = rt.user_id
-		 WHERE rt.token_hash = ?`, tokenHash,
+		 WHERE rt.token_hash = ? AND u.closed_at IS NULL`, tokenHash,
 	).Scan(&id, &email, &role, &expiresAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		h.detectRefreshReuse(r.Context(), tokenHash)
@@ -899,7 +900,7 @@ func (h *Handler) ForgotPassword(w http.ResponseWriter, r *http.Request) {
 	// Versand an die "Wiederherstellungs"-Qualität: eigene E-Mail, sonst recovery_email.
 	err := h.db.QueryRowContext(r.Context(),
 		`SELECT id, first_name, last_name, COALESCE(NULLIF(email,''), recovery_email, '')
-		 FROM users WHERE (LOWER(email) = LOWER(?) OR LOWER(login_name) = LOWER(?)) AND can_login = 1`,
+		 FROM users WHERE (LOWER(email) = LOWER(?) OR LOWER(login_name) = LOWER(?)) AND can_login = 1 AND closed_at IS NULL`,
 		req.Email, req.Email,
 	).Scan(&userID, &firstName, &lastName, &dest)
 	w.WriteHeader(http.StatusNoContent) // always same response (keine Enumeration)
@@ -946,7 +947,8 @@ func (h *Handler) ResetPassword(w http.ResponseWriter, r *http.Request) {
 	var id, userID int
 	var expiresAt time.Time
 	err := h.db.QueryRowContext(r.Context(),
-		`SELECT id, user_id, expires_at FROM password_reset_tokens WHERE token = ? AND used_at IS NULL`,
+		`SELECT t.id, t.user_id, t.expires_at FROM password_reset_tokens t JOIN users u ON u.id = t.user_id
+		 WHERE t.token = ? AND t.used_at IS NULL AND u.closed_at IS NULL`,
 		tokenHash,
 	).Scan(&id, &userID, &expiresAt)
 	if err != nil || time.Now().After(expiresAt) {
@@ -999,6 +1001,17 @@ func (h *Handler) ListUsers(w http.ResponseWriter, r *http.Request) {
 
 	var conditions []string
 	var filterArgs []any
+	// ?status=open|closed|all (Default open): geschlossene Konten stehen nur auf Wunsch in der Liste.
+	switch status := r.URL.Query().Get("status"); status {
+	case "", "open":
+		conditions = append(conditions, "u.closed_at IS NULL")
+	case "closed":
+		conditions = append(conditions, "u.closed_at IS NOT NULL")
+	case "all":
+	default:
+		writeCode(w, http.StatusBadRequest, "validation")
+		return
+	}
 	if search != "" {
 		conditions = append(conditions, "(u.first_name LIKE ? OR u.last_name LIKE ? OR u.email LIKE ?)")
 		s := "%" + search + "%"
@@ -1021,7 +1034,7 @@ func (h *Handler) ListUsers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	query := `SELECT u.id, u.first_name, u.last_name, COALESCE(u.email,''), u.role, m.id, u.last_login_at, u.can_login, (fl.parent_user_id IS NOT NULL)` + joins + whereClause + ` ORDER BY u.last_name, u.first_name LIMIT ? OFFSET ?`
+	query := `SELECT u.id, u.first_name, u.last_name, COALESCE(u.email,''), u.role, m.id, u.last_login_at, u.can_login, (fl.parent_user_id IS NOT NULL), u.closed_at, u.anonymization` + joins + whereClause + ` ORDER BY u.last_name, u.first_name LIMIT ? OFFSET ?`
 	queryArgs := append(filterArgs, limit, offset)
 	rows, err := h.db.QueryContext(r.Context(), query, queryArgs...)
 	if err != nil {
@@ -1039,14 +1052,19 @@ func (h *Handler) ListUsers(w http.ResponseWriter, r *http.Request) {
 		LastLoginAt   *string `json:"last_login_at"`
 		Proxy         bool    `json:"proxy"`
 		HasFamilyLink bool    `json:"has_family_link"`
+		ClosedAt      *string `json:"closed_at"`
+		Anonymization string  `json:"anonymization"`
 	}
 	result := []user{}
 	for rows.Next() {
 		var u user
 		var memberID sql.NullInt64
-		var lastLoginAt sql.NullString
+		var lastLoginAt, closedAt sql.NullString
 		var canLogin, hasFamilyLink int
-		rows.Scan(&u.ID, &u.FirstName, &u.LastName, &u.Email, &u.Role, &memberID, &lastLoginAt, &canLogin, &hasFamilyLink)
+		rows.Scan(&u.ID, &u.FirstName, &u.LastName, &u.Email, &u.Role, &memberID, &lastLoginAt, &canLogin, &hasFamilyLink, &closedAt, &u.Anonymization)
+		if closedAt.Valid {
+			u.ClosedAt = &closedAt.String
+		}
 		if memberID.Valid {
 			id := int(memberID.Int64)
 			u.MemberID = &id
@@ -1054,7 +1072,7 @@ func (h *Handler) ListUsers(w http.ResponseWriter, r *http.Request) {
 		if lastLoginAt.Valid {
 			u.LastLoginAt = &lastLoginAt.String
 		}
-		u.Proxy = canLogin == 0
+		u.Proxy = canLogin == 0 && !closedAt.Valid
 		u.HasFamilyLink = hasFamilyLink == 1
 		result = append(result, u)
 	}
@@ -1077,7 +1095,7 @@ func (h *Handler) UsersPicker(w http.ResponseWriter, r *http.Request) {
 
 	if claims.Can(rights.Nutzer, rights.Write) {
 		rows, err = h.db.QueryContext(r.Context(),
-			`SELECT id, first_name || ' ' || last_name FROM users ORDER BY first_name, last_name`)
+			`SELECT id, first_name || ' ' || last_name FROM users WHERE closed_at IS NULL ORDER BY first_name, last_name`)
 	} else {
 		rows, err = h.db.QueryContext(r.Context(), `
 			SELECT DISTINCT u.id, u.first_name || ' ' || u.last_name AS name
@@ -1087,7 +1105,7 @@ func (h *Handler) UsersPicker(w http.ResponseWriter, r *http.Request) {
 			  JOIN `+appdb.AllStaff+` kt ON kt.kader_id = k.id
 			  JOIN members mt ON mt.id = kt.member_id
 			  JOIN users u ON u.id = mt.user_id
-			 WHERE uat.user_id = ?
+			 WHERE uat.user_id = ? AND u.closed_at IS NULL
 			UNION
 			SELECT DISTINCT u.id, u.first_name || ' ' || u.last_name
 			  FROM user_accessible_teams uat
@@ -1096,7 +1114,7 @@ func (h *Handler) UsersPicker(w http.ResponseWriter, r *http.Request) {
 			  JOIN kader_members km ON km.kader_id = k.id
 			  JOIN members mp ON mp.id = km.member_id
 			  JOIN users u ON u.id = mp.user_id
-			 WHERE uat.user_id = ?
+			 WHERE uat.user_id = ? AND u.closed_at IS NULL
 			UNION
 			SELECT DISTINCT u.id, u.first_name || ' ' || u.last_name
 			  FROM user_accessible_teams uat
@@ -1105,7 +1123,7 @@ func (h *Handler) UsersPicker(w http.ResponseWriter, r *http.Request) {
 			  JOIN kader_members km ON km.kader_id = k.id
 			  JOIN family_links fl ON fl.member_id = km.member_id
 			  JOIN users u ON u.id = fl.parent_user_id
-			 WHERE uat.user_id = ?
+			 WHERE uat.user_id = ? AND u.closed_at IS NULL
 			ORDER BY 2`,
 			claims.UserID, claims.UserID, claims.UserID)
 	}
@@ -1142,11 +1160,17 @@ func (h *Handler) Impersonate(w http.ResponseWriter, r *http.Request) {
 	// Identität NULL-sicher auflösen: Kinder-Accounts haben email=NULL und
 	// authentifizieren über login_name (konsistent mit Login/Refresh).
 	var ident, role, firstName, lastName string
+	var closedAt sql.NullString
 	err = h.db.QueryRowContext(r.Context(),
-		`SELECT COALESCE(NULLIF(email,''), login_name, ''), role, first_name, last_name FROM users WHERE id = ?`, targetID,
-	).Scan(&ident, &role, &firstName, &lastName)
+		`SELECT COALESCE(NULLIF(email,''), login_name, ''), role, first_name, last_name, closed_at FROM users WHERE id = ?`, targetID,
+	).Scan(&ident, &role, &firstName, &lastName, &closedAt)
 	if err != nil {
 		http.Error(w, "user not found", http.StatusNotFound)
+		return
+	}
+	// Ein geschlossenes Konto bekommt auch über „Testen als“ keinen Token.
+	if closedAt.Valid {
+		closeError(w, r, http.StatusConflict, codeAccountClosed, nil)
 		return
 	}
 	if role == "admin" {
@@ -1202,8 +1226,13 @@ func (h *Handler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var canLoginDB int
-	if err := h.db.QueryRowContext(r.Context(), `SELECT can_login FROM users WHERE id = ?`, targetID).Scan(&canLoginDB); err != nil {
+	var closedAt sql.NullString
+	if err := h.db.QueryRowContext(r.Context(), `SELECT can_login, closed_at FROM users WHERE id = ?`, targetID).Scan(&canLoginDB, &closedAt); err != nil {
 		http.Error(w, "user not found", http.StatusNotFound)
+		return
+	}
+	if closedAt.Valid {
+		closeError(w, r, http.StatusConflict, codeAccountClosed, nil)
 		return
 	}
 	if req.CanLogin != nil && *req.CanLogin == 1 && canLoginDB == 0 {
@@ -1318,6 +1347,12 @@ func (h *Handler) SetRecoveryEmail(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || !looksLikeEmail(req.RecoveryEmail) {
 		http.Error(w, "bad request", http.StatusBadRequest)
+		return
+	}
+	var closedAt sql.NullString
+	if err := h.db.QueryRowContext(r.Context(), `SELECT closed_at FROM users WHERE id=?`, targetID).Scan(&closedAt); err == nil && closedAt.Valid {
+		// Sonst kämen an einem pseudonymisierten Konto wieder Kontaktdaten hinzu.
+		closeError(w, r, http.StatusConflict, codeAccountClosed, nil)
 		return
 	}
 	res, err := h.db.ExecContext(r.Context(),

@@ -177,6 +177,13 @@ var explanations = map[Block]Explanation{
 		Description: "Termine ohne Benachrichtigung löschen.",
 		Write:       []string{"Beim Löschen von Spielen, Trainings und Diensten die Benachrichtigung der Beteiligten abschalten"},
 	},
+	KontenSchliessen: {
+		Description: "Nutzerkonten endgültig schließen und personenbezogene Daten entfernen.",
+		Write: []string{
+			"„Nutzerverwaltung“ → Konto schließen (nicht umkehrbar): kein Login mehr, Sitzungen, Push und Kalender-Feeds enden",
+			"Beim Schließen oder später die Daten des Kontos pseudonymisieren oder anonymisieren",
+		},
+	},
 }
 
 // Explain liefert die Erklärung zu einem Block (leer bei unbekanntem Block).

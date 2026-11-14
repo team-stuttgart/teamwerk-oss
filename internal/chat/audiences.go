@@ -49,20 +49,23 @@ type Target struct {
 // die Vereinsfunktionen ihrer Kinder — sonst wäre 'eltern' eine Teilmenge von
 // 'spieler' und die Auswahl irreführend (mitteilung-zielgruppen/design.md §3).
 var audienceQueries = map[string]string{
-	TargetUsers: `SELECT id FROM users`,
+	TargetUsers: `SELECT id FROM users WHERE closed_at IS NULL`,
 
 	TargetMembers: `SELECT DISTINCT u.id
 	                  FROM users u
-	                  JOIN members m ON m.user_id = u.id`,
+	                  JOIN members m ON m.user_id = u.id
+	                 WHERE u.closed_at IS NULL`,
 
 	TargetSpieler: `SELECT DISTINCT u.id
 	                  FROM users u
 	                  JOIN members m ON m.user_id = u.id
 	                  JOIN member_club_functions mcf ON mcf.member_id = m.id
 	                  JOIN club_functions cf
-	                    ON cf.key = mcf.function AND cf.archived_at IS NULL AND cf.is_player = 1`,
+	                    ON cf.key = mcf.function AND cf.archived_at IS NULL AND cf.is_player = 1
+	                 WHERE u.closed_at IS NULL`,
 
-	TargetEltern: `SELECT DISTINCT parent_user_id FROM family_links`,
+	TargetEltern: `SELECT DISTINCT fl.parent_user_id FROM family_links fl
+	                  JOIN users u ON u.id = fl.parent_user_id WHERE u.closed_at IS NULL`,
 }
 
 // teamTargetKinds bildet die teambezogenen Ziele auf die Kind-Bezeichner der
@@ -104,6 +107,9 @@ func ValidTarget(t Target) bool {
 	return false
 }
 
+// notClosedUser schließt geschlossene Konten aus einer Query mit Spalte user_id aus.
+const notClosedUser = `user_id NOT IN (SELECT id FROM users WHERE closed_at IS NOT NULL)`
+
 // targetQuery liefert die Query, die die User-IDs eines Ziels ergibt, plus ihre
 // Bind-Args.
 func targetQuery(t Target) (string, []any, error) {
@@ -111,7 +117,7 @@ func targetQuery(t Target) (string, []any, error) {
 		return q, nil, nil
 	}
 	if t.Kind == TargetAlleTrainer {
-		return `SELECT DISTINCT user_id FROM (` + allTrainersMemberQuery() + `)`, nil, nil
+		return `SELECT DISTINCT user_id FROM (` + allTrainersMemberQuery() + `) WHERE ` + notClosedUser, nil, nil
 	}
 	groupKind, ok := teamTargetKinds[t.Kind]
 	if !ok {
@@ -131,7 +137,7 @@ func targetQuery(t Target) (string, []any, error) {
 	if groupKind != "trainer" {
 		args = append(args, *t.TeamID)
 	}
-	return `SELECT DISTINCT user_id FROM (` + q + `)`, args, nil
+	return `SELECT DISTINCT user_id FROM (` + q + `) WHERE ` + notClosedUser, args, nil
 }
 
 // resolveTargets liefert die Vereinigung der User-IDs aller Ziele, dedupliziert

@@ -165,6 +165,7 @@ Die Routen unter `RequireClubFunction("vorstand")` SHALL ausschließlich für `a
 Betroffene Endpoints:
 - **Mitglieder (schreibend):** `POST /api/members`, `POST /api/members/import`, `PUT /api/members/{id}`, `PUT /api/members/{id}/status`, `PUT /api/members/{id}/user`, `DELETE /api/members/{id}`, `POST /api/members/{id}/proxy-account`, `POST /api/members/{id}/welcome-email`, `POST /api/users/{id}/create-member`, `POST/DELETE /api/family-links`
 - **Nutzer:** `GET/POST /api/users`, `PUT/DELETE /api/users/{id}`, `PUT /api/users/{id}/role`, `PUT /api/users/{id}/recovery-email`
+- **Konten schließen** (Block `konten_schliessen`): `POST /api/users/{id}/close`, `POST /api/users/{id}/anonymize`
 - **Einladungen und Beitrittsanfragen:** `POST /api/auth/invite`, `GET /api/invitations`, `DELETE /api/invitations/{id}`, `POST /api/invitations/{id}/send`, `PUT /api/invitations/{id}/member`, `POST /api/invitations/import-csv`, `GET /api/membership-requests`, `POST /api/membership-requests/{id}/approve|reject`, `DELETE /api/membership-requests/{id}`
 - **Saisons und Teams:** `POST /api/seasons`, `PUT/DELETE /api/seasons/{id}`, `PUT /api/seasons/{id}/activate`, `PUT /api/seasons/{id}/duty-targets`, `POST /api/teams`, `PUT /api/teams/{id}`
 - **Dienste:** `POST /api/duty-types`, `PUT/DELETE /api/duty-types/{id}`, `PUT /api/duty-types/{id}/instruction`, `POST /api/duty-templates`, `PUT/DELETE /api/duty-templates/{id}`, `POST /api/duty-slots/bulk-regen/preview|apply`

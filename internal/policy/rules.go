@@ -246,6 +246,7 @@ const (
 	CapManageDuties     = "manage_duties"
 	CapManageKader      = "manage_kader"
 	CapManageUsers      = "manage_users"
+	CapCloseUsers       = "close_users"
 	CapManageSeasons    = "manage_seasons"
 	CapManageClub       = "manage_club"
 	CapManageFees       = "manage_fees"
@@ -302,6 +303,7 @@ func Capabilities(p *Principal) []string {
 	add(CanEditDutySlot(p), CapManageDuties)
 	add(CanEditKader(p), CapManageKader)
 	add(Can(p, rights.Nutzer, rights.Write), CapManageUsers)
+	add(Can(p, rights.KontenSchliessen, rights.Write), CapCloseUsers)
 	add(Can(p, rights.Vereinsdaten, rights.Write), CapManageSeasons)
 	add(Can(p, rights.DiensteVerwaltung, rights.Write), CapManageDutyTypes)
 	// Vereins-Stammdaten (SEPA) und Beitragswesen — steuert die

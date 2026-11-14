@@ -121,7 +121,7 @@ func (h *Handler) Users(w http.ResponseWriter, r *http.Request) {
 	case hasClubWideContact(claims):
 		rows, err = h.db.QueryContext(r.Context(), `
 			SELECT id, first_name || ' ' || last_name AS name FROM users
-			WHERE id != ? AND (first_name || ' ' || last_name LIKE ? OR email LIKE ?)
+			WHERE closed_at IS NULL AND id != ? AND (first_name || ' ' || last_name LIKE ? OR email LIKE ?)
 			ORDER BY first_name, last_name LIMIT 50`, claims.UserID, q, q)
 	case inCircle:
 		// Zugriffskreis-Mitglied: User mit gemeinsamem Team ∪ gesamter Zugriffskreis
@@ -131,7 +131,7 @@ func (h *Handler) Users(w http.ResponseWriter, r *http.Request) {
 				SELECT u.id AS id, u.first_name || ' ' || u.last_name AS name
 				FROM users u
 				JOIN user_accessible_teams uat ON uat.user_id = u.id
-				WHERE u.id != ?
+				WHERE u.id != ? AND u.closed_at IS NULL
 				  AND (u.first_name || ' ' || u.last_name LIKE ? OR u.email LIKE ?)
 				  AND uat.team_id IN (
 				    SELECT team_id FROM user_accessible_teams WHERE user_id = ?
@@ -139,11 +139,12 @@ func (h *Handler) Users(w http.ResponseWriter, r *http.Request) {
 				UNION
 				SELECT user_id AS id, name FROM (`+trainerCircleMemberQuery()+`)
 				WHERE user_id != ? AND name LIKE ?
+				  AND user_id NOT IN (SELECT id FROM users WHERE closed_at IS NOT NULL)
 				UNION
 				SELECT u.id AS id, u.first_name || ' ' || u.last_name AS name
 				FROM users u
 				JOIN members m ON m.user_id = u.id
-				WHERE u.id != ? AND m.chat_visible = 1
+				WHERE u.id != ? AND u.closed_at IS NULL AND m.chat_visible = 1
 				  AND (u.first_name || ' ' || u.last_name LIKE ? OR u.email LIKE ?)
 			)
 			ORDER BY name LIMIT 50`, claims.UserID, q, q, claims.UserID, claims.UserID, q, claims.UserID, q, q)
@@ -154,7 +155,7 @@ func (h *Handler) Users(w http.ResponseWriter, r *http.Request) {
 				SELECT u.id AS id, u.first_name || ' ' || u.last_name AS name
 				FROM users u
 				JOIN user_accessible_teams uat ON uat.user_id = u.id
-				WHERE u.id != ?
+				WHERE u.id != ? AND u.closed_at IS NULL
 				  AND (u.first_name || ' ' || u.last_name LIKE ? OR u.email LIKE ?)
 				  AND uat.team_id IN (
 				    SELECT team_id FROM user_accessible_teams WHERE user_id = ?
@@ -163,7 +164,7 @@ func (h *Handler) Users(w http.ResponseWriter, r *http.Request) {
 				SELECT u.id AS id, u.first_name || ' ' || u.last_name AS name
 				FROM users u
 				JOIN members m ON m.user_id = u.id
-				WHERE u.id != ? AND m.chat_visible = 1
+				WHERE u.id != ? AND u.closed_at IS NULL AND m.chat_visible = 1
 				  AND (u.first_name || ' ' || u.last_name LIKE ? OR u.email LIKE ?)
 			)
 			ORDER BY name LIMIT 50`, claims.UserID, q, q, claims.UserID, claims.UserID, q, q)
@@ -342,6 +343,10 @@ func (h *Handler) createDirect(w http.ResponseWriter, r *http.Request, claims *a
 	}
 	if !canContact {
 		http.Error(w, "forbidden", http.StatusForbidden)
+		return
+	}
+	if h.userClosed(r, targetUserID) {
+		httpx.WriteError(w, r, http.StatusConflict, "account_closed", nil)
 		return
 	}
 
@@ -589,10 +594,12 @@ const messageSelect = `
 	       med.height,
 	       (SELECT COUNT(*) FROM conversation_members cmr
 	          WHERE cmr.conversation_id = m.conversation_id
-	            AND cmr.last_read_message_id >= m.id AND cmr.user_id != m.sender_id) AS read_count,
+	            AND cmr.last_read_message_id >= m.id AND cmr.user_id != m.sender_id
+	            AND cmr.user_id NOT IN (SELECT id FROM users WHERE closed_at IS NOT NULL)) AS read_count,
 	       (SELECT COUNT(*) FROM conversation_members cm
 	          WHERE cm.conversation_id = m.conversation_id
-	            AND cm.left_at IS NULL AND cm.user_id != m.sender_id) AS read_total
+	            AND cm.left_at IS NULL AND cm.user_id != m.sender_id
+	            AND cm.user_id NOT IN (SELECT id FROM users WHERE closed_at IS NOT NULL)) AS read_total
 	FROM messages m
 	JOIN users u ON u.id = m.sender_id
 	LEFT JOIN messages rm ON rm.id = m.reply_to_id
@@ -1031,6 +1038,10 @@ func (h *Handler) SendMessage(w http.ResponseWriter, r *http.Request) {
 
 	if !h.isActiveMember(r, convID, claims.UserID) {
 		http.Error(w, "forbidden", http.StatusForbidden)
+		return
+	}
+	if h.directPeerClosed(r, convID, claims.UserID) {
+		httpx.WriteError(w, r, http.StatusConflict, "account_closed", nil)
 		return
 	}
 
@@ -2629,4 +2640,24 @@ func truncate(s string, n int) string {
 		return s
 	}
 	return string([]rune(s)[:n]) + "…"
+}
+
+// userClosed meldet, ob das Konto geschlossen ist (users.closed_at).
+func (h *Handler) userClosed(r *http.Request, userID int) bool {
+	var closed bool
+	h.db.QueryRowContext(r.Context(), `SELECT closed_at IS NOT NULL FROM users WHERE id = ?`, userID).Scan(&closed)
+	return closed
+}
+
+// directPeerClosed: ist convID eine Direktkonversation, deren Gegenüber ein
+// geschlossenes Konto ist? Schreiben dorthin liefe ins Leere.
+func (h *Handler) directPeerClosed(r *http.Request, convID, selfID int) bool {
+	var closed bool
+	h.db.QueryRowContext(r.Context(), `
+		SELECT EXISTS (
+		  SELECT 1 FROM conversations c
+		  JOIN conversation_members cm ON cm.conversation_id = c.id AND cm.user_id != ?
+		  JOIN users u ON u.id = cm.user_id
+		  WHERE c.id = ? AND c.type = 'direct' AND u.closed_at IS NOT NULL)`, selfID, convID).Scan(&closed)
+	return closed
 }

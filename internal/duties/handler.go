@@ -74,7 +74,7 @@ func (h *Handler) canActForUser(ctx context.Context, callerID, targetUserID int)
 		 FROM family_links fl
 		 JOIN members m ON m.id = fl.member_id
 		 JOIN users u ON u.id = m.user_id
-		 WHERE fl.parent_user_id = ? AND u.id = ? AND u.can_login = 0`,
+		 WHERE fl.parent_user_id = ? AND u.id = ? AND u.can_login = 0 AND u.closed_at IS NULL`,
 		callerID, targetUserID,
 	).Scan(&allowed)
 	return allowed
@@ -197,7 +197,7 @@ func (h *Handler) eligibleDutyRecipients(ctx context.Context, teamIDs []int, aud
 		)`
 	}
 
-	query := `SELECT u.id FROM users u WHERE ` + scope
+	query := `SELECT u.id FROM users u WHERE u.closed_at IS NULL AND (` + scope + `)`
 	if len(audiences) > 0 {
 		// 'eltern' steht mit in der IN-Liste — es ist keine Vereinsfunktion und matcht dort
 		// nie; den Eltern-Zweig hängt der Block darunter separat an.
