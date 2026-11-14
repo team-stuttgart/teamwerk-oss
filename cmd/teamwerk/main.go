@@ -37,6 +37,7 @@ import (
 	"github.com/UlrichFrank/teamwerk-oss/internal/calendar"
 	"github.com/UlrichFrank/teamwerk-oss/internal/carpooling"
 	"github.com/UlrichFrank/teamwerk-oss/internal/chat"
+	"github.com/UlrichFrank/teamwerk-oss/internal/childprotection"
 	"github.com/UlrichFrank/teamwerk-oss/internal/clubfunctions"
 	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
 	"github.com/UlrichFrank/teamwerk-oss/internal/dashboard"
@@ -365,38 +366,39 @@ func serve() {
 	authH := auth.NewHandler(database, cfg, cfg.JWTSecret, m, cfg.BaseURL, hubInstance)
 	authH.SetChatHub(chatHub)
 	handlers := &app.Handlers{
-		Auth:           authH,
-		Config:         configHandler,
-		Members:        members.NewHandler(database, hubInstance),
-		WelcomeEmail:   members.NewWelcomeEmailHandler(database, m, cfg),
-		Duties:         duties.NewHandler(database, cfg, hubInstance),
-		Dashboard:      dashboardH,
-		DutyFairness:   dutyfairness.NewHandler(database),
-		Games:          games.NewHandler(database, cfg, hubInstance),
-		Kader:          kader.NewHandler(database, hubInstance),
-		PracticeGroups: practicegroups.NewHandler(database, hubInstance),
-		Upload:         upload.NewHandler(database, cfg.UploadDir, cfg.JWTSecret, hubInstance),
-		Files:          files.NewHandler(database, cfg.FilesDir, cfg.JWTSecret).WithHub(hubInstance).WithQuota(int64(cfg.FilesUserQuotaMB) << 20),
-		Media:          media.NewHandler(database, cfg.MediaDir),
-		Carpool:        carpooling.NewHandler(database, cfg, hubInstance),
-		Chat:           chat.NewHandler(database, chatHub, cfg),
-		Notif:          notifications.NewHandler(database, cfg),
-		Training:       trainings.NewHandler(database, cfg, hubInstance),
-		Absences:       absences.NewHandler(database, hubInstance),
-		Attendance:     attendance.NewHandler(database, hubInstance),
-		TrainingDiary:  diaryHandler,
-		Teams:          teams.NewHandler(database, hubInstance),
-		Venues:         venuesHandler,
-		Beitragssaetze: beitragssaetze.NewHandler(database, hubInstance),
-		Beitragslauf:   beitragslauf.NewHandler(database, hubInstance, cfg.BeitragslaufDir),
-		Stammvereine:   stammvereine.NewHandler(database, hubInstance),
-		ClubFunctions:  clubfunctions.NewHandler(database, hubInstance),
-		Calendar:       calendar.NewHandler(database),
-		Health:         health.NewHandler(database, cfg.DBPath, cfg.MetricsToken),
-		Videos:         videosHandler,
-		VideosTus:      videosTus,
-		MatchReports:   matchreports.NewHandler(database, hubInstance, cfg),
-		Scoreboard:     scoreboard.NewHandler(database, hubInstance),
+		Auth:            authH,
+		Config:          configHandler,
+		Members:         members.NewHandler(database, hubInstance),
+		WelcomeEmail:    members.NewWelcomeEmailHandler(database, m, cfg),
+		Duties:          duties.NewHandler(database, cfg, hubInstance),
+		Dashboard:       dashboardH,
+		DutyFairness:    dutyfairness.NewHandler(database),
+		Games:           games.NewHandler(database, cfg, hubInstance),
+		Kader:           kader.NewHandler(database, hubInstance),
+		PracticeGroups:  practicegroups.NewHandler(database, hubInstance),
+		Upload:          upload.NewHandler(database, cfg.UploadDir, cfg.JWTSecret, hubInstance),
+		Files:           files.NewHandler(database, cfg.FilesDir, cfg.JWTSecret).WithHub(hubInstance).WithQuota(int64(cfg.FilesUserQuotaMB) << 20),
+		Media:           media.NewHandler(database, cfg.MediaDir),
+		Carpool:         carpooling.NewHandler(database, cfg, hubInstance),
+		Chat:            chat.NewHandler(database, chatHub, cfg),
+		Notif:           notifications.NewHandler(database, cfg),
+		Training:        trainings.NewHandler(database, cfg, hubInstance),
+		Absences:        absences.NewHandler(database, hubInstance),
+		Attendance:      attendance.NewHandler(database, hubInstance),
+		TrainingDiary:   diaryHandler,
+		Teams:           teams.NewHandler(database, hubInstance),
+		Venues:          venuesHandler,
+		Beitragssaetze:  beitragssaetze.NewHandler(database, hubInstance),
+		Beitragslauf:    beitragslauf.NewHandler(database, hubInstance, cfg.BeitragslaufDir),
+		Stammvereine:    stammvereine.NewHandler(database, hubInstance),
+		ClubFunctions:   clubfunctions.NewHandler(database, hubInstance),
+		ChildProtection: childprotection.NewHandler(database, hubInstance),
+		Calendar:        calendar.NewHandler(database),
+		Health:          health.NewHandler(database, cfg.DBPath, cfg.MetricsToken),
+		Videos:          videosHandler,
+		VideosTus:       videosTus,
+		MatchReports:    matchreports.NewHandler(database, hubInstance, cfg),
+		Scoreboard:      scoreboard.NewHandler(database, hubInstance),
 		GameStats: gamestats.NewHandler(database, hubInstance, bwhv.NewClient(),
 			gamestats.NewReportStore(cfg.BwhvReportDir), cfg.BwhvOrgID).WithAnnouncer(gamestats.Announcer(database, cfg)),
 		Settings:            settings.NewHandler(database, settingsStore, hubInstance),
@@ -642,6 +644,7 @@ func runScheduler() {
 	defer database.Close()
 	scheduler.New(database, cfg, mailer.New(cfg.SMTP, cfg.BaseURL, cfg.ClubName, cfg.MailerDisabled)).
 		AddJob(gamestats.SchedulerJob(database, cfg)).
+		AddJob(childprotection.SchedulerJob(database)).
 		Run()
 	// notify.Send verschickt Mails im Hintergrund. Ohne Warten endete der
 	// Prozess vor dem Versand, obwohl notification_log die Meldung schon als

@@ -76,6 +76,7 @@ Danach Broadcast über den Hub ist nicht möglich (Cron-Prozess ohne Hub); die �
 - [Pflicht hängt nur an `member_club_functions`, nicht an `kader_staff`] → Eine mannschaftsgebundene Funktion wird immer auch in `member_club_functions` zugewiesen (Zuweisung vor Kader-Eintragung), daher reicht diese Tabelle. Das sichert ein Test.
 - [Löschjob läuft nicht, wenn der Scheduler-Cron ausfällt] → Der Heartbeat des Scheduler-Wrappers meldet das. Die Frist ist eine Obergrenze, ein späterer Lauf holt nach.
 - [Sensible Daten in Server-Backups] → wie bei geschlossenen Konten: Backups rotieren nach 14 Tagen, Hinweis in `10-deployment.md` ergänzen.
+- [Token wächst mit jedem Block] Der 19. Block brachte die umfangreichste Test-Persona auf 1029 Byte über die Faustregel 1024 in `TestToken_Groesse`. → Grenze auf 1280 angehoben (Token nur im Header/Speicher, Server-Limit 8 KB), Entscheidung des Nutzers; eine kompaktere Kodierung bleibt eine spätere Option.
 - [Funktionsbezeichnung statt Schlüssel in der Übersicht] → nur Anzeige, keine Prüfung, damit im Einklang mit „Blöcke statt Namen“.
 
 ## Migration Plan
