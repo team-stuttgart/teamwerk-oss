@@ -78,6 +78,7 @@ const navModules: NavModule[] = [
     items: [
       { to: '/nutzer', label: 'Nutzerverwaltung' },
       { to: '/mitglieder', label: 'Mitglieder' },
+      { to: '/kinderschutz', label: 'Kinderschutz' },
       { to: '/kader', label: 'Kader' },
       { to: '/uebungsgruppen', label: 'Übungsgruppen' },
       { to: '/diensttypen', label: 'Diensttypen' },

@@ -46,6 +46,7 @@ const ScoreboardPage = lazy(() => import('./pages/ScoreboardPage'))
 const MeinTeamPage = lazy(() => import('./pages/MeinTeamPage'))
 const AdminVenuesPage = lazy(() => import('./pages/AdminVenuesPage'))
 const ClubFunctionsPage = lazy(() => import('./pages/ClubFunctionsPage'))
+const KinderschutzPage = lazy(() => import('./pages/KinderschutzPage'))
 const ChatPage = lazy(() => import('./pages/ChatPage'))
 const MatchReportListPage = lazy(() => import('./pages/MatchReportListPage'))
 const MatchReportFormPage = lazy(() => import('./pages/MatchReportFormPage'))
@@ -164,6 +165,7 @@ export default function App() {
               <Route path="dienstplan-vorlagen" element={<NavRoute route="/dienstplan-vorlagen"><AdminDutyTemplatesPage /></NavRoute>} />
               <Route path="veranstaltungsorte" element={<NavRoute route="/veranstaltungsorte"><AdminVenuesPage /></NavRoute>} />
               <Route path="vereinsfunktionen" element={<NavRoute route="/vereinsfunktionen"><ClubFunctionsPage /></NavRoute>} />
+              <Route path="kinderschutz" element={<NavRoute route="/kinderschutz"><KinderschutzPage /></NavRoute>} />
               <Route path="wartung" element={<NavRoute route="/wartung"><WartungsmodusPage /></NavRoute>} />
               <Route path="protokoll" element={<NavRoute route="/protokoll"><AuditLogPage /></NavRoute>} />
             </Route>
