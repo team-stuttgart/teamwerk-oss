@@ -25,7 +25,7 @@
 ## Decisions
 
 ### D1 — Eigene Spalten statt `can_login`
-Migration `094_users_closed`: `closed_at DATETIME NULL`, `closed_by INTEGER NULL REFERENCES users(id) ON DELETE SET NULL`, `anonymization TEXT NOT NULL DEFAULT 'none' CHECK (anonymization IN ('none','pseudonym','anonym'))`, `pseudonym TEXT NULL` mit Partial-Unique-Index `WHERE pseudonym IS NOT NULL`. Alles per `ALTER TABLE ADD COLUMN`, kein Tabellen-Neubau. Das Vorgänger-Binary ignoriert die Spalten.
+Migration `095_users_closed`: `closed_at DATETIME NULL`, `closed_by INTEGER NULL REFERENCES users(id) ON DELETE SET NULL`, `anonymization TEXT NOT NULL DEFAULT 'none' CHECK (anonymization IN ('none','pseudonym','anonym'))`, `pseudonym TEXT NULL` mit Partial-Unique-Index `WHERE pseudonym IS NOT NULL`. Alles per `ALTER TABLE ADD COLUMN`, kein Tabellen-Neubau. Das Vorgänger-Binary ignoriert die Spalten.
 
 Beim Schließen setzt das System **zusätzlich** `can_login = 0`. Damit greifen sofort alle bestehenden Login-Abfragen (`… AND can_login = 1`), und E-Mail und Login-Name werden über die Partial-Indizes frei. Die Pfade, die `can_login` wieder auf `1` setzen (Passwort-Reset, Aktivierung in `UpdateUser`, Kinder-Konto-Aktivierung), bekommen zusätzlich `AND closed_at IS NULL` bzw. weisen ab. Alternative „nur `closed_at`“: dann müssten alle Login- und Unique-Pfade einzeln angepasst werden, und es bliebe ein Index-Neubau.
 
@@ -77,5 +77,5 @@ In der Nutzerverwaltung bekommt jede Zeile im `ActionMenu` den Eintrag „Konto 
 
 ## Migration Plan
 
-1. Migration `094`: Spalten, Index, Seed `konten_schliessen: write` für vereinsweite Funktionen mit `nutzer: write` (Muster `080`). Die Down-Migration entfernt Seed-Zeilen, Index und Spalten (`ALTER TABLE DROP COLUMN`, SQLite ≥ 3.35 in modernc vorhanden).
+1. Migration `095`: Spalten, Index, Seed `konten_schliessen: write` für vereinsweite Funktionen mit `nutzer: write` (Muster `080`). Die Down-Migration entfernt Seed-Zeilen, Index und Spalten (`ALTER TABLE DROP COLUMN`, SQLite ≥ 3.35 in modernc vorhanden).
 2. Ein Rollback des Binarys ohne Down-Migration ist unkritisch: Das Vorgänger-Binary ignoriert die Spalten und den unbekannten Block. Geschlossene Konten bleiben über `can_login = 0` gesperrt, wären dort aber über Passwort-Reset reaktivierbar. Das gehört in die Release-Notiz.

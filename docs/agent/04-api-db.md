@@ -38,7 +38,7 @@
 
 **SQLite-Verbindungen** (`internal/db/db.go`): WAL, `synchronous=NORMAL` (kein fsync je Commit; nur ein Stromausfall des Hosts kann die letzten Commits kosten), `cache_size` 8 MB und `temp_store=MEMORY` je Verbindung, 16 Verbindungen im Leerlauf. Die Gesamtzahl bleibt unbegrenzt, weil Abfragen in Zeilenschleifen eine zweite Verbindung brauchen. `_txlock=immediate`: jede Transaktion beginnt mit `BEGIN IMMEDIATE`, sonst scheitert eine lesend beginnende Schreib-Transaktion bei gleichzeitigem Schreiber sofort mit `SQLITE_BUSY_SNAPSHOT`.
 
-**iCal-Feed** (`internal/calendar`): reicht `feedPastDays` (365) Tage zurück, nach vorne unbegrenzt. Tests stellen die Uhr fest (`SetFeedClockForTest` in `main_test.go`), damit feste Testdaten nicht aus dem Fenster fallen.
+**iCal-Feed** (`internal/calendar`): reicht `feedPastDays` (365) Tage zurück, nach vorne unbegrenzt. Tests stellen die Uhr fest (`SetFeedClockForTest` in `main_test.go`), damit feste Testdaten nicht aus dem Fenster fallen. Jedes VEVENT trägt `SEQUENCE` aus `games.revision`/`training_sessions.revision` und `DTSTAMP`/`LAST-MODIFIED` aus `COALESCE(updated_at, created_at)`. Beide pflegen **Trigger** (Migration `094`, auch auf `game_lineup`), kein Go-Code. Baut eine spätere Migration `games`, `training_sessions` oder `game_lineup` neu auf (CREATE … / INSERT … SELECT / DROP / RENAME), muss sie die `*_kalender_revision`-Trigger neu anlegen, sonst sehen Kalender-Apps Änderungen wieder nicht (`TestFeed_NachtraeglichAufgestellt_ErhoehtSequence` fällt dann).
 
 ## Paginierung
 

@@ -25,7 +25,7 @@ Verlässt jemand den Verein oder braucht keinen Zugang mehr, gibt es heute nur d
 
 ## Impact
 
-- **DB:** Migration `094`: `users.closed_at`, `users.closed_by`, `users.anonymization` (`none|pseudonym|anonym`), `users.pseudonym`. Seed-Zeilen in `club_function_permissions`.
+- **DB:** Migration `095`: `users.closed_at`, `users.closed_by`, `users.anonymization` (`none|pseudonym|anonym`), `users.pseudonym`. Seed-Zeilen in `club_function_permissions`.
 - **Backend:** `internal/auth` (neue Handler, Login/Refresh/Reset/Einladung/Aktivierung sperren geschlossene Konten), `internal/rights/catalog.go`, `internal/policy` (Capability `close_users`), `internal/notify` (zentraler Ausschluss geschlossener Konten), `internal/chat` (Darstellung entfernter Nachrichten), Picker- und Empfänger-Abfragen, `internal/scheduler` (Mail-Erinnerungen), `internal/app/router.go`, Objektrechte- und Tier-Matrix, Broadcast `users`.
 - **Frontend:** Nutzerverwaltung (`UsersPage` o. ä.), Typen, Fehlertexte in `lib/errors.ts`, Chat-Darstellung unverändert (gelöschte Nachricht), Vereinsfunktionen-Seite zeigt den neuen Block automatisch über den Katalog.
 - **Berechtigungsmodell:** reine Block-Prüfung (`auth.RequireClubPermission(rights.KontenSchliessen, rights.Write)`), keine Funktionsnamen.

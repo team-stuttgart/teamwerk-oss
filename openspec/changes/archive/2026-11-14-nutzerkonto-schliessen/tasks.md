@@ -2,7 +2,7 @@
 
 ## 1. Schema und Rechte-Block
 
-- [x] 1.1 Migration `094_users_closed.up.sql`/`.down.sql` anlegen (vorher `ls internal/db/migrations/` prüfen: höchste Nummer ist `093`). Inhalt: `closed_at`, `closed_by`, `anonymization` (CHECK), `pseudonym` mit Partial-Unique-Index, Seed `konten_schliessen: write` für vereinsweite Funktionen mit `nutzer: write` (Muster `080`). Verifikation: `make migrate-up && make migrate-down && make migrate-up` lokal grün; Migrationstest in `internal/db` prüft den Seed (Funktion mit `nutzer: write` bekommt den Block, ohne bekommt sie ihn nicht).
+- [x] 1.1 Migration `095_users_closed.up.sql`/`.down.sql` anlegen (vorher `ls internal/db/migrations/` prüfen: höchste Nummer ist `094`). Inhalt: `closed_at`, `closed_by`, `anonymization` (CHECK), `pseudonym` mit Partial-Unique-Index, Seed `konten_schliessen: write` für vereinsweite Funktionen mit `nutzer: write` (Muster `080`). Verifikation: `make migrate-up && make migrate-down && make migrate-up` lokal grün; Migrationstest in `internal/db` prüft den Seed (Funktion mit `nutzer: write` bekommt den Block, ohne bekommt sie ihn nicht).
 - [x] 1.2 Block `KontenSchliessen` in `internal/rights/catalog.go` (`HasRead=false`, `TeamCapable=false`, `SensitiveFrom=Write`), Seed S1 in `rights.SeedGrant`/Testpersonas nachziehen. Spec `funktionsrechte`: Katalog-Liste. Verifikation: `go test ./internal/rights/... ./internal/clubfunctions/...`. Tests: `read`-Stufe → 400, Pflegefunktion ohne admin vergibt → 403, Mannschaftsfunktion verleiht nichts. `TestEveryBlockHasCheck` wird erst mit 2.4 grün.
 - [x] 1.3 Capability `close_users` in `internal/policy/rules.go` und `web/src` (Capability-Typ). Verifikation: Policy-Test „vorstand (Seed) hat `close_users`, trainer nicht“.
 

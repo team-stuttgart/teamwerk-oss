@@ -1,93 +1,92 @@
 package db_test
 
 import (
+	"database/sql"
 	"testing"
 
 	"github.com/golang-migrate/migrate/v4"
 )
 
-// TestMigration094_KontenSchliessen: jede vereinsweite Funktion mit nutzer:write
-// bekommt konten_schliessen:write; Funktionen ohne nutzer:write, mit nutzer
-// auf read und mannschaftsgebundene bekommen ihn nicht (Change
-// nutzerkonto-schliessen). Die Spalten haben die dokumentierten Defaults.
-func TestMigration094_KontenSchliessen(t *testing.T) {
+// TestMigration094_KalenderRevision: Bestand startet einmalig bei Revision 1
+// mit updated_at; Änderungen, die der Feed zeigt (Zeit, Aufstellung, Absage),
+// zählen hoch, Spalten außerhalb des Feeds und ein unverändertes UPDATE nicht.
+// Down entfernt Spalten und Trigger.
+func TestMigration094_KalenderRevision(t *testing.T) {
 	sqlDB, m := newMigrator(t)
 	if err := m.Migrate(93); err != nil && err != migrate.ErrNoChange {
 		t.Fatalf("migrate up to 93: %v", err)
 	}
 	if _, err := sqlDB.Exec(`
-		INSERT INTO club_functions (id, key, label, scope) VALUES
-			(100, 'sekretariat', 'Sekretariat', 'verein'),
-			(101, 'nur_lesen',   'Nur lesen',   'verein'),
-			(102, 'co_trainer',  'Co-Trainer',  'mannschaft');
-		INSERT INTO club_function_permissions (function_id, block, level) VALUES
-			(100, 'nutzer', 'write'),
-			(101, 'nutzer', 'read'),
-			(102, 'nutzer', 'write');
-		INSERT INTO users (id, email, password) VALUES (900, 'alt@test.local', 'x');
-	`); err != nil {
+		INSERT INTO seasons (id, name, start_date, end_date, is_active) VALUES (1, '26/27', '2026-07-01', '2027-06-30', 1);
+		INSERT INTO kader (id, season_id, kind, name) VALUES (1, 1, 'practice', 'Gruppe');
+		INSERT INTO games (id, season_id, opponent, date, time) VALUES (1, 1, 'TSV', '2026-10-11', '15:00');
+		INSERT INTO training_sessions (id, kader_id, season_id, date, start_time, end_time)
+			VALUES (1, 1, 1, '2026-10-12', '18:00', '19:30');
+		INSERT INTO members (id, first_name, last_name, status) VALUES (1, 'Max', 'Mustermann', 'aktiv');`); err != nil {
 		t.Fatalf("seed: %v", err)
 	}
-	if err := m.Migrate(94); err != nil && err != migrate.ErrNoChange {
+	if err := m.Migrate(94); err != nil {
 		t.Fatalf("migrate up to 94: %v", err)
 	}
-	has := func(fn int) bool {
+
+	gameRev := func() int { return queryInt(t, sqlDB, `SELECT revision FROM games WHERE id = 1`) }
+	exec := func(q string) {
 		t.Helper()
-		var n int
-		if err := sqlDB.QueryRow(`SELECT COUNT(*) FROM club_function_permissions
-			WHERE function_id = ? AND block = 'konten_schliessen' AND level = 'write'`, fn).Scan(&n); err != nil {
-			t.Fatalf("query: %v", err)
-		}
-		return n > 0
-	}
-	var vorstand int
-	if err := sqlDB.QueryRow(`SELECT id FROM club_functions WHERE key = 'vorstand'`).Scan(&vorstand); err != nil {
-		t.Fatalf("vorstand: %v", err)
-	}
-	for _, c := range []struct {
-		name string
-		fn   int
-		want bool
-	}{
-		{"vereinsweit nutzer:write", 100, true},
-		{"nutzer nur read", 101, false},
-		{"mannschaftsgebunden", 102, false},
-		{"Seed-Vorstand", vorstand, true},
-	} {
-		if got := has(c.fn); got != c.want {
-			t.Errorf("%s: konten_schliessen=%v, erwartet %v", c.name, got, c.want)
+		if _, err := sqlDB.Exec(q); err != nil {
+			t.Fatalf("%s: %v", q, err)
 		}
 	}
-	var closedAt, closedBy, pseudonym *string
-	var level string
-	if err := sqlDB.QueryRow(`SELECT closed_at, closed_by, anonymization, pseudonym FROM users WHERE id = 900`).
-		Scan(&closedAt, &closedBy, &level, &pseudonym); err != nil {
-		t.Fatalf("users: %v", err)
+
+	if got := gameRev(); got != 1 {
+		t.Errorf("Bestand: revision = %d, want 1", got)
 	}
-	if closedAt != nil || closedBy != nil || pseudonym != nil || level != "none" {
-		t.Errorf("bestehendes Konto muss offen bleiben: %v %v %q %v", closedAt, closedBy, level, pseudonym)
+	var updatedAt sql.NullString
+	if err := sqlDB.QueryRow(`SELECT updated_at FROM games WHERE id = 1`).Scan(&updatedAt); err != nil || !updatedAt.Valid {
+		t.Errorf("Bestand: updated_at = %v, err = %v, want gesetzt", updatedAt, err)
 	}
-	if _, err := sqlDB.Exec(`UPDATE users SET anonymization = 'bogus' WHERE id = 900`); err == nil {
-		t.Error("CHECK auf anonymization fehlt")
+
+	exec(`UPDATE games SET rsvp_default_players = 'confirmed', attendance_tracked = 1 WHERE id = 1`)
+	exec(`UPDATE games SET time = '15:00' WHERE id = 1`)
+	if got := gameRev(); got != 1 {
+		t.Errorf("Feed-fremde bzw. unveränderte Spalten: revision = %d, want 1", got)
 	}
-	// Das Kürzel ist eindeutig.
-	if _, err := sqlDB.Exec(`INSERT INTO users (id, email, password, pseudonym) VALUES (901, 'a@test.local', 'x', 'ABCD'), (902, 'b@test.local', 'x', 'ABCD')`); err == nil {
-		t.Error("Partial-Unique-Index auf pseudonym fehlt")
+
+	exec(`UPDATE games SET time = '16:00' WHERE id = 1`)
+	if got := gameRev(); got != 2 {
+		t.Errorf("Anwurf verschoben: revision = %d, want 2", got)
 	}
-	// Mehrere Konten ohne Kürzel sind erlaubt (NULL).
-	if _, err := sqlDB.Exec(`INSERT INTO users (id, email, password) VALUES (903, 'c@test.local', 'x'), (904, 'd@test.local', 'x')`); err != nil {
-		t.Errorf("NULL-Kürzel müssen mehrfach vorkommen dürfen: %v", err)
+	if err := sqlDB.QueryRow(`SELECT updated_at FROM games WHERE id = 1`).Scan(&updatedAt); err != nil || !updatedAt.Valid {
+		t.Errorf("Anwurf verschoben: updated_at = %v, err = %v, want gesetzt", updatedAt, err)
+	}
+
+	exec(`INSERT INTO game_lineup (game_id, member_id) VALUES (1, 1)`)
+	if got := gameRev(); got != 3 {
+		t.Errorf("aufgestellt: revision = %d, want 3", got)
+	}
+	exec(`DELETE FROM game_lineup WHERE game_id = 1`)
+	if got := gameRev(); got != 4 {
+		t.Errorf("aus der Aufstellung genommen: revision = %d, want 4", got)
+	}
+
+	exec(`UPDATE training_sessions SET attendance_tracked = 1 WHERE id = 1`)
+	if got := queryInt(t, sqlDB, `SELECT revision FROM training_sessions WHERE id = 1`); got != 1 {
+		t.Errorf("Training, Feed-fremde Spalte: revision = %d, want 1", got)
+	}
+	exec(`UPDATE training_sessions SET status = 'cancelled' WHERE id = 1`)
+	if got := queryInt(t, sqlDB, `SELECT revision FROM training_sessions WHERE id = 1`); got != 2 {
+		t.Errorf("Training abgesagt: revision = %d, want 2", got)
 	}
 
 	if err := m.Migrate(93); err != nil {
-		t.Fatalf("down to 93: %v", err)
+		t.Fatalf("migrate down to 93: %v", err)
 	}
-	var n int
-	sqlDB.QueryRow(`SELECT COUNT(*) FROM club_function_permissions WHERE block = 'konten_schliessen'`).Scan(&n)
-	if n != 0 {
-		t.Errorf("down muss die Seed-Zeilen entfernen, %d übrig", n)
+	for _, q := range []string{`SELECT revision FROM games`, `SELECT updated_at FROM training_sessions`} {
+		if _, err := sqlDB.Exec(q); err == nil {
+			t.Errorf("Down: %q läuft noch", q)
+		}
 	}
-	if err := m.Migrate(94); err != nil {
-		t.Fatalf("re-up to 94: %v", err)
+	if got := queryInt(t, sqlDB, `SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name LIKE '%kalender_revision%'`); got != 0 {
+		t.Errorf("Down: %d Trigger übrig, want 0", got)
 	}
+	exec(`INSERT INTO game_lineup (game_id, member_id) VALUES (1, 1)`)
 }
