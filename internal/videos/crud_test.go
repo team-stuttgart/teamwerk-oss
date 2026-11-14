@@ -626,3 +626,43 @@ func itoa(i int) string { return strconv.Itoa(i) }
 
 // rawDir returns {root}/raw, the directory that holds raw/{id}.mp4.
 func rawDir(root string) string { return filepath.Dir(RawPath(root, 0)) }
+
+// TestManage_MannschaftsfunktionMitVideosWriteOhneDienst: eine Mannschafts-
+// funktion mit videos: write verwaltet die Videos genau ihrer Mannschaft, ohne
+// Dienst-Zuweisung; Videos fremder Mannschaften bleiben tabu.
+func TestManage_MannschaftsfunktionMitVideosWriteOhneDienst(t *testing.T) {
+	db := testutil.NewDB(t)
+	h, _ := crudHandler(t, db)
+	srv := newCRUDServer(t, h)
+
+	season := testutil.CreateSeason(t, db, "2025/26")
+	teamA := testutil.CreateTeam(t, db, "Team A")
+	teamB := testutil.CreateTeam(t, db, "Team B")
+	kaderA := testutil.CreateKader(t, db, teamA, season)
+	uploader := testutil.CreateUser(t, db, "standard")
+	videoA := testutil.CreateVideo(t, db, teamA, season, uploader, "ready")
+	videoB := testutil.CreateVideo(t, db, teamB, season, uploader, "ready")
+
+	testutil.CreateTeamFunction(t, db, "videowart", map[string]string{"videos": "write"})
+	user := testutil.CreateUser(t, db, "standard")
+	m := testutil.CreateMember(t, db, user)
+	testutil.AddClubFunction(t, db, m, "videowart")
+	testutil.AddKaderStaff(t, db, kaderA, m, "videowart")
+	tok := testutil.DBToken(t, db, user)
+
+	res := patch(t, srv, "/api/videos/"+itoa(videoB), tok, map[string]any{"title": "x"})
+	res.Body.Close()
+	if res.StatusCode != http.StatusForbidden {
+		t.Errorf("fremde Mannschaft ändern: %d, erwartet 403", res.StatusCode)
+	}
+	res = patch(t, srv, "/api/videos/"+itoa(videoA), tok, map[string]any{"title": "x"})
+	res.Body.Close()
+	if res.StatusCode != http.StatusOK && res.StatusCode != http.StatusNoContent {
+		t.Errorf("eigene Mannschaft ändern: %d", res.StatusCode)
+	}
+	res = testutil.Do(t, srv, http.MethodDelete, "/api/videos/"+itoa(videoA), tok, nil)
+	res.Body.Close()
+	if res.StatusCode != http.StatusNoContent && res.StatusCode != http.StatusOK {
+		t.Errorf("eigene Mannschaft löschen: %d", res.StatusCode)
+	}
+}
