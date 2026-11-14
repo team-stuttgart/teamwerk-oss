@@ -112,3 +112,60 @@ func TestKaderStaff_Regeln(t *testing.T) {
 		t.Errorf("%d Zuordnungen trotz Ablehnung geschrieben", n)
 	}
 }
+
+// TestKaderTrainer_Regeln: ein Trainer trägt sich nicht selbst als Trainer ein
+// und bearbeitet, löscht oder ändert nur den eigenen Kader; admin darf sich
+// selbst eintragen.
+func TestKaderTrainer_Regeln(t *testing.T) {
+	db := testutil.NewDB(t)
+	season := testutil.CreateSeason(t, db, "2025/26")
+	kaderA := testutil.CreateKader(t, db, testutil.CreateTeam(t, db, "Team A"), season)
+	kaderB := testutil.CreateKader(t, db, testutil.CreateTeam(t, db, "Team B"), season)
+	trainer := testutil.CreateUser(t, db, "standard")
+	tm := testutil.CreateMember(t, db, trainer)
+	testutil.AddClubFunction(t, db, tm, "trainer")
+	testutil.AddKaderTrainer(t, db, kaderA, tm)
+	other := testutil.CreateMember(t, db, testutil.CreateUser(t, db, "standard"))
+	srv := prodserver.New(t, db)
+	tok := testutil.DBToken(t, db, trainer)
+
+	do := func(method string, kader int, path string, body any) int {
+		res := testutil.Do(t, srv, method, fmt.Sprintf("/api/kader/%d%s", kader, path), tok, body)
+		res.Body.Close()
+		return res.StatusCode
+	}
+	cases := []struct {
+		name   string
+		method string
+		kader  int
+		path   string
+		body   any
+		want   int
+	}{
+		{"Selbsteintrag als Trainer (eigener Kader)", http.MethodPut, kaderA, "", map[string]any{"trainers_add": []int{tm}}, http.StatusForbidden},
+		{"fremder Kader: Trainer eintragen", http.MethodPut, kaderB, "", map[string]any{"trainers_add": []int{other}}, http.StatusForbidden},
+		{"fremder Kader: löschen", http.MethodDelete, kaderB, "", nil, http.StatusForbidden},
+		{"fremder Kader: Spiele pro Saison", http.MethodPatch, kaderB, "/games-per-season", map[string]any{"games_per_season": 5}, http.StatusForbidden},
+		{"eigener Kader: anderen als Trainer eintragen", http.MethodPut, kaderA, "", map[string]any{"trainers_add": []int{other}}, http.StatusNoContent},
+	}
+	for _, c := range cases {
+		if got := do(c.method, c.kader, c.path, c.body); got != c.want {
+			t.Errorf("%s: %d, erwartet %d", c.name, got, c.want)
+		}
+	}
+	// admin darf sich selbst eintragen.
+	adminUser := testutil.CreateUser(t, db, "admin")
+	adminMember := testutil.CreateMember(t, db, adminUser)
+	res := testutil.Do(t, srv, http.MethodPut, fmt.Sprintf("/api/kader/%d", kaderA), testutil.DBToken(t, db, adminUser),
+		map[string]any{"trainers_add": []int{adminMember}})
+	res.Body.Close()
+	if res.StatusCode != http.StatusNoContent {
+		t.Errorf("admin trägt sich selbst ein: %d, erwartet 204", res.StatusCode)
+	}
+
+	var n int
+	db.QueryRow(`SELECT COUNT(*) FROM kader_trainers WHERE kader_id = ?`, kaderB).Scan(&n)
+	if n != 0 {
+		t.Errorf("%d Trainer trotz Ablehnung in fremdem Kader", n)
+	}
+}

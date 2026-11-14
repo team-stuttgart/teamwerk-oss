@@ -152,11 +152,6 @@ var todoFixtures = map[string]string{}
 // fremde Planungsdaten werden verändert oder gelöscht · niedrig = Wirkung auf
 // ein Kennzeichen ohne Personenbezug.
 var knownGaps = map[string]objGap{
-	// ── Kader (fremder Trainer schreibt auf fremden Kader) ───────────────
-	"PUT /api/kader/{id}":                    {http.StatusNoContent, "hoch — Befund Welle 2, offen: UpdateKader prüft nur das Tier (Vorstand/Trainer/sL). Ein fremder Trainer fügt Mitglieder und Trainer eines fremden Kaders hinzu oder entfernt sie; über kader_trainers verschafft er sich damit selbst Zugriff auf dessen Trainings, Anwesenheit und Videos."},
-	"DELETE /api/kader/{id}":                 {http.StatusNoContent, "hoch — Befund Welle 2, offen: DeleteKader prüft nur die Mitgliederzahl (409 bei besetztem Kader), nicht die Zugehörigkeit. Ein leerer fremder Kader — der Normalfall zu Saisonbeginn — lässt sich von jedem Trainer löschen."},
-	"PATCH /api/kader/{id}/games-per-season": {http.StatusNoContent, "mittel — Befund Welle 2, offen: kein Objekt-Check; die Spielzahl je Saison geht in die Dienst-Soll-Rechnung eines fremden Kaders ein."},
-
 	// ── Übungsgruppen (derselbe Befund wie Kader, seit uebungsgruppen-trainer-zugriff dasselbe Tier) ──
 	"PUT /api/practice-groups/{id}":    {http.StatusOK, "hoch — Befund Welle 2, offen (Übertrag von PUT /api/kader/{id}, seit uebungsgruppen-trainer-zugriff im selben Tier): Update prüft nur das Tier. Ein fremder Trainer benennt eine fremde Übungsgruppe um oder fügt ihr Mitglieder/Trainer hinzu."},
 	"DELETE /api/practice-groups/{id}": {http.StatusNoContent, "hoch — Befund Welle 2, offen (Übertrag von DELETE /api/kader/{id}): Delete prüft nur die Trainings-Zahl (409 bei belegter Gruppe), nicht die Zugehörigkeit. Eine leere fremde Übungsgruppe lässt sich von jedem Trainer löschen."},

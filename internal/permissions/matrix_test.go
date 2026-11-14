@@ -69,6 +69,11 @@ var exVorstandTrainer = map[string]int{
 	"medien": 403,
 }
 
+// Kader schreiben am Objekt (claims.CanInKader im Handler): vereinsweit
+// vorstand/sportliche_leitung, der Trainer nur in einem Kader, in dem er
+// eingetragen ist. Die Personas stehen in keinem Kader, also 403.
+var exKaderObjectWrite = exVorstandSL
+
 // Personenkreis (Seed): vorstand, sportliche_leitung — vereinsweites Recht
 // (RequireClubPermission) für Massenoperationen, die alle Mannschaften treffen;
 // der mannschaftsgebundene Trainer ist ausgeschlossen.
@@ -689,11 +694,11 @@ var matrix = []endpointCase{
 	{method: "GET", path: "/api/kader", expected: exVorstandTrainer},
 	{method: "POST", path: "/api/kader", expected: exVorstandTrainer},
 	{method: "GET", path: "/api/kader/{id}", expected: exVorstandTrainer},
-	{method: "PUT", path: "/api/kader/{id}", expected: exVorstandTrainer},
-	{method: "DELETE", path: "/api/kader/{id}", expected: exVorstandTrainer},
+	{method: "PUT", path: "/api/kader/{id}", expected: exKaderObjectWrite},
+	{method: "DELETE", path: "/api/kader/{id}", expected: exKaderObjectWrite},
 	{method: "GET", path: "/api/kader/{id}/member-suggestions", expected: exVorstandTrainer},
 	{method: "GET", path: "/api/kader/{id}/extended-member-suggestions", expected: exVorstandTrainer},
-	{method: "PATCH", path: "/api/kader/{id}/games-per-season", expected: exVorstandTrainer},
+	{method: "PATCH", path: "/api/kader/{id}/games-per-season", expected: exKaderObjectWrite},
 	{method: "POST", path: "/api/kader/copy-from-season", expected: exVorstandSL},
 	{method: "POST", path: "/api/kader/auto-assign", expected: exVorstandTrainer},
 	// Übungsgruppen (kader kind='practice', ohne teams-Zwilling) — seit
