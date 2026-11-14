@@ -50,20 +50,22 @@ func (h *Handler) RequireMaintainer(next http.Handler) http.Handler {
 
 // Function ist eine Vereinsfunktion in der Verwaltung.
 type Function struct {
-	ID                 int               `json:"id"`
-	Key                string            `json:"key"`
-	Label              string            `json:"label"`
-	Description        string            `json:"description"`
-	Scope              string            `json:"scope"`
-	ExternAllowed      bool              `json:"extern_allowed"`
-	LeadershipGroup    bool              `json:"leadership_group"`
-	ChatVisibleDefault bool              `json:"chat_visible_default"`
-	IsPlayer           bool              `json:"is_player"`
-	IsSystem           bool              `json:"is_system"`
-	SortOrder          int               `json:"sort_order"`
-	Archived           bool              `json:"archived"`
-	Permissions        map[string]string `json:"permissions"`
-	MemberCount        int               `json:"member_count"`
+	ID                 int    `json:"id"`
+	Key                string `json:"key"`
+	Label              string `json:"label"`
+	Description        string `json:"description"`
+	Scope              string `json:"scope"`
+	ExternAllowed      bool   `json:"extern_allowed"`
+	LeadershipGroup    bool   `json:"leadership_group"`
+	ChatVisibleDefault bool   `json:"chat_visible_default"`
+	IsPlayer           bool   `json:"is_player"`
+	// ChildProtectionRequired: Träger brauchen Kinderschutz-Nachweise.
+	ChildProtectionRequired bool              `json:"child_protection_required"`
+	IsSystem                bool              `json:"is_system"`
+	SortOrder               int               `json:"sort_order"`
+	Archived                bool              `json:"archived"`
+	Permissions             map[string]string `json:"permissions"`
+	MemberCount             int               `json:"member_count"`
 	// Own: der Aufrufer trägt die Funktion laut DB — ohne System-Rolle admin
 	// darf er sie nicht ändern (E6b).
 	Own bool `json:"own"`
@@ -107,17 +109,19 @@ func (h *Handler) load(ctx context.Context, id int) (Function, state, error) {
 	var f Function
 	err := h.db.QueryRowContext(ctx, `
 		SELECT id, key, label, description, scope, extern_allowed, leadership_group,
-		       chat_visible_default, is_player, is_system, sort_order, archived_at IS NOT NULL,
+		       chat_visible_default, is_player, child_protection_required, is_system, sort_order,
+		       archived_at IS NOT NULL,
 		       (SELECT COUNT(*) FROM member_club_functions WHERE function = club_functions.key)
 		FROM club_functions WHERE id = ?`, id).Scan(
 		&f.ID, &f.Key, &f.Label, &f.Description, &f.Scope, &f.ExternAllowed, &f.LeadershipGroup,
-		&f.ChatVisibleDefault, &f.IsPlayer, &f.IsSystem, &f.SortOrder, &f.Archived, &f.MemberCount)
+		&f.ChatVisibleDefault, &f.IsPlayer, &f.ChildProtectionRequired, &f.IsSystem, &f.SortOrder, &f.Archived, &f.MemberCount)
 	if err != nil {
 		return Function{}, state{}, err
 	}
 	st := state{Key: f.Key, Scope: f.Scope, ExternAllowed: f.ExternAllowed, Leadership: f.LeadershipGroup,
 		ChatVisibleDefault: f.ChatVisibleDefault, IsPlayer: f.IsPlayer, IsSystem: f.IsSystem,
-		Levels: map[rights.Block]rights.Level{}}
+		ChildProtection: f.ChildProtectionRequired,
+		Levels:          map[rights.Block]rights.Level{}}
 	rows, err := h.db.QueryContext(ctx, `SELECT block, level FROM club_function_permissions WHERE function_id = ?`, id)
 	if err != nil {
 		return Function{}, state{}, err
@@ -230,6 +234,7 @@ type input struct {
 	LeadershipGroup    *bool              `json:"leadership_group"`
 	ChatVisibleDefault *bool              `json:"chat_visible_default"`
 	IsPlayer           *bool              `json:"is_player"`
+	ChildProtection    *bool              `json:"child_protection_required"`
 	SortOrder          *int               `json:"sort_order"`
 	Permissions        *map[string]string `json:"permissions"`
 }
@@ -261,6 +266,9 @@ func (in input) apply(f Function, st state) (Function, state) {
 	}
 	if in.IsPlayer != nil {
 		next.IsPlayer = *in.IsPlayer
+	}
+	if in.ChildProtection != nil {
+		next.ChildProtection = *in.ChildProtection
 	}
 	if in.SortOrder != nil {
 		f.SortOrder = *in.SortOrder
@@ -383,10 +391,10 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	}
 	res, err := tx.ExecContext(r.Context(), `
 		INSERT INTO club_functions (key, label, description, scope, extern_allowed, leadership_group,
-		                            chat_visible_default, is_player, sort_order)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		                            chat_visible_default, is_player, child_protection_required, sort_order)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		key, f.Label, f.Description, after.Scope, after.ExternAllowed, after.Leadership,
-		after.ChatVisibleDefault, after.IsPlayer, f.SortOrder)
+		after.ChatVisibleDefault, after.IsPlayer, after.ChildProtection, f.SortOrder)
 	if err != nil {
 		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
 		return
@@ -464,11 +472,11 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	defer tx.Rollback() //nolint:errcheck // nach Commit wirkungslos
 	if _, err := tx.ExecContext(r.Context(), `
 		UPDATE club_functions SET label = ?, description = ?, scope = ?, extern_allowed = ?,
-		       leadership_group = ?, chat_visible_default = ?, is_player = ?, sort_order = ?,
-		       updated_at = CURRENT_TIMESTAMP
+		       leadership_group = ?, chat_visible_default = ?, is_player = ?,
+		       child_protection_required = ?, sort_order = ?, updated_at = CURRENT_TIMESTAMP
 		WHERE id = ?`,
 		next.Label, next.Description, after.Scope, after.ExternAllowed, after.Leadership,
-		after.ChatVisibleDefault, after.IsPlayer, next.SortOrder, f.ID); err != nil {
+		after.ChatVisibleDefault, after.IsPlayer, after.ChildProtection, next.SortOrder, f.ID); err != nil {
 		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
 		return
 	}

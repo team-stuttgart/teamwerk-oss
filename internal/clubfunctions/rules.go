@@ -28,6 +28,7 @@ type state struct {
 	Leadership         bool
 	ChatVisibleDefault bool
 	IsPlayer           bool
+	ChildProtection    bool
 	IsSystem           bool
 	Levels             map[rights.Block]rights.Level
 }
@@ -54,7 +55,7 @@ func checkEdit(admin bool, before, after state, actorHolds []string) error {
 	}
 	if before.Scope != after.Scope || before.ExternAllowed != after.ExternAllowed ||
 		before.Leadership != after.Leadership || before.ChatVisibleDefault != after.ChatVisibleDefault ||
-		before.IsPlayer != after.IsPlayer {
+		before.IsPlayer != after.IsPlayer || before.ChildProtection != after.ChildProtection {
 		return errProperties
 	}
 	for _, info := range rights.Catalog() {

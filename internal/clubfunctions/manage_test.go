@@ -91,7 +91,7 @@ func TestClubFunctions_List_AdminVorstand(t *testing.T) {
 			t.Fatalf("%s: %d", name, code)
 		}
 		fns := body["functions"].([]any)
-		if len(fns) != 7 || len(body["blocks"].([]any)) != 18 {
+		if len(fns) != 7 || len(body["blocks"].([]any)) != 19 {
 			t.Errorf("%s: %d Funktionen, %d Blöcke", name, len(fns), len(body["blocks"].([]any)))
 		}
 		for _, raw := range body["blocks"].([]any) {
@@ -421,5 +421,28 @@ func TestClubFunctions_LesestufeNutzerSpielberichte400(t *testing.T) {
 		if code != http.StatusBadRequest || body["error"] != "invalid_level" {
 			t.Errorf("%s: read: %d %v", block, code, body)
 		}
+	}
+}
+
+// Die Kinderschutz-Pflicht ist eine Eigenschaft: admin setzt sie, die
+// Pflegefunktion ohne admin nicht (Change kinderschutz-nachweise).
+func TestClubFunctions_KinderschutzPflicht(t *testing.T) {
+	e := newEnv(t)
+	_, admin := e.user("admin")
+	_, vorstand := e.user("standard", "vorstand")
+	path := fmt.Sprintf("/api/club-functions/%d", e.id("medien"))
+	if code, _ := e.do(http.MethodPut, path, vorstand, map[string]any{"child_protection_required": true}); code != http.StatusForbidden {
+		t.Fatalf("vorstand: %d, erwartet 403", code)
+	}
+	code, f := e.do(http.MethodPut, path, admin, map[string]any{"child_protection_required": true})
+	if code != http.StatusOK {
+		t.Fatalf("admin: %d", code)
+	}
+	if f["child_protection_required"] != true {
+		t.Errorf("Antwort ohne gesetzte Eigenschaft: %v", f["child_protection_required"])
+	}
+	var v int
+	if err := e.db.QueryRow(`SELECT child_protection_required FROM club_functions WHERE key = 'medien'`).Scan(&v); err != nil || v != 1 {
+		t.Errorf("DB: %d, %v", v, err)
 	}
 }
