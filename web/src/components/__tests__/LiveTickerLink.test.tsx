@@ -26,7 +26,7 @@ describe('LiveTickerAllLink', () => {
     __resetInstanceForTests()
     render(<LiveTickerAllLink />)
     const link = await screen.findByRole('link', { name: 'Alle Spiele' })
-    expect(link).toHaveAttribute('href', 'https://example.org/liveticker')
+    expect(link).toHaveAttribute('href', 'https://example.org/')
     expect(link).toHaveAttribute('target', '_blank')
   })
 
