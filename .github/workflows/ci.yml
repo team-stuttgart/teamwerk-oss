@@ -27,6 +27,7 @@ env:
   GO_VERSION: '1.26.11'
   NODE_VERSION: '22'
   PNPM_VERSION: '11.17.0'
+  GOVULNCHECK_VERSION: 'v1.9.0'
 
 jobs:
   # Pfadfilter nur für Pull Requests: ein Push auf main läuft IMMER vollständig (das
@@ -257,9 +258,11 @@ jobs:
           cache-dependency-path: tools/video-encoder/go.sum
 
       # Google-Chrome-apt-Quelle wie im web-test-Job vorher entfernen (Hash-Mismatch-Risiko).
+      # Erst ohne `apt-get update` (spart 20–45 s); nur wenn der Paketindex des Images
+      # veraltet ist und der Install scheitert, mit Update wiederholen.
       - run: |
           sudo rm -f /etc/apt/sources.list.d/google-chrome*
-          sudo apt-get update && sudo apt-get install -y ffmpeg
+          sudo apt-get install -y ffmpeg || { sudo apt-get update && sudo apt-get install -y ffmpeg; }
 
       - run: go vet ./internal/...
       - run: go test ./internal/...
@@ -291,10 +294,20 @@ jobs:
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
 
-      - run: go install golang.org/x/vuln/cmd/govulncheck@latest
-      - run: govulncheck ./...
+      # govulncheck als gecachte Binary (Key: Version + Go-Toolchain) statt jedes Mal zu
+      # kompilieren (lokal 12,6 s, auf Runnern mehr). Die Schwachstellen-Datenbank holt das
+      # Tool bei jedem Lauf frisch, die gepinnte Version ändert daran nichts.
+      - id: govulncheck-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/go/bin/govulncheck
+          key: govulncheck-${{ runner.os }}-${{ env.GOVULNCHECK_VERSION }}-${{ env.GO_VERSION }}
+      - if: steps.govulncheck-cache.outputs.cache-hit != 'true'
+        run: go install golang.org/x/vuln/cmd/govulncheck@${{ env.GOVULNCHECK_VERSION }}
+      - run: ~/go/bin/govulncheck ./...
 
-      - run: pnpm -C web install --frozen-lockfile
+      # pnpm audit liest nur Lockfile und package.json: ein `pnpm install` ist unnötig
+      # (lokal mit und ohne node_modules identisches Ergebnis).
       - run: pnpm -C web audit --audit-level=high
 
   # Läuft PARALLEL zu gate (kein needs). Playwright-Golden-Paths gegen die eingebettete
@@ -323,6 +336,15 @@ jobs:
           cache-dependency-path: web/pnpm-lock.yaml
 
       - run: pnpm -C web install --frozen-lockfile
+
+      # tsc-Stand des Frontend-Builds (make test-e2e baut noch einmal): derselbe Key wie im
+      # Job `web`, das den Cache schreibt. Lokal Build 20,8 s kalt -> 4,5 s warm.
+      - uses: actions/cache/restore@v6
+        with:
+          path: web/node_modules/.cache
+          key: web-check-${{ runner.os }}-${{ hashFiles('web/pnpm-lock.yaml', 'web/eslint.config.js', 'web/tsconfig.json') }}-${{ github.sha }}
+          restore-keys: |
+            web-check-${{ runner.os }}-${{ hashFiles('web/pnpm-lock.yaml', 'web/eslint.config.js', 'web/tsconfig.json') }}-
 
       # Chromium-Binary aus dem Cache (Key an das Lockfile / die @playwright/test-Version
       # gebunden, damit ein Upgrade den Cache invalidiert). Spart ~200 MB ab dem 2. Lauf.
