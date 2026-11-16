@@ -7,10 +7,13 @@ import { CARD } from '../../lib/buttonStyles'
 // Die Palette sind die brand-Tokens aus dem @theme-Block in index.css als
 // CSS-Variablen, damit sie einer Instanz-theme.css folgen. Sie gehen als
 // Inline-Style an die SVG-Elemente (je Mannschaft wechselnd, deshalb keine
-// zur Bauzeit erzeugbare Klasse).
+// zur Bauzeit erzeugbare Klasse). Acht Farbtöne mit deutlichem Abstand
+// (kein zweites Blau neben `blue`, kein helles Gelb); aufeinanderfolgende
+// Einträge unterscheiden sich stark, weil Nachbarn im Diagramm oft dicht liegen.
 const COLORS = [
-  'var(--color-brand-ink)', 'var(--color-brand-blue)', 'var(--color-brand-green)',
-  'var(--color-brand-danger)', 'var(--color-brand-info)', 'var(--color-brand-text-subtle)',
+  'var(--color-brand-ink)', 'var(--color-brand-danger)', 'var(--color-brand-green)',
+  'var(--color-brand-warning)', 'var(--color-brand-blue)', 'var(--color-brand-accent)',
+  'var(--color-brand-medal-bronze)', 'var(--color-brand-text-muted)',
 ]
 // brand-border-subtle (Gitterlinien) und brand-text-muted (Achsenbeschriftung).
 const GRID = 'var(--color-brand-border-subtle)'
@@ -18,7 +21,13 @@ const AXIS_TEXT = 'var(--color-brand-text-muted)'
 
 // Bei mehr Mannschaften als Farben wird rotiert — und zusätzlich die
 // Strichführung variiert, damit die Zuordnung ohne Farbsehen möglich bleibt.
-const DASHES = ['', '6 3', '2 3']
+// Linie und Legende ziehen ihren Stil aus derselben Funktion, sonst fehlt der
+// Legende die Strichführung, an der man die Linie erkennt.
+const DASHES = ['', '8 4', '2 3']
+
+function seriesStyle(index: number): { color: string; dash: string } {
+  return { color: COLORS[index % COLORS.length], dash: DASHES[Math.floor(index / COLORS.length) % DASHES.length] }
+}
 
 // Feste Pixelmaße statt viewBox-Skalierung: der Zeilenabstand entspricht einer
 // Tabellenzeile (px-2 py-2 text-sm ≈ 36 px, siehe Spielmatrix), der
@@ -43,6 +52,11 @@ export default function StandingsChart({
   days, ownTeams, onTeamClick,
 }: { days: ProgressionDay[]; ownTeams: string[]; onTeamClick?: (team: string) => void }) {
   const [hover, setHover] = useState<string | null>(null)
+  // Per Klick oder Tippen gewählte Mannschaft (Touch kennt kein Hover); ein
+  // zweiter Klick auf dieselbe Mannschaft oder ein Klick ins Leere hebt sie auf.
+  const [selected, setSelected] = useState<string | null>(null)
+  const toggle = (team: string) => setSelected((cur) => (cur === team ? null : team))
+  const active = selected ?? hover
 
   if (days.length === 0) {
     return (
@@ -71,6 +85,8 @@ export default function StandingsChart({
           role="img"
           aria-label="Platzierungsverlauf über die Spieltage, beste Platzierung oben"
         >
+          {/* Fläche hinter allem: ein Klick ins Leere hebt die Auswahl auf. */}
+          <rect x={0} y={0} width={W} height={H} fill="transparent" onClick={() => setSelected(null)} />
           {Array.from({ length: maxRank }, (_, i) => i + 1).map((rank) => (
             <g key={rank}>
               <line
@@ -88,18 +104,19 @@ export default function StandingsChart({
               {kurzDatum(d.date)}
             </text>
           ))}
-          {teams.map((team, ti) => {
+          {teams.map((team, ti) => ({ team, ti })).sort((a, b) => Number(a.team === selected) - Number(b.team === selected)).map(({ team, ti }) => {
             const own = isOwnTeam(ownTeams, team)
             const punkte = verlaufPunkte(days, team)
             if (punkte.length === 0) return null
-            const color = COLORS[ti % COLORS.length]
-            const faded = hover !== null && hover !== team && !own
+            const { color, dash } = seriesStyle(ti)
+            const isSel = selected === team
+            const faded = active !== null && active !== team && !own
             // Die eigene Linie trägt die doppelte Strichstärke — dieselbe
             // Auszeichnung wie die Zeilenmarkierung in den Tabellen, nur in
             // der Form, die eine Grafik dafür hat.
-            const width = own ? 4 : hover === team ? 3 : 1.5
+            const width = isSel ? 5 : own ? 4 : active === team ? 3.5 : 2
             return (
-              <g key={team} data-team={team} data-own={own || undefined} opacity={faded ? 0.25 : 1}>
+              <g key={team} data-team={team} data-own={own || undefined} data-selected={isSel || undefined} opacity={faded ? 0.25 : 1}>
                 {/* Die Linie läuft durch jeden Spieltag (auch spielfrei), die
                     Kreise markieren nur Tage mit eigenem Spiel. Eine Polyline
                     aus einem Punkt zeichnet nichts. */}
@@ -108,9 +125,27 @@ export default function StandingsChart({
                     points={punkte.map((p) => `${x(p.day)},${y(p.rank)}`).join(' ')}
                     fill="none"
                     style={{ stroke: color }}
-                    strokeDasharray={DASHES[Math.floor(ti / COLORS.length) % DASHES.length]}
+                    strokeDasharray={dash}
                     strokeWidth={width}
                     strokeLinejoin="round"
+                    pointerEvents="none"
+                  />
+                )}
+                {/* Breite, unsichtbare Trefferfläche: eine 2 px dünne Linie trifft
+                    kein Finger. */}
+                {punkte.length > 1 && (
+                  <path
+                    data-hit
+                    d={punkte.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(p.day)},${y(p.rank)}`).join(' ')}
+                    fill="none"
+                    stroke="transparent"
+                    strokeWidth={18}
+                    strokeLinejoin="round"
+                    pointerEvents="stroke"
+                    className="cursor-pointer"
+                    onClick={() => toggle(team)}
+                    onMouseEnter={() => setHover(team)}
+                    onMouseLeave={() => setHover(null)}
                   />
                 )}
                 {punkte.filter((p) => p.played).map((p) => (
@@ -120,12 +155,27 @@ export default function StandingsChart({
                     cy={y(p.rank)}
                     r={own ? 4.5 : 3.5}
                     style={{ fill: color }}
+                    className="cursor-pointer"
+                    onClick={() => toggle(team)}
                     onMouseEnter={() => setHover(team)}
                     onMouseLeave={() => setHover(null)}
                   >
                     <title>{`${team} · ${kurzDatum(days[p.day].date)} · Platz ${p.rank}`}</title>
                   </circle>
                 ))}
+                {isSel && (
+                  <text
+                    data-label
+                    x={x(punkte[punkte.length - 1].day)}
+                    y={y(punkte[punkte.length - 1].rank) - 9}
+                    textAnchor="end"
+                    className="text-[11px] font-semibold"
+                    style={{ fill: color, stroke: 'var(--color-brand-white)', strokeWidth: 3, paintOrder: 'stroke' }}
+                    pointerEvents="none"
+                  >
+                    {team}
+                  </text>
+                )}
               </g>
             )
           })}
@@ -139,22 +189,26 @@ export default function StandingsChart({
               key={team}
               onMouseEnter={() => setHover(team)}
               onMouseLeave={() => setHover(null)}
+              onClick={() => toggle(team)}
               aria-current={own || undefined}
-              className={`inline-flex items-center gap-1 text-xs cursor-default ${
-                own ? 'bg-brand-table-select font-semibold px-1 rounded-sm' : 'text-brand-text-muted'
+              data-selected={selected === team || undefined}
+              className={`inline-flex items-center gap-1 text-xs cursor-pointer px-1 rounded-sm ${
+                selected === team ? 'bg-brand-table-select font-semibold text-brand-text ring-1 ring-brand-ink'
+                  : own ? 'bg-brand-table-select font-semibold' : 'text-brand-text-muted'
               }`}
             >
-              <span
-                className="inline-block w-4 h-0.5 shrink-0"
-                style={{ backgroundColor: COLORS[ti % COLORS.length] }}
-                aria-hidden="true"
-              />
+              <LegendSwatch index={ti} own={own} />
               {onTeamClick ? (
                 <button
                   type="button"
-                  onClick={() => onTeamClick(team)}
+                  // Erster Tipp wählt die Mannschaft (auf Touch gibt es kein Hover),
+                  // der Tipp auf den Namen einer gewählten öffnet die Spielerübersicht.
+                  onClick={(ev) => {
+                    if (selected === team) onTeamClick(team)
+                    else { ev.stopPropagation(); setSelected(team) }
+                  }}
                   className="hover:underline"
-                  title="Spielerübersicht dieser Mannschaft"
+                  title="Mannschaft hervorheben; erneut tippen: Spielerübersicht"
                 >
                   {team}
                 </button>
@@ -164,6 +218,16 @@ export default function StandingsChart({
         })}
       </ul>
     </div>
+  )
+}
+
+/** Muster der Linie im Diagramm (Farbe und Strichführung) als kurzes Linienstück. */
+function LegendSwatch({ index, own }: { index: number; own: boolean }) {
+  const { color, dash } = seriesStyle(index)
+  return (
+    <svg width="28" height="8" viewBox="0 0 28 8" className="shrink-0" aria-hidden="true" data-legend-swatch>
+      <line x1="1" x2="27" y1="4" y2="4" style={{ stroke: color }} strokeWidth={own ? 4 : 2} strokeDasharray={dash} />
+    </svg>
   )
 }
 
