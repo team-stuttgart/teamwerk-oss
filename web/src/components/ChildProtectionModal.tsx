@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { AlertTriangle, Trash2, X } from 'lucide-react'
+import { Trash2, X } from 'lucide-react'
 import { api } from '../lib/api'
 import { errorMessage } from '../lib/errors'
 import { useEscapeKey } from '../lib/useEscapeKey'
@@ -9,8 +9,8 @@ import { MODAL_TITLE, SUBSECTION_TITLE } from '../lib/typography'
 import { Button, Field, Input, Select } from './ui'
 import ChildProtectionStatus from './ChildProtectionStatus'
 import {
-  KINDS, KIND_LABEL, formatDay, issuedTooEarly,
-  type ChildProtectionKind, type MemberChildProtection,
+  KINDS, KIND_LABEL, PRESENTED_ONLY, formatMonth,
+  type ChildProtectionKind, type ChildProtectionRecord, type MemberChildProtection,
 } from '../lib/childProtection'
 
 interface Props {
@@ -19,10 +19,15 @@ interface Props {
   onClose: () => void
 }
 
-function todayISO(): string {
+function thisMonth(): string {
   const d = new Date()
-  const p = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}
+
+/** Eintrag im Verlauf: nur so genau, wie es erfasst wird (Monat bzw. „vorgelegt“). */
+function recordLabel(r: ChildProtectionRecord): string {
+  if (PRESENTED_ONLY.includes(r.kind)) return `${KIND_LABEL[r.kind]} · vorgelegt`
+  return `${KIND_LABEL[r.kind]} · ${r.kind === 'fuehrungszeugnis' ? 'ausgestellt' : 'absolviert'} ${formatMonth(r.issued_on ?? r.done_on)}`
 }
 
 /** Verlauf und Erfassung der Kinderschutz-Nachweise einer Person. */
@@ -30,9 +35,8 @@ export default function ChildProtectionModal({ memberId, canWrite, onClose }: Pr
   const [data, setData] = useState<MemberChildProtection | null>(null)
   const [loadError, setLoadError] = useState('')
   const [kind, setKind] = useState<ChildProtectionKind>('ehrenkodex')
-  const [doneOn, setDoneOn] = useState(todayISO())
-  const [issuedOn, setIssuedOn] = useState('')
-  const [noEntry, setNoEntry] = useState(false)
+  const [month, setMonth] = useState(thisMonth())
+    const [noEntry, setNoEntry] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   useEscapeKey(onClose)
@@ -45,6 +49,7 @@ export default function ChildProtectionModal({ memberId, canWrite, onClose }: Pr
   useLiveUpdates(event => { if (event === 'child-protection') load() })
 
   const isFZ = kind === 'fuehrungszeugnis'
+  const presentedOnly = PRESENTED_ONLY.includes(kind)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -52,10 +57,10 @@ export default function ChildProtectionModal({ memberId, canWrite, onClose }: Pr
     setBusy(true)
     setError('')
     try {
-      await api.post(`/members/${memberId}/child-protection`, isFZ
-        ? { kind, done_on: doneOn, issued_on: issuedOn, no_relevant_entry: noEntry }
-        : { kind, done_on: doneOn })
-      setIssuedOn('')
+      await api.post(`/members/${memberId}/child-protection`,
+        presentedOnly ? { kind }
+          : isFZ ? { kind, issued_on: month, no_relevant_entry: noEntry }
+            : { kind, done_on: month })
       setNoEntry(false)
       await load()
     } catch (err) {
@@ -110,20 +115,16 @@ export default function ChildProtectionModal({ memberId, canWrite, onClose }: Pr
                     {(data.records ?? []).map(r => (
                       <li key={r.id} className="py-2 flex items-start justify-between gap-3">
                         <div className="text-sm text-brand-text">
-                          <div>
-                            {KIND_LABEL[r.kind]} · {r.kind === 'fuehrungszeugnis' ? 'eingesehen' : 'vom'} {formatDay(r.done_on)}
-                          </div>
-                          {r.kind === 'fuehrungszeugnis' && r.issued_on && (
-                            <div className="text-xs text-brand-text-muted">
-                              ausgestellt {formatDay(r.issued_on)}, kein einschlägiger Eintrag
-                            </div>
+                          <div>{recordLabel(r)}</div>
+                          {r.kind === 'fuehrungszeugnis' && (
+                            <div className="text-xs text-brand-text-muted">kein einschlägiger Eintrag</div>
                           )}
                           {r.recorded_by_name && (
                             <div className="text-xs text-brand-text-muted">erfasst von {r.recorded_by_name}</div>
                           )}
                         </div>
                         {canWrite && (
-                          <Button variant="smallDanger" onClick={() => remove(r.id)} aria-label={`${KIND_LABEL[r.kind]} vom ${formatDay(r.done_on)} löschen`}>
+                          <Button variant="smallDanger" onClick={() => remove(r.id)} aria-label={`${recordLabel(r)} löschen`}>
                             <Trash2 className="w-4 h-4" />
                           </Button>
                         )}
@@ -141,32 +142,25 @@ export default function ChildProtectionModal({ memberId, canWrite, onClose }: Pr
                       {KINDS.map(k => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
                     </Select>
                   </Field>
-                  <Field id="cp-done" label={isFZ ? 'Eingesehen am' : 'Datum'}>
-                    <Input id="cp-done" type="date" required max={todayISO()} value={doneOn} onChange={e => setDoneOn(e.target.value)} />
-                  </Field>
+                  {presentedOnly ? (
+                    <p className="text-sm text-brand-text-muted">Wird als vorgelegt vermerkt, ohne Datum.</p>
+                  ) : (
+                    <Field id="cp-month" label={isFZ ? 'Ausgestellt im' : 'Absolviert im'}>
+                      <Input id="cp-month" type="month" required max={thisMonth()} value={month} onChange={e => setMonth(e.target.value)} />
+                    </Field>
+                  )}
                   {isFZ && (
-                    <>
-                      <Field id="cp-issued" label="Ausgestellt am">
-                        <Input id="cp-issued" type="date" required max={doneOn} value={issuedOn} onChange={e => setIssuedOn(e.target.value)} />
-                      </Field>
-                      {issuedTooEarly(issuedOn, doneOn) && (
-                        <div className="p-3 bg-brand-info/10 border border-brand-info/30 rounded-lg text-sm text-brand-text flex gap-2">
-                          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-                          <span>Das Zeugnis war bei der Einsichtnahme älter als drei Monate.</span>
-                        </div>
-                      )}
-                      <label className="flex items-start gap-2 text-sm text-brand-text">
-                        <input type="checkbox" checked={noEntry} onChange={e => setNoEntry(e.target.checked)} className="mt-0.5" />
-                        <span>Kein einschlägiger Eintrag (§ 72a SGB VIII). Eine Kopie wird nicht gespeichert.</span>
-                      </label>
-                    </>
+                    <label className="flex items-start gap-2 text-sm text-brand-text">
+                      <input type="checkbox" checked={noEntry} onChange={e => setNoEntry(e.target.checked)} className="mt-0.5" />
+                      <span>Kein einschlägiger Eintrag (§ 72a SGB VIII). Eine Kopie und das Datum der Einsichtnahme werden nicht gespeichert.</span>
+                    </label>
                   )}
                   {error && (
                     <div className="p-3 bg-brand-danger-light border border-brand-danger/30 rounded-lg text-sm text-brand-danger">{error}</div>
                   )}
                   <div className="flex justify-end gap-2">
                     <Button variant="secondary" onClick={onClose}>Schließen</Button>
-                    <Button type="submit" disabled={busy || (isFZ && (!issuedOn || !noEntry))}>Speichern</Button>
+                    <Button type="submit" disabled={busy || (!presentedOnly && !month) || (isFZ && !noEntry)}>Speichern</Button>
                   </div>
                 </form>
               )}

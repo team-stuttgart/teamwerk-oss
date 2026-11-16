@@ -62,13 +62,15 @@ export function formatDay(iso?: string): string {
   return d && m && y ? `${d}.${m}.${y}` : iso
 }
 
-/** Ausstellung mehr als drei Monate vor der Einsichtnahme (nur Hinweis, keine Sperre). */
-export function issuedTooEarly(issuedOn: string, doneOn: string): boolean {
-  if (!issuedOn || !doneOn) return false
-  const limit = new Date(doneOn + 'T12:00:00')
-  limit.setMonth(limit.getMonth() - 3)
-  return new Date(issuedOn + 'T12:00:00') < limit
+/** "2026-09-01" → "09/2026"; leer bleibt leer. */
+export function formatMonth(iso?: string): string {
+  if (!iso) return ''
+  const [y, m] = iso.slice(0, 7).split('-')
+  return m && y ? `${m}/${y}` : iso
 }
+
+/** Arten, die nur als „vorgelegt“ vermerkt werden (ohne Datum). */
+export const PRESENTED_ONLY: ChildProtectionKind[] = ['ehrenkodex', 'selbstverpflichtung']
 
 export function itemFor(items: ChildProtectionItem[], kind: ChildProtectionKind): ChildProtectionItem {
   return items.find(i => i.kind === kind) ?? { kind, status: 'missing' }

@@ -68,7 +68,8 @@ type Record struct {
 }
 
 // baseDate ist das Datum, ab dem die Gültigkeit zählt: beim Führungszeugnis
-// die Ausstellung, sonst das Datum des Nachweises.
+// die Ausstellung, sonst das Datum des Nachweises. Bei Führungszeugnis und
+// Schulung ist es der Monatserste (gespeichert wird nur der Monat).
 func (r Record) baseDate() string {
 	if r.Kind == Fuehrungszeugnis && r.IssuedOn != "" {
 		return r.IssuedOn

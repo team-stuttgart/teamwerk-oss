@@ -176,25 +176,44 @@ type NewRecord struct {
 	NoRelevantEntry bool   `json:"no_relevant_entry"`
 }
 
-// validate prüft die Eingabe gegen heute.
-func (n NewRecord) validate(now time.Time) error {
-	if !n.Kind.Valid() {
-		return errValidation
+// monthStart normalisiert "2006-01" oder "2006-01-02" auf den Monatsersten.
+func monthStart(s string) (string, error) {
+	layout := dateLayout
+	if len(s) == len("2006-01") {
+		layout = "2006-01"
 	}
-	done, err := time.Parse(dateLayout, n.DoneOn)
+	t, err := time.Parse(layout, s)
 	if err != nil {
-		return errValidation
+		return "", errValidation
 	}
-	day := now.Format(dateLayout)
-	if n.DoneOn > day {
-		return errValidation
+	return t.Format("2006-01") + "-01", nil
+}
+
+// normalize prüft die Eingabe gegen heute und liefert die zu speichernden
+// Werte (§ 72a Abs. 5 SGB VIII: nur das Nötige):
+//   - Ehrenkodex, Selbstverpflichtung: nur „vorgelegt“, done_on = heute.
+//   - Schulung: done_on = Monatserster des angegebenen Monats.
+//   - Führungszeugnis: issued_on = Monatserster, kein Datum der Einsichtnahme
+//     (done_on = issued_on), „kein einschlägiger Eintrag“ ist Pflicht.
+//
+// Ein Monat in der Zukunft ist ungültig.
+func (n NewRecord) normalize(now time.Time) (doneOn string, issuedOn any, err error) {
+	thisMonth := now.Format("2006-01") + "-01"
+	switch n.Kind {
+	case Ehrenkodex, Selbstverpflichtung:
+		return now.Format(dateLayout), nil, nil
+	case Schulung:
+		m, err := monthStart(n.DoneOn)
+		if err != nil || m > thisMonth {
+			return "", nil, errValidation
+		}
+		return m, nil, nil
+	case Fuehrungszeugnis:
+		m, err := monthStart(n.IssuedOn)
+		if err != nil || m > thisMonth || !n.NoRelevantEntry {
+			return "", nil, errValidation
+		}
+		return m, m, nil
 	}
-	if n.Kind != Fuehrungszeugnis {
-		return nil
-	}
-	issued, err := time.Parse(dateLayout, n.IssuedOn)
-	if err != nil || !n.NoRelevantEntry || issued.After(done) {
-		return errValidation
-	}
-	return nil
+	return "", nil, errValidation
 }

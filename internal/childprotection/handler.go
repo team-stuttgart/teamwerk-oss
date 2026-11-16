@@ -202,18 +202,15 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, http.StatusBadRequest, httpx.CodeInvalidBody, nil)
 		return
 	}
-	if err := in.validate(today()); err != nil {
+	doneOn, issued, err := in.normalize(today())
+	if err != nil {
 		httpx.WriteError(w, r, http.StatusBadRequest, httpx.CodeValidation, nil)
 		return
-	}
-	var issued any
-	if in.Kind == Fuehrungszeugnis {
-		issued = in.IssuedOn
 	}
 	res, err := h.db.ExecContext(r.Context(), `
 		INSERT INTO child_protection_records (member_id, kind, done_on, issued_on, no_relevant_entry, recorded_by)
 		VALUES (?, ?, ?, ?, ?, ?)`,
-		id, string(in.Kind), in.DoneOn, issued, in.Kind == Fuehrungszeugnis && in.NoRelevantEntry, claims.UserID)
+		id, string(in.Kind), doneOn, issued, in.Kind == Fuehrungszeugnis && in.NoRelevantEntry, claims.UserID)
 	if err != nil {
 		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
 		return
