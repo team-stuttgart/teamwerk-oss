@@ -11,8 +11,9 @@ import (
 const jobMarkerKey = "kinderschutz_loeschlauf"
 
 // RetentionMonths: so lange nach der letzten Pflicht bleiben Angaben zum
-// Führungszeugnis erhalten (§ 72a Abs. 5 SGB VIII).
-const RetentionMonths = 6
+// Führungszeugnis höchstens erhalten (§ 72a Abs. 5 SGB VIII: drei Monate
+// nach Ende der Tätigkeit). Gesetzliches Maximum, nicht einstellbar.
+const RetentionMonths = 3
 
 // SchedulerJob liefert den Tick-Job für Scheduler.AddJob. Er läuft bei jedem
 // Tick, arbeitet aber höchstens einmal je Kalendertag.

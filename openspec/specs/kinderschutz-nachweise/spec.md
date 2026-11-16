@@ -109,10 +109,10 @@ Je Nachweisart SHALL eine Gültigkeit in ganzen Monaten einstellbar sein (0 = un
 - **THEN** zeigt das Profil keine Kinderschutz-Karte
 
 ### Requirement: Löschfrist für Führungszeugnis-Angaben
-Das System SHALL je Mitglied festhalten, wann es zuletzt nachweispflichtig war. Ein täglicher Scheduler-Lauf SHALL alle Führungszeugnis-Einträge eines Mitglieds löschen, das seit mehr als sechs Monaten nicht mehr nachweispflichtig ist. Für ein Mitglied mit Führungszeugnis-Einträgen, das nie als pflichtig erfasst wurde, SHALL die Frist mit dem ersten Lauf beginnen. Andere Nachweisarten SHALL davon unberührt bleiben.
+Das System SHALL je Mitglied festhalten, wann es zuletzt nachweispflichtig war. Ein täglicher Scheduler-Lauf SHALL alle Führungszeugnis-Einträge eines Mitglieds löschen, das seit mehr als drei Monaten nicht mehr (§ 72a Abs. 5 SGB VIII; fest, nicht einstellbar) nachweispflichtig ist. Für ein Mitglied mit Führungszeugnis-Einträgen, das nie als pflichtig erfasst wurde, SHALL die Frist mit dem ersten Lauf beginnen. Andere Nachweisarten SHALL davon unberührt bleiben.
 
 #### Scenario: Funktion abgegeben
-- **WHEN** ein Trainer seine pflichtige Funktion abgibt und der Lauf sechs Monate und einen Tag später läuft
+- **WHEN** ein Trainer seine pflichtige Funktion abgibt und der Lauf drei Monate und einen Tag später läuft
 - **THEN** sind seine Führungszeugnis-Einträge gelöscht, Ehrenkodex, Selbstverpflichtung und Schulung bestehen weiter
 
 #### Scenario: Weiter pflichtig
@@ -120,5 +120,5 @@ Das System SHALL je Mitglied festhalten, wann es zuletzt nachweispflichtig war. 
 - **THEN** bleiben seine Führungszeugnis-Einträge unabhängig von ihrem Alter erhalten
 
 #### Scenario: Innerhalb der Frist wieder pflichtig
-- **WHEN** ein Mitglied nach vier Monaten ohne pflichtige Funktion wieder eine bekommt
+- **WHEN** ein Mitglied nach zwei Monaten ohne pflichtige Funktion wieder eine bekommt
 - **THEN** bleiben seine Führungszeugnis-Einträge erhalten und die Frist beginnt neu, sobald es die Funktion wieder abgibt

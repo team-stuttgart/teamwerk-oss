@@ -47,7 +47,7 @@ func dropFunction(t *testing.T, db *sql.DB, member int) {
 	}
 }
 
-// Funktion abgegeben: nach sechs Monaten und einem Tag ist das
+// Funktion abgegeben: nach drei Monaten und einem Tag ist das
 // Führungszeugnis gelöscht, die anderen Nachweise bleiben.
 func TestRetention_FunktionAbgegeben(t *testing.T) {
 	db := testutil.NewDB(t)
@@ -57,11 +57,11 @@ func TestRetention_FunktionAbgegeben(t *testing.T) {
 
 	runOn(t, db, "2026-02-01") // pflichtig, Presence = 2026-02-01
 	dropFunction(t, db, m)
-	runOn(t, db, "2026-08-01") // genau sechs Monate: noch nicht
+	runOn(t, db, "2026-05-01") // genau drei Monate: noch nicht
 	if countKind(t, db, m, cp.Fuehrungszeugnis) != 1 {
-		t.Fatal("nach genau sechs Monaten darf noch nichts gelöscht sein")
+		t.Fatal("nach genau drei Monaten darf noch nichts gelöscht sein")
 	}
-	if n := runOn(t, db, "2026-08-02"); n != 1 {
+	if n := runOn(t, db, "2026-05-02"); n != 1 {
 		t.Errorf("gelöscht: %d, erwartet 1", n)
 	}
 	if countKind(t, db, m, cp.Fuehrungszeugnis) != 0 {
@@ -85,7 +85,7 @@ func TestRetention_WeiterPflichtig(t *testing.T) {
 	}
 }
 
-// Nach vier Monaten ohne Funktion wieder pflichtig: bleibt, und die Frist
+// Nach zwei Monaten ohne Funktion wieder pflichtig: bleibt, und die Frist
 // beginnt erst mit der nächsten Abgabe neu.
 func TestRetention_WiederPflichtig(t *testing.T) {
 	db := testutil.NewDB(t)
@@ -94,11 +94,11 @@ func TestRetention_WiederPflichtig(t *testing.T) {
 	addRecords(t, db, m)
 	runOn(t, db, "2026-02-01")
 	dropFunction(t, db, m)
-	runOn(t, db, "2026-06-01")
+	runOn(t, db, "2026-03-15")
 	testutil.AddClubFunction(t, db, m, "trainer")
 	runOn(t, db, "2026-09-01") // Presence = 2026-09-01
 	dropFunction(t, db, m)
-	runOn(t, db, "2027-02-01") // fünf Monate nach der letzten Pflicht
+	runOn(t, db, "2026-11-30") // knapp drei Monate nach der letzten Pflicht
 	if countKind(t, db, m, cp.Fuehrungszeugnis) != 1 {
 		t.Error("die Frist muss mit der letzten Pflicht neu beginnen")
 	}
@@ -110,11 +110,11 @@ func TestRetention_OhnePresence(t *testing.T) {
 	m := testutil.CreateMember(t, db, 0)
 	addRecords(t, db, m)
 	runOn(t, db, "2026-03-01")
-	runOn(t, db, "2026-08-01")
+	runOn(t, db, "2026-06-01")
 	if countKind(t, db, m, cp.Fuehrungszeugnis) != 1 {
 		t.Fatal("die Frist beginnt erst mit dem ersten Lauf")
 	}
-	runOn(t, db, "2026-09-02")
+	runOn(t, db, "2026-06-02")
 	if countKind(t, db, m, cp.Fuehrungszeugnis) != 0 {
 		t.Error("nach Ablauf der Frist muss gelöscht sein")
 	}
