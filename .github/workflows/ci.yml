@@ -124,6 +124,18 @@ jobs:
           cache-dependency-path: web/pnpm-lock.yaml
 
       - run: pnpm -C web install --frozen-lockfile
+
+      # tsc (--incremental) und ESLint (--cache-strategy content) halten ihren Stand in
+      # web/node_modules/.cache. Beide vergleichen Inhalte, nicht Zeitstempel, ein
+      # wiederhergestellter Cache greift also trotz frischem Checkout; Fehler meldet
+      # er weiter (lokal mit Poison-Datei geprüft). Lokal: tsc 19 s -> 2,5 s, ESLint 26 s -> 1,5 s.
+      - uses: actions/cache@v6
+        with:
+          path: web/node_modules/.cache
+          key: web-check-${{ runner.os }}-${{ hashFiles('web/pnpm-lock.yaml', 'web/eslint.config.js', 'web/tsconfig.json') }}-${{ github.sha }}
+          restore-keys: |
+            web-check-${{ runner.os }}-${{ hashFiles('web/pnpm-lock.yaml', 'web/eslint.config.js', 'web/tsconfig.json') }}-
+
       - run: pnpm -C web build
       - run: pnpm -C web lint
 
