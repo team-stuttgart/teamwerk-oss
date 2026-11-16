@@ -4,7 +4,8 @@ import { api } from '../../lib/api'
 import { errorMessage } from '../../lib/errors'
 import { parseServerTime } from '../../lib/relativeTime'
 import MobileCard from '../../components/MobileCard'
-import { BTN_SECONDARY, CARD, HEADER_CTRL_ICON, HEADER_FIELD, HEADER_GROUP, HEADER_NEUTRAL, PAGE_HEADER } from '../../lib/buttonStyles'
+import { BTN_SECONDARY, HEADER_CTRL_ICON, HEADER_FIELD, HEADER_GROUP, HEADER_NEUTRAL, PAGE_HEADER, TABLE_FRAME, TABLE_ROW } from '../../lib/buttonStyles'
+import { DataTable } from '../../components/ui'
 import { PAGE_TITLE } from '../../lib/typography'
 import { buildAuditQuery, METHODS, STATUS_CLASSES, type AuditEntry, type AuditFilters } from '../../lib/auditLog'
 
@@ -130,9 +131,9 @@ export default function AuditLogPage() {
             ))}
           </div>
 
-          <div className={`hidden sm:block ${CARD} overflow-hidden ui-admtable ui-auditlog`}>
+          <div className={`hidden sm:block ${TABLE_FRAME} ui-auditlog`}>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <DataTable card={false}>
                 <thead>
                   <tr>
                     {['Zeit', 'Nutzer', 'Methode', 'Route', 'Status', 'Dauer', 'Request-ID'].map(h => (
@@ -142,7 +143,7 @@ export default function AuditLogPage() {
                 </thead>
                 <tbody>
                   {items.map(e => (
-                    <tr key={e.id} className="hover:bg-brand-table-select transition-colors">
+                    <tr key={e.id} className={TABLE_ROW}>
                       <td className="px-4 py-3 text-sm text-brand-text whitespace-nowrap ui-logtime">{formatTS(e.ts)}</td>
                       <td className="px-4 py-3 text-sm text-brand-text">{who(e)}</td>
                       <td className="px-4 py-3 text-sm text-brand-text ui-logtime">{e.method}</td>
@@ -156,7 +157,7 @@ export default function AuditLogPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </DataTable>
             </div>
           </div>
 

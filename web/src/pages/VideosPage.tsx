@@ -11,7 +11,8 @@ import MobileCard from '../components/MobileCard'
 import VideoStatusPill from '../components/VideoStatusPill'
 import { fmtBytes, fmtDuration, fmtVideoDate } from '../lib/videoFormat'
 import { buildTeamShortNames } from '../lib/teamName'
-import { BTN_PRIMARY, CARD, HEADER_CTRL, HEADER_FIELD, HEADER_PRIMARY, PAGE_HEADER } from '../lib/buttonStyles'
+import { BTN_PRIMARY, CARD, HEADER_CTRL, HEADER_FIELD, HEADER_PRIMARY, PAGE_HEADER, TABLE_FRAME } from '../lib/buttonStyles'
+import { DataTable, Th, TBODY } from '../components/ui'
 import { MENU_ITEM, PAGE_TITLE } from '../lib/typography'
 import { useUiVariant } from '../lib/uiVariant'
 
@@ -394,19 +395,19 @@ export default function VideosPage() {
         </div>
       ) : (
         items.length > 0 && (
-          <div className={`${CARD} overflow-hidden`}>
-            <table className="w-full text-sm">
+          <div className={`${TABLE_FRAME}`}>
+            <DataTable card={false}>
               <thead>
                 <tr>
-                  <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Titel</th>
-                  <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Team</th>
-                  <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Datum</th>
-                  <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Dauer</th>
-                  <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Speicher</th>
-                  <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Status</th>
+                  <Th>Titel</Th>
+                  <Th>Team</Th>
+                  <Th>Datum</Th>
+                  <Th>Dauer</Th>
+                  <Th>Speicher</Th>
+                  <Th>Status</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-brand-border-subtle">
+              <tbody className={TBODY}>
                 {items.map(v => (
                   <tr
                     key={v.id}
@@ -422,7 +423,7 @@ export default function VideosPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </DataTable>
           </div>
         )
       )}

@@ -9,7 +9,8 @@ import DutyInstructionEditorModal from '../components/DutyInstructionEditorModal
 import OffsetInput from '../components/OffsetInput'
 import { useEscapeKey } from '../lib/useEscapeKey'
 import { hoursToDisplay, parseHoursInput, resolveAnchorClock, addMinutesToTime, dynamicSpanImpossible, IMPOSSIBLE_SPAN_MESSAGE } from '../lib/duration'
-import { BTN_PRIMARY, BTN_SECONDARY, CARD, HEADER_CTRL, HEADER_PRIMARY, INPUT, LABEL, MODAL, PAGE_HEADER } from '../lib/buttonStyles'
+import { BTN_PRIMARY, BTN_SECONDARY, HEADER_CTRL, HEADER_PRIMARY, INPUT, LABEL, MODAL, PAGE_HEADER, TABLE_FRAME, TABLE_ROW } from '../lib/buttonStyles'
+import { DataTable, Th, TBODY } from '../components/ui'
 import { MODAL_TITLE, PAGE_TITLE } from '../lib/typography'
 import { useClubFunctions } from '../hooks/useClubFunctions'
 
@@ -488,33 +489,33 @@ export default function AdminDutyTypesPage() {
       )}
 
       {/* Table — responsive column hiding */}
-      <div className={`${CARD} overflow-hidden mt-4 ui-admtable`}>
+      <div className={`${TABLE_FRAME} mt-4`}>
         {types.length === 0 ? (
           <p className="text-sm text-brand-text-muted italic px-4 py-6 text-center">Keine Diensttypen vorhanden.</p>
         ) : (
-          <table className="w-full text-sm">
+          <DataTable card={false}>
             <thead>
               <tr>
-                <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-3 py-3 text-left">Name</th>
-                <th className="hidden md:table-cell bg-brand-surface-card text-brand-text-muted text-xs uppercase px-3 py-3 text-right">Dauer</th>
-                <th className="hidden lg:table-cell bg-brand-surface-card text-brand-text-muted text-xs uppercase px-3 py-3 text-right">Anker</th>
-                <th className="hidden lg:table-cell bg-brand-surface-card text-brand-text-muted text-xs uppercase px-3 py-3 text-right">Versatz</th>
-                <th className="hidden xl:table-cell bg-brand-surface-card text-brand-text-muted text-xs uppercase px-3 py-3">Spieltag</th>
-                <th className="bg-brand-surface-card px-3 py-3"></th>
+                <Th>Name</Th>
+                <Th from="md" align="right">Dauer</Th>
+                <Th from="lg" align="right">Anker</Th>
+                <Th from="lg" align="right">Versatz</Th>
+                <Th from="xl">Spieltag</Th>
+                <Th></Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-brand-border-subtle">
+            <tbody className={TBODY}>
               {types.map(t => (
-                <tr key={t.id} className="hover:bg-brand-table-select transition-colors">
-                  <td className="px-3 py-3 font-medium text-brand-text">{t.name}</td>
-                  <td className="hidden md:table-cell px-3 py-3 text-right text-brand-text">{hoursToDisplay(t.hours_value)}</td>
-                  <td className="hidden lg:table-cell px-3 py-3 text-right text-brand-text-muted">
+                <tr key={t.id} className={TABLE_ROW}>
+                  <td className="px-4 py-3 font-medium text-brand-text">{t.name}</td>
+                  <td className="hidden md:table-cell px-4 py-3 text-right text-brand-text">{hoursToDisplay(t.hours_value)}</td>
+                  <td className="hidden lg:table-cell px-4 py-3 text-right text-brand-text-muted">
                     {t.default_anchor === 'start' ? 'Anpfiff/Beginn' : 'Abpfiff/Ende'}
                   </td>
-                  <td className="hidden lg:table-cell px-3 py-3 text-right font-mono text-brand-text-muted">
+                  <td className="hidden lg:table-cell px-4 py-3 text-right font-mono text-brand-text-muted">
                     {formatOffset(t.default_offset_minutes)}
                   </td>
-                  <td className="hidden xl:table-cell px-3 py-3 text-sm space-x-1">
+                  <td className="hidden xl:table-cell px-4 py-3 text-sm space-x-1">
                     {(!t.same_day_behavior || t.same_day_behavior === 'normal') && (!t.adjacent_day_behavior || t.adjacent_day_behavior === 'normal') ? (
                       <span className="text-brand-text-subtle text-xs">Normal</span>
                     ) : (
@@ -532,7 +533,7 @@ export default function AdminDutyTypesPage() {
                       </>
                     )}
                   </td>
-                  <td className="px-3 py-3 text-right">
+                  <td className="px-4 py-3 text-right">
                     <ActionMenu actions={[
                       { label: 'Bearbeiten', onClick: () => startEdit(t) },
                       { label: 'Anleitung', onClick: () => setInstructionTarget(t) },
@@ -542,7 +543,7 @@ export default function AdminDutyTypesPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </DataTable>
         )}
       </div>
 

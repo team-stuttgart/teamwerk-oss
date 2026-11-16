@@ -8,7 +8,8 @@ import { formatBetrag, isValidIBAN, normalizeIBAN } from '../../lib/sepa'
 import { decryptBankData, decryptClubSepa } from '../../lib/bankCrypto'
 import { buildPainXML, saisonStamp, type SepaItem } from '../../lib/sepaXml'
 import { loadInstance } from '../../lib/instance'
-import { BTN_PRIMARY, BTN_SECONDARY, CARD, CARD_FRAME, HEADER_CTRL, HEADER_FIELD, HEADER_NEUTRAL, HEADER_PRIMARY, MODAL, PAGE_HEADER } from '../../lib/buttonStyles'
+import { BTN_PRIMARY, BTN_SECONDARY, CARD, CARD_FRAME, HEADER_CTRL, HEADER_FIELD, HEADER_NEUTRAL, HEADER_PRIMARY, MODAL, PAGE_HEADER, TABLE_FRAME } from '../../lib/buttonStyles'
+import { DataTable, Th } from '../../components/ui'
 import { MODAL_TITLE, PAGE_TITLE } from '../../lib/typography'
 
 
@@ -367,16 +368,16 @@ export default function BeitragslaufPage() {
           </div>
 
           {/* Desktop-Tabelle */}
-          <div className={`hidden sm:block ${CARD} overflow-hidden mb-4 ui-admtable`}>
-            <table className="w-full text-sm">
+          <div className={`hidden sm:block ${TABLE_FRAME} mb-4`}>
+            <DataTable card={false}>
               <thead>
-                <tr className="bg-brand-surface-card text-brand-text-muted text-xs uppercase">
-                  <th className="px-4 py-3 text-left w-8"></th>
-                  <th className="px-4 py-3 text-left">Name</th>
-                  <th className="px-4 py-3 text-left">Status</th>
-                  <th className="px-4 py-3 text-left">Kategorie</th>
-                  <th className="px-4 py-3 text-right">Betrag</th>
-                  <th className="px-4 py-3 text-left">Hinweis</th>
+                <tr>
+                  <Th className="w-8"></Th>
+                  <Th>Name</Th>
+                  <Th>Status</Th>
+                  <Th>Kategorie</Th>
+                  <Th align="right">Betrag</Th>
+                  <Th>Hinweis</Th>
                 </tr>
               </thead>
               <tbody>
@@ -421,7 +422,7 @@ export default function BeitragslaufPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </DataTable>
           </div>
 
           {/* Mobile-Cards */}

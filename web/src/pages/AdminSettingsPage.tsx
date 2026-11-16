@@ -14,7 +14,8 @@ import { useEscapeKey } from '../lib/useEscapeKey'
 import NumberSpinner from '../components/NumberSpinner'
 import { BEITRAGS_KATEGORIEN, kategorieLabel } from '../lib/beitragsKategorien'
 import { errorStatus } from '../lib/errors'
-import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, BTN_SMALL, BTN_SMALL_DANGER, CARD, INPUT, LABEL, MODAL, PAGE_HEADER_TABS, TAB, TAB_ACTIVE, TAB_BAR, TAB_INACTIVE } from '../lib/buttonStyles'
+import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, BTN_SMALL, BTN_SMALL_DANGER, CARD, INPUT, LABEL, MODAL, PAGE_HEADER_TABS, TAB, TAB_ACTIVE, TAB_BAR, TAB_INACTIVE, TABLE_FRAME, TABLE_ROW } from '../lib/buttonStyles'
+import { DataTable, Th, TBODY } from '../components/ui'
 import { MODAL_TITLE, PAGE_TITLE, SUBSECTION_TITLE } from '../lib/typography'
 
 // ─── Verein Tab ───────────────────────────────────────────────────────────────
@@ -594,24 +595,24 @@ function SaisonsTab() {
       </div>
 
       {/* Desktop: Table */}
-      <div className={`hidden sm:block ${CARD} overflow-hidden ui-admtable`}>
+      <div className={`hidden sm:block ${TABLE_FRAME}`}>
         {loading ? (
           <div className="px-5 py-8 text-sm text-brand-text-muted text-center">Laden…</div>
         ) : seasons.length === 0 ? (
           <p className="text-sm text-brand-text-subtle text-center py-8 italic">Noch keine Saisons angelegt.</p>
         ) : (
-          <table className="w-full text-sm">
+          <DataTable card={false}>
             <thead>
               <tr>
-                <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Name</th>
-                <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Zeitraum</th>
-                <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Status</th>
-                <th className="bg-brand-surface-card px-4 py-3"></th>
+                <Th>Name</Th>
+                <Th>Zeitraum</Th>
+                <Th>Status</Th>
+                <Th></Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-brand-border-subtle">
+            <tbody className={TBODY}>
               {seasons.map(s => (
-                <tr key={s.id} className="hover:bg-brand-table-select transition-colors">
+                <tr key={s.id} className={TABLE_ROW}>
                   <td className="px-4 py-3 font-medium text-brand-text">{s.name}</td>
                   <td className="px-4 py-3 text-brand-text-muted text-xs">
                     {s.start_date.slice(0, 10)} – {s.end_date.slice(0, 10)}
@@ -641,7 +642,7 @@ function SaisonsTab() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </DataTable>
         )}
       </div>
     </div>
@@ -708,15 +709,15 @@ function AltersklassenTab() {
 
   return (
     <div>
-      <div className={`${CARD} overflow-hidden ui-admtable`}>
-        <table className="w-full">
+      <div className={`${TABLE_FRAME}`}>
+        <DataTable card={false}>
           <thead>
             <tr>
-              <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Klasse</th>
-              <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Halbzeit (min)</th>
-              <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Pause (min)</th>
-              <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Gesamt</th>
-              <th className="bg-brand-surface-card px-4 py-3"></th>
+              <Th>Klasse</Th>
+              <Th>Halbzeit (min)</Th>
+              <Th>Pause (min)</Th>
+              <Th>Gesamt</Th>
+              <Th></Th>
             </tr>
           </thead>
           <tbody>
@@ -755,7 +756,7 @@ function AltersklassenTab() {
               })
             )}
           </tbody>
-        </table>
+        </DataTable>
       </div>
       <p className="mt-4 text-sm text-brand-text-muted">
         Gesamt-Spieldauer = 2 × Halbzeit + Pause. Wird für Slot-Zeitberechnung verwendet.
@@ -1180,21 +1181,21 @@ function AusrichterKachel() {
       </div>
 
       {/* Desktop: Table */}
-      <div className="hidden sm:block rounded-lg border border-brand-border-subtle overflow-hidden">
-        <table className="w-full text-sm">
+      <div className={`hidden sm:block ${TABLE_FRAME}`}>
+        <DataTable card={false}>
           <thead>
-            <tr className="bg-brand-surface-card text-brand-text-muted text-xs uppercase text-left">
-              <th className="px-4 py-3">Name</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3 text-right">Aktionen</th>
+            <tr>
+              <Th>Name</Th>
+              <Th>Status</Th>
+              <Th align="right">Aktionen</Th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className={TBODY}>
             {ausrichter.length === 0 && (
               <tr><td colSpan={3} className="px-4 py-3 text-brand-text-muted">Noch keine Ausrichter angelegt.</td></tr>
             )}
             {ausrichter.map(a => (
-              <tr key={a.id} className="border-t border-brand-border-subtle hover:bg-brand-table-select transition-colors">
+              <tr key={a.id} className={TABLE_ROW}>
                 <td className="px-4 py-3 text-brand-text">
                   {editId === a.id ? (
                     <input
@@ -1246,7 +1247,7 @@ function AusrichterKachel() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </DataTable>
       </div>
 
       {/* Löschen-Bestätigung mit Vorab-Bilanz (Spieltage + gebundene Vorlagen-Zeilen) */}
@@ -1466,13 +1467,13 @@ function StammvereineTab() {
       </div>
 
       {/* Desktop: Table */}
-      <div className={`hidden sm:block ${CARD} overflow-hidden ui-admtable`}>
-        <table className="w-full text-sm">
+      <div className={`hidden sm:block ${TABLE_FRAME}`}>
+        <DataTable card={false}>
           <thead>
-            <tr className="bg-brand-surface-card text-brand-text-muted text-xs uppercase text-left">
-              <th className="px-4 py-3">Name</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3 text-right">Aktionen</th>
+            <tr>
+              <Th>Name</Th>
+              <Th>Status</Th>
+              <Th align="right">Aktionen</Th>
             </tr>
           </thead>
           <tbody>
@@ -1520,7 +1521,7 @@ function StammvereineTab() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </DataTable>
       </div>
     </div>
   )

@@ -4,7 +4,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import { errorMessage } from '../lib/errors'
 import { SECTION_TITLE } from '../lib/typography'
-import { Button, Card, Chip, Field, Input, PageHeader } from '../components/ui'
+import { Button, Card, Chip, DataTable, Field, Input, PageHeader, TBODY, Td, Th, Tr } from '../components/ui'
 import MobileCard from '../components/MobileCard'
 import ChildProtectionStatus from '../components/ChildProtectionStatus'
 import ChildProtectionModal from '../components/ChildProtectionModal'
@@ -13,8 +13,6 @@ import {
   type OverviewEntry, type ValidityMonths,
 } from '../lib/childProtection'
 
-const TH = 'bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left'
-const TD = 'px-4 py-3 text-sm text-brand-text'
 
 /** Gültigkeit je Nachweisart (nur mit child_protection_write). */
 function ValiditySettings() {
@@ -122,30 +120,28 @@ export default function KinderschutzPage() {
               </MobileCard>
             ))}
           </div>
-          <Card className="hidden sm:block overflow-hidden">
-            <table className="w-full text-sm">
-              <thead>
-                <tr>
-                  <th className={TH}>Name</th>
-                  <th className={TH}>Funktionen</th>
-                  {KINDS.map(k => <th key={k} className={TH}>{KIND_LABEL[k]}</th>)}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-brand-border-subtle">
-                {items.map(e => (
-                  <tr key={e.member_id} className="hover:bg-brand-table-select transition-colors cursor-pointer" onClick={() => setSelected(e.member_id)}>
-                    <td className={TD}>
-                      <button type="button" className="font-medium text-left hover:underline" onClick={() => setSelected(e.member_id)}>{e.name}</button>
-                    </td>
-                    <td className={`${TD} text-brand-text-muted`}>{e.functions.join(', ')}</td>
-                    {KINDS.map(k => (
-                      <td key={k} className={TD}><ChildProtectionStatus item={itemFor(e.items, k)} /></td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Card>
+          <DataTable className="hidden sm:block">
+            <thead>
+              <tr>
+                <Th>Name</Th>
+                <Th>Funktionen</Th>
+                {KINDS.map(k => <Th key={k}>{KIND_LABEL[k]}</Th>)}
+              </tr>
+            </thead>
+            <tbody className={TBODY}>
+              {items.map(e => (
+                <Tr key={e.member_id} onClick={() => setSelected(e.member_id)}>
+                  <Td>
+                    <button type="button" className="font-medium text-left hover:underline" onClick={() => setSelected(e.member_id)}>{e.name}</button>
+                  </Td>
+                  <Td muted>{e.functions.join(', ')}</Td>
+                  {KINDS.map(k => (
+                    <Td key={k}><ChildProtectionStatus item={itemFor(e.items, k)} /></Td>
+                  ))}
+                </Tr>
+              ))}
+            </tbody>
+          </DataTable>
         </>
       )}
 

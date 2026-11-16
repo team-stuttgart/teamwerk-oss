@@ -254,6 +254,16 @@ export const CARD_FRAME = 'rounded-xl border-t-4 transform-gpu kachel'
 /** Kachel (Card) mit gelber Oberkante; Innenabstand und Layout hängt der Aufrufer an. */
 export const CARD = `bg-brand-surface-card ${CARD_FRAME} shadow-sm border-brand-accent ui-card`
 
+/**
+ * Tabellen (Komponente `DataTable` in `components/ui`): Kachel um die Tabelle,
+ * Kopfzelle, Datenzelle, Zeile. `ui-admtable` am Rahmen setzt das Aussehen der
+ * Variante `matchday` für alle `th`/`td` darin.
+ */
+export const TABLE_FRAME = `${CARD} overflow-hidden ui-admtable`
+export const TABLE_TH = 'bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 ui-th'
+export const TABLE_TD = 'px-4 py-3 text-sm text-brand-text ui-td'
+export const TABLE_ROW = 'hover:bg-brand-table-select transition-colors ui-tr'
+
 /** Modal-/Dialog-Fläche mit gelber Oberkante; Breite und Innenabstand hängt der Aufrufer an. */
 export const MODAL = `bg-white ${CARD_FRAME} shadow-xl border-brand-accent ui-modal`
 

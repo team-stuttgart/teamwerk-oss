@@ -11,7 +11,8 @@ import HoursInput from '../components/HoursInput'
 import { errorData } from '../lib/errors'
 import { toggleTeamID, refreshItemsFromDutyTypes } from '../lib/dutyTemplateItems'
 import { dynamicSpanImpossible, IMPOSSIBLE_SPAN_MESSAGE } from '../lib/duration'
-import { CARD, HEADER_CTRL, HEADER_PRIMARY, HEADER_SPLIT_CARET, HEADER_SPLIT_MAIN, INPUT, LABEL, PAGE_HEADER } from '../lib/buttonStyles'
+import { HEADER_CTRL, HEADER_PRIMARY, HEADER_SPLIT_CARET, HEADER_SPLIT_MAIN, INPUT, LABEL, PAGE_HEADER, TABLE_FRAME, TABLE_ROW } from '../lib/buttonStyles'
+import { DataTable, Th, TBODY } from '../components/ui'
 import { ChevronDown, RefreshCw, Plus } from 'lucide-react'
 import { MENU_ITEM, PAGE_TITLE, SUBSECTION_TITLE } from '../lib/typography'
 import { useClubFunctions } from '../hooks/useClubFunctions'
@@ -644,26 +645,26 @@ export default function AdminDutyTemplatesPage() {
       </div>
 
       <div className="max-w-4xl">
-      <div className={`${CARD} overflow-hidden mb-6 ui-admtable`}>
+      <div className={`${TABLE_FRAME} mb-6`}>
         {templates.length === 0 ? (
           <p className="text-sm text-brand-text-subtle text-center py-10 italic">
             Keine Vorlagen vorhanden — lege eine neue an.
           </p>
         ) : (
           <>
-            <table className="w-full text-sm">
+            <DataTable card={false}>
               <thead>
                 <tr>
-                  <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Name</th>
-                  <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Typ</th>
-                  <th className="hidden sm:table-cell bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Dauer</th>
-                  <th className="hidden sm:table-cell bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Einträge</th>
-                  <th className="bg-brand-surface-card px-4 py-3"></th>
+                  <Th>Name</Th>
+                  <Th>Typ</Th>
+                  <Th from="sm">Dauer</Th>
+                  <Th from="sm">Einträge</Th>
+                  <Th></Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-brand-border-subtle">
+              <tbody className={TBODY}>
                 {templates.map(t => (
-                  <tr key={t.id} className="hover:bg-brand-table-select transition-colors">
+                  <tr key={t.id} className={TABLE_ROW}>
                     <td className="px-4 py-3">
                       <button
                         type="button"
@@ -691,7 +692,7 @@ export default function AdminDutyTemplatesPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </DataTable>
 
           </>
         )}

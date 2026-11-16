@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, ExternalLink, Home, MapPin, Pencil, Plus, Trash2 } from 'lucide-react'
 import { api } from '../lib/api'
-import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, HEADER_PRIMARY, HEADER_SPLIT_CARET, HEADER_SPLIT_MAIN, INPUT, LABEL, MODAL, PAGE_HEADER } from '../lib/buttonStyles'
+import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, HEADER_PRIMARY, HEADER_SPLIT_CARET, HEADER_SPLIT_MAIN, INPUT, LABEL, MODAL, PAGE_HEADER, TABLE_FRAME, TABLE_ROW } from '../lib/buttonStyles'
+import { DataTable, Th, TBODY } from '../components/ui'
 import ActionMenu from '../components/ActionMenu'
 import MapsLink from '../components/MapsLink'
 import { formatCoordinates, mapsQuery, parseCoordinates } from '../lib/mapsUrl'
@@ -282,19 +283,19 @@ export default function AdminVenuesPage() {
       ) : (
         <>
           {/* Desktop table */}
-          <div className={`hidden sm:block ${CARD} overflow-hidden ui-admtable`}>
-            <table className="w-full">
+          <div className={`hidden sm:block ${TABLE_FRAME}`}>
+            <DataTable card={false}>
               <thead>
                 <tr>
-                  <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Name</th>
-                  <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Adresse</th>
-                  <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Hinweis</th>
-                  <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left"></th>
+                  <Th>Name</Th>
+                  <Th>Adresse</Th>
+                  <Th>Hinweis</Th>
+                  <Th></Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-brand-border-subtle">
+              <tbody className={TBODY}>
                 {shown.map(v => (
-                  <tr key={v.id} className="hover:bg-brand-table-select transition-colors">
+                  <tr key={v.id} className={TABLE_ROW}>
                     <td className="px-4 py-3 text-sm text-brand-text">
                       <div className="flex items-center gap-2">
                         {v.is_home_venue && <Home className="w-4 h-4 text-brand-accent shrink-0" aria-label="Heimhalle" />}
@@ -320,7 +321,7 @@ export default function AdminVenuesPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </DataTable>
           </div>
 
           {/* Mobile cards */}
