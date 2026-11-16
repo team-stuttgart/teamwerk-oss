@@ -28,13 +28,14 @@ export function TableCard({ className = '', ...rest }: HTMLAttributes<HTMLDivEle
 /**
  * Standard-Tabelle der App: Kachel, horizontales Scrollen, `<table class="w-full">`.
  * Kopf `<thead><tr><Th>…`, Rumpf `<tbody className={TBODY}>` mit `<Tr>`/`<Td>`.
+ * `tableClassName` hängt Klassen an die `<table>` (z. B. einen Marker der Variante).
  * `card={false}` liefert nur Scroll-Container und Tabelle, wenn die Kachel schon
  * von außen kommt (Tabelle neben Kopfzeile oder Leerzustand in derselben Kachel).
  */
-export function DataTable({ card = true, className = '', children }: { card?: boolean; className?: string; children: ReactNode }) {
+export function DataTable({ card = true, className = '', tableClassName = '', children }: { card?: boolean; className?: string; tableClassName?: string; children: ReactNode }) {
   const table = (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">{children}</table>
+    <div className={`overflow-x-auto ${card ? '' : className}`.trim()}>
+      <table className={`w-full text-sm ${tableClassName}`.trim()}>{children}</table>
     </div>
   )
   return card ? <TableCard className={className}>{table}</TableCard> : table

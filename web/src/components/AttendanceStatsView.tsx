@@ -6,6 +6,7 @@ import { SUBSECTION_TITLE } from '../lib/typography'
 import { CARD } from '../lib/buttonStyles'
 import { useUiVariant } from '../lib/uiVariant'
 import Stamp from './ui/Stamp'
+import { DataTable, TBODY, Td, Th, Tr } from './ui'
 
 interface Counts {
   member_id: number
@@ -126,27 +127,27 @@ function EventTable({ title, events }: { title: string; events: EventDetail[] })
       {events.length === 0 ? (
         <p className="px-6 py-4 text-sm text-brand-text-muted">Keine Termine im Saisonzeitraum.</p>
       ) : (
-        <table className="w-full">
+        <DataTable card={false}>
           <thead>
-            <tr className="border-b border-brand-border-subtle">
-              <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Datum</th>
-              <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Titel</th>
-              <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Status</th>
+            <tr>
+              <Th>Datum</Th>
+              <Th>Titel</Th>
+              <Th>Status</Th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className={TBODY}>
             {events.map(ev => (
-              <tr key={`${ev.event_type}-${ev.event_id}`} className="border-b border-brand-border-subtle last:border-0 hover:bg-brand-table-select transition-colors">
-                <td className="px-4 py-3 text-sm text-brand-text whitespace-nowrap">{fmtDate(ev.date)}</td>
-                <td className="px-4 py-3 text-sm text-brand-text">
+              <Tr key={`${ev.event_type}-${ev.event_id}`}>
+                <Td className="whitespace-nowrap">{fmtDate(ev.date)}</Td>
+                <Td>
                   {ev.title}
                   {ev.reason && <span className="block text-xs text-brand-text-muted italic">{ev.reason}</span>}
-                </td>
-                <td className="px-4 py-3"><CategoryBadge category={ev.category} /></td>
-              </tr>
+                </Td>
+                <Td><CategoryBadge category={ev.category} /></Td>
+              </Tr>
             ))}
           </tbody>
-        </table>
+        </DataTable>
       )}
       {hasUnavailable && (
         <p className="px-6 py-3 text-xs text-brand-text-muted italic border-t border-brand-border-subtle">

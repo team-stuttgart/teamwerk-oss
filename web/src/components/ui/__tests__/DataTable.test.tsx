@@ -59,4 +59,13 @@ describe('DataTable', () => {
     const { container } = render(<DataTable card={false}><tbody><tr><td>x</td></tr></tbody></DataTable>)
     expect((container.firstElementChild as HTMLElement).className).toBe('overflow-x-auto')
   })
+
+  it('card={false}: className gilt für den Scroll-Container, tableClassName für die Tabelle', () => {
+    const { container } = render(
+      <DataTable card={false} className="hidden sm:block" tableClassName="ui-stand-table"><tbody><tr><td>x</td></tr></tbody></DataTable>,
+    )
+    const wrap = container.firstElementChild as HTMLElement
+    expect(wrap.className).toBe('overflow-x-auto hidden sm:block')
+    expect(wrap.querySelector('table')?.className).toContain('ui-stand-table')
+  })
 })

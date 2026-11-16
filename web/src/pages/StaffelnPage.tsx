@@ -28,6 +28,7 @@ import DayBlock from '../components/DayBlock'
 import Spielmatrix from '../components/staffeln/Spielmatrix'
 import { GoalTablesView, FairPlayView, DistributionView } from '../components/staffeln/TeamStatsViews'
 import { PAGE_TITLE, SUBSECTION_TITLE } from '../lib/typography'
+import { DataTable, Td, Th, Tr } from '../components/ui'
 
 type Tab =
   | 'tabelle' | 'spielplan' | 'kreuztabelle' | 'verlauf'
@@ -56,8 +57,6 @@ const TABS: { id: Tab; label: string; icon: typeof Trophy }[] = [
 // Hinweis fuer einen Reiter, dessen Daten noch gar nicht abgerufen wurden.
 const NOCH_NICHTS = 'Noch nichts beim Verband abgerufen.'
 
-const TH = 'bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left'
-const TD = 'px-4 py-3 text-sm text-brand-text'
 const TILE = `${CARD} overflow-hidden`
 
 export default function StaffelnPage() {
@@ -472,33 +471,32 @@ function TableView({ rows, ownTeams, searching, onTeamClick }: { rows: TableRow[
   if (rows.length === 0) return <Empty text={searching ? 'Keine Mannschaft passt zur Suche.' : 'Noch kein Tabellenstand abgerufen.'} />
   return (
     <div className={`${TILE} ui-stand`}>
-      <div className="overflow-x-auto">
-        <table className="w-full ui-stand-table">
+      <DataTable card={false} tableClassName="ui-stand-table">
           <thead>
             <tr>
-              <th className={TH}>#</th>
-              <th className={TH}>Mannschaft</th>
-              <th className={TH}>Sp</th>
-              <th className={`${TH} hidden sm:table-cell`}>S</th>
-              <th className={`${TH} hidden sm:table-cell`}>U</th>
-              <th className={`${TH} hidden sm:table-cell`}>N</th>
-              <th className={TH}>Tore</th>
-              <th className={TH}>Punkte</th>
+              <Th>#</Th>
+              <Th>Mannschaft</Th>
+              <Th>Sp</Th>
+              <Th from="sm">S</Th>
+              <Th from="sm">U</Th>
+              <Th from="sm">N</Th>
+              <Th>Tore</Th>
+              <Th>Punkte</Th>
             </tr>
           </thead>
           <tbody>
             {rows.map((r) => {
               const own = isOwnTeam(ownTeams, r.TeamName)
               return (
-              <tr
+              <Tr
                 key={`${r.Position}-${r.TeamName}`}
                 aria-current={own || undefined}
                 className={own
                   ? 'bg-brand-table-select font-semibold ui-stand-own'
-                  : 'hover:bg-brand-table-select transition-colors'}
+                  : undefined}
               >
-                <td className={TD}>{r.Position}</td>
-                <td className={`${TD} font-medium ui-stand-name`}>
+                <Td>{r.Position}</Td>
+                <Td strong className="ui-stand-name">
                   <button
                     type="button"
                     onClick={() => onTeamClick(r.TeamName)}
@@ -507,19 +505,18 @@ function TableView({ rows, ownTeams, searching, onTeamClick }: { rows: TableRow[
                   >
                     {r.TeamName}
                   </button>
-                </td>
-                <td className={TD}>{r.Games}</td>
-                <td className={`${TD} hidden sm:table-cell`}>{r.Won}</td>
-                <td className={`${TD} hidden sm:table-cell`}>{r.Drawn}</td>
-                <td className={`${TD} hidden sm:table-cell`}>{r.Lost}</td>
-                <td className={TD}>{goalRatio(r)}</td>
-                <td className={`${TD} font-medium ui-stand-pts`}>{pointsLabel(r)}</td>
-              </tr>
+                </Td>
+                <Td>{r.Games}</Td>
+                <Td from="sm">{r.Won}</Td>
+                <Td from="sm">{r.Drawn}</Td>
+                <Td from="sm">{r.Lost}</Td>
+                <Td>{goalRatio(r)}</Td>
+                <Td strong className="ui-stand-pts">{pointsLabel(r)}</Td>
+              </Tr>
               )
             })}
           </tbody>
-        </table>
-      </div>
+        </DataTable>
     </div>
   )
 }

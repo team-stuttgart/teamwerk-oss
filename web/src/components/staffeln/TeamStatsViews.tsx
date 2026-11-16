@@ -4,11 +4,10 @@ import type { TeamStat, TeamStats } from '../../lib/staffeln'
 import { isOwnTeam } from '../../lib/staffelHighlight'
 import { sharedRanks } from '../../lib/ranking'
 import { SUBSECTION_TITLE } from '../../lib/typography'
-import { CARD } from '../../lib/buttonStyles'
+import { TABLE_FRAME } from '../../lib/buttonStyles'
+import { DataTable, Td, Th, Tr } from '../ui'
 
-const TH = 'bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left'
-const TD = 'px-4 py-3 text-sm text-brand-text'
-const TILE = `${CARD} overflow-hidden`
+const TILE = TABLE_FRAME
 
 /** Eine Mannschafts-Tabelle mit Titel, Erläuterung und eigenen Spalten. */
 function TeamTable({
@@ -33,39 +32,37 @@ function TeamTable({
         <h2 className={SUBSECTION_TITLE}>{title}</h2>
         <p className="text-xs text-brand-text-muted mt-1">{hint}</p>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full">
+      <DataTable card={false}>
           <thead>
             <tr>
-              <th className={TH}>#</th>
-              <th className={TH}>Mannschaft</th>
-              {columns.map((c) => <th key={c.label} className={TH}>{c.label}</th>)}
+              <Th>#</Th>
+              <Th>Mannschaft</Th>
+              {columns.map((c) => <Th key={c.label}>{c.label}</Th>)}
             </tr>
           </thead>
           <tbody>
             {shown.map((s, i) => {
               const own = isOwnTeam(ownTeams, s.team)
               return (
-                <tr
+                <Tr
                   key={s.team}
                   aria-current={own || undefined}
                   className={own
                     ? 'bg-brand-table-select font-semibold'
-                    : 'hover:bg-brand-table-select transition-colors'}
+                    : undefined}
                 >
-                  <td className={TD}>{ranks[i]}</td>
-                  <td className={TD}>{s.team}</td>
+                  <Td>{ranks[i]}</Td>
+                  <Td>{s.team}</Td>
                   {columns.map((c) => (
-                    <td key={c.label} className={`${TD}${c.strong ? ' font-medium' : ''}`}>
+                    <Td key={c.label} strong={c.strong}>
                       {c.cell(s)}
-                    </td>
+                    </Td>
                   ))}
-                </tr>
+                </Tr>
               )
             })}
           </tbody>
-        </table>
-      </div>
+        </DataTable>
       {limited && <ShowMoreFooter total={rows.length} expanded={expanded} onToggle={() => setExpanded(!expanded)} />}
     </div>
   )

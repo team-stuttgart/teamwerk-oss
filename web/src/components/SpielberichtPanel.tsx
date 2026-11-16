@@ -7,10 +7,9 @@ import {
 import { CARD, HEADER_CTRL, HEADER_NEUTRAL, HEADER_PRIMARY } from '../lib/buttonStyles'
 import TorMomentum from './staffeln/TorMomentum'
 import { SUBSECTION_TITLE } from '../lib/typography'
+import { DataTable, Td, Th, Tr } from './ui'
 
 const TILE = `${CARD} p-4`
-const TH = 'bg-brand-surface-card text-brand-text-muted text-xs uppercase px-3 py-2 text-left'
-const TD = 'px-3 py-2 text-sm text-brand-text'
 
 interface Props {
   /** BWHV-Begegnung (aus dem Staffel-Spielplan). */
@@ -135,22 +134,21 @@ function Mannschaftsliste({ title, players }: { title: string; players: PlayerLi
       <h3 className={`${SUBSECTION_TITLE} px-3 py-2 border-b border-brand-border-subtle inline-flex items-center gap-1`}>
         <Users className="w-4 h-4" /> {title}
       </h3>
-      <div className="overflow-x-auto">
-        <table className="w-full">
+      <DataTable card={false}>
           <thead>
             <tr>
-              <th className={TH}>Nr.</th>
-              <th className={TH}>Name</th>
-              <th className={TH}>Tore</th>
-              <th className={TH}>7m</th>
-              <th className={TH}>Strafen</th>
+              <Th>Nr.</Th>
+              <Th>Name</Th>
+              <Th>Tore</Th>
+              <Th>7m</Th>
+              <Th>Strafen</Th>
             </tr>
           </thead>
           <tbody>
             {players.map((p) => (
-              <tr key={p.playerId} className="hover:bg-brand-table-select transition-colors">
-                <td className={TD}>{p.number ?? '—'}</td>
-                <td className={TD}>
+              <Tr key={p.playerId}>
+                <Td>{p.number ?? '—'}</Td>
+                <Td>
                   {p.name}
                   {p.memberId === null && (
                     <span
@@ -160,21 +158,20 @@ function Mannschaftsliste({ title, players }: { title: string; players: PlayerLi
                       ·
                     </span>
                   )}
-                </td>
-                <td className={TD}>{p.goals || ''}</td>
-                <td className={TD}>
+                </Td>
+                <Td>{p.goals || ''}</Td>
+                <Td>
                   {p.sevenMAttempts > 0 ? `${p.sevenMGoals}/${p.sevenMAttempts}` : ''}
-                </td>
-                <td className={TD}>
+                </Td>
+                <Td>
                   {[p.twoMin && `${p.twoMin}×2′`, p.warnings && 'V', p.disq && 'D']
                     .filter(Boolean)
                     .join(' ')}
-                </td>
-              </tr>
+                </Td>
+              </Tr>
             ))}
           </tbody>
-        </table>
-      </div>
+        </DataTable>
     </div>
   )
 }

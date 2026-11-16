@@ -7,6 +7,7 @@ import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import { buildTeamShortNames } from '../lib/teamName'
 import { CARD, HEADER_FIELD, PAGE_HEADER } from '../lib/buttonStyles'
 import { PAGE_TITLE, SECTION_TITLE } from '../lib/typography'
+import { DataTable, TBODY, Td, Th, Tr } from '../components/ui'
 
 interface MemberCounts {
   member_id: number
@@ -116,27 +117,23 @@ function StatTable({ title, members, averages, onMember, showGames = true, avgLa
       </div>
 
       {/* Desktop-Tabelle */}
-      <table className="hidden sm:table w-full">
+      <DataTable card={false} className="hidden sm:block">
         <thead>
-          <tr className="border-b border-brand-border-subtle">
-            <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Spieler</th>
-            <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Trainings</th>
-            {showGames && <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Spiele</th>}
+          <tr>
+            <Th>Spieler</Th>
+            <Th>Trainings</Th>
+            {showGames && <Th>Spiele</Th>}
           </tr>
         </thead>
-        <tbody>
+        <tbody className={TBODY}>
           {members.map(m => (
-            <tr
-              key={m.member_id}
-              onClick={() => onMember(m.member_id)}
-              className="border-b border-brand-border-subtle last:border-0 hover:bg-brand-table-select transition-colors cursor-pointer"
-            >
-              <td className="px-4 py-3 text-sm font-medium text-brand-text">
+            <Tr key={m.member_id} onClick={() => onMember(m.member_id)}>
+              <Td strong>
                 <PersonChip userId={m.user_id || undefined} name={m.member_name} />
-              </td>
-              <td className="px-4 py-3"><PillarCell present={m.training_present} excused={m.training_excused} missed={m.training_missed} /></td>
-              {showGames && <td className="px-4 py-3"><PillarCell present={m.game_present} excused={m.game_excused} missed={m.game_missed} /></td>}
-            </tr>
+              </Td>
+              <Td><PillarCell present={m.training_present} excused={m.training_excused} missed={m.training_missed} /></Td>
+              {showGames && <Td><PillarCell present={m.game_present} excused={m.game_excused} missed={m.game_missed} /></Td>}
+            </Tr>
           ))}
           <tr className="border-t-2 border-brand-border bg-brand-surface-card">
             <td className="px-4 py-3 text-sm font-semibold text-brand-text-muted uppercase tracking-wide">Ø {avgLabel}</td>
@@ -144,7 +141,7 @@ function StatTable({ title, members, averages, onMember, showGames = true, avgLa
             {showGames && <td className="px-4 py-3"><PillarCell present={Math.round(averages.game_present * 10) / 10} excused={Math.round(averages.game_excused * 10) / 10} missed={Math.round(averages.game_missed * 10) / 10} /></td>}
           </tr>
         </tbody>
-      </table>
+      </DataTable>
 
       {/* Mobile-Cards */}
       <div className="sm:hidden divide-y divide-brand-border-subtle">
