@@ -88,7 +88,9 @@ jobs:
           cache: true
 
       - run: mkdir -p cmd/teamwerk/web/dist && touch cmd/teamwerk/web/dist/.gitkeep
-      - run: go test ./...
+      # -vet=off: go test würde einen Vet-Teilsatz je Paket erneut laufen lassen; golangci-lint
+      # (Job go-lint, Linter govet) deckt alle Analyzer ab. Kalt lokal 49,1 -> 45,4 s (-7,5 %).
+      - run: go test -vet=off ./...
 
   go-lint:
     runs-on: ubuntu-latest
@@ -101,8 +103,10 @@ jobs:
           cache: true
 
       - run: mkdir -p cmd/teamwerk/web/dist && touch cmd/teamwerk/web/dist/.gitkeep
-      - run: go vet ./...
 
+      # Kein separates `go vet ./...`: golangci-lint führt `govet` aus (Standard-Linter) und
+      # meldet dieselben Analyzer-Klassen (mit Testdatei geprüft: printf, copylocks, assign,
+      # unusedresult). Ein kalter `go vet` kostete lokal 57 s doppelt.
       - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
           version: v2.12.2
@@ -265,7 +269,8 @@ jobs:
           sudo apt-get install -y ffmpeg || { sudo apt-get update && sudo apt-get install -y ffmpeg; }
 
       - run: go vet ./internal/...
-      - run: go test ./internal/...
+      # Volles `go vet` läuft oben einmal; der Vet-Teilsatz von go test wäre doppelt.
+      - run: go test -vet=off ./internal/...
 
   # Läuft PARALLEL zu gate (kein needs). Eigener Job statt Schritt im Gate: die Datenbanken
   # hinter govulncheck/pnpm audit sind extern (nicht dieses Repo) und können jederzeit einen
