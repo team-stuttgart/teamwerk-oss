@@ -100,7 +100,9 @@ func buildHandlers(t *testing.T, database *sql.DB) (*app.Handlers, *hub.EventHub
 		Videos:         videos.NewHandler(database, hubInstance, cfg),
 		MatchReports:   matchreports.NewHandler(database, hubInstance, cfg),
 		Scoreboard:     scoreboard.NewHandler(database, hubInstance),
-		GameStats: gamestats.NewHandler(database, hubInstance, bwhv.NewClient(),
+		// Unerreichbare Basis statt des echten BWHV-Hosts: die Matrix prüft nur Auth-Tiers,
+		// und ein Netzabruf machte sie langsam (26 s für einen Katalog-Aufruf) und netzabhängig.
+		GameStats: gamestats.NewHandler(database, hubInstance, bwhv.NewClientWithBase("http://127.0.0.1:1"),
 			gamestats.NewReportStore(cfg.BwhvReportDir), cfg.BwhvOrgID).WithAnnouncer(gamestats.Announcer(database, cfg)),
 		// Media fehlte hier bis zur Objekt-Matrix: GET /api/media/{id} lief mit
 		// nil-Receiver in einen Panic (500) statt in das Objekt-Gate des Handlers.
