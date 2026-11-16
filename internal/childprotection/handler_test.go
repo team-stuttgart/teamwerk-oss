@@ -177,39 +177,66 @@ func TestCreate(t *testing.T) {
 	m := e.trainerMember(0)
 	path := fmt.Sprintf("/api/members/%d/child-protection", m)
 
-	code, _ := e.do(http.MethodPost, path, e.vorstand, map[string]any{"kind": "schulung", "done_on": "2026-10-01"})
+	code, _ := e.do(http.MethodPost, path, e.vorstand, map[string]any{"kind": "schulung", "done_on": "2026-10"})
 	if code != http.StatusCreated {
 		t.Fatalf("Schulung: %d", code)
 	}
 	var recordedBy sql.NullInt64
-	var recordedAt string
-	if err := e.db.QueryRow(`SELECT recorded_by, recorded_at FROM child_protection_records WHERE member_id = ? AND kind = 'schulung'`, m).
-		Scan(&recordedBy, &recordedAt); err != nil || !recordedBy.Valid || recordedAt == "" {
+	var recordedAt, doneOn string
+	if err := e.db.QueryRow(`SELECT recorded_by, recorded_at, done_on FROM child_protection_records WHERE member_id = ? AND kind = 'schulung'`, m).
+		Scan(&recordedBy, &recordedAt, &doneOn); err != nil || !recordedBy.Valid || recordedAt == "" {
 		t.Errorf("erfasst von/am fehlt: %v %q %v", recordedBy, recordedAt, err)
 	}
+	if doneOn != "2026-10-01" {
+		t.Errorf("Schulung muss auf den Monatsersten normalisiert werden: %q", doneOn)
+	}
+
+	// Ehrenkodex und Selbstverpflichtung: nur „vorgelegt“, kein Datum nötig.
+	for _, k := range []string{"ehrenkodex", "selbstverpflichtung"} {
+		if code, _ := e.do(http.MethodPost, path, e.vorstand, map[string]any{"kind": k}); code != http.StatusCreated {
+			t.Errorf("%s ohne Datum: %d", k, code)
+		}
+	}
+	var kodexDay string
+	e.db.QueryRow(`SELECT done_on FROM child_protection_records WHERE member_id = ? AND kind = 'ehrenkodex'`, m).Scan(&kodexDay)
+	if kodexDay != "2026-11-14" {
+		t.Errorf("Erfassungsdatum erwartet 2026-11-14, ist %q", kodexDay)
+	}
+
+	// Führungszeugnis: nur Ausstellungsmonat, kein Datum der Einsichtnahme.
 	if code, _ := e.do(http.MethodPost, path, e.vorstand, map[string]any{
-		"kind": "fuehrungszeugnis", "done_on": "2026-10-01", "issued_on": "2026-09-01", "no_relevant_entry": true,
+		"kind": "fuehrungszeugnis", "issued_on": "2026-09", "done_on": "2026-10-15", "no_relevant_entry": true,
 	}); code != http.StatusCreated {
 		t.Errorf("Führungszeugnis: %d", code)
 	}
+	var fzDone, fzIssued string
+	e.db.QueryRow(`SELECT done_on, issued_on FROM child_protection_records WHERE member_id = ? AND kind = 'fuehrungszeugnis'`, m).Scan(&fzDone, &fzIssued)
+	if fzDone != "2026-09-01" || fzIssued != "2026-09-01" {
+		t.Errorf("Führungszeugnis darf keinen Einsichtnahme-Tag speichern: done_on=%q issued_on=%q", fzDone, fzIssued)
+	}
 
 	for name, body := range map[string]map[string]any{
-		"FZ ohne Ausstellung":       {"kind": "fuehrungszeugnis", "done_on": "2026-10-01", "no_relevant_entry": true},
-		"FZ ohne kein Eintrag":      {"kind": "fuehrungszeugnis", "done_on": "2026-10-01", "issued_on": "2026-09-01"},
-		"Ausstellung nach Einsicht": {"kind": "fuehrungszeugnis", "done_on": "2026-10-01", "issued_on": "2026-10-02", "no_relevant_entry": true},
-		"Zukunftsdatum":             {"kind": "schulung", "done_on": "2026-11-15"},
-		"unbekannte Art":            {"kind": "erste_hilfe", "done_on": "2026-10-01"},
-		"kaputtes Datum":            {"kind": "schulung", "done_on": "1.10.2026"},
+		"FZ ohne Ausstellung":  {"kind": "fuehrungszeugnis", "no_relevant_entry": true},
+		"FZ ohne kein Eintrag": {"kind": "fuehrungszeugnis", "issued_on": "2026-09"},
+		"FZ Zukunftsmonat":     {"kind": "fuehrungszeugnis", "issued_on": "2026-12", "no_relevant_entry": true},
+		"Schulung Zukunft":     {"kind": "schulung", "done_on": "2026-12"},
+		"Schulung ohne Monat":  {"kind": "schulung"},
+		"unbekannte Art":       {"kind": "erste_hilfe", "done_on": "2026-10"},
+		"kaputtes Datum":       {"kind": "schulung", "done_on": "1.10.2026"},
 	} {
 		if code, _ := e.do(http.MethodPost, path, e.vorstand, body); code != http.StatusBadRequest {
 			t.Errorf("%s: %d, erwartet 400", name, code)
 		}
 	}
-	if code, _ := e.do(http.MethodPost, path, e.trainer, map[string]any{"kind": "schulung", "done_on": "2026-10-01"}); code != http.StatusForbidden {
+	// Der laufende Monat ist erlaubt.
+	if code, _ := e.do(http.MethodPost, path, e.vorstand, map[string]any{"kind": "schulung", "done_on": "2026-11"}); code != http.StatusCreated {
+		t.Errorf("laufender Monat: %d", code)
+	}
+	if code, _ := e.do(http.MethodPost, path, e.trainer, map[string]any{"kind": "schulung", "done_on": "2026-10"}); code != http.StatusForbidden {
 		t.Errorf("ohne Schreibrecht: %d, erwartet 403", code)
 	}
 	if code, _ := e.do(http.MethodPost, "/api/members/999999/child-protection", e.vorstand,
-		map[string]any{"kind": "schulung", "done_on": "2026-10-01"}); code != http.StatusNotFound {
+		map[string]any{"kind": "schulung", "done_on": "2026-10"}); code != http.StatusNotFound {
 		t.Errorf("unbekanntes Mitglied: %d, erwartet 404", code)
 	}
 }

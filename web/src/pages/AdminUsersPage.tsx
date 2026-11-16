@@ -11,6 +11,7 @@ import { api } from '../lib/api'
 import { useAuth } from '../contexts/AuthContext'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import { usePagination } from '../lib/usePagination'
+import { Stamp } from '../components/ui'
 import ActionMenu from '../components/ActionMenu'
 import CloseAccountModal from '../components/CloseAccountModal'
 import { ANONYMIZATION_LABEL, type Anonymization } from '../lib/accountClosing'
@@ -844,7 +845,7 @@ export default function AdminUsersPage() {
                     </td>
                     <td className="hidden md:table-cell px-4 py-3 text-brand-text-subtle text-xs">{req.comment || '–'}</td>
                     <td className="px-4 py-3">
-                      <span className="inline-block px-2 py-0.5 rounded-sm text-xs font-medium bg-brand-accent text-brand-ink ui-stamp ui-stamp-accent">Anfrage</span>
+                      <Stamp tone="accent">Anfrage</Stamp>
                     </td>
                     <td className="px-4 py-3 text-right">
                       <ActionMenu actions={[
@@ -874,7 +875,7 @@ export default function AdminUsersPage() {
                         {feedback ? (
                           <span className={`text-xs font-medium ${feedback.ok ? 'text-brand-info' : 'text-brand-danger'}`}>{feedback.msg}</span>
                         ) : (
-                          <span className="inline-block px-2 py-0.5 rounded-sm text-xs font-medium bg-brand-border-subtle text-brand-text-muted ui-stamp ui-stamp-muted">Einladung</span>
+                          <Stamp tone="muted">Einladung</Stamp>
                         )}
                       </td>
                       <td className="px-4 py-3 text-right">
@@ -923,7 +924,7 @@ export default function AdminUsersPage() {
                   <td className={`px-4 py-3 font-medium ${u.closed_at ? 'text-brand-text-muted' : 'text-brand-text'}`}>
                     {u.first_name} {u.last_name}
                     {u.proxy && (
-                      <span className="ml-2 inline-block px-1.5 py-0.5 rounded-sm text-xs font-medium bg-brand-border-subtle text-brand-text-muted ui-stamp ui-stamp-muted">Proxy</span>
+                      <Stamp tone="muted" className="ml-2">Proxy</Stamp>
                     )}
                     {u.closed_at && (
                       <span className="ml-2 inline-block px-1.5 py-0.5 rounded-sm text-xs font-medium bg-brand-border-subtle text-brand-text-muted ui-stamp ui-stamp-muted">

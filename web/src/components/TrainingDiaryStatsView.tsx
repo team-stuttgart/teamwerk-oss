@@ -4,13 +4,15 @@ import { api } from '../lib/api'
 import PersonChip from './PersonChip'
 import TrainingDiaryProofView from './TrainingDiaryProofView'
 import {
-  fmtDate,
+  
   kindLabel,
   type DiaryEntry,
   type DiaryTeamStats,
 } from '../lib/trainingDiary'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import { CARD } from '../lib/buttonStyles'
+import { DataTable, TBODY, Td, Th, Tr } from './ui'
+import { formatDate } from '../lib/tableFormat'
 
 // Balken relativ zum fleißigsten Mitglied der Mannschaft. Bewusst relativ:
 // eine absolute Skala bräuchte eine Soll-Vorgabe, die es nicht gibt.
@@ -70,33 +72,31 @@ function MemberDetail({ memberId, seasonId }: { memberId: number; seasonId: numb
   }
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full">
+    <DataTable card={false}>
         <thead>
-          <tr className="border-b border-brand-border-subtle">
-            <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Datum</th>
-            <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Art</th>
-            <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Dauer</th>
-            <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">RPE</th>
-            <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Nachweis</th>
+          <tr>
+            <Th>Datum</Th>
+            <Th>Art</Th>
+            <Th>Dauer</Th>
+            <Th>RPE</Th>
+            <Th>Nachweis</Th>
           </tr>
         </thead>
-        <tbody>
+        <tbody className={TBODY}>
           {entries.map(entry => (
-            <tr key={entry.id} className="border-b border-brand-border-subtle last:border-0">
-              <td className="px-4 py-3 text-sm text-brand-text whitespace-nowrap">{fmtDate(entry.trained_on)}</td>
-              <td className="px-4 py-3 text-sm text-brand-text">
+            <Tr key={entry.id}>
+              <Td nowrap>{formatDate(entry.trained_on)}</Td>
+              <Td>
                 {kindLabel(entry)}
                 {entry.note && <span className="block text-xs text-brand-text-muted italic">{entry.note}</span>}
-              </td>
-              <td className="px-4 py-3 text-sm text-brand-text whitespace-nowrap">{entry.duration_min} min</td>
-              <td className="px-4 py-3 text-sm text-brand-text">{entry.rpe}</td>
-              <td className="px-4 py-3"><ProofCell entry={entry} /></td>
-            </tr>
+              </Td>
+              <Td nowrap>{entry.duration_min} min</Td>
+              <Td>{entry.rpe}</Td>
+              <Td><ProofCell entry={entry} /></Td>
+            </Tr>
           ))}
         </tbody>
-      </table>
-    </div>
+      </DataTable>
   )
 }
 

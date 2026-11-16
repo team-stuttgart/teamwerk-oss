@@ -11,7 +11,8 @@ import MobileCard from '../components/MobileCard'
 import VideoStatusPill from '../components/VideoStatusPill'
 import { fmtBytes, fmtDuration, fmtVideoDate } from '../lib/videoFormat'
 import { buildTeamShortNames } from '../lib/teamName'
-import { BTN_PRIMARY, CARD, HEADER_CTRL, HEADER_FIELD, HEADER_PRIMARY, PAGE_HEADER } from '../lib/buttonStyles'
+import { BTN_PRIMARY, CARD, HEADER_CTRL, HEADER_FIELD, HEADER_PRIMARY, PAGE_HEADER, TABLE_FRAME } from '../lib/buttonStyles'
+import { DataTable, Th, TBODY, Td, Tr } from '../components/ui'
 import { MENU_ITEM, PAGE_TITLE } from '../lib/typography'
 import { useUiVariant } from '../lib/uiVariant'
 
@@ -394,35 +395,31 @@ export default function VideosPage() {
         </div>
       ) : (
         items.length > 0 && (
-          <div className={`${CARD} overflow-hidden`}>
-            <table className="w-full text-sm">
+          <div className={`${TABLE_FRAME}`}>
+            <DataTable card={false}>
               <thead>
                 <tr>
-                  <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Titel</th>
-                  <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Team</th>
-                  <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Datum</th>
-                  <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Dauer</th>
-                  <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Speicher</th>
-                  <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Status</th>
+                  <Th>Titel</Th>
+                  <Th>Team</Th>
+                  <Th>Datum</Th>
+                  <Th>Dauer</Th>
+                  <Th>Speicher</Th>
+                  <Th>Status</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-brand-border-subtle">
+              <tbody className={TBODY}>
                 {items.map(v => (
-                  <tr
-                    key={v.id}
-                    className="hover:bg-brand-table-select transition-colors cursor-pointer"
-                    onClick={() => navigate(`/videos/${v.id}`)}
-                  >
-                    <td className="px-4 py-3 font-medium text-brand-text">{v.title}</td>
-                    <td className="px-4 py-3 text-brand-text-muted">{v.team_name}</td>
-                    <td className="px-4 py-3 text-brand-text-muted">{fmtVideoDate(v.created_at)}</td>
-                    <td className="px-4 py-3 text-brand-text-muted">{fmtDuration(v.duration_sec)}</td>
-                    <td className="px-4 py-3 text-brand-text-muted">{fmtBytes(v.disk_bytes)}</td>
-                    <td className="px-4 py-3"><VideoStatusPill status={v.status} /></td>
-                  </tr>
+                  <Tr key={v.id} onClick={() => navigate(`/videos/${v.id}`)}>
+                    <Td strong>{v.title}</Td>
+                    <Td muted>{v.team_name}</Td>
+                    <Td muted nowrap>{fmtVideoDate(v.created_at)}</Td>
+                    <Td muted num>{fmtDuration(v.duration_sec)}</Td>
+                    <Td muted num>{fmtBytes(v.disk_bytes)}</Td>
+                    <Td><VideoStatusPill status={v.status} /></Td>
+                  </Tr>
                 ))}
               </tbody>
-            </table>
+            </DataTable>
           </div>
         )
       )}

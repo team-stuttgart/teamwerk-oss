@@ -7,6 +7,8 @@ import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import { buildTeamShortNames } from '../lib/teamName'
 import { CARD, HEADER_FIELD, PAGE_HEADER } from '../lib/buttonStyles'
 import { PAGE_TITLE, SECTION_TITLE } from '../lib/typography'
+import { DataTable, TBODY, Td, Th, Tr } from '../components/ui'
+import { formatDate } from '../lib/tableFormat'
 
 interface MemberCounts {
   member_id: number
@@ -83,11 +85,6 @@ function quote(present: number, missed: number): string {
   return `${Math.round((present / denom) * 100)}%`
 }
 
-function fmtDate(iso: string) {
-  const d = iso.slice(0, 10).split('-')
-  return d.length === 3 ? `${d[2]}.${d[1]}.${d[0]}` : iso
-}
-
 // Drei Säulen-Zähler mit Quote, kompakt nebeneinander.
 function PillarCell({ present, excused, missed }: { present: number; excused: number; missed: number }) {
   return (
@@ -116,27 +113,23 @@ function StatTable({ title, members, averages, onMember, showGames = true, avgLa
       </div>
 
       {/* Desktop-Tabelle */}
-      <table className="hidden sm:table w-full">
+      <DataTable card={false} className="hidden sm:block">
         <thead>
-          <tr className="border-b border-brand-border-subtle">
-            <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Spieler</th>
-            <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Trainings</th>
-            {showGames && <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Spiele</th>}
+          <tr>
+            <Th>Spieler</Th>
+            <Th>Trainings</Th>
+            {showGames && <Th>Spiele</Th>}
           </tr>
         </thead>
-        <tbody>
+        <tbody className={TBODY}>
           {members.map(m => (
-            <tr
-              key={m.member_id}
-              onClick={() => onMember(m.member_id)}
-              className="border-b border-brand-border-subtle last:border-0 hover:bg-brand-table-select transition-colors cursor-pointer"
-            >
-              <td className="px-4 py-3 text-sm font-medium text-brand-text">
+            <Tr key={m.member_id} onClick={() => onMember(m.member_id)}>
+              <Td strong>
                 <PersonChip userId={m.user_id || undefined} name={m.member_name} />
-              </td>
-              <td className="px-4 py-3"><PillarCell present={m.training_present} excused={m.training_excused} missed={m.training_missed} /></td>
-              {showGames && <td className="px-4 py-3"><PillarCell present={m.game_present} excused={m.game_excused} missed={m.game_missed} /></td>}
-            </tr>
+              </Td>
+              <Td><PillarCell present={m.training_present} excused={m.training_excused} missed={m.training_missed} /></Td>
+              {showGames && <Td><PillarCell present={m.game_present} excused={m.game_excused} missed={m.game_missed} /></Td>}
+            </Tr>
           ))}
           <tr className="border-t-2 border-brand-border bg-brand-surface-card">
             <td className="px-4 py-3 text-sm font-semibold text-brand-text-muted uppercase tracking-wide">Ø {avgLabel}</td>
@@ -144,7 +137,7 @@ function StatTable({ title, members, averages, onMember, showGames = true, avgLa
             {showGames && <td className="px-4 py-3"><PillarCell present={Math.round(averages.game_present * 10) / 10} excused={Math.round(averages.game_excused * 10) / 10} missed={Math.round(averages.game_missed * 10) / 10} /></td>}
           </tr>
         </tbody>
-      </table>
+      </DataTable>
 
       {/* Mobile-Cards */}
       <div className="sm:hidden divide-y divide-brand-border-subtle">
@@ -347,7 +340,7 @@ export default function TeamAnwesenheitPage({ kind = 'team' }: { kind?: 'team' |
                         className="flex-1 text-left flex items-center justify-between gap-2"
                       >
                         <span className="text-sm text-brand-text">
-                          {fmtDate(it.date)} · {it.title}
+                          {formatDate(it.date)} · {it.title}
                           <span className="text-brand-text-muted"> ({it.event_type === 'training' ? 'Training' : 'Spiel'})</span>
                         </span>
                         <ChevronRight className="w-4 h-4 text-brand-text-subtle shrink-0" />
@@ -389,7 +382,7 @@ export default function TeamAnwesenheitPage({ kind = 'team' }: { kind?: 'team' |
                   {excluded.map(it => (
                     <li key={`${it.event_type}-${it.event_id}`} className="flex items-center gap-2 px-4 py-2.5 hover:bg-brand-table-select transition-colors">
                       <span className="flex-1 text-sm text-brand-text-muted">
-                        {fmtDate(it.date)} · {it.title}
+                        {formatDate(it.date)} · {it.title}
                         <span className="text-brand-text-subtle"> ({it.event_type === 'training' ? 'Training' : 'Spiel'})</span>
                       </span>
                       <button

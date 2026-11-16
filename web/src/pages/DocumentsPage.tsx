@@ -16,6 +16,8 @@ import { openBlobNatively } from '../lib/openFileNatively'
 import { buildTeamShortNames, type TeamForName } from '../lib/teamName'
 import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, HEADER_CTRL, HEADER_PRIMARY, INPUT, MODAL, PAGE_HEADER } from '../lib/buttonStyles'
 import { MODAL_TITLE, PAGE_TITLE } from '../lib/typography'
+import { DataTable, TBODY, Td, Th, Tr } from '../components/ui'
+import { EMPTY, formatDate } from '../lib/tableFormat'
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -69,10 +71,6 @@ function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
-
-function formatDate(iso: string): string {
-  return iso.slice(0, 10)
 }
 
 // ── Sub-components ─────────────────────────────────────────────────────────
@@ -898,28 +896,28 @@ export default function DocumentsPage() {
                 {displayFolders.length === 0 && displayFiles.length === 0 ? (
                   <p className="text-sm text-brand-text-muted italic px-4 py-6 text-center">Dieser Ordner ist leer.</p>
                 ) : (
-                  <table className="w-full">
+                  <DataTable card={false}>
                     <thead>
                       <tr>
-                        <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Name</th>
-                        <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Größe</th>
-                        <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Datum</th>
-                        <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left">Hochgeladen von</th>
-                        <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-right w-20">Aktionen</th>
+                        <Th>Name</Th>
+                        <Th>Größe</Th>
+                        <Th>Datum</Th>
+                        <Th>Hochgeladen von</Th>
+                        <Th align="right" className="w-20">Aktionen</Th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-brand-border-subtle">
+                    <tbody className={TBODY}>
                       {displayFolders.map(folder => (
-                        <tr key={`f-${folder.id}`} className="hover:bg-brand-table-select transition-colors cursor-pointer" onClick={() => navigateTo(folder)}>
-                          <td className="px-4 py-3 text-sm text-brand-text">
+                        <Tr key={`f-${folder.id}`} onClick={() => navigateTo(folder)}>
+                          <Td>
                             <span className="flex items-center gap-2">
                               <Folder className="w-4 h-4 text-brand-text-muted ui-doc-ico ui-doc-folder" />{folder.name}
                             </span>
-                          </td>
-                          <td className="px-4 py-3 text-sm text-brand-text-muted">—</td>
-                          <td className="px-4 py-3 text-sm text-brand-text-muted">{folder.created_at ? formatDate(folder.created_at) : '—'}</td>
-                          <td className="px-4 py-3 text-sm text-brand-text-muted">{folder.created_by_name ?? '—'}</td>
-                          <td className="px-4 py-3 text-right">
+                          </Td>
+                          <Td muted>{EMPTY}</Td>
+                          <Td muted>{formatDate(folder.created_at)}</Td>
+                          <Td muted>{folder.created_by_name ?? EMPTY}</Td>
+                          <Td align="right">
                             <ActionMenu items={[
                               { label: 'Herunterladen (ZIP)', icon: <Download className="w-4 h-4" />, onClick: () => downloadFolder(folder) },
                               ...(folder.can_write ? [
@@ -928,22 +926,22 @@ export default function DocumentsPage() {
                                 { label: 'Löschen', icon: <Trash2 className="w-4 h-4" />, danger: true, onClick: () => setConfirmDelete({ type: 'folder', id: folder.id, name: folder.name }) },
                               ] : []),
                             ]} />
-                          </td>
-                        </tr>
+                          </Td>
+                        </Tr>
                       ))}
                       {displayFiles.map(file => (
-                        <tr key={`d-${file.id}`} className="hover:bg-brand-table-select transition-colors cursor-pointer" onClick={() => openFile(file)}>
-                          <td className="px-4 py-3 text-sm text-brand-text">
+                        <Tr key={`d-${file.id}`} onClick={() => openFile(file)}>
+                          <Td>
                             <span className="flex items-center gap-2">
                               <FileText className="w-4 h-4 text-brand-text-muted ui-doc-ico ui-doc-file" />{file.name}{welcomeBadge(file)}
                             </span>
-                          </td>
-                          <td className="px-4 py-3 text-sm text-brand-text-muted">{formatBytes(file.size)}</td>
-                          <td className="px-4 py-3 text-sm text-brand-text-muted">{formatDate(file.created_at)}</td>
-                          <td className="px-4 py-3 text-sm text-brand-text-muted">
+                          </Td>
+                          <Td muted>{formatBytes(file.size)}</Td>
+                          <Td muted>{formatDate(file.created_at)}</Td>
+                          <Td muted>
                             <PersonChip userId={file.uploaded_by_user_id || undefined} name={file.uploaded_by_name} />
-                          </td>
-                          <td className="px-4 py-3 text-right" onClick={e => e.stopPropagation()}>
+                          </Td>
+                          <Td align="right" onClick={e => e.stopPropagation()}>
                             <ActionMenu items={[
                               { label: 'Herunterladen', icon: <Download className="w-4 h-4" />, onClick: () => openFile(file) },
                               { label: 'Link kopieren', icon: <Link2 className="w-4 h-4" />, onClick: () => copyFileLink(file) },
@@ -951,11 +949,11 @@ export default function DocumentsPage() {
                               ...welcomeItem(file),
                               ...(canWrite ? [{ label: 'Löschen', icon: <Trash2 className="w-4 h-4" />, danger: true, onClick: () => setConfirmDelete({ type: 'file', id: file.id, name: file.name }) }] : []),
                             ]} />
-                          </td>
-                        </tr>
+                          </Td>
+                        </Tr>
                       ))}
                     </tbody>
-                  </table>
+                  </DataTable>
                 )}
               </div>
             </>

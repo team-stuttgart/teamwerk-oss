@@ -44,7 +44,8 @@ describe('AdminVenuesPage – Koordinaten', () => {
   test('Formular bietet die Suche in Google Maps an, kein automatisches Ermitteln mehr', async () => {
     renderPage()
     await screen.findAllByText('Halle Süd')
-    fireEvent.click(screen.getAllByLabelText('Bearbeiten')[1])
+    fireEvent.click(screen.getAllByLabelText('Aktionen')[1])
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Bearbeiten' }))
     const link = screen.getByRole('link', { name: /In Google Maps suchen/ })
     expect(link.getAttribute('href')).toBe(
       'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Halle Süd, Südweg 2, 12345 Musterstadt'),

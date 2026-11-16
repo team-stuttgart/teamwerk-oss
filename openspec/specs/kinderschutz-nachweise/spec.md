@@ -25,22 +25,22 @@ Eine Vereinsfunktion SHALL die Eigenschaft „Kinderschutz-Nachweise nötig“ t
 - **THEN** antwortet der Server mit 403 und die Funktion bleibt unverändert
 
 ### Requirement: Nachweisarten und Erfassung
-Das System SHALL genau die Nachweisarten `ehrenkodex`, `selbstverpflichtung`, `fuehrungszeugnis` und `schulung` kennen. Über `POST /api/members/{id}/child-protection` mit `{kind, done_on}` SHALL ein Nutzer mit vereinsweit `kinderschutz: write` einen Nachweis erfassen; gespeichert werden Art, Datum, wer erfasst hat und wann. Beim Führungszeugnis SHALL `done_on` das Datum der Einsichtnahme sein, zusätzlich SHALL `issued_on` (Ausstellungsdatum, nicht nach `done_on`) und `no_relevant_entry: true` verlangt werden. Das System SHALL keine Datei und keinen Inhalt des Führungszeugnisses annehmen oder speichern. Einträge SHALL als Verlauf erhalten bleiben; maßgeblich für den Status ist je Art der Eintrag mit dem jüngsten Bezugsdatum. Über `DELETE /api/child-protection/records/{id}` SHALL ein fehlerhafter Eintrag mit `kinderschutz: write` gelöscht werden können. Jede Änderung SHALL `child-protection` broadcasten.
+Das System SHALL genau die Nachweisarten `ehrenkodex`, `selbstverpflichtung`, `fuehrungszeugnis` und `schulung` kennen. Über `POST /api/members/{id}/child-protection` mit `{kind}` (Ehrenkodex, Selbstverpflichtung: nur „vorgelegt“, Datum = Erfassungstag), `{kind, done_on: "YYYY-MM"}` (Schulung) bzw. `{kind, issued_on: "YYYY-MM", no_relevant_entry: true}` (Führungszeugnis) SHALL ein Nutzer mit vereinsweit `kinderschutz: write` einen Nachweis erfassen; gespeichert werden Art, Datum, wer erfasst hat und wann. Schulung und Führungszeugnis SHALL nur als Monat (Monatserster) gespeichert werden, ein Monat in der Zukunft SHALL 400 ergeben. Beim Führungszeugnis SHALL kein Datum der Einsichtnahme gespeichert werden; verlangt werden `issued_on` und `no_relevant_entry: true`. Das System SHALL keine Datei und keinen Inhalt des Führungszeugnisses annehmen oder speichern. Einträge SHALL als Verlauf erhalten bleiben; maßgeblich für den Status ist je Art der Eintrag mit dem jüngsten Bezugsdatum. Über `DELETE /api/child-protection/records/{id}` SHALL ein fehlerhafter Eintrag mit `kinderschutz: write` gelöscht werden können. Jede Änderung SHALL `child-protection` broadcasten.
 
 #### Scenario: Schulung erfassen
-- **WHEN** ein Nutzer mit `kinderschutz: write` für ein Mitglied `{kind: "schulung", done_on: "2026-10-01"}` sendet
+- **WHEN** ein Nutzer mit `kinderschutz: write` für ein Mitglied `{kind: "schulung", done_on: "2026-10"}` sendet
 - **THEN** antwortet der Server mit 201 und der Eintrag nennt den erfassenden Nutzer und den Zeitpunkt
 
 #### Scenario: Führungszeugnis ohne Ausstellungsdatum
 - **WHEN** ein Führungszeugnis ohne `issued_on` oder ohne `no_relevant_entry: true` erfasst werden soll
 - **THEN** antwortet der Server mit 400 und speichert nichts
 
-#### Scenario: Ausstellung nach Einsichtnahme
-- **WHEN** `issued_on` nach `done_on` liegt
-- **THEN** antwortet der Server mit 400
+#### Scenario: Ehrenkodex ohne Datum
+- **WHEN** `{kind: "ehrenkodex"}` ohne Datum gesendet wird
+- **THEN** antwortet der Server mit 201 und vermerkt den Nachweis als vorgelegt
 
 #### Scenario: Datum in der Zukunft
-- **WHEN** `done_on` nach dem heutigen Tag liegt
+- **WHEN** der Monat nach dem laufenden Monat liegt
 - **THEN** antwortet der Server mit 400
 
 #### Scenario: Unbekannte Art
@@ -109,10 +109,10 @@ Je Nachweisart SHALL eine Gültigkeit in ganzen Monaten einstellbar sein (0 = un
 - **THEN** zeigt das Profil keine Kinderschutz-Karte
 
 ### Requirement: Löschfrist für Führungszeugnis-Angaben
-Das System SHALL je Mitglied festhalten, wann es zuletzt nachweispflichtig war. Ein täglicher Scheduler-Lauf SHALL alle Führungszeugnis-Einträge eines Mitglieds löschen, das seit mehr als sechs Monaten nicht mehr nachweispflichtig ist. Für ein Mitglied mit Führungszeugnis-Einträgen, das nie als pflichtig erfasst wurde, SHALL die Frist mit dem ersten Lauf beginnen. Andere Nachweisarten SHALL davon unberührt bleiben.
+Das System SHALL je Mitglied festhalten, wann es zuletzt nachweispflichtig war. Ein täglicher Scheduler-Lauf SHALL alle Führungszeugnis-Einträge eines Mitglieds löschen, das seit mehr als drei Monaten nicht mehr (§ 72a Abs. 5 SGB VIII; fest, nicht einstellbar) nachweispflichtig ist. Für ein Mitglied mit Führungszeugnis-Einträgen, das nie als pflichtig erfasst wurde, SHALL die Frist mit dem ersten Lauf beginnen. Andere Nachweisarten SHALL davon unberührt bleiben.
 
 #### Scenario: Funktion abgegeben
-- **WHEN** ein Trainer seine pflichtige Funktion abgibt und der Lauf sechs Monate und einen Tag später läuft
+- **WHEN** ein Trainer seine pflichtige Funktion abgibt und der Lauf drei Monate und einen Tag später läuft
 - **THEN** sind seine Führungszeugnis-Einträge gelöscht, Ehrenkodex, Selbstverpflichtung und Schulung bestehen weiter
 
 #### Scenario: Weiter pflichtig
@@ -120,5 +120,5 @@ Das System SHALL je Mitglied festhalten, wann es zuletzt nachweispflichtig war. 
 - **THEN** bleiben seine Führungszeugnis-Einträge unabhängig von ihrem Alter erhalten
 
 #### Scenario: Innerhalb der Frist wieder pflichtig
-- **WHEN** ein Mitglied nach vier Monaten ohne pflichtige Funktion wieder eine bekommt
+- **WHEN** ein Mitglied nach zwei Monaten ohne pflichtige Funktion wieder eine bekommt
 - **THEN** bleiben seine Führungszeugnis-Einträge erhalten und die Frist beginnt neu, sobald es die Funktion wieder abgibt

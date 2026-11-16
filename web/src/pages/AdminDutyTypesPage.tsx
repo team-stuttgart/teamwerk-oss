@@ -9,7 +9,8 @@ import DutyInstructionEditorModal from '../components/DutyInstructionEditorModal
 import OffsetInput from '../components/OffsetInput'
 import { useEscapeKey } from '../lib/useEscapeKey'
 import { hoursToDisplay, parseHoursInput, resolveAnchorClock, addMinutesToTime, dynamicSpanImpossible, IMPOSSIBLE_SPAN_MESSAGE } from '../lib/duration'
-import { BTN_PRIMARY, BTN_SECONDARY, CARD, HEADER_CTRL, HEADER_PRIMARY, INPUT, LABEL, MODAL, PAGE_HEADER } from '../lib/buttonStyles'
+import { BTN_PRIMARY, BTN_SECONDARY, HEADER_CTRL, HEADER_PRIMARY, INPUT, LABEL, MODAL, PAGE_HEADER, TABLE_FRAME } from '../lib/buttonStyles'
+import { Stamp, DataTable, Th, TBODY, Td, Tr } from '../components/ui'
 import { MODAL_TITLE, PAGE_TITLE } from '../lib/typography'
 import { useClubFunctions } from '../hooks/useClubFunctions'
 
@@ -488,61 +489,61 @@ export default function AdminDutyTypesPage() {
       )}
 
       {/* Table — responsive column hiding */}
-      <div className={`${CARD} overflow-hidden mt-4 ui-admtable`}>
+      <div className={`${TABLE_FRAME} mt-4`}>
         {types.length === 0 ? (
           <p className="text-sm text-brand-text-muted italic px-4 py-6 text-center">Keine Diensttypen vorhanden.</p>
         ) : (
-          <table className="w-full text-sm">
+          <DataTable card={false}>
             <thead>
               <tr>
-                <th className="bg-brand-surface-card text-brand-text-muted text-xs uppercase px-3 py-3 text-left">Name</th>
-                <th className="hidden md:table-cell bg-brand-surface-card text-brand-text-muted text-xs uppercase px-3 py-3 text-right">Dauer</th>
-                <th className="hidden lg:table-cell bg-brand-surface-card text-brand-text-muted text-xs uppercase px-3 py-3 text-right">Anker</th>
-                <th className="hidden lg:table-cell bg-brand-surface-card text-brand-text-muted text-xs uppercase px-3 py-3 text-right">Versatz</th>
-                <th className="hidden xl:table-cell bg-brand-surface-card text-brand-text-muted text-xs uppercase px-3 py-3">Spieltag</th>
-                <th className="bg-brand-surface-card px-3 py-3"></th>
+                <Th>Name</Th>
+                <Th from="md" align="right">Dauer</Th>
+                <Th from="lg" align="right">Anker</Th>
+                <Th from="lg" align="right">Versatz</Th>
+                <Th from="xl">Spieltag</Th>
+                <Th></Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-brand-border-subtle">
+            <tbody className={TBODY}>
               {types.map(t => (
-                <tr key={t.id} className="hover:bg-brand-table-select transition-colors">
-                  <td className="px-3 py-3 font-medium text-brand-text">{t.name}</td>
-                  <td className="hidden md:table-cell px-3 py-3 text-right text-brand-text">{hoursToDisplay(t.hours_value)}</td>
-                  <td className="hidden lg:table-cell px-3 py-3 text-right text-brand-text-muted">
+                <Tr key={t.id}>
+                  <Td strong>{t.name}</Td>
+                  <Td from="md" align="right">{hoursToDisplay(t.hours_value)}</Td>
+                  <Td from="lg" align="right" muted>
                     {t.default_anchor === 'start' ? 'Anpfiff/Beginn' : 'Abpfiff/Ende'}
-                  </td>
-                  <td className="hidden lg:table-cell px-3 py-3 text-right font-mono text-brand-text-muted">
+                  </Td>
+                  <Td from="lg" align="right" muted className="font-mono">
                     {formatOffset(t.default_offset_minutes)}
-                  </td>
-                  <td className="hidden xl:table-cell px-3 py-3 text-sm space-x-1">
+                  </Td>
+                  <Td from="xl" className="space-x-1">
                     {(!t.same_day_behavior || t.same_day_behavior === 'normal') && (!t.adjacent_day_behavior || t.adjacent_day_behavior === 'normal') ? (
-                      <span className="text-brand-text-subtle text-xs">Normal</span>
+                      <span className="text-brand-text-muted">Normal</span>
                     ) : (
                       <>
                         {t.same_day_behavior && t.same_day_behavior !== 'normal' && (
-                          <span className="text-xs bg-brand-info/10 text-brand-text px-2 py-1 rounded-sm ui-stamp ui-stamp-muted">
+                          <Stamp tone="muted">
                             {t.same_day_behavior === 'skip' ? 'Über.' : 'Red.'} (Tag)
-                          </span>
+                          </Stamp>
                         )}
                         {t.adjacent_day_behavior && t.adjacent_day_behavior !== 'normal' && (
-                          <span className="text-xs bg-brand-info/10 text-brand-text px-2 py-1 rounded-sm ui-stamp ui-stamp-muted">
+                          <Stamp tone="muted">
                             {t.adjacent_day_behavior === 'skip' ? 'Über.' : 'Red.'} (Adj.)
-                          </span>
+                          </Stamp>
                         )}
                       </>
                     )}
-                  </td>
-                  <td className="px-3 py-3 text-right">
+                  </Td>
+                  <Td align="right">
                     <ActionMenu actions={[
                       { label: 'Bearbeiten', onClick: () => startEdit(t) },
                       { label: 'Anleitung', onClick: () => setInstructionTarget(t) },
                       { label: 'Löschen', onClick: () => handleDelete(t.id, t.name), variant: 'danger' },
                     ]} />
-                  </td>
-                </tr>
+                  </Td>
+                </Tr>
               ))}
             </tbody>
-          </table>
+          </DataTable>
         )}
       </div>
 

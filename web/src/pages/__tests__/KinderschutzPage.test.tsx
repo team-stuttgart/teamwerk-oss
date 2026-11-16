@@ -77,28 +77,27 @@ describe('KinderschutzPage', () => {
     await flushAsync()
   })
 
-  test('Führungszeugnis: Body mit Ausstellung und „kein Eintrag“, Hinweis bei altem Zeugnis', async () => {
+  test('Führungszeugnis: nur Ausstellungsmonat und „kein Eintrag“, kein Einsichtnahme-Datum', async () => {
     renderAsPersona(<KinderschutzPage />, 'vorstand', { mocks })
     const post = vi.spyOn(api, 'post').mockResolvedValue({ data: { id: 9 } })
     fireEvent.click((await screen.findAllByRole('button', { name: 'Max Mustermann' }))[0])
     const dialog = await screen.findByRole('dialog', { name: 'Kinderschutz: Max Mustermann' })
     await within(dialog).findByText('Nachweis erfassen')
     fireEvent.change(within(dialog).getByLabelText('Art'), { target: { value: 'fuehrungszeugnis' } })
-    fireEvent.change(within(dialog).getByLabelText('Eingesehen am'), { target: { value: '2026-10-01' } })
-    fireEvent.change(within(dialog).getByLabelText('Ausgestellt am'), { target: { value: '2026-05-01' } })
-    expect(within(dialog).getByText(/älter als drei Monate/)).toBeTruthy()
+    expect(within(dialog).queryByLabelText('Eingesehen am')).toBeNull()
+    fireEvent.change(within(dialog).getByLabelText('Ausgestellt im'), { target: { value: '2026-05' } })
     const save = within(dialog).getByRole('button', { name: 'Speichern' }) as HTMLButtonElement
     expect(save.disabled).toBe(true)
     fireEvent.click(within(dialog).getByRole('checkbox', { name: /Kein einschlägiger Eintrag/ }))
     fireEvent.click(save)
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1))
     expect(post).toHaveBeenCalledWith('/members/7/child-protection',
-      { kind: 'fuehrungszeugnis', done_on: '2026-10-01', issued_on: '2026-05-01', no_relevant_entry: true })
+      { kind: 'fuehrungszeugnis', issued_on: '2026-05', no_relevant_entry: true })
     post.mockRestore()
     await flushAsync()
   })
 
-  test('Schulung: nur Art und Datum; 400 zeigt den Fehler', async () => {
+  test('Schulung: nur Monat; 400 zeigt den Fehler', async () => {
     renderAsPersona(<KinderschutzPage />, 'vorstand', { mocks })
     const err = new AxiosError('request failed')
     err.response = { status: 400, data: { error: 'validation' }, statusText: '', headers: {}, config: {} } as AxiosError['response']
@@ -107,10 +106,24 @@ describe('KinderschutzPage', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Kinderschutz: Max Mustermann' })
     await within(dialog).findByText('Nachweis erfassen')
     fireEvent.change(within(dialog).getByLabelText('Art'), { target: { value: 'schulung' } })
-    fireEvent.change(within(dialog).getByLabelText('Datum'), { target: { value: '2026-09-15' } })
+    fireEvent.change(within(dialog).getByLabelText('Absolviert im'), { target: { value: '2026-09' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Speichern' }))
     expect(await within(dialog).findByText('Eingabe ungültig')).toBeTruthy()
-    expect(post).toHaveBeenCalledWith('/members/7/child-protection', { kind: 'schulung', done_on: '2026-09-15' })
+    expect(post).toHaveBeenCalledWith('/members/7/child-protection', { kind: 'schulung', done_on: '2026-09' })
+    post.mockRestore()
+    await flushAsync()
+  })
+
+  test('Ehrenkodex: nur „vorgelegt“, kein Datumsfeld, Body nur mit Art', async () => {
+    renderAsPersona(<KinderschutzPage />, 'vorstand', { mocks })
+    const post = vi.spyOn(api, 'post').mockResolvedValue({ data: { id: 9 } })
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Max Mustermann' }))[0])
+    const dialog = await screen.findByRole('dialog', { name: 'Kinderschutz: Max Mustermann' })
+    await within(dialog).findByText('Nachweis erfassen')
+    expect(within(dialog).queryByLabelText('Datum')).toBeNull()
+    expect(within(dialog).getByText(/als vorgelegt vermerkt/)).toBeTruthy()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Speichern' }))
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/members/7/child-protection', { kind: 'ehrenkodex' }))
     post.mockRestore()
     await flushAsync()
   })
