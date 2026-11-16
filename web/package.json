@@ -6,8 +6,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
-    "lint": "eslint .",
+    "build": "tsc -p . --noEmit --incremental --tsBuildInfoFile node_modules/.cache/tsc.info && vite build",
+    "lint": "eslint . --cache --cache-strategy content --cache-location node_modules/.cache/eslint",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",

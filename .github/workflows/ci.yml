@@ -27,8 +27,50 @@ env:
   GO_VERSION: '1.26.11'
   NODE_VERSION: '22'
   PNPM_VERSION: '11.17.0'
+  GOVULNCHECK_VERSION: 'v1.9.0'
 
 jobs:
+  # Pfadfilter nur für Pull Requests: ein Push auf main läuft IMMER vollständig (das
+  # Release hängt am Ergebnis, und main soll nie auf einem Teil-Gate beruhen). Auf PRs
+  # gilt: Go-Tests lesen Dateien aus web/ (Personas, Security-Header, Dead-Capability),
+  # Web-Tests lesen nichts außerhalb von web/. Go-Tests lesen auch docs/ und openspec/
+  # (PII-Scan, Sichtbarkeit): die Go-Jobs laufen deshalb immer. Bei Änderungen ohne web/
+  # entfallen die Web-Jobs, bei reinen Doku-Änderungen zusätzlich e2e.
+  # Im Zweifel (Diff nicht ermittelbar) läuft alles.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      web: ${{ steps.f.outputs.web }}
+      e2e: ${{ steps.f.outputs.e2e }}
+      audit: ${{ steps.f.outputs.audit }}
+      encoder: ${{ steps.f.outputs.encoder }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: f
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          all() { for k in web e2e audit encoder; do echo "$k=true"; done >> "$GITHUB_OUTPUT"; }
+          if [ "$EVENT" != "pull_request" ]; then all; exit 0; fi
+          git fetch --no-tags --depth=1 origin "$BASE_SHA" || { all; exit 0; }
+          files=$(git diff --name-only "$BASE_SHA" HEAD) || { all; exit 0; }
+          [ -n "$files" ] || { all; exit 0; }
+          echo "$files"
+          has() { echo "$files" | grep -Eq "$1"; }
+          # Nicht reine Doku: alles außer docs/, openspec/ und Markdown im Wurzelverzeichnis.
+          code=$(echo "$files" | grep -Ev '^(docs|openspec)/|^[^/]+\.md$' || true)
+          flag() { [ "$2" = "1" ] && echo "$1=true" || echo "$1=false"; }
+          [ -n "$code" ] && c=1 || c=0
+          has '^web/' && w=1 || w=0
+          has '^(web/package\.json|web/pnpm-lock\.yaml|go\.mod|go\.sum)$' && a=1 || a=0
+          has '^(tools/video-encoder/|\.github/)' && v=1 || v=0
+          has '^\.github/' && { w=1; a=1; }
+          {
+            flag e2e "$c"; flag web "$w"; flag audit "$a"; flag encoder "$v"
+          } >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+
   # Das Gate ist auf parallele Jobs verteilt (vorher ein serieller Job, 8–12 min,
   # davon ~5 min Vitest). `gate` selbst sammelt nur die Ergebnisse: Der Job-Name
   # bleibt, auf ihn schauen release.yml (über den Workflow-Status) und Menschen.
@@ -46,7 +88,9 @@ jobs:
           cache: true
 
       - run: mkdir -p cmd/teamwerk/web/dist && touch cmd/teamwerk/web/dist/.gitkeep
-      - run: go test ./...
+      # -vet=off: go test würde einen Vet-Teilsatz je Paket erneut laufen lassen; golangci-lint
+      # (Job go-lint, Linter govet) deckt alle Analyzer ab. Kalt lokal 49,1 -> 45,4 s (-7,5 %).
+      - run: go test -vet=off ./...
 
   go-lint:
     runs-on: ubuntu-latest
@@ -59,13 +103,17 @@ jobs:
           cache: true
 
       - run: mkdir -p cmd/teamwerk/web/dist && touch cmd/teamwerk/web/dist/.gitkeep
-      - run: go vet ./...
 
+      # Kein separates `go vet ./...`: golangci-lint führt `govet` aus (Standard-Linter) und
+      # meldet dieselben Analyzer-Klassen (mit Testdatei geprüft: printf, copylocks, assign,
+      # unusedresult). Ein kalter `go vet` kostete lokal 57 s doppelt.
       - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
           version: v2.12.2
 
   web:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -81,13 +129,27 @@ jobs:
           cache-dependency-path: web/pnpm-lock.yaml
 
       - run: pnpm -C web install --frozen-lockfile
+
+      # tsc (--incremental) und ESLint (--cache-strategy content) halten ihren Stand in
+      # web/node_modules/.cache. Beide vergleichen Inhalte, nicht Zeitstempel, ein
+      # wiederhergestellter Cache greift also trotz frischem Checkout; Fehler meldet
+      # er weiter (lokal mit Poison-Datei geprüft). Lokal: tsc 19 s -> 2,5 s, ESLint 26 s -> 1,5 s.
+      - uses: actions/cache@v6
+        with:
+          path: web/node_modules/.cache
+          key: web-check-${{ runner.os }}-${{ hashFiles('web/pnpm-lock.yaml', 'web/eslint.config.js', 'web/tsconfig.json') }}-${{ github.sha }}
+          restore-keys: |
+            web-check-${{ runner.os }}-${{ hashFiles('web/pnpm-lock.yaml', 'web/eslint.config.js', 'web/tsconfig.json') }}-
+
       - run: pnpm -C web build
       - run: pnpm -C web lint
 
-  # Vitest in drei Shards (jsdom-Aufbau je Datei dominiert die Laufzeit, die
-  # Dateien verteilen sich gleichmäßig). Ein neuer Shard braucht nur einen
+  # Vitest in drei Shards (vmThreads, siehe web/vitest.config.ts: lokal ~40–55 s
+  # statt ~180 s; die Shards verteilen die Dateien gleichmäßig). Ein neuer Shard braucht nur einen
   # weiteren Matrix-Eintrag und den passenden Nenner.
   web-test:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -167,7 +229,7 @@ jobs:
 
   gate:
     if: always()
-    needs: [go-test, go-lint, web, web-test, visibility, public-scan, openspec]
+    needs: [changes, go-test, go-lint, web, web-test, visibility, public-scan, openspec]
     runs-on: ubuntu-latest
     steps:
       - name: Alle Gate-Jobs grün
@@ -176,7 +238,8 @@ jobs:
         run: |
           echo "Ergebnisse: $RESULTS"
           for r in $RESULTS; do
-            [ "$r" = "success" ] || { echo "::error::Gate-Job nicht grün ($r)"; exit 1; }
+            # skipped = vom Pfadfilter (job `changes`) übersprungen; gilt nur auf PRs.
+            [ "$r" = "success" ] || [ "$r" = "skipped" ] || { echo "::error::Gate-Job nicht grün ($r)"; exit 1; }
           done
 
   # Offline-Encoding-Tool (tools/video-encoder): eigenes Go-Modul, von `go test ./...`
@@ -184,6 +247,8 @@ jobs:
   # Fyne/CGo/Fenstersystem. ffmpeg aus apt, damit die Integrationstests (Zielformat,
   # Keyframes, Profil/Level) hier wirklich laufen statt zu skippen.
   video-encoder:
+    needs: changes
+    if: needs.changes.outputs.encoder == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -197,12 +262,15 @@ jobs:
           cache-dependency-path: tools/video-encoder/go.sum
 
       # Google-Chrome-apt-Quelle wie im web-test-Job vorher entfernen (Hash-Mismatch-Risiko).
+      # Erst ohne `apt-get update` (spart 20–45 s); nur wenn der Paketindex des Images
+      # veraltet ist und der Install scheitert, mit Update wiederholen.
       - run: |
           sudo rm -f /etc/apt/sources.list.d/google-chrome*
-          sudo apt-get update && sudo apt-get install -y ffmpeg
+          sudo apt-get install -y ffmpeg || { sudo apt-get update && sudo apt-get install -y ffmpeg; }
 
       - run: go vet ./internal/...
-      - run: go test ./internal/...
+      # Volles `go vet` läuft oben einmal; der Vet-Teilsatz von go test wäre doppelt.
+      - run: go test -vet=off ./internal/...
 
   # Läuft PARALLEL zu gate (kein needs). Eigener Job statt Schritt im Gate: die Datenbanken
   # hinter govulncheck/pnpm audit sind extern (nicht dieses Repo) und können jederzeit einen
@@ -210,6 +278,8 @@ jobs:
   # keinen Merge blockieren, den das Gate sonst freigäbe. `e2e` hängt weiterhin nur an `gate`
   # (kein `needs: audit`).
   audit:
+    needs: changes
+    if: needs.changes.outputs.audit == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -229,16 +299,28 @@ jobs:
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
 
-      - run: go install golang.org/x/vuln/cmd/govulncheck@latest
-      - run: govulncheck ./...
+      # govulncheck als gecachte Binary (Key: Version + Go-Toolchain) statt jedes Mal zu
+      # kompilieren (lokal 12,6 s, auf Runnern mehr). Die Schwachstellen-Datenbank holt das
+      # Tool bei jedem Lauf frisch, die gepinnte Version ändert daran nichts.
+      - id: govulncheck-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/go/bin/govulncheck
+          key: govulncheck-${{ runner.os }}-${{ env.GOVULNCHECK_VERSION }}-${{ env.GO_VERSION }}
+      - if: steps.govulncheck-cache.outputs.cache-hit != 'true'
+        run: go install golang.org/x/vuln/cmd/govulncheck@${{ env.GOVULNCHECK_VERSION }}
+      - run: ~/go/bin/govulncheck ./...
 
-      - run: pnpm -C web install --frozen-lockfile
+      # pnpm audit liest nur Lockfile und package.json: ein `pnpm install` ist unnötig
+      # (lokal mit und ohne node_modules identisches Ergebnis).
       - run: pnpm -C web audit --audit-level=high
 
   # Läuft PARALLEL zu gate (kein needs). Playwright-Golden-Paths gegen die eingebettete
   # Prod-SPA + Seed-DB. Der webServer (web/e2e/playwright.config.ts) baut die Test-Binary
   # via go, seedet e2e.db und serviert auf :18080; alle Env-Vars sind dort inline gesetzt.
   e2e:
+    needs: changes
+    if: needs.changes.outputs.e2e == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -259,6 +341,15 @@ jobs:
           cache-dependency-path: web/pnpm-lock.yaml
 
       - run: pnpm -C web install --frozen-lockfile
+
+      # tsc-Stand des Frontend-Builds (make test-e2e baut noch einmal): derselbe Key wie im
+      # Job `web`, das den Cache schreibt. Lokal Build 20,8 s kalt -> 4,5 s warm.
+      - uses: actions/cache/restore@v6
+        with:
+          path: web/node_modules/.cache
+          key: web-check-${{ runner.os }}-${{ hashFiles('web/pnpm-lock.yaml', 'web/eslint.config.js', 'web/tsconfig.json') }}-${{ github.sha }}
+          restore-keys: |
+            web-check-${{ runner.os }}-${{ hashFiles('web/pnpm-lock.yaml', 'web/eslint.config.js', 'web/tsconfig.json') }}-
 
       # Chromium-Binary aus dem Cache (Key an das Lockfile / die @playwright/test-Version
       # gebunden, damit ein Upgrade den Cache invalidiert). Spart ~200 MB ab dem 2. Lauf.
