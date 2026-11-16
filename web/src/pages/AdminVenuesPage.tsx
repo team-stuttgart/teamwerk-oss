@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronDown, ExternalLink, Home, MapPin, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ChevronDown, ExternalLink, Home, MapPin, Plus } from 'lucide-react'
 import { api } from '../lib/api'
-import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, HEADER_PRIMARY, HEADER_SPLIT_CARET, HEADER_SPLIT_MAIN, INPUT, LABEL, MODAL, PAGE_HEADER, TABLE_FRAME, TABLE_ROW } from '../lib/buttonStyles'
-import { DataTable, Th, TBODY } from '../components/ui'
+import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, HEADER_PRIMARY, HEADER_SPLIT_CARET, HEADER_SPLIT_MAIN, INPUT, LABEL, MODAL, PAGE_HEADER, TABLE_FRAME } from '../lib/buttonStyles'
+import { ActionsCell, DataTable, Th, TBODY, Td, Tr } from '../components/ui'
 import ActionMenu from '../components/ActionMenu'
 import MapsLink from '../components/MapsLink'
 import { formatCoordinates, mapsQuery, parseCoordinates } from '../lib/mapsUrl'
@@ -295,30 +295,24 @@ export default function AdminVenuesPage() {
               </thead>
               <tbody className={TBODY}>
                 {shown.map(v => (
-                  <tr key={v.id} className={TABLE_ROW}>
-                    <td className="px-4 py-3 text-sm text-brand-text">
+                  <Tr key={v.id}>
+                    <Td>
                       <div className="flex items-center gap-2">
                         {v.is_home_venue && <Home className="w-4 h-4 text-brand-accent shrink-0" aria-label="Heimhalle" />}
                         <span className="font-medium">{v.name}</span>
                       </div>
-                    </td>
-                    <td className="px-4 py-3 text-sm text-brand-text">
+                    </Td>
+                    <Td>
                       <MapsLink venue={v} />
                       <span className="block text-xs text-brand-text-muted">{v.street}, {v.postal_code} {v.city}</span>
                       {v.latitude === null && <span className="block text-xs text-brand-text-subtle">ohne Koordinaten</span>}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-brand-text-muted">{v.note}</td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-1 justify-end">
-                        <button onClick={() => openEdit(v)} aria-label="Bearbeiten" className="p-1.5 text-brand-text-muted hover:text-brand-text transition-colors">
-                          <Pencil className="w-4 h-4" />
-                        </button>
-                        <button onClick={() => setDeleteConfirm(v.id)} aria-label="Löschen" className="p-1.5 text-brand-text-muted hover:text-brand-danger transition-colors">
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+                    </Td>
+                    <Td muted>{v.note}</Td>
+                    <ActionsCell actions={[
+                      { label: 'Bearbeiten', onClick: () => openEdit(v) },
+                      { label: 'Löschen', onClick: () => setDeleteConfirm(v.id), variant: 'danger' },
+                    ]} />
+                  </Tr>
                 ))}
               </tbody>
             </DataTable>

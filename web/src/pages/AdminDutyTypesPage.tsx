@@ -9,8 +9,8 @@ import DutyInstructionEditorModal from '../components/DutyInstructionEditorModal
 import OffsetInput from '../components/OffsetInput'
 import { useEscapeKey } from '../lib/useEscapeKey'
 import { hoursToDisplay, parseHoursInput, resolveAnchorClock, addMinutesToTime, dynamicSpanImpossible, IMPOSSIBLE_SPAN_MESSAGE } from '../lib/duration'
-import { BTN_PRIMARY, BTN_SECONDARY, HEADER_CTRL, HEADER_PRIMARY, INPUT, LABEL, MODAL, PAGE_HEADER, TABLE_FRAME, TABLE_ROW } from '../lib/buttonStyles'
-import { DataTable, Th, TBODY } from '../components/ui'
+import { BTN_PRIMARY, BTN_SECONDARY, HEADER_CTRL, HEADER_PRIMARY, INPUT, LABEL, MODAL, PAGE_HEADER, TABLE_FRAME } from '../lib/buttonStyles'
+import { Stamp, DataTable, Th, TBODY, Td, Tr } from '../components/ui'
 import { MODAL_TITLE, PAGE_TITLE } from '../lib/typography'
 import { useClubFunctions } from '../hooks/useClubFunctions'
 
@@ -506,41 +506,41 @@ export default function AdminDutyTypesPage() {
             </thead>
             <tbody className={TBODY}>
               {types.map(t => (
-                <tr key={t.id} className={TABLE_ROW}>
-                  <td className="px-4 py-3 font-medium text-brand-text">{t.name}</td>
-                  <td className="hidden md:table-cell px-4 py-3 text-right text-brand-text">{hoursToDisplay(t.hours_value)}</td>
-                  <td className="hidden lg:table-cell px-4 py-3 text-right text-brand-text-muted">
+                <Tr key={t.id}>
+                  <Td strong>{t.name}</Td>
+                  <Td from="md" align="right">{hoursToDisplay(t.hours_value)}</Td>
+                  <Td from="lg" align="right" muted>
                     {t.default_anchor === 'start' ? 'Anpfiff/Beginn' : 'Abpfiff/Ende'}
-                  </td>
-                  <td className="hidden lg:table-cell px-4 py-3 text-right font-mono text-brand-text-muted">
+                  </Td>
+                  <Td from="lg" align="right" muted className="font-mono">
                     {formatOffset(t.default_offset_minutes)}
-                  </td>
-                  <td className="hidden xl:table-cell px-4 py-3 text-sm space-x-1">
+                  </Td>
+                  <Td from="xl" className="space-x-1">
                     {(!t.same_day_behavior || t.same_day_behavior === 'normal') && (!t.adjacent_day_behavior || t.adjacent_day_behavior === 'normal') ? (
-                      <span className="text-brand-text-subtle text-xs">Normal</span>
+                      <span className="text-brand-text-muted">Normal</span>
                     ) : (
                       <>
                         {t.same_day_behavior && t.same_day_behavior !== 'normal' && (
-                          <span className="text-xs bg-brand-info/10 text-brand-text px-2 py-1 rounded-sm ui-stamp ui-stamp-muted">
+                          <Stamp tone="muted">
                             {t.same_day_behavior === 'skip' ? 'Über.' : 'Red.'} (Tag)
-                          </span>
+                          </Stamp>
                         )}
                         {t.adjacent_day_behavior && t.adjacent_day_behavior !== 'normal' && (
-                          <span className="text-xs bg-brand-info/10 text-brand-text px-2 py-1 rounded-sm ui-stamp ui-stamp-muted">
+                          <Stamp tone="muted">
                             {t.adjacent_day_behavior === 'skip' ? 'Über.' : 'Red.'} (Adj.)
-                          </span>
+                          </Stamp>
                         )}
                       </>
                     )}
-                  </td>
-                  <td className="px-4 py-3 text-right">
+                  </Td>
+                  <Td align="right">
                     <ActionMenu actions={[
                       { label: 'Bearbeiten', onClick: () => startEdit(t) },
                       { label: 'Anleitung', onClick: () => setInstructionTarget(t) },
                       { label: 'Löschen', onClick: () => handleDelete(t.id, t.name), variant: 'danger' },
                     ]} />
-                  </td>
-                </tr>
+                  </Td>
+                </Tr>
               ))}
             </tbody>
           </DataTable>

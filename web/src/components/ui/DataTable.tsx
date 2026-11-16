@@ -1,4 +1,5 @@
 import type { HTMLAttributes, ReactNode, TdHTMLAttributes, ThHTMLAttributes } from 'react'
+import ActionMenu from '../ActionMenu'
 import { TABLE_FRAME, TABLE_ROW, TABLE_TD, TABLE_TH } from '../../lib/buttonStyles'
 
 /** Ab welchem Breakpoint eine Spalte sichtbar ist (Tailwind-Klassen müssen als Literal stehen). */
@@ -44,13 +45,40 @@ export function DataTable({ card = true, className = '', tableClassName = '', ch
 /** Klasse für `<tbody>`: dünne Trennlinie zwischen den Zeilen. */
 export const TBODY = 'divide-y divide-brand-border-subtle'
 
-export function Th({ from, align, className, ...rest }: ThHTMLAttributes<HTMLTableCellElement> & CellProps) {
+export function Th({ from, align, className, ...rest }: Omit<ThHTMLAttributes<HTMLTableCellElement>, 'align'> & CellProps) {
   return <th className={cell(TABLE_TH, { from, align }, className)} {...rest} />
 }
 
-export function Td({ from, align, muted, strong, className, ...rest }: TdHTMLAttributes<HTMLTableCellElement> & CellProps & { muted?: boolean; strong?: boolean }) {
+interface TdProps extends Omit<TdHTMLAttributes<HTMLTableCellElement>, 'align'>, CellProps {
+  /** Gedämpfte Schrift (Nebeninformation). */
+  muted?: boolean
+  /** Hauptzelle der Zeile (Name, Titel). */
+  strong?: boolean
+  /** Zahl: rechtsbündig, Ziffern gleich breit. */
+  num?: boolean
+  /** Kein Zeilenumbruch (Datum, Uhrzeit, Beträge). */
+  nowrap?: boolean
+}
+
+export function Td({ from, align, muted, strong, num, nowrap, className, ...rest }: TdProps) {
   const base = muted ? TABLE_TD.replace(/text-brand-text(?=\s|$)/, 'text-brand-text-muted') : TABLE_TD
-  return <td className={cell(base, { from, align }, [strong ? 'font-medium' : '', className ?? ''].filter(Boolean).join(' '))} {...rest} />
+  const extra = [strong ? 'font-medium' : '', num ? 'tabular-nums' : '', nowrap ? 'whitespace-nowrap' : '', className ?? ''].filter(Boolean).join(' ')
+  return <td className={cell(base, { from, align: align ?? (num ? 'right' : 'left') }, extra)} {...rest} />
+}
+
+/** Anklickbarer Haupttext einer Zeile (öffnet Details oder Bearbeiten); sieht überall gleich aus. */
+export function CellLink({ className = '', type = 'button', ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return <button type={type} className={`font-medium text-left hover:underline ${className}`.trim()} {...rest} />
+}
+
+/** Aktionsspalte: immer rechtsbündig, immer das Drei-Punkte-Menü (`ActionMenu`). */
+export function ActionsCell({ actions, ...rest }: { actions: Parameters<typeof ActionMenu>[0]['actions'] } & Omit<TdHTMLAttributes<HTMLTableCellElement>, 'children' | 'align'>) {
+  return <Td align="right" {...rest}><ActionMenu actions={actions} /></Td>
+}
+
+/** Leerzeile einer Tabelle („Noch keine …“, „Laden…“): eine Zelle über alle Spalten, gedämpft und zentriert. */
+export function EmptyRow({ cols, children }: { cols: number; children: ReactNode }) {
+  return <tr><Td colSpan={cols} muted align="center" className="py-6">{children}</Td></tr>
 }
 
 /** Zeile mit Hover; mit `onClick` zusätzlich als klickbar gekennzeichnet. */

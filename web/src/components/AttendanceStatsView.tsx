@@ -7,6 +7,7 @@ import { CARD } from '../lib/buttonStyles'
 import { useUiVariant } from '../lib/uiVariant'
 import Stamp from './ui/Stamp'
 import { DataTable, TBODY, Td, Th, Tr } from './ui'
+import { formatDate } from '../lib/tableFormat'
 
 interface Counts {
   member_id: number
@@ -37,11 +38,6 @@ interface MemberStats {
   end_date: string
   counts: Counts
   events: EventDetail[]
-}
-
-function fmtDate(iso: string) {
-  const d = iso.slice(0, 10).split('-')
-  return d.length === 3 ? `${d[2]}.${d[1]}.${d[0]}` : iso
 }
 
 // Anteil am Gesamt der gezählten Termine. Bewusst keine einzelne Quote mehr:
@@ -138,7 +134,7 @@ function EventTable({ title, events }: { title: string; events: EventDetail[] })
           <tbody className={TBODY}>
             {events.map(ev => (
               <Tr key={`${ev.event_type}-${ev.event_id}`}>
-                <Td className="whitespace-nowrap">{fmtDate(ev.date)}</Td>
+                <Td nowrap>{formatDate(ev.date)}</Td>
                 <Td>
                   {ev.title}
                   {ev.reason && <span className="block text-xs text-brand-text-muted italic">{ev.reason}</span>}

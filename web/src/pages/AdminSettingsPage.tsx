@@ -14,8 +14,9 @@ import { useEscapeKey } from '../lib/useEscapeKey'
 import NumberSpinner from '../components/NumberSpinner'
 import { BEITRAGS_KATEGORIEN, kategorieLabel } from '../lib/beitragsKategorien'
 import { errorStatus } from '../lib/errors'
-import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, BTN_SMALL, BTN_SMALL_DANGER, CARD, INPUT, LABEL, MODAL, PAGE_HEADER_TABS, TAB, TAB_ACTIVE, TAB_BAR, TAB_INACTIVE, TABLE_FRAME, TABLE_ROW } from '../lib/buttonStyles'
-import { DataTable, Th, TBODY } from '../components/ui'
+import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, BTN_SMALL, BTN_SMALL_DANGER, CARD, INPUT, LABEL, MODAL, PAGE_HEADER_TABS, TAB, TAB_ACTIVE, TAB_BAR, TAB_INACTIVE, TABLE_FRAME } from '../lib/buttonStyles'
+import { ActionsCell, DataTable, EmptyRow, Stamp, Th, TBODY, Td, Tr } from '../components/ui'
+import { formatDate, formatEuro } from '../lib/tableFormat'
 import { MODAL_TITLE, PAGE_TITLE, SUBSECTION_TITLE } from '../lib/typography'
 
 // ─── Verein Tab ───────────────────────────────────────────────────────────────
@@ -580,7 +581,7 @@ function SaisonsTab() {
             <MobileCard
               key={s.id}
               title={s.name}
-              subtitle={`${s.start_date.slice(0, 10)} – ${s.end_date.slice(0, 10)}`}
+              subtitle={`${formatDate(s.start_date)} – ${formatDate(s.end_date)}`}
               badge={s.is_active ? { label: 'aktiv', variant: 'green' } : undefined}
               actions={[
                 { label: 'Bearbeiten', onClick: () => openEdit(s) },
@@ -612,34 +613,24 @@ function SaisonsTab() {
             </thead>
             <tbody className={TBODY}>
               {seasons.map(s => (
-                <tr key={s.id} className={TABLE_ROW}>
-                  <td className="px-4 py-3 font-medium text-brand-text">{s.name}</td>
-                  <td className="px-4 py-3 text-brand-text-muted text-xs">
-                    {s.start_date.slice(0, 10)} – {s.end_date.slice(0, 10)}
-                  </td>
-                  <td className="px-4 py-3">
+                <Tr key={s.id}>
+                  <Td strong>{s.name}</Td>
+                  <Td muted>
+                    {formatDate(s.start_date)} – {formatDate(s.end_date)}
+                  </Td>
+                  <Td>
                     {s.is_active && (
-                      <span className="text-xs bg-brand-success-light text-brand-success px-2 py-0.5 rounded-full font-medium">aktiv</span>
+                      <Stamp tone="ok">aktiv</Stamp>
                     )}
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex gap-1 justify-end">
-                      <button onClick={() => openEdit(s)} className={BTN_SMALL}>Bearbeiten</button>
-                      {!s.is_active && (
-                        <>
-                          <button onClick={() => handleActivate(s.id)} className={BTN_SMALL}>Aktivieren</button>
-                          <button
-                            onClick={() => handleDelete(s.id)}
-                            disabled={deleting === s.id}
-                            className={BTN_SMALL_DANGER}
-                          >
-                            {deleting === s.id ? 'Löschen…' : 'Löschen'}
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </td>
-                </tr>
+                  </Td>
+                  <ActionsCell actions={[
+                    { label: 'Bearbeiten', onClick: () => openEdit(s) },
+                    ...(s.is_active ? [] : [
+                      { label: 'Aktivieren', onClick: () => handleActivate(s.id) },
+                      { label: deleting === s.id ? 'Löschen…' : 'Löschen', onClick: () => { if (deleting !== s.id) handleDelete(s.id) }, variant: 'danger' as const },
+                    ]),
+                  ]} />
+                </Tr>
               ))}
             </tbody>
           </DataTable>
@@ -722,7 +713,7 @@ function AltersklassenTab() {
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={5} className="px-4 py-8 text-center text-brand-text-muted text-sm">Laden…</td></tr>
+              <EmptyRow cols={5}>Laden…</EmptyRow>
             ) : (
               rules.map(rule => {
                 const s = rowStates[rule.age_class]
@@ -732,17 +723,17 @@ function AltersklassenTab() {
                 const total = half > 0 && brk > 0 ? 2 * half + brk : '—'
                 return (
                   <tr key={rule.age_class} className="border-t border-brand-border-subtle">
-                    <td className="px-4 py-3 text-sm font-semibold text-brand-text">{rule.age_class}</td>
-                    <td className="px-4 py-3">
+                    <Td className="font-semibold">{rule.age_class}</Td>
+                    <Td>
                       <NumberSpinner value={parseInt(s.half) || 1} min={1} step={5} onChange={v => updateRow(rule.age_class, 'half', String(v))} />
-                    </td>
-                    <td className="px-4 py-3">
+                    </Td>
+                    <Td>
                       <NumberSpinner value={parseInt(s.brk) || 1} min={1} step={5} onChange={v => updateRow(rule.age_class, 'brk', String(v))} />
-                    </td>
-                    <td className="px-4 py-3 text-sm text-brand-text-muted">
+                    </Td>
+                    <Td muted>
                       {total !== '—' ? `${total} min` : '—'}
-                    </td>
-                    <td className="px-4 py-3 text-right">
+                    </Td>
+                    <Td align="right">
                       <div className="flex flex-col items-end gap-1">
                         <button onClick={() => saveRow(rule.age_class)} disabled={s.saving} className={BTN_SMALL}>
                           {s.saving ? 'Speichern…' : 'Speichern'}
@@ -750,7 +741,7 @@ function AltersklassenTab() {
                         {s.error && <span className="text-xs text-brand-danger">{s.error}</span>}
                         {s.success && !s.error && <span className="text-xs text-brand-success">Gespeichert</span>}
                       </div>
-                    </td>
+                    </Td>
                   </tr>
                 )
               })
@@ -808,7 +799,7 @@ function BeitraegeTab() {
 
   const remove = async (s: BeitragsSatz) => {
     setError(null)
-    const label = `${s.valid_from.slice(0, 10)} · ${(s.betrag_cent / 100).toFixed(2)} €`
+    const label = `${formatDate(s.valid_from)} · ${formatEuro(s.betrag_cent)}`
     if (!window.confirm(`Beitragssatz löschen?\n\n${kategorieLabel(s.kategorie)}\n${label}`)) return
     try {
       await api.delete(`/fee-rates/${s.id}`)
@@ -831,23 +822,23 @@ function BeitraegeTab() {
         return (
           <div key={kat} className={`${CARD} px-5 py-4`}>
             <h3 className={`${SUBSECTION_TITLE} mb-3`}>{kategorieLabel(kat)}</h3>
-            <table className="w-full text-sm mb-3">
+            <DataTable card={false} className="mb-3">
               <thead>
-                <tr className="text-brand-text-muted text-xs uppercase text-left">
-                  <th className="py-1">Gültig ab</th>
-                  <th className="py-1 text-right">Betrag</th>
-                  <th className="py-1 w-8"></th>
+                <tr>
+                  <Th>Gültig ab</Th>
+                  <Th align="right">Betrag</Th>
+                  <Th className="w-8"></Th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className={TBODY}>
                 {rows.length === 0 && (
-                  <tr><td colSpan={3} className="py-2 text-brand-text-muted">Noch kein Satz hinterlegt.</td></tr>
+                  <EmptyRow cols={3}>Noch kein Satz hinterlegt.</EmptyRow>
                 )}
                 {rows.map(s => (
-                  <tr key={s.id} className="border-t border-brand-border-subtle">
-                    <td className="py-1.5 text-brand-text">{s.valid_from.slice(0, 10)}</td>
-                    <td className="py-1.5 text-right text-brand-text">{(s.betrag_cent / 100).toFixed(2)} €</td>
-                    <td className="py-1.5 text-right">
+                  <Tr key={s.id}>
+                    <Td nowrap>{formatDate(s.valid_from)}</Td>
+                    <Td num nowrap>{formatEuro(s.betrag_cent)}</Td>
+                    <Td align="right">
                       <button
                         type="button"
                         onClick={() => remove(s)}
@@ -856,11 +847,11 @@ function BeitraegeTab() {
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
-                    </td>
-                  </tr>
+                    </Td>
+                  </Tr>
                 ))}
               </tbody>
-            </table>
+            </DataTable>
             <div className="flex flex-wrap gap-2 items-end">
               <input
                 type="date"
@@ -1192,11 +1183,11 @@ function AusrichterKachel() {
           </thead>
           <tbody className={TBODY}>
             {ausrichter.length === 0 && (
-              <tr><td colSpan={3} className="px-4 py-3 text-brand-text-muted">Noch keine Ausrichter angelegt.</td></tr>
+              <EmptyRow cols={3}>Noch keine Ausrichter angelegt.</EmptyRow>
             )}
             {ausrichter.map(a => (
-              <tr key={a.id} className={TABLE_ROW}>
-                <td className="px-4 py-3 text-brand-text">
+              <Tr key={a.id}>
+                <Td>
                   {editId === a.id ? (
                     <input
                       type="text"
@@ -1219,9 +1210,9 @@ function AusrichterKachel() {
                       <span className={a.aktiv ? '' : 'text-brand-text-muted line-through'}>{a.name}</span>
                     </span>
                   )}
-                </td>
-                <td className="px-4 py-3 text-brand-text-muted">{a.aktiv ? 'Aktiv' : 'Deaktiviert'}</td>
-                <td className="px-4 py-3 text-right whitespace-nowrap">
+                </Td>
+                <Td muted>{a.aktiv ? 'Aktiv' : 'Deaktiviert'}</Td>
+                <Td align="right" nowrap>
                   {editId === a.id ? (
                     <>
                       <button type="button" onClick={() => rename(a.id)} className={`${BTN_SMALL} mr-2`}>Speichern</button>
@@ -1243,8 +1234,8 @@ function AusrichterKachel() {
                       </button>
                     </>
                   )}
-                </td>
-              </tr>
+                </Td>
+              </Tr>
             ))}
           </tbody>
         </DataTable>
@@ -1478,11 +1469,11 @@ function StammvereineTab() {
           </thead>
           <tbody>
             {vereine.length === 0 && (
-              <tr><td colSpan={3} className="px-4 py-3 text-brand-text-muted">Noch keine Stammvereine angelegt.</td></tr>
+              <EmptyRow cols={3}>Noch keine Stammvereine angelegt.</EmptyRow>
             )}
             {vereine.map(v => (
               <tr key={v.id} className="border-t border-brand-border-subtle">
-                <td className="px-4 py-3 text-brand-text">
+                <Td>
                   {editId === v.id ? (
                     <input
                       type="text"
@@ -1495,9 +1486,9 @@ function StammvereineTab() {
                   ) : (
                     <span className={v.aktiv ? '' : 'text-brand-text-muted line-through'}>{v.name}</span>
                   )}
-                </td>
-                <td className="px-4 py-3 text-brand-text-muted">{v.aktiv ? 'Aktiv' : 'Deaktiviert'}</td>
-                <td className="px-4 py-3 text-right whitespace-nowrap">
+                </Td>
+                <Td muted>{v.aktiv ? 'Aktiv' : 'Deaktiviert'}</Td>
+                <Td align="right" nowrap>
                   {editId === v.id ? (
                     <>
                       <button type="button" onClick={() => rename(v.id)} className={`${BTN_SMALL} mr-2`}>Speichern</button>
@@ -1517,7 +1508,7 @@ function StammvereineTab() {
                       >{v.aktiv ? 'Deaktivieren' : 'Aktivieren'}</button>
                     </>
                   )}
-                </td>
+                </Td>
               </tr>
             ))}
           </tbody>

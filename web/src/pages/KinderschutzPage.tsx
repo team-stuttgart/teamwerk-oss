@@ -4,7 +4,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import { errorMessage } from '../lib/errors'
 import { SECTION_TITLE } from '../lib/typography'
-import { Button, Card, Chip, DataTable, Field, Input, PageHeader, TBODY, Td, Th, Tr } from '../components/ui'
+import { Button, Card, CellLink, Chip, DataTable, Field, Input, PageHeader, TBODY, Td, Th, Tr } from '../components/ui'
 import MobileCard from '../components/MobileCard'
 import ChildProtectionStatus from '../components/ChildProtectionStatus'
 import ChildProtectionModal from '../components/ChildProtectionModal'
@@ -132,7 +132,7 @@ export default function KinderschutzPage() {
               {items.map(e => (
                 <Tr key={e.member_id} onClick={() => setSelected(e.member_id)}>
                   <Td>
-                    <button type="button" className="font-medium text-left hover:underline" onClick={() => setSelected(e.member_id)}>{e.name}</button>
+                    <CellLink onClick={() => setSelected(e.member_id)}>{e.name}</CellLink>
                   </Td>
                   <Td muted>{e.functions.join(', ')}</Td>
                   {KINDS.map(k => (

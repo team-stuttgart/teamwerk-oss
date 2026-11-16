@@ -4,8 +4,8 @@ import { api } from '../../lib/api'
 import { errorMessage } from '../../lib/errors'
 import { parseServerTime } from '../../lib/relativeTime'
 import MobileCard from '../../components/MobileCard'
-import { BTN_SECONDARY, HEADER_CTRL_ICON, HEADER_FIELD, HEADER_GROUP, HEADER_NEUTRAL, PAGE_HEADER, TABLE_FRAME, TABLE_ROW } from '../../lib/buttonStyles'
-import { DataTable } from '../../components/ui'
+import { BTN_SECONDARY, HEADER_CTRL_ICON, HEADER_FIELD, HEADER_GROUP, HEADER_NEUTRAL, PAGE_HEADER, TABLE_FRAME } from '../../lib/buttonStyles'
+import { DataTable, Td, Tr } from '../../components/ui'
 import { PAGE_TITLE } from '../../lib/typography'
 import { buildAuditQuery, METHODS, STATUS_CLASSES, type AuditEntry, type AuditFilters } from '../../lib/auditLog'
 
@@ -143,18 +143,18 @@ export default function AuditLogPage() {
                 </thead>
                 <tbody>
                   {items.map(e => (
-                    <tr key={e.id} className={TABLE_ROW}>
-                      <td className="px-4 py-3 text-sm text-brand-text whitespace-nowrap ui-logtime">{formatTS(e.ts)}</td>
-                      <td className="px-4 py-3 text-sm text-brand-text">{who(e)}</td>
-                      <td className="px-4 py-3 text-sm text-brand-text ui-logtime">{e.method}</td>
-                      <td className="px-4 py-3 text-sm text-brand-text">
+                    <Tr key={e.id}>
+                      <Td nowrap className="ui-logtime">{formatTS(e.ts)}</Td>
+                      <Td>{who(e)}</Td>
+                      <Td className="ui-logtime">{e.method}</Td>
+                      <Td>
                         <span className="font-mono">{e.route}</span>
                         {e.params && <span className="text-brand-text-muted"> ({e.params})</span>}
-                      </td>
+                      </Td>
                       <td className={`px-4 py-3 text-sm ui-logstatus ${statusClass(e.status)}`}>{e.status}</td>
-                      <td className="px-4 py-3 text-sm text-brand-text-muted whitespace-nowrap">{e.duration_ms} ms</td>
-                      <td className="px-4 py-3 text-xs text-brand-text-muted font-mono">{e.request_id}</td>
-                    </tr>
+                      <Td muted nowrap>{e.duration_ms} ms</Td>
+                      <Td muted className="font-mono">{e.request_id}</Td>
+                    </Tr>
                   ))}
                 </tbody>
               </DataTable>

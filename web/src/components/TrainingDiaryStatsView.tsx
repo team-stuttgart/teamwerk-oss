@@ -4,7 +4,7 @@ import { api } from '../lib/api'
 import PersonChip from './PersonChip'
 import TrainingDiaryProofView from './TrainingDiaryProofView'
 import {
-  fmtDate,
+  
   kindLabel,
   type DiaryEntry,
   type DiaryTeamStats,
@@ -12,6 +12,7 @@ import {
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import { CARD } from '../lib/buttonStyles'
 import { DataTable, TBODY, Td, Th, Tr } from './ui'
+import { formatDate } from '../lib/tableFormat'
 
 // Balken relativ zum fleißigsten Mitglied der Mannschaft. Bewusst relativ:
 // eine absolute Skala bräuchte eine Soll-Vorgabe, die es nicht gibt.
@@ -84,12 +85,12 @@ function MemberDetail({ memberId, seasonId }: { memberId: number; seasonId: numb
         <tbody className={TBODY}>
           {entries.map(entry => (
             <Tr key={entry.id}>
-              <Td className="whitespace-nowrap">{fmtDate(entry.trained_on)}</Td>
+              <Td nowrap>{formatDate(entry.trained_on)}</Td>
               <Td>
                 {kindLabel(entry)}
                 {entry.note && <span className="block text-xs text-brand-text-muted italic">{entry.note}</span>}
               </Td>
-              <Td className="whitespace-nowrap">{entry.duration_min} min</Td>
+              <Td nowrap>{entry.duration_min} min</Td>
               <Td>{entry.rpe}</Td>
               <Td><ProofCell entry={entry} /></Td>
             </Tr>

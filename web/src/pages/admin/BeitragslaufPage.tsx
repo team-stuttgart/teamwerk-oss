@@ -9,7 +9,7 @@ import { decryptBankData, decryptClubSepa } from '../../lib/bankCrypto'
 import { buildPainXML, saisonStamp, type SepaItem } from '../../lib/sepaXml'
 import { loadInstance } from '../../lib/instance'
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, CARD_FRAME, HEADER_CTRL, HEADER_FIELD, HEADER_NEUTRAL, HEADER_PRIMARY, MODAL, PAGE_HEADER, TABLE_FRAME } from '../../lib/buttonStyles'
-import { DataTable, Th } from '../../components/ui'
+import { DataTable, Th, Td, Tr } from '../../components/ui'
 import { MODAL_TITLE, PAGE_TITLE } from '../../lib/typography'
 
 
@@ -382,26 +382,26 @@ export default function BeitragslaufPage() {
               </thead>
               <tbody>
                 {filteredItems.map(it => (
-                  <tr key={it.member_id} className={`border-t border-brand-border-subtle ${!it.included ? 'opacity-60' : ''}`}>
-                    <td className="px-4 py-2">
+                  <Tr key={it.member_id} className={!it.included ? 'opacity-60' : ''}>
+                    <Td className="py-2">
                       <input
                         type="checkbox"
                         disabled={!it.included}
                         checked={selected.has(it.member_id)}
                         onChange={() => toggle(it.member_id)}
                       />
-                    </td>
-                    <td className="px-4 py-2 text-brand-text">{it.name}</td>
-                    <td className="px-4 py-2 text-brand-text-muted">{it.status}</td>
-                    <td className="px-4 py-2 text-brand-text">{it.kategorie_label ?? '—'}</td>
-                    <td className="px-4 py-2 text-right text-brand-text">
+                    </Td>
+                    <Td className="py-2">{it.name}</Td>
+                    <Td muted className="py-2">{it.status}</Td>
+                    <Td className="py-2">{it.kategorie_label ?? '—'}</Td>
+                    <Td align="right" className="py-2">
                       {it.included
                         ? formatBetrag(it.betrag_cent ?? 0)
                         : (it.betrag_cent ?? 0) > 0
                           ? <span className="line-through text-brand-text-muted" title="Wird nicht abgebucht">{formatBetrag(it.betrag_cent ?? 0)}</span>
                           : '—'}
-                    </td>
-                    <td className="px-4 py-2">
+                    </Td>
+                    <Td className="py-2">
                       {!it.included && (
                         <span className="inline-flex items-center gap-1 text-brand-danger" title={it.exclusions.map(e => EXCL_LABEL[e] ?? e).join(', ')}>
                           <Ban className="w-4 h-4 shrink-0" />
@@ -418,8 +418,8 @@ export default function BeitragslaufPage() {
                           <AlertTriangle className="w-4 h-4 shrink-0" /> Stammverein unklar
                         </span>
                       )}
-                    </td>
-                  </tr>
+                    </Td>
+                  </Tr>
                 ))}
               </tbody>
             </DataTable>
@@ -537,16 +537,16 @@ function ConfirmDialog({ preview, selected, scope, onClose, onDone }: {
         <table className="w-full text-sm">
           <tbody>
             {items.map(it => (
-              <tr key={it.member_id} className="border-b border-brand-border-subtle last:border-0">
-                <td className="px-3 py-2 text-brand-text">{it.name}</td>
-                <td className="px-3 py-2 text-right text-brand-text-muted">{formatBetrag(it.betrag_cent ?? 0)}</td>
-                <td className="px-3 py-2 text-right">
+              <Tr key={it.member_id}>
+                <Td className="px-3 py-2">{it.name}</Td>
+                <Td align="right" muted className="px-3 py-2">{formatBetrag(it.betrag_cent ?? 0)}</Td>
+                <Td align="right" className="px-3 py-2">
                   <label className="inline-flex items-center gap-1 text-xs text-brand-danger">
                     <input type="checkbox" checked={failed.has(it.member_id)} onChange={() => toggleFail(it.member_id)} />
                     nicht eingezogen
                   </label>
-                </td>
-              </tr>
+                </Td>
+              </Tr>
             ))}
           </tbody>
         </table>

@@ -17,6 +17,7 @@ import { buildTeamShortNames, type TeamForName } from '../lib/teamName'
 import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, HEADER_CTRL, HEADER_PRIMARY, INPUT, MODAL, PAGE_HEADER } from '../lib/buttonStyles'
 import { MODAL_TITLE, PAGE_TITLE } from '../lib/typography'
 import { DataTable, TBODY, Td, Th, Tr } from '../components/ui'
+import { EMPTY, formatDate } from '../lib/tableFormat'
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -70,10 +71,6 @@ function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
-
-function formatDate(iso: string): string {
-  return iso.slice(0, 10)
 }
 
 // ── Sub-components ─────────────────────────────────────────────────────────
@@ -917,9 +914,9 @@ export default function DocumentsPage() {
                               <Folder className="w-4 h-4 text-brand-text-muted ui-doc-ico ui-doc-folder" />{folder.name}
                             </span>
                           </Td>
-                          <Td muted>—</Td>
-                          <Td muted>{folder.created_at ? formatDate(folder.created_at) : '—'}</Td>
-                          <Td muted>{folder.created_by_name ?? '—'}</Td>
+                          <Td muted>{EMPTY}</Td>
+                          <Td muted>{formatDate(folder.created_at)}</Td>
+                          <Td muted>{folder.created_by_name ?? EMPTY}</Td>
                           <Td align="right">
                             <ActionMenu items={[
                               { label: 'Herunterladen (ZIP)', icon: <Download className="w-4 h-4" />, onClick: () => downloadFolder(folder) },

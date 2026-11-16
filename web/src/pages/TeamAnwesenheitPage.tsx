@@ -8,6 +8,7 @@ import { buildTeamShortNames } from '../lib/teamName'
 import { CARD, HEADER_FIELD, PAGE_HEADER } from '../lib/buttonStyles'
 import { PAGE_TITLE, SECTION_TITLE } from '../lib/typography'
 import { DataTable, TBODY, Td, Th, Tr } from '../components/ui'
+import { formatDate } from '../lib/tableFormat'
 
 interface MemberCounts {
   member_id: number
@@ -82,11 +83,6 @@ function quote(present: number, missed: number): string {
   const denom = present + missed
   if (denom === 0) return '–'
   return `${Math.round((present / denom) * 100)}%`
-}
-
-function fmtDate(iso: string) {
-  const d = iso.slice(0, 10).split('-')
-  return d.length === 3 ? `${d[2]}.${d[1]}.${d[0]}` : iso
 }
 
 // Drei Säulen-Zähler mit Quote, kompakt nebeneinander.
@@ -344,7 +340,7 @@ export default function TeamAnwesenheitPage({ kind = 'team' }: { kind?: 'team' |
                         className="flex-1 text-left flex items-center justify-between gap-2"
                       >
                         <span className="text-sm text-brand-text">
-                          {fmtDate(it.date)} · {it.title}
+                          {formatDate(it.date)} · {it.title}
                           <span className="text-brand-text-muted"> ({it.event_type === 'training' ? 'Training' : 'Spiel'})</span>
                         </span>
                         <ChevronRight className="w-4 h-4 text-brand-text-subtle shrink-0" />
@@ -386,7 +382,7 @@ export default function TeamAnwesenheitPage({ kind = 'team' }: { kind?: 'team' |
                   {excluded.map(it => (
                     <li key={`${it.event_type}-${it.event_id}`} className="flex items-center gap-2 px-4 py-2.5 hover:bg-brand-table-select transition-colors">
                       <span className="flex-1 text-sm text-brand-text-muted">
-                        {fmtDate(it.date)} · {it.title}
+                        {formatDate(it.date)} · {it.title}
                         <span className="text-brand-text-subtle"> ({it.event_type === 'training' ? 'Training' : 'Spiel'})</span>
                       </span>
                       <button

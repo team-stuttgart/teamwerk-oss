@@ -11,8 +11,8 @@ import HoursInput from '../components/HoursInput'
 import { errorData } from '../lib/errors'
 import { toggleTeamID, refreshItemsFromDutyTypes } from '../lib/dutyTemplateItems'
 import { dynamicSpanImpossible, IMPOSSIBLE_SPAN_MESSAGE } from '../lib/duration'
-import { HEADER_CTRL, HEADER_PRIMARY, HEADER_SPLIT_CARET, HEADER_SPLIT_MAIN, INPUT, LABEL, PAGE_HEADER, TABLE_FRAME, TABLE_ROW } from '../lib/buttonStyles'
-import { DataTable, Th, TBODY } from '../components/ui'
+import { HEADER_CTRL, HEADER_PRIMARY, HEADER_SPLIT_CARET, HEADER_SPLIT_MAIN, INPUT, LABEL, PAGE_HEADER, TABLE_FRAME } from '../lib/buttonStyles'
+import { CellLink, DataTable, Th, TBODY, Td, Tr } from '../components/ui'
 import { ChevronDown, RefreshCw, Plus } from 'lucide-react'
 import { MENU_ITEM, PAGE_TITLE, SUBSECTION_TITLE } from '../lib/typography'
 import { useClubFunctions } from '../hooks/useClubFunctions'
@@ -664,32 +664,26 @@ export default function AdminDutyTemplatesPage() {
               </thead>
               <tbody className={TBODY}>
                 {templates.map(t => (
-                  <tr key={t.id} className={TABLE_ROW}>
-                    <td className="px-4 py-3">
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(t.id)}
-                        className="font-medium text-brand-text hover:text-brand-blue hover:underline text-left"
-                      >
-                        {t.name}
-                      </button>
-                    </td>
-                    <td className="px-4 py-3">
+                  <Tr key={t.id}>
+                    <Td>
+                      <CellLink onClick={() => openEditModal(t.id)}>{t.name}</CellLink>
+                    </Td>
+                    <Td>
                       <span className={`inline-flex px-2 py-0.5 rounded-sm text-xs font-medium ui-stamp ui-stamp-accent ${typeBadge[t.template_type] ?? ''}`}>
                         {typeLabel[t.template_type] ?? t.template_type}
                       </span>
-                    </td>
-                    <td className="hidden sm:table-cell px-4 py-3 text-brand-text-muted">
+                    </Td>
+                    <Td from="sm" muted>
                       {t.template_type === 'generisch' ? `${t.duration_minutes} min` : '–'}
-                    </td>
-                    <td className="hidden sm:table-cell px-4 py-3 text-brand-text-muted">{t.item_count}</td>
-                    <td className="px-3 py-3 text-right">
+                    </Td>
+                    <Td from="sm" muted>{t.item_count}</Td>
+                    <Td align="right" className="px-3">
                       <ActionMenu actions={[
                         { label: 'Bearbeiten', onClick: () => openEditModal(t.id) },
                         { label: 'Löschen', onClick: () => handleDelete(t.id, t.name), variant: 'danger' },
                       ]} />
-                    </td>
-                  </tr>
+                    </Td>
+                  </Tr>
                 ))}
               </tbody>
             </DataTable>
