@@ -29,6 +29,47 @@ env:
   PNPM_VERSION: '11.17.0'
 
 jobs:
+  # Pfadfilter nur für Pull Requests: ein Push auf main läuft IMMER vollständig (das
+  # Release hängt am Ergebnis, und main soll nie auf einem Teil-Gate beruhen). Auf PRs
+  # gilt: Go-Tests lesen Dateien aus web/ (Personas, Security-Header, Dead-Capability),
+  # Web-Tests lesen nichts außerhalb von web/. Go-Tests lesen auch docs/ und openspec/
+  # (PII-Scan, Sichtbarkeit): die Go-Jobs laufen deshalb immer. Bei Änderungen ohne web/
+  # entfallen die Web-Jobs, bei reinen Doku-Änderungen zusätzlich e2e.
+  # Im Zweifel (Diff nicht ermittelbar) läuft alles.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      web: ${{ steps.f.outputs.web }}
+      e2e: ${{ steps.f.outputs.e2e }}
+      audit: ${{ steps.f.outputs.audit }}
+      encoder: ${{ steps.f.outputs.encoder }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: f
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          all() { for k in web e2e audit encoder; do echo "$k=true"; done >> "$GITHUB_OUTPUT"; }
+          if [ "$EVENT" != "pull_request" ]; then all; exit 0; fi
+          git fetch --no-tags --depth=1 origin "$BASE_SHA" || { all; exit 0; }
+          files=$(git diff --name-only "$BASE_SHA" HEAD) || { all; exit 0; }
+          [ -n "$files" ] || { all; exit 0; }
+          echo "$files"
+          has() { echo "$files" | grep -Eq "$1"; }
+          # Nicht reine Doku: alles außer docs/, openspec/ und Markdown im Wurzelverzeichnis.
+          code=$(echo "$files" | grep -Ev '^(docs|openspec)/|^[^/]+\.md$' || true)
+          flag() { [ "$2" = "1" ] && echo "$1=true" || echo "$1=false"; }
+          [ -n "$code" ] && c=1 || c=0
+          has '^web/' && w=1 || w=0
+          has '^(web/package\.json|web/pnpm-lock\.yaml|go\.mod|go\.sum)$' && a=1 || a=0
+          has '^(tools/video-encoder/|\.github/)' && v=1 || v=0
+          has '^\.github/' && { w=1; a=1; }
+          {
+            flag e2e "$c"; flag web "$w"; flag audit "$a"; flag encoder "$v"
+          } >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+
   # Das Gate ist auf parallele Jobs verteilt (vorher ein serieller Job, 8–12 min,
   # davon ~5 min Vitest). `gate` selbst sammelt nur die Ergebnisse: Der Job-Name
   # bleibt, auf ihn schauen release.yml (über den Workflow-Status) und Menschen.
@@ -66,6 +107,8 @@ jobs:
           version: v2.12.2
 
   web:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -84,10 +127,12 @@ jobs:
       - run: pnpm -C web build
       - run: pnpm -C web lint
 
-  # Vitest in drei Shards (jsdom-Aufbau je Datei dominiert die Laufzeit, die
-  # Dateien verteilen sich gleichmäßig). Ein neuer Shard braucht nur einen
+  # Vitest in drei Shards (vmThreads, siehe web/vitest.config.ts: lokal ~40–55 s
+  # statt ~180 s; die Shards verteilen die Dateien gleichmäßig). Ein neuer Shard braucht nur einen
   # weiteren Matrix-Eintrag und den passenden Nenner.
   web-test:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -167,7 +212,7 @@ jobs:
 
   gate:
     if: always()
-    needs: [go-test, go-lint, web, web-test, visibility, public-scan, openspec]
+    needs: [changes, go-test, go-lint, web, web-test, visibility, public-scan, openspec]
     runs-on: ubuntu-latest
     steps:
       - name: Alle Gate-Jobs grün
@@ -176,7 +221,8 @@ jobs:
         run: |
           echo "Ergebnisse: $RESULTS"
           for r in $RESULTS; do
-            [ "$r" = "success" ] || { echo "::error::Gate-Job nicht grün ($r)"; exit 1; }
+            # skipped = vom Pfadfilter (job `changes`) übersprungen; gilt nur auf PRs.
+            [ "$r" = "success" ] || [ "$r" = "skipped" ] || { echo "::error::Gate-Job nicht grün ($r)"; exit 1; }
           done
 
   # Offline-Encoding-Tool (tools/video-encoder): eigenes Go-Modul, von `go test ./...`
@@ -184,6 +230,8 @@ jobs:
   # Fyne/CGo/Fenstersystem. ffmpeg aus apt, damit die Integrationstests (Zielformat,
   # Keyframes, Profil/Level) hier wirklich laufen statt zu skippen.
   video-encoder:
+    needs: changes
+    if: needs.changes.outputs.encoder == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -210,6 +258,8 @@ jobs:
   # keinen Merge blockieren, den das Gate sonst freigäbe. `e2e` hängt weiterhin nur an `gate`
   # (kein `needs: audit`).
   audit:
+    needs: changes
+    if: needs.changes.outputs.audit == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -239,6 +289,8 @@ jobs:
   # Prod-SPA + Seed-DB. Der webServer (web/e2e/playwright.config.ts) baut die Test-Binary
   # via go, seedet e2e.db und serviert auf :18080; alle Env-Vars sind dort inline gesetzt.
   e2e:
+    needs: changes
+    if: needs.changes.outputs.e2e == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
