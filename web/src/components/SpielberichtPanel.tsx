@@ -254,15 +254,15 @@ function Torkurve({ events, homeTeam, guestTeam }: { events: EventLine[]; homeTe
 
   return (
     <div>
-      <div className="flex justify-between text-xs text-brand-text-muted mb-1">
-        <span className="truncate">{homeTeam} führt</span>
-        <span className="truncate">{guestTeam} führt</span>
+      <div className="relative">
+        <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-24" role="img"
+             aria-label={`Torkurve: Führungswechsel zwischen ${homeTeam} und ${guestTeam}`}>
+          <line x1="0" y1={H / 2} x2={W} y2={H / 2} style={{ stroke: 'var(--color-brand-border)' }} strokeWidth="1" />
+          <path d={path} fill="none" style={{ stroke: 'var(--color-brand-blue)' }} strokeWidth="2" strokeLinejoin="round" />
+        </svg>
+        <span className="absolute top-0 left-0 max-w-full truncate text-xs text-brand-text-muted">{homeTeam} führt</span>
+        <span className="absolute bottom-0 left-0 max-w-full truncate text-xs text-brand-text-muted">{guestTeam} führt</span>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-24" role="img"
-           aria-label={`Torkurve: Führungswechsel zwischen ${homeTeam} und ${guestTeam}`}>
-        <line x1="0" y1={H / 2} x2={W} y2={H / 2} style={{ stroke: 'var(--color-brand-border)' }} strokeWidth="1" />
-        <path d={path} fill="none" style={{ stroke: 'var(--color-brand-blue)' }} strokeWidth="2" strokeLinejoin="round" />
-      </svg>
       <p className="text-xs text-brand-text-subtle mt-1">
         Über der Linie führt {homeTeam}, darunter {guestTeam}. Höchste Differenz: {maxDiff}.
       </p>
