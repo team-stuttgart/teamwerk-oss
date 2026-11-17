@@ -62,7 +62,8 @@ describe('DocumentsPage — Ordner-Aktionsmenü', () => {
       </AuthContext.Provider>,
     )
     await screen.findAllByText('Vorstand')
-    fireEvent.click(screen.getAllByLabelText('Aktionen').at(-1)!)
+    const buttons = screen.getAllByLabelText('Aktionen')
+    fireEvent.click(buttons[buttons.length - 1]) // Desktop-Tabelle (Zeile mit onClick)
     fireEvent.click(await screen.findByText('Berechtigungen'))
     expect(await screen.findByText('Berechtigung hinzufügen')).toBeInTheDocument()
     await new Promise(r => setTimeout(r, 100)) // Navigation lädt asynchron nach
