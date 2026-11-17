@@ -978,7 +978,9 @@ export default function DocumentsPage() {
       {showPermissions !== null && (
         <PermissionsModal
           folderId={showPermissions}
-          canWrite={canWrite}
+          // Der Menüeintrag erscheint nur bei folder.can_write des Unterordners; das
+          // Recht der aktuellen Ansicht (contents) ist hier nicht maßgeblich.
+          canWrite
           onClose={() => setShowPermissions(null)}
         />
       )}
