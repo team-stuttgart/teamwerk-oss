@@ -504,6 +504,8 @@ function ActionMenu({ items }: { items: { label: string; icon: React.ReactNode; 
       {open && createPortal(
         <div
           ref={menuRef}
+          // Portal-Events bubblen im React-Baum zur Tabellenzeile (onClick = navigateTo).
+          onClick={e => e.stopPropagation()}
           style={{ position: 'fixed', top: pos.top, right: pos.right, zIndex: 9999 }}
           className="bg-white border border-brand-border-subtle rounded-lg shadow-lg min-w-[140px] py-1"
         >
