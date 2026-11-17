@@ -109,7 +109,9 @@ describe('VaultContext: Schlüssel-Caching ohne exportierbares Material', () => 
     await waitFor(() => expect(screen.getByTestId('state').textContent).toBe('unlocked'))
     // Ohne erneutes Entsperren: der zweite Mount hat die Konfiguration gar nicht geladen.
     expect(mockGet).toHaveBeenCalledTimes(1)
-    expect(captured?.extractable).toBe(false)
+    // `captured` setzt ein Passiv-Effekt nach dem Commit (siehe oben), daher abwarten.
+    await waitFor(() => expect(captured).not.toBeNull())
+    expect(captured!.extractable).toBe(false)
   }, 60_000)
 
   test('abgelaufener Zeitstempel sperrt und räumt den Schlüssel weg', async () => {
