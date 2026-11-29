@@ -725,3 +725,65 @@ func TestBuildFFmpegRenditionArgs_RawInputGuard(t *testing.T) {
 		}
 	}
 }
+
+// TestRealFFmpegTranscode_OhneTonspur: am Handy vor dem Upload entfernte
+// Tonspur. Das Desktop-Tool mappt Audio optional (`-map 0:a:0?`) und liefert
+// eine stumme Datei; der Remux muss sie annehmen und CODECS nur mit dem
+// Video-Codec schreiben. Vorher scheiterte jeder solche Upload mit
+// „probe codecs: audio probe: ffprobe returned empty audio profile“.
+// Ohne ffmpeg/ffprobe bzw. den jeweiligen Encoder (CI) wird übersprungen.
+func TestRealFFmpegTranscode_OhneTonspur(t *testing.T) {
+	for _, bin := range []string{"ffmpeg", "ffprobe", "nice"} {
+		if _, err := exec.LookPath(bin); err != nil {
+			t.Skipf("%s not in PATH", bin)
+		}
+	}
+	cases := []struct {
+		name       string
+		encode     []string
+		wantPrefix string
+		segment    string
+	}{
+		{"H.264/TS", []string{"-c:v", "libx264"}, "avc1.", "seg_001.ts"},
+		{"HEVC/fMP4", []string{"-c:v", "libx265", "-profile:v", "main", "-tag:v", "hvc1",
+			"-x265-params", "level-idc=4.1:open-gop=0:log-level=error", "-forced-idr", "1"},
+			"hvc1.", "seg_001.m4s"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			src := filepath.Join(dir, "src.mp4")
+			args := []string{"-v", "error", "-y",
+				"-f", "lavfi", "-i", "testsrc=size=320x180:rate=25:duration=9",
+				"-pix_fmt", "yuv420p", "-preset", "ultrafast",
+				"-force_key_frames", "expr:gte(t,n_forced*4)", "-an"}
+			args = append(args, tc.encode...)
+			args = append(args, src)
+			if out, err := exec.Command("ffmpeg", args...).CombinedOutput(); err != nil {
+				t.Skipf("cannot generate test input (encoder missing?): %v: %s", err, out)
+			}
+			in, err := probeInputFormat(context.Background(), src)
+			if err != nil || !in.supported() {
+				t.Fatalf("probeInputFormat = %+v / %v, want supported", in, err)
+			}
+			processed := filepath.Join(dir, "processed")
+			codecs, err := realFFmpegTranscode(context.Background(), src, processed, in)
+			if err != nil {
+				t.Fatalf("realFFmpegTranscode: %v", err)
+			}
+			if !strings.HasPrefix(codecs, tc.wantPrefix) || strings.Contains(codecs, ",") {
+				t.Fatalf("CODECS = %q, want only the video codec (%s…)", codecs, tc.wantPrefix)
+			}
+			master, err := os.ReadFile(filepath.Join(processed, "master.m3u8"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(string(master), `CODECS="`+codecs+`"`) {
+				t.Fatalf("master.m3u8 missing CODECS attribute:\n%s", master)
+			}
+			if _, err := os.Stat(filepath.Join(processed, "180p", tc.segment)); err != nil {
+				t.Fatalf("expected at least two segments: %v", err)
+			}
+		})
+	}
+}
