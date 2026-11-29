@@ -39,23 +39,28 @@ func TestH264CodecString(t *testing.T) {
 
 func TestParseAudioProfile(t *testing.T) {
 	cases := []struct {
-		name    string
-		out     string
-		want    string
-		wantErr bool
+		name      string
+		out       string
+		want      string
+		wantAudio bool
+		wantErr   bool
 	}{
-		{"einfach", "LC\n", "LC", false},
+		{"einfach", "codec_name=aac\nprofile=LC\n", "LC", true, false},
 		// Regression: ffprobe gibt bei MPEG-TS-Segmenten den Stream doppelt aus.
 		// Vor dem Fix scheiterte der komplette Transcode an "unknown AAC profile \"LC\\nLC\"".
-		{"doppelte Zeile", "LC\nLC\n", "LC", false},
-		{"HE-AAC doppelt", "HE-AAC\nHE-AAC", "HE-AAC", false},
-		{"mit Leerraum", "  LC  \n", "LC", false},
-		{"leer", "\n\n", "", true},
-		{"komplett leer", "", "", true},
+		{"doppelte Zeile", "codec_name=aac\nprofile=LC\ncodec_name=aac\nprofile=LC\n", "LC", true, false},
+		{"HE-AAC doppelt", "codec_name=aac\nprofile=HE-AAC\ncodec_name=aac\nprofile=HE-AAC", "HE-AAC", true, false},
+		{"mit Leerraum", "  codec_name=aac \n  profile=LC  \n", "LC", true, false},
+		// Regression: am iPhone vor dem Upload entfernte Tonspur. ffprobe liefert
+		// für -select_streams a:0 nichts; der Upload scheiterte mit
+		// „ffprobe returned empty audio profile“.
+		{"keine Tonspur", "", "", false, false},
+		{"keine Tonspur, Leerzeilen", "\n\n", "", false, false},
+		{"Tonspur ohne Profil", "codec_name=aac\nprofile=\n", "", true, true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := parseAudioProfile(tc.out)
+			got, hasAudio, err := parseAudioProfile(tc.out)
 			if tc.wantErr {
 				if err == nil {
 					t.Fatalf("expected error, got %q", got)
@@ -65,8 +70,36 @@ func TestParseAudioProfile(t *testing.T) {
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}
+			if got != tc.want || hasAudio != tc.wantAudio {
+				t.Fatalf("parseAudioProfile(%q) = (%q, %v), want (%q, %v)", tc.out, got, hasAudio, tc.want, tc.wantAudio)
+			}
+		})
+	}
+}
+
+func TestBuildCodecsString(t *testing.T) {
+	cases := []struct {
+		name     string
+		vCodec   string
+		vProfile string
+		vLevel   int
+		aProfile string
+		hasAudio bool
+		want     string
+	}{
+		{"H.264 mit Ton", codecH264, "High", 40, "LC", true, "avc1.640028,mp4a.40.2"},
+		{"H.264 ohne Ton", codecH264, "High", 40, "", false, "avc1.640028"},
+		{"HEVC mit Ton", codecHEVC, "Main", 123, "HE-AAC", true, "hvc1.1.6.L123.B0,mp4a.40.5"},
+		{"HEVC ohne Ton", codecHEVC, "Main", 123, "", false, "hvc1.1.6.L123.B0"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := buildCodecsString(tc.vCodec, tc.vProfile, tc.vLevel, tc.aProfile, tc.hasAudio)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
 			if got != tc.want {
-				t.Fatalf("parseAudioProfile(%q) = %q, want %q", tc.out, got, tc.want)
+				t.Fatalf("buildCodecsString = %q, want %q", got, tc.want)
 			}
 		})
 	}

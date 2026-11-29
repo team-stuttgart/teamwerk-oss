@@ -24,18 +24,27 @@ import (
 //   X  = AAC-Object-Type (LC=2, HE-AAC v1=5, HE-AAC v2=29)
 
 // probeSegmentCodecs ermittelt den CODECS-String durch getrennte ffprobe-Aufrufe
-// auf den Video- und den Audio-Stream der gegebenen Datei (TS-Segment bzw. das
-// fMP4-Init-Segment) und setzt sie zu `<video>,mp4a.40.X` zusammen.
+// auf den Video- und den Audio-Stream der gegebenen Datei (TS-Segment bzw. die
+// fMP4-Playlist) und setzt sie zu `<video>,mp4a.40.X` zusammen. Ohne Tonspur
+// (Aufnahme vor dem Upload stummgeschaltet) bleibt nur `<video>`: RFC 8216
+// verlangt im CODECS-Attribut jeden vorhandenen Codec, eine nicht vorhandene
+// Audiospur gehört nicht hinein.
 func probeSegmentCodecs(ctx context.Context, segmentPath string) (string, error) {
 	vCodec, vProfile, vLevel, err := ffprobeVideoProfileLevel(ctx, segmentPath)
 	if err != nil {
 		return "", fmt.Errorf("video probe: %w", err)
 	}
-	aProfile, err := ffprobeAudioProfile(ctx, segmentPath)
+	aProfile, hasAudio, err := ffprobeAudioProfile(ctx, segmentPath)
 	if err != nil {
 		return "", fmt.Errorf("audio probe: %w", err)
 	}
+	return buildCodecsString(vCodec, vProfile, vLevel, aProfile, hasAudio)
+}
+
+// buildCodecsString setzt den CODECS-String aus den Probe-Ergebnissen zusammen.
+func buildCodecsString(vCodec, vProfile string, vLevel int, aProfile string, hasAudio bool) (string, error) {
 	var video string
+	var err error
 	switch vCodec {
 	case codecHEVC:
 		video, err = hevcCodecString(vProfile, vLevel)
@@ -44,6 +53,9 @@ func probeSegmentCodecs(ctx context.Context, segmentPath string) (string, error)
 	}
 	if err != nil {
 		return "", err
+	}
+	if !hasAudio {
+		return video, nil
 	}
 	audio, err := aacCodecString(aProfile)
 	if err != nil {
@@ -113,33 +125,56 @@ func parseVideoProfileLevel(out string) (string, int, error) {
 }
 
 // ffprobeAudioProfile ruft ffprobe für den ersten Audio-Stream und liefert das
-// Profil ("LC", "HE-AAC", "HE-AACv2").
-func ffprobeAudioProfile(ctx context.Context, path string) (string, error) {
+// Profil ("LC", "HE-AAC", "HE-AACv2") und ob es überhaupt eine Audiospur gibt.
+func ffprobeAudioProfile(ctx context.Context, path string) (string, bool, error) {
 	cmd := exec.CommandContext(ctx, "ffprobe",
 		"-v", "error",
 		"-select_streams", "a:0",
-		"-show_entries", "stream=profile",
-		"-of", "default=noprint_wrappers=1:nokey=1",
+		"-show_entries", "stream=codec_name,profile",
+		"-of", "default=noprint_wrappers=1:nokey=0",
 		path)
 	out, err := cmd.Output()
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
 	return parseAudioProfile(string(out))
 }
 
-// parseAudioProfile liest das AAC-Profil aus der ffprobe-Ausgabe. ffprobe gibt
-// bei MPEG-TS-Segmenten den Stream-Eintrag mitunter doppelt aus (z.B. "LC\nLC")
-// — sonst scheiterte aacCodecString an "LC\nLC" und der komplette Transcode
-// (worker.go realFFmpegTranscode) würde fehlschlagen. Wir nehmen die erste
-// nicht-leere Zeile.
-func parseAudioProfile(out string) (string, error) {
+// parseAudioProfile liest Codec und AAC-Profil aus der ffprobe-Ausgabe
+// (`codec_name=aac\nprofile=LC`). Ohne jede `codec_name`-Zeile hat die Datei
+// keine Audiospur: kein Fehler, hasAudio=false — das Desktop-Tool mappt die
+// Tonspur optional (`-map 0:a:0?`), stumm hochgeladene Aufnahmen sind gültig.
+// Eine Audiospur ohne Profil bleibt ein Fehler. ffprobe gibt bei MPEG-TS-
+// Segmenten den Stream-Eintrag mitunter doppelt aus (z.B. "LC" zweimal) —
+// sonst scheiterte aacCodecString an "LC\nLC"; die erste nicht-leere
+// Profil-Zeile gewinnt.
+func parseAudioProfile(out string) (string, bool, error) {
+	hasAudio := false
+	profile := ""
 	for _, line := range strings.Split(out, "\n") {
-		if p := strings.TrimSpace(line); p != "" {
-			return p, nil
+		k, v, ok := strings.Cut(strings.TrimSpace(line), "=")
+		if !ok {
+			continue
+		}
+		v = strings.TrimSpace(v)
+		switch k {
+		case "codec_name":
+			if v != "" {
+				hasAudio = true
+			}
+		case "profile":
+			if profile == "" && v != "" {
+				profile = v
+			}
 		}
 	}
-	return "", fmt.Errorf("ffprobe returned empty audio profile")
+	if !hasAudio {
+		return "", false, nil
+	}
+	if profile == "" {
+		return "", true, fmt.Errorf("ffprobe returned empty audio profile")
+	}
+	return profile, true, nil
 }
 
 // h264CodecString baut den `avc1.PPCCLL`-Substring aus ffprobe-Profil und
