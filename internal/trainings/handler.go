@@ -586,6 +586,18 @@ func (h *Handler) UpdateSeries(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, http.StatusBadRequest, "invalid_valid_until", nil)
 		return
 	}
+	validFrom, err := time.Parse("2006-01-02", req.ValidFrom)
+	if err != nil {
+		httpx.WriteError(w, r, http.StatusBadRequest, "invalid_valid_from", nil)
+		return
+	}
+	// Das Serienende ist im Dialog änderbar (verlängern/verkürzen). Ein Ende vor
+	// dem Serienbeginn löschte still alle kommenden Termine — das ist Löschen,
+	// nicht Bearbeiten, und läuft über DELETE samt Absage-Benachrichtigung.
+	if until.Before(validFrom) {
+		httpx.WriteError(w, r, http.StatusBadRequest, "invalid_series_period", nil)
+		return
+	}
 
 	tx, err := h.db.BeginTx(r.Context(), nil)
 	if err != nil {
@@ -608,7 +620,7 @@ func (h *Handler) UpdateSeries(w http.ResponseWriter, r *http.Request) {
 
 	var genFrom time.Time
 	if req.Scope == "all" {
-		genFrom, _ = time.Parse("2006-01-02", req.ValidFrom)
+		genFrom = validFrom
 	} else {
 		if req.FromDate == "" {
 			httpx.WriteError(w, r, http.StatusBadRequest, "from_date_required", nil)

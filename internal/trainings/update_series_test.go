@@ -183,3 +183,74 @@ func TestUpdateSeries_UngueltigerScope400(t *testing.T) {
 		t.Fatalf("status %d, want 400", got)
 	}
 }
+
+// putSeriesUntil ändert nur das Serienende (Umfang „Alle der Serie").
+func putSeriesUntil(t *testing.T, db *sql.DB, seriesID int, token, validUntil string) int {
+	t.Helper()
+	h := trainings.NewHandler(db, testutil.TestConfig(), hub.NewHub())
+	h.SetNow(func() time.Time { return berlinNoon })
+	srv := testServer(t, h)
+	body := updateSeriesBody("Test Series", 2, "18:00")
+	body["valid_until"] = validUntil
+	res := testutil.Do(t, srv, http.MethodPut, "/api/training-series/"+strconv.Itoa(seriesID), token, body)
+	res.Body.Close()
+	return res.StatusCode
+}
+
+// Der gemeldete Fall: eine Serie endet vor dem Jahreswechsel und soll bis März
+// weiterlaufen, ohne eine neue Serie anzulegen.
+func TestUpdateSeries_VerlaengertesEndeErzeugtNeueTermine(t *testing.T) {
+	db := testutil.NewDB(t)
+	seasonID := testutil.CreateSeason(t, db, "2025/26")
+	teamID := testutil.CreateTeam(t, db, "Team A")
+	adminID := testutil.CreateUser(t, db, "admin")
+	seriesID := testutil.CreateTrainingSeries(t, db, teamID, seasonID, adminID)
+	token := testutil.Token(t, adminID, "admin", nil)
+
+	if got := putSeriesUntil(t, db, seriesID, token, "2026-02-04"); got != http.StatusOK {
+		t.Fatalf("Verkürzen: status %d, want 200", got)
+	}
+	if got := putSeriesUntil(t, db, seriesID, token, "2026-03-25"); got != http.StatusOK {
+		t.Fatalf("Verlängern: status %d, want 200", got)
+	}
+
+	var until string
+	var march, last int
+	db.QueryRow(`SELECT valid_until FROM training_series WHERE id=?`, seriesID).Scan(&until)
+	db.QueryRow(`SELECT COUNT(*) FROM training_sessions WHERE series_id=? AND date >= '2026-03-01'`, seriesID).Scan(&march)
+	db.QueryRow(`SELECT COUNT(*) FROM training_sessions WHERE series_id=? AND date='2026-03-25'`, seriesID).Scan(&last)
+	if until[:10] != "2026-03-25" {
+		t.Errorf("valid_until = %q, want 2026-03-25", until)
+	}
+	// Mittwoche im März 2026: 4., 11., 18., 25.
+	if march != 4 || last != 1 {
+		t.Errorf("Termine im März = %d (letzter: %d), want 4 (1)", march, last)
+	}
+	var later int
+	db.QueryRow(`SELECT COUNT(*) FROM training_sessions WHERE series_id=? AND date > '2026-03-25'`, seriesID).Scan(&later)
+	if later != 0 {
+		t.Errorf("Termine nach dem neuen Ende = %d, want 0", later)
+	}
+}
+
+// Fehlerfall: ein Ende vor dem Serienbeginn ist kein Bearbeiten, sondern
+// Löschen — der PUT lehnt ab und lässt Serie und Termine unverändert.
+func TestUpdateSeries_EndeVorBeginn400(t *testing.T) {
+	db := testutil.NewDB(t)
+	seasonID := testutil.CreateSeason(t, db, "2025/26")
+	teamID := testutil.CreateTeam(t, db, "Team A")
+	adminID := testutil.CreateUser(t, db, "admin")
+	seriesID := testutil.CreateTrainingSeries(t, db, teamID, seasonID, adminID)
+	futureID := testutil.CreateTrainingSessionForSeries(t, db, teamID, seasonID, seriesID, "2026-01-21")
+
+	if got := putSeriesUntil(t, db, seriesID, testutil.Token(t, adminID, "admin", nil), "2025-09-30"); got != http.StatusBadRequest {
+		t.Fatalf("status %d, want 400", got)
+	}
+	var until string
+	var n int
+	db.QueryRow(`SELECT valid_until FROM training_series WHERE id=?`, seriesID).Scan(&until)
+	db.QueryRow(`SELECT COUNT(*) FROM training_sessions WHERE id=?`, futureID).Scan(&n)
+	if until[:10] != "2026-06-30" || n != 1 {
+		t.Errorf("valid_until=%q Termin vorhanden=%d: Serie wurde trotz 400 geändert", until, n)
+	}
+}
