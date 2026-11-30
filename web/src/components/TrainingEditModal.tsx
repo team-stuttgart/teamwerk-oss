@@ -2,6 +2,7 @@ import { useState, useEffect, useId, useRef } from 'react'
 import { X, Trash2 } from 'lucide-react'
 import { api } from '../lib/api'
 import { useDialogA11y } from '../lib/useDialogA11y'
+import { errorMessage, errorStatus } from '../lib/errors'
 import VenuePicker from './VenuePicker'
 import RsvpDefaultsEditor, { type RsvpDefault } from './RsvpDefaultsEditor'
 import DeleteReasonFields, { deletionPayload } from './DeleteReasonFields'
@@ -63,6 +64,7 @@ export default function TrainingEditModal({ session, teamName, onClose, onSaved 
   const [rsvpRequireReason, setRsvpRequireReason] = useState<boolean>(session.rsvp_require_reason === 1)
   const [scope, setScope] = useState<Scope>('this_one')
   const [series, setSeries] = useState<Series | null>(null)
+  const [seriesUntil, setSeriesUntil] = useState('')
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -80,7 +82,10 @@ export default function TrainingEditModal({ session, teamName, onClose, onSaved 
         .then(r => {
           const list: Series[] = Array.isArray(r.data) ? r.data : []
           const found = list.find(s => s.id === session.series_id)
-          if (found) setSeries(found)
+          if (found) {
+            setSeries(found)
+            setSeriesUntil(found.valid_until.slice(0, 10))
+          }
         })
         .catch(() => {})
     }
@@ -102,6 +107,10 @@ export default function TrainingEditModal({ session, teamName, onClose, onSaved 
   }, [scope, series, session.rsvp_default_players, session.rsvp_default_extended, session.rsvp_require_reason])
 
   const handleSave = async () => {
+    if (scope !== 'this_one' && series && seriesUntil < series.valid_from.slice(0, 10)) {
+      setError('Das Serienende darf nicht vor dem Serienbeginn liegen.')
+      return
+    }
     setSaving(true)
     setError(null)
     try {
@@ -129,7 +138,7 @@ export default function TrainingEditModal({ session, teamName, onClose, onSaved 
           start_time: startTime,
           end_time: endTime,
           valid_from: series.valid_from.slice(0, 10),
-          valid_until: series.valid_until.slice(0, 10),
+          valid_until: seriesUntil,
           note: series.note,
           rsvp_default_players: rsvpDefaultPlayers,
           rsvp_default_extended: rsvpDefaultExtended,
@@ -139,8 +148,8 @@ export default function TrainingEditModal({ session, teamName, onClose, onSaved 
         })
       }
       onSaved()
-    } catch {
-      setError('Speichern fehlgeschlagen.')
+    } catch (err) {
+      setError(errorStatus(err) === 400 ? errorMessage(err, 'Speichern fehlgeschlagen.') : 'Speichern fehlgeschlagen.')
     } finally {
       setSaving(false)
     }
@@ -228,6 +237,15 @@ export default function TrainingEditModal({ session, teamName, onClose, onSaved 
                 <input type="date" value={date} onChange={e => setDate(e.target.value)} className={INPUT} />
               </div>
             </>
+          )}
+          {scope !== 'this_one' && series && (
+            <div>
+              <label htmlFor={`${titleId}-until`} className={LABEL}>Serie endet am</label>
+              <input id={`${titleId}-until`} type="date" value={seriesUntil}
+                min={series.valid_from.slice(0, 10)}
+                onChange={e => setSeriesUntil(e.target.value)} className={INPUT} />
+              <p className="mt-1 text-xs text-brand-text-muted">Ein späteres Datum legt die zusätzlichen Termine an, ein früheres entfernt kommende Termine nach dem neuen Ende.</p>
+            </div>
           )}
           <div>
             <label className={LABEL}>Startzeit</label>
