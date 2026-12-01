@@ -80,6 +80,9 @@ var domain = map[string]bool{
 	// childprotection: Kinderschutz-Nachweise (kinderschutz-nachweise); der
 	// Löschjob hängt wie gamestats über Scheduler.AddJob.
 	"childprotection": true,
+	// dutynudge: Dienst-Motivation (dienst-motivation); der tägliche Lauf
+	// hängt wie gamestats über Scheduler.AddJob.
+	"dutynudge": true,
 	// gamestats: Spielberichte, Tabellen und Spielerstatistik des BWHV.
 	// Domäne, obwohl der Scheduler (Foundation) den Poll braucht — die
 	// Komposition hängt ihn über Scheduler.AddJob ein, statt dass der
