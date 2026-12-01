@@ -251,7 +251,7 @@ func TestAccountsOf_EigenesKontoUndEltern(t *testing.T) {
 
 	snap := f.compute()
 	got := snap.AccountsOf(kid)
-	if len(got) != 2 || !(got[0] == min(own, parent) && got[1] == max(own, parent)) {
+	if len(got) != 2 || got[0] != min(own, parent) || got[1] != max(own, parent) {
 		t.Errorf("AccountsOf(kid) = %v, want [%d %d]", got, min(own, parent), max(own, parent))
 	}
 	if got := snap.AccountsOf(alone); len(got) != 0 {
