@@ -11,6 +11,8 @@ import { useUiVariant } from '../lib/uiVariant'
 import ChangelogModal from './ChangelogModal'
 import GameResultsModal from './GameResultsModal'
 import { useGameResults } from '../hooks/useGameResults'
+import DutyNudgeModal from './DutyNudgeModal'
+import { useDutyNudges } from '../hooks/useDutyNudges'
 import RouteErrorBoundary from './RouteErrorBoundary'
 import MaintenanceBanner from './MaintenanceBanner'
 import { useAuth } from '../contexts/AuthContext'
@@ -136,6 +138,7 @@ export default function AppShell() {
   const instance = useInstance()
   usePushSubscription()
   const gameResults = useGameResults()
+  const dutyNudges = useDutyNudges()
   const { version, updateAvailable: sseUpdateAvailable } = useVersion()
   const [swUpdateAvailable, setSwUpdateAvailable] = useState(false)
   useRegisterSW({ onNeedRefresh() { setSwUpdateAvailable(true) } })
@@ -691,6 +694,10 @@ export default function AppShell() {
 
       {showChangelog && <ChangelogModal onClose={() => setShowChangelog(false)} />}
       {!showChangelog && <GameResultsModal items={gameResults.items} onClose={gameResults.dismiss} />}
+      {/* Dienst-Einladung erst, wenn nichts anderes offen ist — nie zwei Sheets übereinander. */}
+      {!showChangelog && gameResults.items.length === 0 && (
+        <DutyNudgeModal items={dutyNudges.items} thanksEnabled={dutyNudges.thanksEnabled} onRespond={dutyNudges.respond} />
+      )}
       {maintenanceToast && (
         <div
           role="alert"
