@@ -560,6 +560,20 @@ func (s *Snapshot) LinkedMembers(userID int) map[int]bool {
 	return out
 }
 
+// AccountsOf liefert die Konten, die für ein Mitglied Dienste übernehmen: das
+// eigene Konto des Mitglieds und die Eltern (family_links), ohne Dubletten,
+// aufsteigend. Die Dienst-Motivation lädt diese Konten ein, wenn die Position
+// des Mitglieds unter der Schwelle liegt.
+func (s *Snapshot) AccountsOf(memberID int) []int {
+	var out []int
+	if m := s.members[memberID]; m != nil && m.UserID > 0 {
+		out = append(out, m.UserID)
+	}
+	out = append(out, s.parentsOf[memberID]...)
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
 // TeamsFor liefert die Teams (in TeamOrder), in deren Kader oder erweitertem
 // Kader mindestens eines der gegebenen Mitglieder steht — der „eigene
 // Teams"-Scope eines Standard-Nutzers.

@@ -236,3 +236,25 @@ func TestCompute_GesamtsummeNullSollNull(t *testing.T) {
 		t.Errorf("total/soll = %v/%v, want 0/0", team.Total, team.Soll)
 	}
 }
+
+// AccountsOf: eigenes Konto und Eltern eines Mitglieds, ohne Dubletten; ein
+// Mitglied ohne Konto und ohne Eltern hat keine (dienst-motivation).
+func TestAccountsOf_EigenesKontoUndEltern(t *testing.T) {
+	f := newFixture(t)
+	_, kaderID := f.team("mD1")
+	own := testutil.CreateUser(t, f.db, "standard")
+	parent := testutil.CreateUser(t, f.db, "standard")
+	kid := f.player(kaderID, own)
+	testutil.AddFamilyLink(t, f.db, parent, kid)
+	testutil.AddFamilyLink(t, f.db, own, kid)
+	alone := f.player(kaderID, 0)
+
+	snap := f.compute()
+	got := snap.AccountsOf(kid)
+	if len(got) != 2 || !(got[0] == min(own, parent) && got[1] == max(own, parent)) {
+		t.Errorf("AccountsOf(kid) = %v, want [%d %d]", got, min(own, parent), max(own, parent))
+	}
+	if got := snap.AccountsOf(alone); len(got) != 0 {
+		t.Errorf("AccountsOf(ohne Konto) = %v, want leer", got)
+	}
+}
