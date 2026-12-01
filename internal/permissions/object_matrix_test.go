@@ -307,6 +307,15 @@ func objectFixtures() map[string]objFixture {
 		body:   map[string]any{"question": "Frage?", "options": []string{"Ja", "Nein"}},
 	})
 
+	// ── Dienst-Motivation: eigene Einladung beantworten ──────────────────────
+	add("POST /api/duty-nudges/{id}/respond", objFixture{
+		params: func(w *objWorld) map[string]string {
+			return p("id", w.ins(`INSERT INTO duty_nudges (user_id, kind, dedup_key)
+				VALUES (?, 'teamziel', 'objmatrix:' || hex(randomblob(6)))`, w.bUserID))
+		},
+		body: map[string]any{"response": "seen"},
+	})
+
 	// ── Chat: Nachrichten ────────────────────────────────────────────────────
 	msgFixture := func(w *objWorld) map[string]string {
 		_, msgID := w.newMessage()
