@@ -41,3 +41,4 @@ overrides:
   # `pnpm audit`: nanoid custom-generator infinite loop bei size=0 (GHSA-2v37-7h3g-55p8).
   nanoid: '>=3.3.18 <4'
   source-map-js: '>=1.2.2 <2'      # Dependabot high: source-map-js (event-loop DoS über indizierte Section-Offsets)
+  cross-spawn: '>=7.1.0 <8'         # pnpm audit critical 12/2026: Command-Injection unter Windows (GHSA-ghv9-86vm-4v8m, 7.1.0)
