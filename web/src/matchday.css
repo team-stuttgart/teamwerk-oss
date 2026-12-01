@@ -1293,7 +1293,7 @@
 [data-ui='matchday'] .ui-nudge-date span:first-child { color: var(--color-brand-accent); font-family: var(--md-display); font-style: italic; }
 [data-ui='matchday'] .ui-nudge-bar { background: color-mix(in srgb, var(--color-brand-ink) 18%, transparent); }
 [data-ui='matchday'] .ui-nudge-bar-fill { background: var(--color-brand-ink); }
-[data-ui='matchday'] .ui-nudge-dot { background: var(--color-brand-ink); border: 0; transform: skewX(var(--md-skew)); }
+[data-ui='matchday'] .ui-nudge-dot { width: 0.875rem; height: 0.875rem; background: var(--color-brand-ink); border: 0; transform: skewX(var(--md-skew)); }
 [data-ui='matchday'] .ui-nudge-dot[data-open] { background: var(--color-brand-white); border: 2px dashed var(--color-brand-ink); }
 [data-ui='matchday'] .ui-nudge-card .ui-confetti span { background: var(--color-brand-ink); }
 [data-ui='matchday'] .ui-nudge-card .ui-confetti span:nth-child(4n + 3) { background: var(--color-brand-blue); }

@@ -208,7 +208,7 @@ export default function DutyNudgeModal({ items, thanksEnabled, onRespond }: {
 
   if (thanks) {
     return (
-      <Sheet open title="Danke!" onClose={() => setThanks(null)} maxWidthClass="max-w-lg" footer={<Button onClick={() => setThanks(null)}>Weiter</Button>}>
+      <Sheet open title="Dienst eingetragen" onClose={() => setThanks(null)} maxWidthClass="max-w-lg" footer={<Button onClick={() => setThanks(null)}>Weiter</Button>}>
         <Thanks nudge={thanks.nudge} slot={thanks.slot} />
       </Sheet>
     )
