@@ -8,14 +8,15 @@ import (
 
 // ValidCategories is the single source of truth for notification_preferences
 // categories. It MUST stay in sync with the CHECK constraint on
-// notification_preferences.category (migration 090). Callers that persist a
+// notification_preferences.category (migration 098). Callers that persist a
 // category (e.g. the preferences PUT handler) validate against this set so an
 // unknown category is rejected before it hits the DB CHECK.
-var ValidCategories = []string{"games", "trainings", "duties", "duty_reminders", "carpooling", "membership", "chat", "operativ", "sonstiges", "ergebnisse_eigene", "ergebnisse_verein"}
+var ValidCategories = []string{"games", "trainings", "duties", "duty_reminders", "carpooling", "membership", "chat", "operativ", "sonstiges", "ergebnisse_eigene", "ergebnisse_verein", "dienst_einladungen"}
 
 // DisplayCategories tragen neben Push einen Anzeige-Schalter (display_enabled):
-// das Ergebnis-Modal in der App. Für alle anderen Kategorien gibt es ihn nicht.
-var DisplayCategories = []string{"ergebnisse_eigene", "ergebnisse_verein"}
+// das Ergebnis-Modal bzw. das Einladungs-Sheet der Dienst-Motivation in der
+// App. Für alle anderen Kategorien gibt es ihn nicht.
+var DisplayCategories = []string{"ergebnisse_eigene", "ergebnisse_verein", "dienst_einladungen"}
 
 // HasDisplay meldet, ob die Kategorie einen Anzeige-Schalter trägt.
 func HasDisplay(category string) bool {

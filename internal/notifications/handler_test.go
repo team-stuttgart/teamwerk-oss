@@ -286,7 +286,7 @@ func TestPreferences_ErgebnisseDisplay(t *testing.T) {
 		return prefs
 	}
 	prefs := get()
-	for _, c := range []string{"ergebnisse_eigene", "ergebnisse_verein"} {
+	for _, c := range []string{"ergebnisse_eigene", "ergebnisse_verein", "dienst_einladungen"} {
 		if !prefs[c]["push"] || !prefs[c]["display"] {
 			t.Errorf("%s = %v, want push=true/display=true (Default)", c, prefs[c])
 		}
