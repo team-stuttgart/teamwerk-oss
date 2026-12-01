@@ -717,6 +717,69 @@ def _():
                    "VALUES (?, ?, ?, ?, ?, datetime('now', ?))", (parent_u, cat, title, body, url, ago))
 
 
+@section("Dienst-Motivation")
+def _():
+    # Change dienst-motivation: drei Eltern der D-Jugend, je eine offene Einladung
+    # (Einladung, Countdown, Teamziel). Der Feed rechnet live gegen die echte Uhr
+    # des Servers, deshalb liegen diese Heimspiele relativ zu date.today(), nicht
+    # zu TODAY. Sechs weitere Familien haben schon Dienste übernommen (Danke-Karte,
+    # Teamziel-Fortschritt).
+    real = date.today()
+
+    def rd(offset):
+        return (real + timedelta(days=offset)).isoformat()
+
+    howto = "1. Kasse holen\n2. Kuchen auslegen\n3. Nach dem Spiel abrechnen"
+    kuchen = ins("duty_types", name="Kuchenverkauf", target_role="elternteil", hours_value=2.0, instruction_md=howto)
+    zeit = ins("duty_types", name="Zeitnehmer", target_role="elternteil", hours_value=2.0, instruction_md=howto)
+    grill = ins("duty_types", name="Grill", target_role="elternteil", hours_value=2.0)
+    abbau = ins("duty_types", name="Abbau", target_role="elternteil", hours_value=1.0)
+
+    def slot(gid, team, day, time, dtype, total, filled=0, by=()):
+        sid = ins("duty_slots", event_name="Heimspieltag", event_date=day, event_time=time, duty_type_id=dtype,
+                  slots_total=total, slots_filled=filled, team_id=teams[team], season_id=season, game_id=gid,
+                  hours_value=db.execute("SELECT hours_value FROM duty_types WHERE id=?", (dtype,)).fetchone()[0])
+        for uid in by:
+            ins("duty_assignments", duty_slot_id=sid, user_id=uid)
+        return sid
+
+    # Familien, die schon geholfen haben (Kinder 4–9 der D-Jugend)
+    helpers = []
+    for i, mid in enumerate(M["dj"][4:10]):
+        uid = user(f"familie{i + 1}.dienste@beispiel.de", "Eltern", f"Familie {i + 1}")
+        ins("family_links", parent_user_id=uid, member_id=mid)
+        helpers.append(uid)
+    past = game("dj_x0", "dj", rd(-12), "11:00", "TV Musterbach", True, v_home)
+    slot(past, "dj", rd(-12), "10:00", kuchen, 6, 6, helpers)
+    slot(past, "dj", rd(-12), "11:00", zeit, 2, 2, helpers[:2])
+    slot(past, "dj", rd(-12), "13:00", abbau, 4, 4, helpers[2:6])
+    slot(past, "dj", rd(-12), "09:00", grill, 18, 18)
+
+    inv = game("dj_x1", "dj", rd(4), "15:00", "TV Musterstadt", True, v_home)
+    s_inv = slot(inv, "dj", rd(4), "14:00", kuchen, 2)
+    slot(inv, "dj", rd(4), "15:00", zeit, 1)
+    cd = game("dj_x2", "dj", rd(2), "11:00", "HSG Nordhausen", True, v_home)
+    slot(cd, "dj", rd(2), "12:00", grill, 4, 3, helpers[:3])
+    slot(cd, "dj", rd(2), "18:30", abbau, 3, 2, helpers[3:5])
+    slot(cd, "dj", rd(2), "11:00", zeit, 2, 1, helpers[5:6])
+    slot(cd, "dj", rd(2), "10:00", kuchen, 6, 6)
+
+    last = db.execute("SELECT COALESCE(MAX(id), 0) FROM result_announcements").fetchone()[0]
+    week = real.isocalendar()
+    for email, fn, child, kind, extra in (
+            ("dienst.einladung@beispiel.de", "Jana", M["dj"][1], "einladung",
+             dict(game_id=inv, slot_id=s_inv, day=rd(4), dedup_key=f"einladung:game:{inv}")),
+            ("dienst.countdown@beispiel.de", "Tom", M["dj"][2], "countdown",
+             dict(day=rd(2), dedup_key=f"countdown:{rd(2)}")),
+            ("dienst.teamziel@beispiel.de", "Mia", M["dj"][3], "teamziel",
+             dict(dedup_key=f"teamziel:{teams['dj']}:{week[0]}-W{week[1]:02d}"))):
+        uid = user(email, fn, "Musterfrau")
+        ins("family_links", parent_user_id=uid, member_id=child)
+        ins("game_result_acks", user_id=uid, last_id=last)
+        ins("duty_nudges", user_id=uid, kind=kind, team_id=teams["dj"], **extra)
+        ids[f"nudge_{kind}"] = uid
+
+
 ids["training"] = next((t for t, past, day in trainings if day.isoformat() == "2026-10-20"), None)
 # Rückmelde-Übersicht im Termin-Detail: Voreinstellung als Symbol neben dem Balken
 db.execute("UPDATE training_sessions SET rsvp_default_players='confirmed' WHERE id=?", (ids["training"],))

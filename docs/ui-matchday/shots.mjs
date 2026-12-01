@@ -21,6 +21,11 @@ const PERSONAS = {
   'anonym-mobil': { email: null, mobile: true },
   fan: { email: 'fan.ergebnis@beispiel.de', mobile: false },
   'fan-mobil': { email: 'fan.ergebnis@beispiel.de', mobile: true },
+  'dienst-einladung-mobil': { email: 'dienst.einladung@beispiel.de', mobile: true },
+  'dienst-einladung': { email: 'dienst.einladung@beispiel.de', mobile: false },
+  'dienst-countdown-mobil': { email: 'dienst.countdown@beispiel.de', mobile: true },
+  'dienst-teamziel-mobil': { email: 'dienst.teamziel@beispiel.de', mobile: true },
+  'dienst-countdown': { email: 'dienst.countdown@beispiel.de', mobile: false },
 }
 
 const shots = readFileSync(listFile, 'utf8').split('\n')

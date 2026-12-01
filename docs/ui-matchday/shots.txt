@@ -124,3 +124,12 @@ E.1 | fan-mobil      | /                                  | e-ergebnis-niederlag
 E.1 | fan            | /                                  | e-ergebnisse-desktop
 E.3 | eltern-mobil   | /                                  | e-ereignisse-start       | Ereignisse             | div:has(> button[aria-controls="section-ereignisse"])
 E.2 | trainer-mobil  | /profil                            | e-profil-ergebnisse      | Sonstiges              | [data-card="ergebnisse"]
+
+# Dienst-Motivation (Change dienst-motivation): Einladungs-Sheet je Variante, Danke-Karte, Profil, Einstellungen
+D.1 | dienst-einladung-mobil | /                           | d-nudge-einladung
+D.1 | dienst-countdown-mobil | /                           | d-nudge-countdown
+D.1 | dienst-teamziel-mobil  | /                           | d-nudge-teamziel
+D.1 | dienst-countdown       | /                           | d-nudge-countdown-desktop
+D.2 | dienst-einladung-mobil | /                           | d-nudge-danke            | Ich bin dabei
+D.3 | eltern-mobil           | /profil                     | d-profil-dienste         | Sonstiges              | [data-card="dienst-einladungen"]
+D.3 | vorstand               | /einstellungen?tab=dienst-motivation | d-einstellungen
