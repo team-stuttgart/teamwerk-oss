@@ -44,6 +44,7 @@ import (
 	"github.com/UlrichFrank/teamwerk-oss/internal/db"
 	"github.com/UlrichFrank/teamwerk-oss/internal/duties"
 	"github.com/UlrichFrank/teamwerk-oss/internal/dutyfairness"
+	"github.com/UlrichFrank/teamwerk-oss/internal/dutynudge"
 	"github.com/UlrichFrank/teamwerk-oss/internal/files"
 	"github.com/UlrichFrank/teamwerk-oss/internal/games"
 	"github.com/UlrichFrank/teamwerk-oss/internal/gamestats"
@@ -393,6 +394,7 @@ func serve() {
 		Stammvereine:    stammvereine.NewHandler(database, hubInstance),
 		ClubFunctions:   clubfunctions.NewHandler(database, hubInstance),
 		ChildProtection: childprotection.NewHandler(database, hubInstance),
+		DutyNudge:       dutynudge.NewHandler(database, hubInstance),
 		Calendar:        calendar.NewHandler(database),
 		Health:          health.NewHandler(database, cfg.DBPath, cfg.MetricsToken),
 		Videos:          videosHandler,
@@ -645,6 +647,7 @@ func runScheduler() {
 	scheduler.New(database, cfg, mailer.New(cfg.SMTP, cfg.BaseURL, cfg.ClubName, cfg.MailerDisabled)).
 		AddJob(gamestats.SchedulerJob(database, cfg)).
 		AddJob(childprotection.SchedulerJob(database)).
+		AddJob(dutynudge.SchedulerJob(database, cfg)).
 		Run()
 	// notify.Send verschickt Mails im Hintergrund. Ohne Warten endete der
 	// Prozess vor dem Versand, obwohl notification_log die Meldung schon als

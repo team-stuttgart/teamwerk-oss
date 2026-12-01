@@ -30,6 +30,7 @@ import (
 	"github.com/UlrichFrank/teamwerk-oss/internal/dashboard"
 	"github.com/UlrichFrank/teamwerk-oss/internal/duties"
 	"github.com/UlrichFrank/teamwerk-oss/internal/dutyfairness"
+	"github.com/UlrichFrank/teamwerk-oss/internal/dutynudge"
 	"github.com/UlrichFrank/teamwerk-oss/internal/files"
 	"github.com/UlrichFrank/teamwerk-oss/internal/games"
 	"github.com/UlrichFrank/teamwerk-oss/internal/gamestats"
@@ -83,6 +84,7 @@ type Handlers struct {
 	Stammvereine    *stammvereine.Handler
 	ClubFunctions   *clubfunctions.Handler
 	ChildProtection *childprotection.Handler
+	DutyNudge       *dutynudge.Handler
 	Calendar        *calendar.Handler
 	Health          *health.Handler
 	Videos          *videos.Handler
@@ -356,6 +358,12 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 		r.Get("/api/duty-board", h.Duties.Board)
 		r.Post("/api/duty-board/{slotId}/claim", h.Duties.Claim)
 		r.Delete("/api/duty-board/{slotId}/claim", h.Duties.Unclaim)
+		// Dienst-Motivation (Change dienst-motivation): eigene Einladungen
+		// lesen und beantworten; eingetragen wird über den Claim oben.
+		if h.DutyNudge != nil {
+			r.Get("/api/duty-nudges/pending", h.DutyNudge.Pending)
+			r.Post("/api/duty-nudges/{id}/respond", h.DutyNudge.Respond)
+		}
 		// Anleitung-Volltext (Detail-Pfad): das Board verlinkt für alle
 		// Eingeloggten auf die Anleitungs-Seite; die Typen-Liste liefert nur
 		// has_instruction (Change efficient-data-loading-quickwins).
@@ -915,6 +923,11 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 			r.Post("/api/duty-types", h.Duties.CreateType)
 			r.Put("/api/duty-types/{id}", h.Duties.UpdateType)
 			r.Put("/api/duty-types/{id}/instruction", h.Duties.SetInstruction)
+			// Einstellungen der Dienst-Motivation (Einladungen an Familien unter der Schwelle).
+			if h.DutyNudge != nil {
+				r.Get("/api/settings/duty-nudges", h.DutyNudge.GetSettings)
+				r.Put("/api/settings/duty-nudges", h.DutyNudge.PutSettings)
+			}
 			r.Delete("/api/duty-types/{id}", h.Duties.DeleteType)
 			if h.Settings != nil {
 				r.Put("/api/settings/bewirtung", h.Settings.SetBewirtung)

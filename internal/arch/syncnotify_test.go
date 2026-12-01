@@ -31,6 +31,7 @@ var syncNotifyAllowlist = map[string]string{
 	"carpooling/handler.go:notifyTeamForNewSuche": "wird nur über background.Go aufgerufen (Upsert)",
 	"carpooling/handler.go:notifyOpposite":        "wird nur über background.Go aufgerufen (Upsert)",
 	"gamestats/job.go:Announcer":                  "Cron-Prozess (SendAsync stürbe mit ihm) bzw. manueller Abruf in background.Go",
+	"dutynudge/job.go:Run":                        "Cron-Prozess (SendAsync stürbe mit ihm), nur über SchedulerJob",
 }
 
 type syncNotifyHit struct {

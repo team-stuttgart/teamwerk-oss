@@ -12,6 +12,7 @@ import EditModal from '../components/EditModal'
 import MobileCard from '../components/MobileCard'
 import { useEscapeKey } from '../lib/useEscapeKey'
 import NumberSpinner from '../components/NumberSpinner'
+import DutyNudgeSettings from '../components/DutyNudgeSettings'
 import { BEITRAGS_KATEGORIEN, kategorieLabel } from '../lib/beitragsKategorien'
 import { errorStatus } from '../lib/errors'
 import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, BTN_SMALL, BTN_SMALL_DANGER, CARD, INPUT, LABEL, MODAL, PAGE_HEADER_TABS, TAB, TAB_ACTIVE, TAB_BAR, TAB_INACTIVE, TABLE_FRAME } from '../lib/buttonStyles'
@@ -1607,7 +1608,7 @@ function DatenschutzTab() {
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-type Tab = 'verein' | 'saisons' | 'altersklassen' | 'beitraege' | 'stammvereine' | 'heimspieltage' | 'datenschutz'
+type Tab = 'verein' | 'saisons' | 'altersklassen' | 'beitraege' | 'stammvereine' | 'heimspieltage' | 'dienst-motivation' | 'datenschutz'
 // Sichtbarkeit pro Tab über Capabilities (nie über role/clubFunctions direkt):
 //   Kassierer      → manage_club + manage_fees      → Verein, Beiträge
 //   Vorstand/Admin → zusätzlich manage_seasons      → alle Tabs
@@ -1625,6 +1626,9 @@ const TABS: { id: Tab; label: string; cap: string }[] = [
   { id: 'stammvereine', label: 'Stammvereine', cap: 'manage_seasons' },
   { id: 'beitraege', label: 'Beiträge', cap: 'manage_fees' },
   { id: 'heimspieltage', label: 'Heimspieltage', cap: 'manage_duty_types' },
+  // Dienst-Motivation: GET/PUT /api/settings/duty-nudges liegen im Block
+  // dienste_verwaltung: write, wie Diensttypen (manage_duty_types).
+  { id: 'dienst-motivation', label: 'Dienst-Motivation', cap: 'manage_duty_types' },
   { id: 'datenschutz', label: 'Datenschutz', cap: 'manage_seasons' },
 ]
 
@@ -1676,6 +1680,7 @@ export default function AdminSettingsPage() {
       {activeTab === 'stammvereine' && <StammvereineTab />}
       {activeTab === 'beitraege' && <BeitraegeTab />}
       {activeTab === 'heimspieltage' && <HeimspieltageTab />}
+      {activeTab === 'dienst-motivation' && <DutyNudgeSettings />}
       {activeTab === 'datenschutz' && <DatenschutzTab />}
       </div>
     </div>

@@ -445,6 +445,8 @@ var matrix = []endpointCase{
 	{method: "GET", path: "/api/duty-board", expected: exAuth},
 	{method: "POST", path: "/api/duty-board/{slotId}/claim", expected: exAuth},
 	{method: "DELETE", path: "/api/duty-board/{slotId}/claim", expected: exAuth},
+	{method: "GET", path: "/api/duty-nudges/pending", expected: exAuth},
+	{method: "POST", path: "/api/duty-nudges/{id}/respond", expected: exAuth},
 	// Anleitung-Volltext (Detail-Pfad): das Board verlinkt für alle Eingeloggten
 	// darauf; die Typen-Liste liefert nur has_instruction.
 	{method: "GET", path: "/api/duty-types/{id}/instruction", expected: exAuth},
@@ -850,6 +852,8 @@ var matrix = []endpointCase{
 	{method: "DELETE", path: "/api/duty-assignments/{id}", expected: exVorstand},
 	// Bewirtungsrotation: Spiele-zu-Kuchen-Verhältnis ändern.
 	{method: "PUT", path: "/api/settings/bewirtung", expected: exVorstand},
+	{method: "GET", path: "/api/settings/duty-nudges", expected: exVorstand},
+	{method: "PUT", path: "/api/settings/duty-nudges", expected: exVorstand},
 	{method: "GET", path: "/api/settings/club-aliases", expected: exVorstand},
 	{method: "PUT", path: "/api/settings/club-aliases", expected: exVorstand},
 	{method: "GET", path: "/api/settings/welcome-mail", expected: exVorstand},

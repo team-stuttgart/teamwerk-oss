@@ -1258,3 +1258,45 @@
 [data-ui='matchday'] .ui-result-meta { font-weight: 600; opacity: 1; }
 [data-ui='matchday'] .ui-result-own { box-shadow: inset 0 -4px 0 var(--color-brand-ink); }
 [data-ui='matchday'] .ui-result-card[data-outcome='loss'] { background: var(--md-surface); }
+
+/* ---------- Dienst-Einladung (Change dienst-motivation) ---------- */
+/* Wie die Ergebnis-Karte: Hallenboden in Akzent mit Spielfeldlinien, Ink-Schrift,
+   Display-Schrift kursiv. Fortschritt und Punkte in Ink, offene Plätze umrandet. */
+[data-ui='matchday'] .ui-nudge-card {
+  background: var(--color-brand-accent);
+  color: var(--color-brand-ink);
+  isolation: isolate;
+}
+[data-ui='matchday'] .ui-nudge-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: color-mix(in srgb, var(--color-brand-ink) 22%, transparent);
+  -webkit-mask: var(--md-court) center bottom / max(100%, 375px) auto no-repeat;
+  mask: var(--md-court) center bottom / max(100%, 375px) auto no-repeat;
+}
+[data-ui='matchday'] .ui-nudge-card::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: -1px;
+  height: 18px;
+  background: var(--color-brand-white);
+  clip-path: polygon(0 100%, 100% 0, 100% 100%);
+}
+[data-ui='matchday'] .ui-nudge-headline { font: italic 900 2.25rem/0.9 var(--md-display); letter-spacing: -0.01em; }
+[data-ui='matchday'] .ui-nudge-big { font: italic 900 3rem/1 var(--md-display); color: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-nudge-meta { font-weight: 600; opacity: 1; }
+[data-ui='matchday'] .ui-nudge-accent { color: var(--color-brand-ink); font-family: var(--md-display); font-style: italic; font-weight: 800; text-transform: uppercase; font-size: 1rem; }
+[data-ui='matchday'] .ui-nudge-slot-title { font-family: var(--md-display); font-style: italic; font-weight: 800; text-transform: uppercase; font-size: 1.375rem; line-height: 1.05; }
+[data-ui='matchday'] .ui-nudge-date { background: var(--color-brand-ink); color: var(--color-brand-white); }
+[data-ui='matchday'] .ui-nudge-date span:first-child { color: var(--color-brand-accent); font-family: var(--md-display); font-style: italic; }
+[data-ui='matchday'] .ui-nudge-bar { background: color-mix(in srgb, var(--color-brand-ink) 18%, transparent); }
+[data-ui='matchday'] .ui-nudge-bar-fill { background: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-nudge-dot { width: 0.875rem; height: 0.875rem; background: var(--color-brand-ink); border: 0; transform: skewX(var(--md-skew)); }
+[data-ui='matchday'] .ui-nudge-dot[data-open] { background: var(--color-brand-white); border: 2px dashed var(--color-brand-ink); }
+[data-ui='matchday'] .ui-nudge-card .ui-confetti span { background: var(--color-brand-ink); }
+[data-ui='matchday'] .ui-nudge-card .ui-confetti span:nth-child(4n + 3) { background: var(--color-brand-blue); }
+[data-ui='matchday'] .ui-nudge-card .ui-confetti span:nth-child(4n) { background: var(--color-brand-white); }
+/* Dienst-Zeile: Typstreifen wie Termin- und Dienstkarten */
+[data-ui='matchday'] .ui-nudge-slot { border-left: 6px solid var(--md-type, var(--md-hair)); }
