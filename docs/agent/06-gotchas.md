@@ -10,7 +10,7 @@ zugehörige Datei.** Gotcha-Titel sind dort unverändert, ein Verweis wie „Got
 
 | Datei | Lesen, wenn du anfasst … | Gotchas |
 |---|---|---|
-| `domains/dienste.md` | `internal/games/regen.go`, Massenlauf, Ausrichter, `internal/duties`, `internal/dutyfairness`, Diensttypen/Vorlagen | Auto-Duty-Regen (`is_custom`, `template_id IS NULL`), Dienst-Zeitmodus, Dienst-Ablösung, Massen-Dienstregeneration, Bewirtungs-Rotation, Heimspieltag-Ausrichter, Dienst-Bilanz, Dienst-Anleitungen |
+| `domains/dienste.md` | `internal/games/regen.go`, Massenlauf, Ausrichter, `internal/duties`, `internal/dutyfairness`, Diensttypen/Vorlagen | Auto-Duty-Regen (`is_custom`, `template_id IS NULL`), Dienst-Zeitmodus, Dienst-Ablösung, Massen-Dienstregeneration, Bewirtungs-Rotation, Heimspieltag-Ausrichter, Dienst-Bilanz, Dienst-Anleitungen, Dienst-Motivation (`internal/dutynudge`) |
 | `domains/termine.md` | Spiel-Treffzeit, Kalender-Deep-Links, H4A-Import | Spiel-Treffzeit (`timez.MeetTime`), Kalender-Sprung (Spieleliste auf 200 gekappt), H4A-Spielimport (fremde Zugangsdaten, Betriebsvorbehalte) |
 | `domains/benachrichtigungen.md` | `internal/notify`, `internal/eventlog`, neue Push-Anlässe, Lösch-Routen mit Grund | Event-Log (`user_events`), Empfängermenge `notify.TeamAudience`, Absage-Benachrichtigungen (`reason`/`silent`), Trainer-Meldung bei Umentscheidung, Ergebnis-Meldungen (Zielgruppen, Anzeige-Schalter, Bündelung) |
 | `domains/bwhv.md` | `internal/bwhv`, `internal/gamestats`, `/staffeln` | BWHV-Spielberichte (Abruf, PDF-Parser, Spieler-Identität), Ergebnis-Meldung (Auslöser Ticker/Spielbericht, Ticker-Token, Ticker-Fenster, Cron ohne Hub), Staffel-Statistiken (Halbzeitgrenze, Spielmatrix, Rote Karte), Betrieb |
