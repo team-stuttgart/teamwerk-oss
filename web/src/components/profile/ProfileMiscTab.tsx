@@ -14,9 +14,10 @@ interface Pref {
 
 type Prefs = Record<Category, Pref>
 
-// Ergebnis-Meldungen (Change ergebnis-meldung): je Zielgruppe Push und Anzeige
-// (Modal in der App), kein E-Mail-Schalter.
-type ResultCategory = 'ergebnisse_eigene' | 'ergebnisse_verein'
+// Ergebnis-Meldungen (Change ergebnis-meldung) und Dienst-Einladungen (Change
+// dienst-motivation): je Kategorie Push und Anzeige (Sheet in der App), kein
+// E-Mail-Schalter.
+type ResultCategory = 'ergebnisse_eigene' | 'ergebnisse_verein' | 'dienst_einladungen'
 interface ResultPref {
   push: boolean
   display: boolean
@@ -26,16 +27,21 @@ type ResultPrefs = Record<ResultCategory, ResultPref>
 const resultDefaults: ResultPrefs = {
   ergebnisse_eigene: { push: true, display: true },
   ergebnisse_verein: { push: true, display: true },
+  dienst_einladungen: { push: true, display: true },
 }
+
+const resultGroup: ResultCategory[] = ['ergebnisse_eigene', 'ergebnisse_verein']
 
 const resultLabels: Record<ResultCategory, string> = {
   ergebnisse_eigene: 'Meine Mannschaft',
   ergebnisse_verein: 'Alle Mannschaften',
+  dienst_einladungen: 'Dienst-Einladungen',
 }
 
 const resultDescriptions: Record<ResultCategory, string> = {
   ergebnisse_eigene: 'Endstand und Platzierung am Saisonende der Mannschaften, in denen du oder dein Kind spielt oder die du trainierst.',
   ergebnisse_verein: 'Endstände und Meisterschaften aller anderen Mannschaften des Vereins.',
+  dienst_einladungen: 'Freundliche Einladung zu einem freien Dienst bei der Mannschaft deines Kindes, höchstens alle zwei Wochen.',
 }
 
 const defaults: Prefs = {
@@ -218,7 +224,7 @@ export default function ProfileMiscTab() {
           </div>
         </div>
         <div className="divide-y divide-brand-border-subtle">
-          {(Object.keys(resultDefaults) as ResultCategory[]).map(cat => (
+          {resultGroup.map(cat => (
             <div key={cat} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-6 px-6 py-3">
               <div>
                 <p className="text-sm font-medium text-brand-text">{resultLabels[cat]}</p>
@@ -236,6 +242,36 @@ export default function ProfileMiscTab() {
               />
             </div>
           ))}
+        </div>
+      </div>
+
+      <div className={`${CARD} overflow-hidden`} data-card="dienst-einladungen">
+        <div className="p-6 pb-2">
+          <h2 className={`${SECTION_TITLE} mb-1`}>Dienste</h2>
+          <p className="text-xs text-brand-text-subtle mb-3">Einladungen, wenn bei deiner Mannschaft noch Helfer gesucht werden.</p>
+          <div className="grid grid-cols-[1fr_auto_auto] items-center gap-x-6 gap-y-0 text-xs text-brand-text-muted uppercase mb-2 px-0">
+            <span />
+            <span className="text-center w-11">Push</span>
+            <span className="text-center w-11">Anzeige</span>
+          </div>
+        </div>
+        <div className="divide-y divide-brand-border-subtle">
+          <div className="grid grid-cols-[1fr_auto_auto] items-center gap-x-6 px-6 py-3">
+            <div>
+              <p className="text-sm font-medium text-brand-text">{resultLabels.dienst_einladungen}</p>
+              <p className="text-xs text-brand-text-subtle mt-0.5">{resultDescriptions.dienst_einladungen}</p>
+            </div>
+            <Toggle
+              enabled={resultPrefs.dienst_einladungen.push}
+              onToggle={() => toggleResult('dienst_einladungen', 'push')}
+              label="Push Dienst-Einladungen"
+            />
+            <Toggle
+              enabled={resultPrefs.dienst_einladungen.display}
+              onToggle={() => toggleResult('dienst_einladungen', 'display')}
+              label="Anzeige Dienst-Einladungen"
+            />
+          </div>
         </div>
       </div>
 
