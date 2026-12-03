@@ -106,7 +106,7 @@ Risiko Tokengröße: ein 20. Block vergrößert `perm`/`tk`. `TestToken_Groesse`
 | `PUT /api/competencies/{id}` | `RequireClubPermission(…, write)` | `label`, `description`, `archived`; 404 |
 | `DELETE /api/competencies/{id}` | `RequireClubPermission(…, write)` | FK-Verletzung → 409 `competency_in_use` |
 | `GET /api/player-development/kader` | `RequirePermission(…, read)` | Kader der aktiven Saison (`?season_id=` optional), gefiltert per `CanInKader(read)`, mit Spielerzahl und Zahl offener Runden |
-| `GET /api/kader/{id}/development-rounds` | `RequirePermission(…, read)` | `kaderAccess(read)` |
+| `GET /api/kader/{id}/development-rounds` | `RequirePermission(…, read)` | `kaderAccess(read)`; liefert auch die Kaderspieler (Reiter „Spieler“) |
 | `POST /api/kader/{id}/development-rounds` | `RequirePermission(…, write)` | `kaderAccess(write)`; friert Kompetenzen in einer Transaktion ein |
 | `GET /api/development-rounds/{id}` | `RequirePermission(…, read)` | Runde, Kompetenzen, Spieler mit Bewertungszahl und Gesamtdurchschnitt, `can_write` |
 | `PUT /api/development-rounds/{id}` | `RequirePermission(…, write)` | `title`, `held_on`, `status` (`closed_at` setzen/leeren) |
@@ -129,7 +129,7 @@ Die Mitglieder-Routen liegen im Authenticated-Tier, damit ein Fremder 404 statt 
 ### D6 — Frontend
 
 - `SpielerentwicklungPage.tsx` (lazy, `/spielerentwicklung`): `PageHeader` mit Kaderwahl (`Select`), Tabs „Runden“, „Spieler“, „Kompetenzen“ (nur mit `competencies_manage`).
-  - **Runden:** Liste mit Status-`Stamp`, „Neue Runde“ (Header-Control, nur `player_development_write`), Abschließen/Öffnen/Löschen im `ActionMenu` mit Bestätigungsdialog (kein `window.confirm`).
+  - **Runden:** Liste mit Status-`Stamp`, „Neue Runde“ (Header-Control, nur `player_development_write`), Abschließen/Öffnen/Bearbeiten/Löschen im `ActionMenu`; Löschen bestätigt wie auf den übrigen Seiten per `window.confirm` (nennt die Zahl der Bewertungen).
   - **Runde geöffnet:** Spielerliste mit „n Bewertungen“ und Ø; Auswahl öffnet die Matrix: Zeilen = Kompetenzen, Spalten = Bewertende + eigene Spalte (`Select` 1–10, nur offen bearbeitbar) + Ø; darunter Beobachtung und nächstes Ziel der eigenen Spalte, die der anderen lesend. Auf Mobile eine Karte je Kompetenz statt Tabelle.
   - **Spieler:** Kader-Spielerliste mit Hauptposition und letztem Ø, Link zur Detailseite.
   - **Kompetenzen:** Liste mit Umbenennen/Beschreibung (`EditModal`), Hoch/Runter (`ChevronUp`/`ChevronDown`), Archivieren/Wiederherstellen, Löschen (409 → Hinweis „wird verwendet, bitte archivieren“).
