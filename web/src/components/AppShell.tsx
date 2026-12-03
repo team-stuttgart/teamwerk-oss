@@ -60,6 +60,7 @@ const navModules: NavModule[] = [
       { to: '/staffeln', label: 'Staffeln' },
       { to: '/anwesenheit', label: 'Anwesenheit' },
       { to: '/trainingstagebuch', label: 'Trainingstagebuch' },
+      { to: '/spielerentwicklung', label: 'Spielerentwicklung' },
     ],
   },
   {
