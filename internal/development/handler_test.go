@@ -239,6 +239,9 @@ func TestRounds_Fehler(t *testing.T) {
 	e.want(http.MethodPost, path, e.tokA, map[string]any{"title": "x", "held_on": "01.10.2026"}, http.StatusBadRequest)
 	e.want(http.MethodPost, path, e.tokB, map[string]any{"title": "x", "held_on": "2026-10-01"}, http.StatusNotFound)
 	e.want(http.MethodGet, path, e.tokB, nil, http.StatusNotFound)
+	if players := e.want(http.MethodGet, path, e.reader, nil, http.StatusOK)["players"].([]any); len(players) != 2 {
+		t.Errorf("Kaderspieler in der Rundenliste: %v", players)
+	}
 	e.want(http.MethodPost, path, e.reader, map[string]any{"title": "x", "held_on": "2026-10-01"}, http.StatusForbidden)
 
 	pg := testutil.CreatePracticeGroup(t, e.db, e.season, "Torwarttraining")

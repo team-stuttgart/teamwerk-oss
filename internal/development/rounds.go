@@ -187,9 +187,15 @@ func (h *Handler) ListRounds(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	claims := auth.ClaimsFromCtx(r.Context())
+	players, err := h.kaderPlayers(r.Context(), k.ID, 0, claims.UserID)
+	if err != nil {
+		internal(w, r, err)
+		return
+	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{
 		"kader":     map[string]any{"id": k.ID, "name": k.Name, "kind": k.Kind},
 		"rounds":    out,
+		"players":   players,
 		"can_write": kaderAccess(claims, k.ID) == accessWrite,
 	})
 }
@@ -390,6 +396,43 @@ type RoundPlayer struct {
 	OwnAssessed  bool     `json:"own_assessed"`
 }
 
+// kaderPlayers liefert Stamm- und erweiterten Kader (ohne Ausgetretene) mit
+// Hauptposition; mit roundID > 0 auch Zahl der Bewertungen und ob der
+// Aufrufer schon bewertet hat.
+func (h *Handler) kaderPlayers(ctx context.Context, kaderID, roundID, userID int) ([]RoundPlayer, error) {
+	rows, err := h.db.QueryContext(ctx, `
+		SELECT m.id, m.first_name || ' ' || m.last_name, m.jersey_number, p.extended,
+			COALESCE(json_extract(pdp.positions, '$[0]'), ''),
+			(SELECT COUNT(*) FROM development_assessments a WHERE a.round_id = ? AND a.member_id = m.id),
+			EXISTS (SELECT 1 FROM development_assessments a WHERE a.round_id = ? AND a.member_id = m.id AND a.rater_user_id = ?)
+		FROM (SELECT member_id, 0 AS extended FROM kader_members WHERE kader_id = ?
+		      UNION SELECT member_id, 1 FROM kader_extended_members WHERE kader_id = ?
+		        AND member_id NOT IN (SELECT member_id FROM kader_members WHERE kader_id = ?)) p
+		JOIN members m ON m.id = p.member_id
+		LEFT JOIN player_development_profiles pdp ON pdp.member_id = m.id
+		WHERE m.status <> 'ausgetreten'
+		ORDER BY p.extended, m.last_name, m.first_name, m.id`,
+		roundID, roundID, userID, kaderID, kaderID, kaderID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	players := []RoundPlayer{}
+	for rows.Next() {
+		var p RoundPlayer
+		var jersey sql.NullInt64
+		if err := rows.Scan(&p.MemberID, &p.Name, &jersey, &p.Extended, &p.Position, &p.Assessments, &p.OwnAssessed); err != nil {
+			return nil, err
+		}
+		if jersey.Valid {
+			n := int(jersey.Int64)
+			p.JerseyNumber = &n
+		}
+		players = append(players, p)
+	}
+	return players, rows.Err()
+}
+
 // GetRound — GET /api/development-rounds/{id}: Runde, Kompetenzen, Spieler
 // mit Zahl der Bewertungen und Gesamtdurchschnitt. Tier: spielerentwicklung:
 // read (irgendwo), Objekt: Kader der Runde.
@@ -409,43 +452,13 @@ func (h *Handler) GetRound(w http.ResponseWriter, r *http.Request) {
 		internal(w, r, err)
 		return
 	}
-	claims := auth.ClaimsFromCtx(ctx)
-	rows, err := h.db.QueryContext(ctx, `
-		SELECT m.id, m.first_name || ' ' || m.last_name, m.jersey_number, p.extended,
-			COALESCE(json_extract(pdp.positions, '$[0]'), ''),
-			(SELECT COUNT(*) FROM development_assessments a WHERE a.round_id = ? AND a.member_id = m.id),
-			EXISTS (SELECT 1 FROM development_assessments a WHERE a.round_id = ? AND a.member_id = m.id AND a.rater_user_id = ?)
-		FROM (SELECT member_id, 0 AS extended FROM kader_members WHERE kader_id = ?
-		      UNION SELECT member_id, 1 FROM kader_extended_members WHERE kader_id = ?
-		        AND member_id NOT IN (SELECT member_id FROM kader_members WHERE kader_id = ?)) p
-		JOIN members m ON m.id = p.member_id
-		LEFT JOIN player_development_profiles pdp ON pdp.member_id = m.id
-		WHERE m.status <> 'ausgetreten'
-		ORDER BY p.extended, m.last_name, m.first_name, m.id`,
-		rd.ID, rd.ID, claims.UserID, rd.KaderID, rd.KaderID, rd.KaderID)
+	players, err := h.kaderPlayers(ctx, rd.KaderID, rd.ID, auth.ClaimsFromCtx(ctx).UserID)
 	if err != nil {
 		internal(w, r, err)
 		return
 	}
-	defer rows.Close()
-	players := []RoundPlayer{}
-	for rows.Next() {
-		var p RoundPlayer
-		var jersey sql.NullInt64
-		if err := rows.Scan(&p.MemberID, &p.Name, &jersey, &p.Extended, &p.Position, &p.Assessments, &p.OwnAssessed); err != nil {
-			internal(w, r, err)
-			return
-		}
-		if jersey.Valid {
-			n := int(jersey.Int64)
-			p.JerseyNumber = &n
-		}
-		p.Average = summarize(scores[p.MemberID]).Overall
-		players = append(players, p)
-	}
-	if err := rows.Err(); err != nil {
-		internal(w, r, err)
-		return
+	for i := range players {
+		players[i].Average = summarize(scores[players[i].MemberID]).Overall
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{
 		"round":        rd,
