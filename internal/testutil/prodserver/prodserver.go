@@ -27,6 +27,7 @@ import (
 	"github.com/UlrichFrank/teamwerk-oss/internal/clubfunctions"
 	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
 	"github.com/UlrichFrank/teamwerk-oss/internal/dashboard"
+	"github.com/UlrichFrank/teamwerk-oss/internal/development"
 	"github.com/UlrichFrank/teamwerk-oss/internal/duties"
 	"github.com/UlrichFrank/teamwerk-oss/internal/dutynudge"
 	"github.com/UlrichFrank/teamwerk-oss/internal/files"
@@ -114,6 +115,7 @@ func buildHandlers(t *testing.T, database *sql.DB) (*app.Handlers, *hub.EventHub
 		Stammvereine:    stammvereine.NewHandler(database, hubInstance),
 		ClubFunctions:   clubfunctions.NewHandler(database, hubInstance),
 		ChildProtection: childprotection.NewHandler(database, hubInstance),
+		Development:     development.NewHandler(database, hubInstance),
 		DutyNudge:       dutynudge.NewHandler(database, hubInstance),
 		Hub:             hub.NewHandler(hubInstance, "test", auth.UserIDFromCtx),
 		JWTSecret:       testutil.TestJWTSecret,

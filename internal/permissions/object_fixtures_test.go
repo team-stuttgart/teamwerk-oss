@@ -347,6 +347,17 @@ func (w *objWorld) newEmptyPracticeGroup() int {
 	return testutil.CreatePracticeGroup(w.t, w.db, w.seasonID, uniq("Leere-Uebungsgruppe"))
 }
 
+// ── Spielerentwicklung ───────────────────────────────────────────────────────
+
+// newDevRound legt eine offene Bewertungsrunde im Kader von B mit allen
+// aktiven Kompetenzen an.
+func (w *objWorld) newDevRound() int {
+	id := w.ins(`INSERT INTO development_rounds (kader_id, title, held_on) VALUES (?, ?, '2026-10-01')`, w.bKaderID, uniq("Runde"))
+	w.exec(`INSERT INTO development_round_competencies (round_id, competency_id, sort_order)
+		SELECT ?, id, sort_order FROM competencies WHERE archived_at IS NULL`, id)
+	return id
+}
+
 // ── Videos ───────────────────────────────────────────────────────────────────
 
 func (w *objWorld) newVideo() int {
