@@ -98,6 +98,13 @@ const CODE_MESSAGES: Record<string, string> = {
   anonymization_not_higher: 'Die Daten sind schon so weit oder weiter reduziert',
   cannot_close_self: 'Das eigene Konto lässt sich nicht schließen',
   function_not_extern: 'Diese Funktion ist für externe Mitglieder nicht vorgesehen',
+
+  // Spielerentwicklung (development)
+  round_closed: 'Die Bewertungsrunde ist abgeschlossen – zum Bewerten bitte wieder öffnen',
+  competency_in_use: 'Die Kompetenz wird in einer Bewertungsrunde verwendet – bitte archivieren statt löschen',
+  competency_duplicate: 'Eine Kompetenz mit dieser Bezeichnung gibt es schon',
+  no_competencies: 'Es gibt keine aktive Kompetenz – bitte zuerst das Kompetenzprofil pflegen',
+  practice_group: 'Für Übungsgruppen gibt es keine Bewertungsrunden',
 }
 
 /**
