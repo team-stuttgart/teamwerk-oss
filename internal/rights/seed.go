@@ -19,9 +19,9 @@ type SeedFunction struct {
 var Seed = []SeedFunction{
 	{Key: "spieler", Label: "Spieler", Scope: "verein", Player: true, System: true},
 	{Key: "trainer", Label: "Trainer", Scope: "mannschaft", ExternAllowed: true, ChatVisibleDefault: true, System: true,
-		Levels: map[Block]Level{Spielbetrieb: Write, Kader: Write, Training: Write, Dienste: Write, Videos: Write, Mitteilungen: Write}},
+		Levels: map[Block]Level{Spielbetrieb: Write, Kader: Write, Training: Write, Dienste: Write, Videos: Write, Mitteilungen: Write, Spielerentwicklung: Write}},
 	{Key: "sportliche_leitung", Label: "Sportliche Leitung", Scope: "verein", Leadership: true, ChatVisibleDefault: true,
-		Levels: map[Block]Level{Vereinsdaten: Read, Spielbetrieb: Write, Kader: Write, Training: Write, Dienste: Write, Videos: Write, Mitteilungen: Write, ChatGruppen: Write}},
+		Levels: map[Block]Level{Vereinsdaten: Read, Spielbetrieb: Write, Kader: Write, Training: Write, Dienste: Write, Videos: Write, Mitteilungen: Write, ChatGruppen: Write, Spielerentwicklung: Write}},
 	{Key: "vorstand", Label: "Vorstand", Scope: "verein", Leadership: true, ChatVisibleDefault: true,
 		Levels: map[Block]Level{
 			Mitglieder: Write, Nutzer: Write, Finanzen: Write, Vereinsdaten: Write, Spielbetrieb: Write,
