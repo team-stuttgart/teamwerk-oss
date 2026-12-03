@@ -28,6 +28,7 @@ import (
 	"github.com/UlrichFrank/teamwerk-oss/internal/clubfunctions"
 	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
 	"github.com/UlrichFrank/teamwerk-oss/internal/dashboard"
+	"github.com/UlrichFrank/teamwerk-oss/internal/development"
 	"github.com/UlrichFrank/teamwerk-oss/internal/duties"
 	"github.com/UlrichFrank/teamwerk-oss/internal/dutyfairness"
 	"github.com/UlrichFrank/teamwerk-oss/internal/dutynudge"
@@ -84,6 +85,7 @@ type Handlers struct {
 	Stammvereine    *stammvereine.Handler
 	ClubFunctions   *clubfunctions.Handler
 	ChildProtection *childprotection.Handler
+	Development     *development.Handler
 	DutyNudge       *dutynudge.Handler
 	Calendar        *calendar.Handler
 	Health          *health.Handler
@@ -562,6 +564,37 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 				r.Post("/api/members/{id}/child-protection", h.ChildProtection.Create)
 				r.Delete("/api/child-protection/records/{id}", h.ChildProtection.DeleteRecord)
 				r.Put("/api/settings/child-protection", h.ChildProtection.PutSettings)
+			})
+		}
+
+		// Spielerentwicklung (Change spielerentwicklung). Die Mitglieder-Routen
+		// liegen im Authenticated-Tier, weil der Handler ohne Recht am Spieler
+		// mit 404 statt 403 antwortet; Runden und Kader prüfen das Objekt
+		// (Kader) im Handler über CanInKader.
+		if h.Development != nil {
+			r.Get("/api/members/{id}/development", h.Development.GetMemberDevelopment)
+			r.Put("/api/members/{id}/development-profile", h.Development.PutProfile)
+			r.Group(func(r chi.Router) {
+				r.Use(auth.RequirePermission(rights.Spielerentwicklung, rights.Read))
+				r.Get("/api/competencies", h.Development.ListCompetencies)
+				r.Get("/api/player-development/kader", h.Development.ListKader)
+				r.Get("/api/kader/{id}/development-rounds", h.Development.ListRounds)
+				r.Get("/api/development-rounds/{id}", h.Development.GetRound)
+				r.Get("/api/development-rounds/{id}/players/{memberId}", h.Development.GetPlayerAssessments)
+			})
+			r.Group(func(r chi.Router) {
+				r.Use(auth.RequirePermission(rights.Spielerentwicklung, rights.Write))
+				r.Post("/api/kader/{id}/development-rounds", h.Development.CreateRound)
+				r.Put("/api/development-rounds/{id}", h.Development.UpdateRound)
+				r.Delete("/api/development-rounds/{id}", h.Development.DeleteRound)
+				r.Put("/api/development-rounds/{id}/players/{memberId}/assessment", h.Development.PutAssessment)
+			})
+			r.Group(func(r chi.Router) {
+				r.Use(auth.RequireClubPermission(rights.Spielerentwicklung, rights.Write))
+				r.Post("/api/competencies", h.Development.CreateCompetency)
+				r.Put("/api/competencies/order", h.Development.OrderCompetencies)
+				r.Put("/api/competencies/{id}", h.Development.UpdateCompetency)
+				r.Delete("/api/competencies/{id}", h.Development.DeleteCompetency)
 			})
 		}
 

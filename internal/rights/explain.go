@@ -192,6 +192,19 @@ var explanations = map[Block]Explanation{
 			"Gültigkeit je Nachweisart einstellen",
 		},
 	},
+	Spielerentwicklung: {
+		Description: "Einschätzungen der Spieler in Bewertungsrunden und ihr trainerinternes Entwicklungsprofil.",
+		Read: []string{
+			"„Spielerentwicklung“ → Bewertungsrunden, die Bewertungen aller Bewertenden und Durchschnitte",
+			"Entwicklungsverlauf, Beobachtungen und Entwicklungsprofil eines Spielers",
+		},
+		Write: []string{
+			"Bewertungsrunden anlegen, abschließen, wieder öffnen und löschen",
+			"Spieler selbst bewerten und das Entwicklungsprofil pflegen",
+			"Vereinsweit: das Kompetenzprofil (bewertete Kompetenzen) pflegen",
+		},
+		Team: "Gilt nur für die Spieler der zugeordneten Mannschaften; das Kompetenzprofil pflegt nur, wer den Block vereinsweit trägt.",
+	},
 }
 
 // Explain liefert die Erklärung zu einem Block (leer bei unbekanntem Block).

@@ -85,3 +85,13 @@ describe('errorStatus / errorData', () => {
     expect(errorData(new Error('x'))).toBeUndefined()
   })
 })
+
+describe('errorMessage Spielerentwicklung', () => {
+  it('übersetzt die Domänen-Codes der Spielerentwicklung', () => {
+    for (const code of ['round_closed', 'competency_in_use', 'competency_duplicate', 'no_competencies', 'practice_group']) {
+      const msg = errorMessage(axiosErr(409, { error: code }))
+      expect(msg).not.toBe(code)
+      expect(msg.length).toBeGreaterThan(10)
+    }
+  })
+})

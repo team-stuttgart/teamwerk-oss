@@ -250,17 +250,23 @@ const (
 	// Kinderschutz-Nachweise: lesen (Übersicht) bzw. erfassen und Fristen setzen.
 	CapChildProtectionRead  = "child_protection_read"
 	CapChildProtectionWrite = "child_protection_write"
-	CapManageSeasons        = "manage_seasons"
-	CapManageClub           = "manage_club"
-	CapManageFees           = "manage_fees"
-	CapManageDutyTypes      = "manage_duty_types"
-	CapImpersonate          = "impersonate"
-	CapManageTrainings      = "manage_trainings"
-	CapFulfillDuties        = "fulfill_duties"
-	CapManageDocuments      = "manage_documents"
-	CapCreateRootFolder     = "create_root_folder"
-	CapBroadcast            = "broadcast_messages"
-	CapModerateChat         = "moderate_chat"
+	// Spielerentwicklung: Runden und Bewertungen lesen bzw. bewerten, Runden
+	// pflegen (in irgendeinem Kader); das Kompetenzprofil pflegt nur, wer den
+	// Block vereinsweit schreibend trägt.
+	CapPlayerDevelopmentRead  = "player_development_read"
+	CapPlayerDevelopmentWrite = "player_development_write"
+	CapCompetenciesManage     = "competencies_manage"
+	CapManageSeasons          = "manage_seasons"
+	CapManageClub             = "manage_club"
+	CapManageFees             = "manage_fees"
+	CapManageDutyTypes        = "manage_duty_types"
+	CapImpersonate            = "impersonate"
+	CapManageTrainings        = "manage_trainings"
+	CapFulfillDuties          = "fulfill_duties"
+	CapManageDocuments        = "manage_documents"
+	CapCreateRootFolder       = "create_root_folder"
+	CapBroadcast              = "broadcast_messages"
+	CapModerateChat           = "moderate_chat"
 
 	CapSuppressEventNotification = "suppress_event_notification"
 
@@ -309,6 +315,9 @@ func Capabilities(p *Principal) []string {
 	add(Can(p, rights.KontenSchliessen, rights.Write), CapCloseUsers)
 	add(Can(p, rights.Kinderschutz, rights.Read), CapChildProtectionRead)
 	add(Can(p, rights.Kinderschutz, rights.Write), CapChildProtectionWrite)
+	add(CanAny(p, rights.Spielerentwicklung, rights.Read), CapPlayerDevelopmentRead)
+	add(CanAny(p, rights.Spielerentwicklung, rights.Write), CapPlayerDevelopmentWrite)
+	add(Can(p, rights.Spielerentwicklung, rights.Write), CapCompetenciesManage)
 	add(Can(p, rights.Vereinsdaten, rights.Write), CapManageSeasons)
 	add(Can(p, rights.DiensteVerwaltung, rights.Write), CapManageDutyTypes)
 	// Vereins-Stammdaten (SEPA) und Beitragswesen — steuert die
@@ -392,6 +401,9 @@ func NavFor(p *Principal) []NavItem {
 	// brauchen (die Routen liegen jetzt im selben Tier wie /api/kader).
 	if CanAny(p, rights.Kader, rights.Read) {
 		nav = append(nav, NavItem{"Übungsgruppen", "/uebungsgruppen"})
+	}
+	if CanAny(p, rights.Spielerentwicklung, rights.Read) {
+		nav = append(nav, NavItem{"Spielerentwicklung", "/spielerentwicklung"})
 	}
 	if Can(p, rights.Nutzer, rights.Write) {
 		nav = append(nav, NavItem{"Nutzerverwaltung", "/nutzer"})

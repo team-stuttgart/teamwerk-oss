@@ -210,6 +210,8 @@ var tierOnly = map[string]string{
 	"POST /api/users/{id}/anonymize":                 "Block konten_schliessen; Objektprüfung: auth.TestAnonymizeUser_*",
 	"POST /api/members/{id}/child-protection":        "Block kinderschutz (write); Nachweise erfasst nur, wer vereinsweit pflegt",
 	"DELETE /api/child-protection/records/{id}":      "Block kinderschutz (write)",
+	"PUT /api/competencies/{id}":                     "Block spielerentwicklung vereinsweit (write); das Kompetenzprofil ist Vereinsstammdatum ohne Personenbezug",
+	"DELETE /api/competencies/{id}":                  "Block spielerentwicklung vereinsweit (write); das Kompetenzprofil ist Vereinsstammdatum ohne Personenbezug",
 	"PUT /api/users/{id}/role":                       "Vorstand-Tier",
 	"PUT /api/users/{id}/recovery-email":             "Vorstand-Tier",
 	"DELETE /api/users/{id}":                         "Vorstand-Tier",
@@ -415,6 +417,29 @@ func objectFixtures() map[string]objFixture {
 		params:       func(w *objWorld) map[string]string { return p("id", w.bMemberID) },
 		noOwnerProbe: true,
 	})
+	// Spielerentwicklung: T trägt den Block (Seed trainer), aber nicht im
+	// Kader von B — Kader, Runde und Spieler antworten 404. B selbst ist
+	// Spieler ohne Block, daher ohne Eigentümer-Probe.
+	devKader := func(w *objWorld) map[string]string { return p("id", w.bKaderID) }
+	devRound := func(w *objWorld) map[string]string { return p("id", w.newDevRound()) }
+	devPlayer := func(w *objWorld) map[string]string {
+		return map[string]string{"id": strconv.Itoa(w.newDevRound()), "memberId": strconv.Itoa(w.bMemberID)}
+	}
+	devMember := func(w *objWorld) map[string]string { return p("id", w.bMemberID) }
+	add("GET /api/kader/{id}/development-rounds", objFixture{who: personaT, params: devKader, noOwnerProbe: true})
+	add("POST /api/kader/{id}/development-rounds", objFixture{who: personaT, params: devKader,
+		body: map[string]any{"title": "Herbst", "held_on": "2026-10-01"}, noOwnerProbe: true})
+	add("GET /api/development-rounds/{id}", objFixture{who: personaT, params: devRound, noOwnerProbe: true})
+	add("PUT /api/development-rounds/{id}", objFixture{who: personaT, params: devRound,
+		body: map[string]any{"status": "closed"}, noOwnerProbe: true})
+	add("DELETE /api/development-rounds/{id}", objFixture{who: personaT, params: devRound, noOwnerProbe: true})
+	add("GET /api/development-rounds/{id}/players/{memberId}", objFixture{who: personaT, params: devPlayer, noOwnerProbe: true})
+	add("PUT /api/development-rounds/{id}/players/{memberId}/assessment", objFixture{who: personaT, params: devPlayer,
+		body: map[string]any{"observation": "x"}, noOwnerProbe: true})
+	add("GET /api/members/{id}/development", objFixture{who: personaT, params: devMember, noOwnerProbe: true})
+	add("PUT /api/members/{id}/development-profile", objFixture{who: personaT, params: devMember,
+		body: map[string]any{"positions": []string{"Kreis"}}, noOwnerProbe: true})
+
 	childFixture := func(w *objWorld) map[string]string { return p("memberId", w.bChildMemberID) }
 	add("GET /api/profile/kind/{memberId}", objFixture{who: personaE, params: childFixture})
 	add("PUT /api/profile/kind/{memberId}/account", objFixture{who: personaE, params: childFixture})

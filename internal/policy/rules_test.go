@@ -544,3 +544,48 @@ func TestCapabilities_Kinderschutz(t *testing.T) {
 		t.Errorf("trainer darf nichts sehen: caps=%v nav=%v", c, nav(tr))
 	}
 }
+
+// Spielerentwicklung: Trainer (Seed) liest und schreibt im Kader, pflegt aber
+// keine Kompetenzen; die sportliche Leitung hat alle drei; Vorstand und Spieler
+// nichts (Change spielerentwicklung).
+func TestCapabilities_Spielerentwicklung(t *testing.T) {
+	has := func(caps []string, c string) bool {
+		for _, x := range caps {
+			if x == c {
+				return true
+			}
+		}
+		return false
+	}
+	nav := func(p *policy.Principal) bool {
+		for _, n := range policy.NavFor(p) {
+			if n.Route == "/spielerentwicklung" {
+				return true
+			}
+		}
+		return false
+	}
+	all := []string{policy.CapPlayerDevelopmentRead, policy.CapPlayerDevelopmentWrite, policy.CapCompetenciesManage}
+	for _, c := range []struct {
+		name string
+		p    *policy.Principal
+		want []bool
+		nav  bool
+	}{
+		{"trainer", trainerP(), []bool{true, true, false}, true},
+		{"sportliche_leitung", slP(), []bool{true, true, true}, true},
+		{"admin", adminP(), []bool{true, true, true}, true},
+		{"vorstand", vorstandP(), []bool{false, false, false}, false},
+		{"spieler", spielerP(), []bool{false, false, false}, false},
+	} {
+		caps := policy.Capabilities(c.p)
+		for i, cap := range all {
+			if has(caps, cap) != c.want[i] {
+				t.Errorf("%s: %s=%v, erwartet %v", c.name, cap, has(caps, cap), c.want[i])
+			}
+		}
+		if nav(c.p) != c.nav {
+			t.Errorf("%s: nav=%v, erwartet %v", c.name, nav(c.p), c.nav)
+		}
+	}
+}

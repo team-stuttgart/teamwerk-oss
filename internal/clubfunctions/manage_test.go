@@ -91,7 +91,7 @@ func TestClubFunctions_List_AdminVorstand(t *testing.T) {
 			t.Fatalf("%s: %d", name, code)
 		}
 		fns := body["functions"].([]any)
-		if len(fns) != 7 || len(body["blocks"].([]any)) != 19 {
+		if len(fns) != 7 || len(body["blocks"].([]any)) != 20 {
 			t.Errorf("%s: %d Funktionen, %d Blöcke", name, len(fns), len(body["blocks"].([]any)))
 		}
 		for _, raw := range body["blocks"].([]any) {
@@ -352,7 +352,7 @@ func TestClubFunctions_Preview_ListetVerlierer(t *testing.T) {
 
 	res := testutil.Do(t, e.srv, http.MethodPost, fmt.Sprintf("/api/club-functions/%d/preview", e.id("sportliche_leitung")), admin,
 		map[string]any{"permissions": map[string]string{"vereinsdaten": "read", "spielbetrieb": "write", "training": "write",
-			"dienste": "write", "videos": "write", "mitteilungen": "write", "chat_gruppen": "write"}})
+			"dienste": "write", "videos": "write", "mitteilungen": "write", "chat_gruppen": "write", "spielerentwicklung": "write"}})
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
 		t.Fatalf("expected 200, got %d", res.StatusCode)

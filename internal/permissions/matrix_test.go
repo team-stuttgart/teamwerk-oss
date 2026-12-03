@@ -106,6 +106,16 @@ var exVorstand = map[string]int{
 	"medien": 403,
 }
 
+// Personenkreis (Seed): sportliche_leitung — vereinsweites spielerentwicklung:
+// write (Kompetenzprofil pflegen); der Trainer trägt den Block nur im Kader.
+var exSportlicheLeitung = map[string]int{
+	"admin": httpAllowed, "sportliche_leitung": httpAllowed, "sportliche_leitung_elternteil": httpAllowed,
+	"vorstand": 403, "vorstand_elternteil": 403, "vorstand_beisitzer": 403, "kassierer": 403,
+	"trainer": 403, "trainer_elternteil": 403,
+	"spieler": 403, "elternteil": 403,
+	"medien": 403,
+}
+
 // Personenkreis (Seed): vorstand, kassierer, trainer, sportliche_leitung
 // Member-Liste (Suche): Mitgliederverwaltung + Kader-/Trainersuche.
 var exMembersList = map[string]int{
@@ -831,6 +841,24 @@ var matrix = []endpointCase{
 	{method: "DELETE", path: "/api/child-protection/records/{id}", expected: exVorstand},
 	{method: "GET", path: "/api/me/child-protection", expected: exAuth},
 	{method: "GET", path: "/api/members/{id}/child-protection", expected: exAuth},
+	// Spielerentwicklung (Block spielerentwicklung; Seed: training: write →
+	// trainer im Kader, sportliche_leitung vereinsweit). Kader-Objekt prüft
+	// der Handler; die Mitglieder-Routen antworten ohne Recht mit 404.
+	{method: "GET", path: "/api/competencies", expected: exTrainer},
+	{method: "POST", path: "/api/competencies", expected: exSportlicheLeitung},
+	{method: "PUT", path: "/api/competencies/order", expected: exSportlicheLeitung},
+	{method: "PUT", path: "/api/competencies/{id}", expected: exSportlicheLeitung},
+	{method: "DELETE", path: "/api/competencies/{id}", expected: exSportlicheLeitung},
+	{method: "GET", path: "/api/player-development/kader", expected: exTrainer},
+	{method: "GET", path: "/api/kader/{id}/development-rounds", expected: exTrainer},
+	{method: "POST", path: "/api/kader/{id}/development-rounds", expected: exTrainer},
+	{method: "GET", path: "/api/development-rounds/{id}", expected: exTrainer},
+	{method: "PUT", path: "/api/development-rounds/{id}", expected: exTrainer},
+	{method: "DELETE", path: "/api/development-rounds/{id}", expected: exTrainer},
+	{method: "GET", path: "/api/development-rounds/{id}/players/{memberId}", expected: exTrainer},
+	{method: "PUT", path: "/api/development-rounds/{id}/players/{memberId}/assessment", expected: exTrainer},
+	{method: "GET", path: "/api/members/{id}/development", expected: exAuth},
+	{method: "PUT", path: "/api/members/{id}/development-profile", expected: exAuth},
 	{method: "PUT", path: "/api/invitations/{id}/member", expected: exVorstand},
 	{method: "GET", path: "/api/membership-requests", expected: exVorstand},
 	{method: "POST", path: "/api/membership-requests/{id}/approve", expected: exVorstand},

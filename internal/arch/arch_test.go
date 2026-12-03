@@ -80,6 +80,9 @@ var domain = map[string]bool{
 	// childprotection: Kinderschutz-Nachweise (kinderschutz-nachweise); der
 	// Löschjob hängt wie gamestats über Scheduler.AddJob.
 	"childprotection": true,
+	// development: Spielerentwicklung (spielerentwicklung) — Kompetenzprofil,
+	// Bewertungsrunden je Kader, Entwicklungsprofil.
+	"development": true,
 	// dutynudge: Dienst-Motivation (dienst-motivation); der tägliche Lauf
 	// hängt wie gamestats über Scheduler.AddJob.
 	"dutynudge": true,

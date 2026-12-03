@@ -22,25 +22,26 @@ type Block string
 
 // Der Katalog. Reihenfolge = Spaltenreihenfolge der Verwaltungsoberfläche.
 const (
-	Mitglieder        Block = "mitglieder"
-	Nutzer            Block = "nutzer"
-	Finanzen          Block = "finanzen"
-	Vereinsdaten      Block = "vereinsdaten"
-	Spielbetrieb      Block = "spielbetrieb"
-	SpielplanImport   Block = "spielplan_import"
-	Kader             Block = "kader"
-	Training          Block = "training"
-	Dienste           Block = "dienste"
-	DiensteVerwaltung Block = "dienste_verwaltung"
-	DiensteMassenlauf Block = "dienste_massenlauf"
-	Spielberichte     Block = "spielberichte"
-	Videos            Block = "videos"
-	Dokumente         Block = "dokumente"
-	Mitteilungen      Block = "mitteilungen"
-	ChatGruppen       Block = "chat_gruppen"
-	TermineStill      Block = "termine_still"
-	KontenSchliessen  Block = "konten_schliessen"
-	Kinderschutz      Block = "kinderschutz"
+	Mitglieder         Block = "mitglieder"
+	Nutzer             Block = "nutzer"
+	Finanzen           Block = "finanzen"
+	Vereinsdaten       Block = "vereinsdaten"
+	Spielbetrieb       Block = "spielbetrieb"
+	SpielplanImport    Block = "spielplan_import"
+	Kader              Block = "kader"
+	Training           Block = "training"
+	Dienste            Block = "dienste"
+	DiensteVerwaltung  Block = "dienste_verwaltung"
+	DiensteMassenlauf  Block = "dienste_massenlauf"
+	Spielberichte      Block = "spielberichte"
+	Videos             Block = "videos"
+	Dokumente          Block = "dokumente"
+	Mitteilungen       Block = "mitteilungen"
+	ChatGruppen        Block = "chat_gruppen"
+	TermineStill       Block = "termine_still"
+	KontenSchliessen   Block = "konten_schliessen"
+	Kinderschutz       Block = "kinderschutz"
+	Spielerentwicklung Block = "spielerentwicklung"
 )
 
 // Level ist die Stufe je Block. Write schließt Read ein.
@@ -109,6 +110,7 @@ var catalog = []Info{
 	{TermineStill, "Termine still löschen", false, false, None},
 	{KontenSchliessen, "Konten schließen", false, false, Write},
 	{Kinderschutz, "Kinderschutz", true, false, Read},
+	{Spielerentwicklung, "Spielerentwicklung", true, true, Read},
 }
 
 var byBlock = func() map[Block]Info {

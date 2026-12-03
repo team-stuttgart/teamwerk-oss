@@ -57,6 +57,8 @@ func TestCheckEdit(t *testing.T) {
 		{"vorstand: Kinderschutz-Pflicht", false, medien, with(medien, func(s *state) { s.ChildProtection = true }), nil, errProperties},
 		{"vorstand: kinderschutz lesen geben", false, medien,
 			with(medien, func(s *state) { s.Levels[rights.Kinderschutz] = rights.Read }), nil, errSensitive},
+		{"vorstand: spielerentwicklung lesen geben", false, medien,
+			with(medien, func(s *state) { s.Levels[rights.Spielerentwicklung] = rights.Read }), nil, errSensitive},
 		{"admin: Kinderschutz-Pflicht", true, medien, with(medien, func(s *state) { s.ChildProtection = true }), nil, nil},
 		{"vorstand: neue Funktion mit Eigenschaft", false, newFn, with(newFn, func(s *state) { s.IsPlayer = true }), nil, errProperties},
 		{"vorstand: neue Funktion nicht-sensibel", false, newFn,

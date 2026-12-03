@@ -51,9 +51,9 @@ func TestSensitive(t *testing.T) {
 	}
 }
 
-func TestCatalog_NeunzehnBloecke(t *testing.T) {
-	if n := len(rights.Catalog()); n != 19 {
-		t.Fatalf("Katalog hat %d Blöcke, erwartet 19 (Spec funktionsrechte)", n)
+func TestCatalog_ZwanzigBloecke(t *testing.T) {
+	if n := len(rights.Catalog()); n != 20 {
+		t.Fatalf("Katalog hat %d Blöcke, erwartet 20 (Spec funktionsrechte)", n)
 	}
 }
 
@@ -336,6 +336,29 @@ func TestCatalog_Kinderschutz(t *testing.T) {
 	}
 	if !rights.Sensitive(rights.Kinderschutz, rights.Read) {
 		t.Error("kinderschutz muss ab Lesen sensibel sein")
+	}
+}
+
+// TestCatalog_Spielerentwicklung: Lesestufe vorhanden, mannschaftsfähig,
+// sensibel schon ab Lesen (Change spielerentwicklung).
+func TestCatalog_Spielerentwicklung(t *testing.T) {
+	info, ok := rights.Lookup(rights.Spielerentwicklung)
+	if !ok {
+		t.Fatal("spielerentwicklung fehlt im Katalog")
+	}
+	if !info.HasRead || !info.TeamCapable {
+		t.Errorf("spielerentwicklung: HasRead=%v TeamCapable=%v, erwartet true/true", info.HasRead, info.TeamCapable)
+	}
+	if !rights.Sensitive(rights.Spielerentwicklung, rights.Read) {
+		t.Error("spielerentwicklung muss ab Lesen sensibel sein")
+	}
+	g := rights.Combine(false, []rights.FunctionRow{{Key: "co", Scope: "mannschaft",
+		Levels: map[rights.Block]rights.Level{rights.Spielerentwicklung: rights.Write}}}, map[string][]int{"co": {7}})
+	if g.Can(rights.Spielerentwicklung, rights.Read) {
+		t.Error("Mannschaftsfunktion darf kein vereinsweites Recht verleihen")
+	}
+	if !g.CanInKader(rights.Spielerentwicklung, rights.Write, 7) || g.CanInKader(rights.Spielerentwicklung, rights.Read, 8) {
+		t.Error("Mannschaftsfunktion muss genau im zugeordneten Kader gelten")
 	}
 }
 

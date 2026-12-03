@@ -42,6 +42,7 @@ import (
 	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
 	"github.com/UlrichFrank/teamwerk-oss/internal/dashboard"
 	"github.com/UlrichFrank/teamwerk-oss/internal/db"
+	"github.com/UlrichFrank/teamwerk-oss/internal/development"
 	"github.com/UlrichFrank/teamwerk-oss/internal/duties"
 	"github.com/UlrichFrank/teamwerk-oss/internal/dutyfairness"
 	"github.com/UlrichFrank/teamwerk-oss/internal/dutynudge"
@@ -394,6 +395,7 @@ func serve() {
 		Stammvereine:    stammvereine.NewHandler(database, hubInstance),
 		ClubFunctions:   clubfunctions.NewHandler(database, hubInstance),
 		ChildProtection: childprotection.NewHandler(database, hubInstance),
+		Development:     development.NewHandler(database, hubInstance),
 		DutyNudge:       dutynudge.NewHandler(database, hubInstance),
 		Calendar:        calendar.NewHandler(database),
 		Health:          health.NewHandler(database, cfg.DBPath, cfg.MetricsToken),
