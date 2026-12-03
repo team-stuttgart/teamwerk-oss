@@ -10,6 +10,9 @@
       "close_users",
       "child_protection_read",
       "child_protection_write",
+      "player_development_read",
+      "player_development_write",
+      "competencies_manage",
       "manage_seasons",
       "manage_duty_types",
       "manage_club",
@@ -45,6 +48,7 @@
       "/spielberichte/pruefen",
       "/kader",
       "/uebungsgruppen",
+      "/spielerentwicklung",
       "/nutzer",
       "/mitglieder",
       "/kinderschutz",
@@ -147,6 +151,9 @@
       "manage_games",
       "manage_duties",
       "manage_kader",
+      "player_development_read",
+      "player_development_write",
+      "competencies_manage",
       "manage_trainings",
       "fulfill_duties",
       "broadcast_messages"
@@ -168,7 +175,8 @@
       "/chat",
       "/spielberichte",
       "/kader",
-      "/uebungsgruppen"
+      "/uebungsgruppen",
+      "/spielerentwicklung"
     ]
   },
   "sportliche_leitung_elternteil": {
@@ -176,6 +184,9 @@
       "manage_games",
       "manage_duties",
       "manage_kader",
+      "player_development_read",
+      "player_development_write",
+      "competencies_manage",
       "manage_trainings",
       "fulfill_duties",
       "broadcast_messages"
@@ -197,7 +208,8 @@
       "/chat",
       "/spielberichte",
       "/kader",
-      "/uebungsgruppen"
+      "/uebungsgruppen",
+      "/spielerentwicklung"
     ]
   },
   "trainer": {
@@ -205,6 +217,8 @@
       "manage_games",
       "manage_duties",
       "manage_kader",
+      "player_development_read",
+      "player_development_write",
       "manage_trainings",
       "fulfill_duties",
       "broadcast_messages"
@@ -226,7 +240,8 @@
       "/chat",
       "/spielberichte",
       "/kader",
-      "/uebungsgruppen"
+      "/uebungsgruppen",
+      "/spielerentwicklung"
     ]
   },
   "trainer_elternteil": {
@@ -234,6 +249,8 @@
       "manage_games",
       "manage_duties",
       "manage_kader",
+      "player_development_read",
+      "player_development_write",
       "manage_trainings",
       "fulfill_duties",
       "broadcast_messages"
@@ -255,7 +272,8 @@
       "/chat",
       "/spielberichte",
       "/kader",
-      "/uebungsgruppen"
+      "/uebungsgruppen",
+      "/spielerentwicklung"
     ]
   },
   "vorstand": {
