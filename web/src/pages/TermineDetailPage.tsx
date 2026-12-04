@@ -20,6 +20,7 @@ import { RsvpMark, Sheet, type RsvpState } from '../components/ui'
 import type { LineupState } from '../lib/lineup'
 import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, CARD_FRAME, INPUT, MODAL } from '../lib/buttonStyles'
 import { errorMessage } from '../lib/errors'
+import { EventNotes, TrainingGoals } from '../components/development/EventDevelopment'
 import { MODAL_TITLE, PAGE_TITLE, SECTION_TITLE } from '../lib/typography'
 import { useUiVariant } from '../lib/uiVariant'
 import { Button, Card } from '../components/ui'
@@ -681,6 +682,8 @@ export default function TermineDetailPage() {
 
         {rsvpErrorAlert}
 
+        {session.status !== 'cancelled' && <TrainingGoals sessionId={session.id} />}
+
         <ResponseTable
           rows={tableRows}
           showAttendanceCol={showAttendanceCol}
@@ -699,6 +702,15 @@ export default function TermineDetailPage() {
           onMaybeRsvp={setMaybe}
           canRsvpFor={canRsvpFor}
         />
+        {session.status !== 'cancelled' && (
+          <EventNotes
+            trainingSessionId={session.id}
+            players={tableRows.filter(r => !r.is_trainer).map(r => ({
+              member_id: r.member_id, member_name: r.member_name,
+              coming: session.attendance_tracked ? attendanceMap[r.member_id] === true : r.rsvp_status === 'confirmed',
+            }))}
+          />
+        )}
         {renderActionBar(tableRows, session.status === 'cancelled')}
       </div>
       </>
@@ -863,6 +875,13 @@ export default function TermineDetailPage() {
         onDeclineRsvp={openDecline}
         onMaybeRsvp={setMaybe}
         canRsvpFor={canRsvpFor}
+      />
+      <EventNotes
+        gameId={g.id}
+        players={Array.from(new Map(participants.filter(p => !p.is_trainer).map(p => [p.member_id, {
+          member_id: p.member_id, member_name: p.member_name,
+          coming: g.attendance_tracked ? attendanceMap[p.member_id] === true : p.rsvp_status === 'confirmed',
+        }])).values())}
       />
       {renderActionBar(sections ? sections.flatMap(sec => sec.rows) : tableRows, false)}
     </div>

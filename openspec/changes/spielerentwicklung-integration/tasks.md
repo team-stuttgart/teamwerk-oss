@@ -21,7 +21,7 @@
 - [x] 4.3 Spielerakte `/spieler/:memberId` mit Reitern, Redirect der alten Detailseite (A)
 - [x] 4.4 Namen verlinken: Mein Team, Anwesenheitsmatrix, Runde (A)
 - [x] 4.5 Matrix: Block „Seit der letzten Runde“ (C)
-- [ ] 4.6 Termin-Detail: Schnellnotiz und „Ziele der Anwesenden“ (C)
+- [x] 4.6 Termin-Detail: Schnellnotiz und „Ziele der Anwesenden“ (C)
 - [ ] 4.7 Vitest je Fläche (Persona trainer, spieler, eltern)
 
 ## 5. Doku und Abschluss
