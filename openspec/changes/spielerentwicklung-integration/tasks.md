@@ -26,4 +26,4 @@
 
 ## 5. Doku und Abschluss
 - [x] 5.1 `docs/agent/domains/spielerentwicklung.md` (Notizen, Löschfrist, Akte), Benutzerhandbuch
-- [ ] 5.2 `make test`, `pnpm -C web build/test/lint`, `openspec validate`
+- [x] 5.2 `make test`, `pnpm -C web build/test/lint`, `openspec validate`
