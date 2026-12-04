@@ -22,7 +22,7 @@
 - [x] 4.4 Namen verlinken: Mein Team, Anwesenheitsmatrix, Runde (A)
 - [x] 4.5 Matrix: Block „Seit der letzten Runde“ (C)
 - [x] 4.6 Termin-Detail: Schnellnotiz und „Ziele der Anwesenden“ (C)
-- [ ] 4.7 Vitest je Fläche (Persona trainer, spieler, eltern)
+- [x] 4.7 Vitest je Fläche (Persona trainer, spieler, eltern)
 
 ## 5. Doku und Abschluss
 - [ ] 5.1 `docs/agent/domains/spielerentwicklung.md` (Notizen, Löschfrist, Akte), Benutzerhandbuch
