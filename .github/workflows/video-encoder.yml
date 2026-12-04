@@ -1,0 +1,61 @@
+# Tests des Offline-Encoding-Tools (tools/video-encoder, eigenes Go-Modul, von
+# `go test ./...` im ci-Gate nicht erfasst). Bewusst ein eigener Workflow mit
+# Pfadfilter statt eines Jobs in ci.yml: release.yml hängt am Ergebnis des
+# GESAMTEN ci-Laufs, und dieser Job brauchte allein für apt/ffmpeg bis zu 15 min
+# (Run 47193418961: Gate nach 3 min grün, Release erst nach 16 min). Er blockiert
+# damit kein Release mehr und läuft nur, wenn sich am Encoder etwas ändert.
+#
+# Getestet werden nur die internal/-Pakete — reines Go, ohne Fyne/CGo/Fenstersystem.
+# ffmpeg aus apt, damit die Integrationstests (Zielformat, Keyframes, Profil/Level)
+# hier wirklich laufen statt zu skippen.
+name: video-encoder
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tools/video-encoder/**'
+      - '.github/workflows/video-encoder.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'tools/video-encoder/**'
+      - '.github/workflows/video-encoder.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: video-encoder-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/video-encoder
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: tools/video-encoder/go.mod
+          cache-dependency-path: tools/video-encoder/go.sum
+
+      # Die 15 min steckten im Install, nicht im Download: der man-db-Trigger baut
+      # nach jedem Paket den Index neu, und ffmpeg zieht ohne --no-install-recommends
+      # Hunderte Pakete. Beides abschalten. Google-Chrome-apt-Quelle vorher entfernen
+      # (Hash-Mismatch-Risiko, Run 34386316055). Erst ohne `apt-get update`; nur wenn
+      # der Paketindex des Images veraltet ist, mit Update wiederholen.
+      - run: |
+          sudo rm -f /etc/apt/sources.list.d/google-chrome*
+          echo 'man-db man-db/auto-update boolean false' | sudo debconf-set-selections
+          sudo rm -f /var/lib/man-db/auto-update
+          inst() { sudo apt-get install -y --no-install-recommends ffmpeg; }
+          inst || { sudo apt-get update && inst; }
+
+      - run: go vet ./internal/...
+      # Der Vet-Teilsatz von go test wäre doppelt.
+      - run: go test -vet=off ./internal/...

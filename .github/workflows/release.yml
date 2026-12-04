@@ -34,6 +34,11 @@ on:
         description: 'Tag hart setzen (z. B. v1.2.3). Leer = aus Commits ableiten.'
         required: false
         default: ''
+      encoder_build:
+        description: 'Video-Encoder neu bauen, auch wenn tools/video-encoder unverändert ist'
+        required: false
+        type: boolean
+        default: false
 
 concurrency:
   group: release
@@ -167,17 +172,82 @@ jobs:
   # Offline-Encoding-Tool (tools/video-encoder) an JEDES Release hängen, nicht
   # nur an solche mit Tool-Änderungen: die Download-Links auf /videos zeigen auf
   # releases/latest/download/… (web/src/lib/videoEncoderDownloads.ts) und
-  # liefen sonst nach dem nächsten Server-Release ins Leere. Asset-Namen dort
-  # und hier gleich halten.
+  # liefen sonst nach dem nächsten Server-Release ins Leere. Asset-Namen dort,
+  # in ENCODER_ASSETS unten und in den Build-Schritten gleich halten.
   #
-  # Nativ pro Plattform statt Cross-Compile: Fyne braucht CGo gegen das
-  # jeweilige Fenstersystem (design.md, Entscheidung 3). Der macOS-Runner baut
-  # beide Architekturen (clang kann das ohne Zusatz-Toolchain) und fügt sie per
-  # lipo zu einer Universal-Binary zusammen; jede Hälfte bettet ihr eigenes
-  # ffmpeg ein.
-  video-encoder:
+  # Gebaut wird aber nur, wenn sich tools/video-encoder seit dem jüngsten Release
+  # mit vollständigen Encoder-Assets geändert hat (oder encoder_build gesetzt
+  # ist). Sonst übernimmt encoder-carryover dessen Assets: der macOS-Runner stand
+  # zuletzt 24 min in der Warteschlange und scheiterte dann an hdiutil
+  # (Run 47196282109), für ein unverändertes Tool. Achtung: geänderte
+  # Repo-Variablen ENCODER_APP_ID/ENCODER_DEFAULT_SERVER allein lösen keinen
+  # Neubau aus — dafür release manuell mit encoder_build starten.
+  encoder-plan:
     needs: tag
     if: needs.tag.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.p.outputs.build }}
+      source: ${{ steps.p.outputs.source }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.tag.outputs.version }}
+          fetch-depth: 0
+          fetch-tags: true
+
+      - id: p
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.tag.outputs.version }}
+          FORCE_BUILD: ${{ inputs.encoder_build == true }}
+          ENCODER_ASSETS: >-
+            teamwerk-video-encoder-windows-amd64.exe
+            teamwerk-video-encoder-ffmpeg-licenses-windows.zip
+            teamwerk-video-encoder-macos.dmg
+            teamwerk-video-encoder-ffmpeg-licenses-macos.zip
+        run: |
+          set -euo pipefail
+          build() { echo "build=true" >> "$GITHUB_OUTPUT"; echo "Encoder wird gebaut: $1"; exit 0; }
+          [ "$FORCE_BUILD" = "true" ] && build "encoder_build gesetzt"
+          # Jüngstes Release (ohne das gerade angelegte) mit ALLEN Encoder-Assets.
+          # Ein Release, dessen macOS-Build scheiterte, fällt so heraus.
+          src=""
+          for t in $(gh release list --limit 30 --exclude-drafts --json tagName --jq '.[].tagName'); do
+            [ "$t" = "$VERSION" ] && continue
+            have=$(gh release view "$t" --json assets --jq '.assets[].name')
+            ok=1
+            for a in $ENCODER_ASSETS; do echo "$have" | grep -qxF "$a" || { ok=0; break; }; done
+            [ "$ok" = 1 ] && { src="$t"; break; }
+          done
+          [ -n "$src" ] || build "kein Vorgänger-Release mit vollständigen Encoder-Assets"
+          git rev-parse -q --verify "refs/tags/$src" >/dev/null || build "Tag $src lokal unbekannt"
+          git diff --quiet "$src" "$VERSION" -- tools/video-encoder \
+            || build "tools/video-encoder seit $src geändert"
+          echo "build=false" >> "$GITHUB_OUTPUT"
+          echo "source=$src" >> "$GITHUB_OUTPUT"
+          echo "tools/video-encoder seit $src unverändert: Assets werden übernommen."
+
+  encoder-carryover:
+    needs: [tag, encoder-plan]
+    if: needs.encoder-plan.outputs.build == 'false'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Encoder-Assets vom Vorgänger übernehmen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.tag.outputs.version }}
+          SOURCE: ${{ needs.encoder-plan.outputs.source }}
+        run: |
+          set -euo pipefail
+          gh release download "$SOURCE" -p 'teamwerk-video-encoder-*' -D enc
+          ls -l enc
+          gh release upload "$VERSION" enc/* --clobber
+
+  video-encoder:
+    needs: [tag, encoder-plan]
+    if: needs.encoder-plan.outputs.build == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -271,7 +341,16 @@ jobs:
           mkdir -p build/dmg
           mv "$APP_NAME.app" build/dmg/
           cp -R dist/licenses "build/dmg/ffmpeg-Lizenzen"
-          hdiutil create -volname "$APP_NAME" -srcfolder build/dmg -ov -format UDZO dist/teamwerk-video-encoder-macos.dmg
+          # hdiutil scheitert auf Runnern sporadisch mit „No space left on device“, weil es
+          # die Image-Größe aus -srcfolder zu knapp schätzt (Run 47196282109). Großzügige
+          # Größe vorgeben und bis zu dreimal versuchen.
+          mb=$(( $(du -sm build/dmg | cut -f1) * 2 + 50 ))
+          for i in 1 2 3; do
+            hdiutil create -volname "$APP_NAME" -srcfolder build/dmg -megabytes "$mb" -ov -format UDZO \
+              dist/teamwerk-video-encoder-macos.dmg && break
+            [ "$i" = 3 ] && exit 1
+            echo "hdiutil fehlgeschlagen (Versuch $i), neuer Versuch …"; sleep 10
+          done
           (cd dist/licenses && zip -qr ../teamwerk-video-encoder-ffmpeg-licenses-macos.zip .)
           rm -rf dist/licenses
 
