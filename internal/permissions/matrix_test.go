@@ -856,6 +856,8 @@ var matrix = []endpointCase{
 	{method: "PUT", path: "/api/development-rounds/{id}", expected: exTrainer},
 	{method: "DELETE", path: "/api/development-rounds/{id}", expected: exTrainer},
 	{method: "GET", path: "/api/development-rounds/{id}/players/{memberId}", expected: exTrainer},
+	{method: "GET", path: "/api/development-rounds/{id}/players/{memberId}/context", expected: exTrainer},
+	{method: "GET", path: "/api/training-sessions/{id}/development-goals", expected: exTrainer},
 	{method: "PUT", path: "/api/development-rounds/{id}/players/{memberId}/assessment", expected: exTrainer},
 	{method: "GET", path: "/api/members/{id}/development", expected: exAuth},
 	{method: "PUT", path: "/api/members/{id}/development-profile", expected: exAuth},

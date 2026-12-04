@@ -582,6 +582,8 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 				r.Get("/api/kader/{id}/development-rounds", h.Development.ListRounds)
 				r.Get("/api/development-rounds/{id}", h.Development.GetRound)
 				r.Get("/api/development-rounds/{id}/players/{memberId}", h.Development.GetPlayerAssessments)
+				r.Get("/api/development-rounds/{id}/players/{memberId}/context", h.Development.GetPlayerContext)
+				r.Get("/api/training-sessions/{id}/development-goals", h.Development.GetTrainingGoals)
 			})
 			r.Group(func(r chi.Router) {
 				r.Use(auth.RequirePermission(rights.Spielerentwicklung, rights.Write))

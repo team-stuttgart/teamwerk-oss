@@ -1,15 +1,15 @@
 # Tasks
 
 ## 1. Notizen und Löschfrist (C)
-- [ ] 1.1 Migration `100_entwicklungsnotizen` (up/down), Migrationstest
-- [ ] 1.2 Notiz-Routen GET/POST `/api/members/{id}/development-notes`, PUT/DELETE `/api/development-notes/{id}` mit Tests, Broadcast, Objektrechte-Fixture
-- [ ] 1.3 Kompetenz-Löschprüfung zählt Notizen mit
-- [ ] 1.4 Scheduler-Job Löschfrist 12 Monate mit Test
+- [x] 1.1 Migration `100_entwicklungsnotizen` (up/down), Migrationstest
+- [x] 1.2 Notiz-Routen GET/POST `/api/members/{id}/development-notes`, PUT/DELETE `/api/development-notes/{id}` mit Tests, Broadcast, Objektrechte-Fixture
+- [x] 1.3 Kompetenz-Löschprüfung zählt Notizen mit
+- [x] 1.4 Scheduler-Job Löschfrist 12 Monate mit Test
 
 ## 2. Kontext und Ziele (C)
-- [ ] 2.1 `GET /api/development-rounds/{id}/players/{memberId}/context` mit Tests
-- [ ] 2.2 `GET /api/training-sessions/{id}/development-goals` mit Tests, Objektrechte-Fixture
-- [ ] 2.3 `ListRounds` liefert `previous_average` und `current_goal` je Spieler
+- [x] 2.1 `GET /api/development-rounds/{id}/players/{memberId}/context` mit Tests
+- [x] 2.2 `GET /api/training-sessions/{id}/development-goals` mit Tests, Objektrechte-Fixture
+- [x] 2.3 `ListRounds` liefert `previous_average` und `current_goal` je Spieler
 
 ## 3. Startseite und Menü (B)
 - [ ] 3.1 `development_rounds` in `GET /api/dashboard` mit Tests

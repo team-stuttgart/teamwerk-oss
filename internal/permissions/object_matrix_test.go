@@ -439,6 +439,11 @@ func objectFixtures() map[string]objFixture {
 	add("GET /api/members/{id}/development", objFixture{who: personaT, params: devMember, noOwnerProbe: true})
 	add("PUT /api/members/{id}/development-profile", objFixture{who: personaT, params: devMember,
 		body: map[string]any{"positions": []string{"Kreis"}}, noOwnerProbe: true})
+	add("GET /api/development-rounds/{id}/players/{memberId}/context", objFixture{who: personaT, params: devPlayer, noOwnerProbe: true})
+	add("GET /api/training-sessions/{id}/development-goals", objFixture{who: personaT,
+		params: func(w *objWorld) map[string]string {
+			return p("id", testutil.CreateTrainingSessionForKader(w.t, w.db, w.bKaderID, w.seasonID, "2026-10-05", ""))
+		}, noOwnerProbe: true})
 	devNote := func(w *objWorld) map[string]string { return p("id", w.newDevNote()) }
 	add("GET /api/members/{id}/development-notes", objFixture{who: personaT, params: devMember, noOwnerProbe: true})
 	add("POST /api/members/{id}/development-notes", objFixture{who: personaT, params: devMember,
