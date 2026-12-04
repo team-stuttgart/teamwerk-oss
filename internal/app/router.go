@@ -574,6 +574,7 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 		if h.Development != nil {
 			r.Get("/api/members/{id}/development", h.Development.GetMemberDevelopment)
 			r.Put("/api/members/{id}/development-profile", h.Development.PutProfile)
+			r.Get("/api/members/{id}/development-notes", h.Development.ListNotes)
 			r.Group(func(r chi.Router) {
 				r.Use(auth.RequirePermission(rights.Spielerentwicklung, rights.Read))
 				r.Get("/api/competencies", h.Development.ListCompetencies)
@@ -588,6 +589,9 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 				r.Put("/api/development-rounds/{id}", h.Development.UpdateRound)
 				r.Delete("/api/development-rounds/{id}", h.Development.DeleteRound)
 				r.Put("/api/development-rounds/{id}/players/{memberId}/assessment", h.Development.PutAssessment)
+				r.Post("/api/members/{id}/development-notes", h.Development.CreateNote)
+				r.Put("/api/development-notes/{id}", h.Development.UpdateNote)
+				r.Delete("/api/development-notes/{id}", h.Development.DeleteNote)
 			})
 			r.Group(func(r chi.Router) {
 				r.Use(auth.RequireClubPermission(rights.Spielerentwicklung, rights.Write))

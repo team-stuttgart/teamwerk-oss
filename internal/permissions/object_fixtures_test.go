@@ -358,6 +358,12 @@ func (w *objWorld) newDevRound() int {
 	return id
 }
 
+// newDevNote: Schnellnotiz zu B im Kader von B, Autor B.
+func (w *objWorld) newDevNote() int {
+	return w.ins(`INSERT INTO development_notes (member_id, kader_id, author_user_id, noted_on, text)
+		VALUES (?, ?, ?, '2026-10-01', ?)`, w.bMemberID, w.bKaderID, w.bUserID, uniq("Notiz"))
+}
+
 // ── Videos ───────────────────────────────────────────────────────────────────
 
 func (w *objWorld) newVideo() int {

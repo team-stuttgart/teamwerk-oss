@@ -26,6 +26,7 @@ type Competency struct {
 func (h *Handler) ListCompetencies(w http.ResponseWriter, r *http.Request) {
 	q := `SELECT c.id, c.label, c.description, c.sort_order, c.archived_at IS NOT NULL,
 		EXISTS (SELECT 1 FROM development_round_competencies rc WHERE rc.competency_id = c.id)
+		OR EXISTS (SELECT 1 FROM development_notes dn WHERE dn.competency_id = c.id)
 		FROM competencies c`
 	if r.URL.Query().Get("archived") != "1" {
 		q += ` WHERE c.archived_at IS NULL`
@@ -258,7 +259,8 @@ func (h *Handler) DeleteCompetency(w http.ResponseWriter, r *http.Request) {
 	if err := h.db.QueryRowContext(ctx, `SELECT
 		EXISTS (SELECT 1 FROM competencies WHERE id = ?),
 		EXISTS (SELECT 1 FROM development_round_competencies WHERE competency_id = ?)
-		OR EXISTS (SELECT 1 FROM development_scores WHERE competency_id = ?)`, id, id, id).Scan(&exists, &used); err != nil {
+		OR EXISTS (SELECT 1 FROM development_scores WHERE competency_id = ?)
+		OR EXISTS (SELECT 1 FROM development_notes WHERE competency_id = ?)`, id, id, id, id).Scan(&exists, &used); err != nil {
 		internal(w, r, err)
 		return
 	}

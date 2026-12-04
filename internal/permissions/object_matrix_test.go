@@ -439,6 +439,13 @@ func objectFixtures() map[string]objFixture {
 	add("GET /api/members/{id}/development", objFixture{who: personaT, params: devMember, noOwnerProbe: true})
 	add("PUT /api/members/{id}/development-profile", objFixture{who: personaT, params: devMember,
 		body: map[string]any{"positions": []string{"Kreis"}}, noOwnerProbe: true})
+	devNote := func(w *objWorld) map[string]string { return p("id", w.newDevNote()) }
+	add("GET /api/members/{id}/development-notes", objFixture{who: personaT, params: devMember, noOwnerProbe: true})
+	add("POST /api/members/{id}/development-notes", objFixture{who: personaT, params: devMember,
+		body: map[string]any{"text": "x"}, noOwnerProbe: true})
+	add("PUT /api/development-notes/{id}", objFixture{who: personaT, params: devNote,
+		body: map[string]any{"text": "x"}, noOwnerProbe: true})
+	add("DELETE /api/development-notes/{id}", objFixture{who: personaT, params: devNote, noOwnerProbe: true})
 
 	childFixture := func(w *objWorld) map[string]string { return p("memberId", w.bChildMemberID) }
 	add("GET /api/profile/kind/{memberId}", objFixture{who: personaE, params: childFixture})
