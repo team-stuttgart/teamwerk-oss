@@ -4,6 +4,7 @@ import { errorMessage } from '../../lib/errors'
 import { useLiveUpdates } from '../../hooks/useLiveUpdates'
 import { SUBSECTION_TITLE } from '../../lib/typography'
 import { Button, Field, Select, Sheet, Textarea } from '../ui'
+import PlayerContextBlock from './PlayerContextBlock'
 import {
   SCORES, averagesOf, formatAverage, overallOf,
   type PlayerAssessments,
@@ -111,6 +112,7 @@ export default function AssessmentSheet({ roundId, memberId, onClose }: Props) {
             1 = Entwicklungsbedarf, 10 = sehr stark. Der Durchschnitt rechnet nur mit ausgefüllten Feldern.
             {!canRate && data.round.status === 'closed' && ' Die Runde ist abgeschlossen.'}
           </p>
+          <PlayerContextBlock roundId={roundId} memberId={memberId} memberName={data.member.name} />
 
           {/* Desktop: Matrix */}
           <div className="hidden sm:block overflow-x-auto">
