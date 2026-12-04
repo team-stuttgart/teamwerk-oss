@@ -196,7 +196,7 @@ func TestDevKader_NurEigeneKader(t *testing.T) {
 	if len(items) != 1 || int(items[0].(map[string]any)["id"].(float64)) != e.kaderA {
 		t.Fatalf("Trainer A sieht %v", items)
 	}
-	if k := items[0].(map[string]any); k["players"].(float64) != 2 || k["can_write"] != true {
+	if k := items[0].(map[string]any); k["players"].(float64) != 2 || k["can_write"] != true || k["team_id"] == nil {
 		t.Errorf("Kader A: %v", k)
 	}
 	items = e.want(http.MethodGet, "/api/player-development/kader", e.reader, nil, http.StatusOK)["items"].([]any)

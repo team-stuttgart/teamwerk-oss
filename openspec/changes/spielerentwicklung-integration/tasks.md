@@ -16,7 +16,7 @@
 - [x] 3.2 Capability `player_development_overview`, Nav-Eintrag in *Verwaltung*
 
 ## 4. Frontend
-- [ ] 4.1 Mein Team: Reiter „Entwicklung“ (B)
+- [x] 4.1 Mein Team: Reiter „Entwicklung“ (B)
 - [ ] 4.2 Startseite: Karte Spielerentwicklung (B)
 - [ ] 4.3 Spielerakte `/spieler/:memberId` mit Reitern, Redirect der alten Detailseite (A)
 - [ ] 4.4 Namen verlinken: Mein Team, Anwesenheitsmatrix, Runde (A)

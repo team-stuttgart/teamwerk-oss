@@ -11,6 +11,7 @@ export interface Competency {
 
 export interface DevKader {
   id: number
+  team_id: number | null
   name: string
   players: number
   open_rounds: number
@@ -176,4 +177,82 @@ export function overallOf(averages: Record<string, number>): number | null {
   const vals = Object.values(averages)
   if (vals.length === 0) return null
   return vals.reduce((a, b) => a + b, 0) / vals.length
+}
+
+// ── Integration (Change spielerentwicklung-integration) ─────────────────────
+
+/** Ø der vorherigen abgeschlossenen Runde und aktuelles Ziel (nur Kaderübersicht). */
+export interface KaderPlayer extends RoundPlayer {
+  previous_average?: number
+  current_goal: string
+}
+
+export interface KaderRounds {
+  kader: { id: number; name: string; kind: string }
+  rounds: DevRound[]
+  players: KaderPlayer[]
+  can_write: boolean
+  latest_round_id: number
+}
+
+export interface DevNote {
+  id: number
+  member_id: number
+  kader_id: number
+  kader_name: string
+  noted_on: string
+  text: string
+  competency_id: number | null
+  competency: string
+  training_session_id: number | null
+  game_id: number | null
+  event: string
+  author_name: string
+  own: boolean
+  updated_at: string | null
+}
+
+export interface PlayerContext {
+  since: string
+  until: string
+  trainings: { attended: number; total: number }
+  games: { played: number; goals: number } | null
+  diary: { sessions: number; minutes: number }
+  notes: DevNote[]
+}
+
+export interface TrainingGoal {
+  member_id: number
+  name: string
+  goal: string
+  present: boolean
+}
+
+export interface DashboardDevRound {
+  roundId: number
+  kaderId: number
+  kaderName: string
+  title: string
+  heldOn: string
+  ownAssessed: number
+  players: number
+}
+
+/** Trend gegenüber der Vorrunde: ab 0,3 Punkten Unterschied. */
+export function trendOf(current: number | null | undefined, previous: number | null | undefined): 'up' | 'down' | 'flat' | null {
+  if (current == null || previous == null) return null
+  const d = current - previous
+  if (d >= 0.3) return 'up'
+  if (d <= -0.3) return 'down'
+  return 'flat'
+}
+
+/** Stunden mit einer Nachkommastelle: 270 → "4,5 Std.". */
+export function formatHours(minutes: number): string {
+  return `${(minutes / 60).toFixed(1).replace('.', ',')} Std.`
+}
+
+/** Pfad der Spielerakte. */
+export function aktePath(memberId: number, tab?: string): string {
+  return tab ? `/spieler/${memberId}?tab=${tab}` : `/spieler/${memberId}`
 }

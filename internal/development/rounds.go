@@ -14,6 +14,7 @@ import (
 // KaderEntry ist ein Kader in der Auswahl der Spielerentwicklung.
 type KaderEntry struct {
 	ID         int    `json:"id"`
+	TeamID     *int   `json:"team_id"`
 	Name       string `json:"name"`
 	Players    int    `json:"players"`
 	OpenRounds int    `json:"open_rounds"`
@@ -36,7 +37,7 @@ func (h *Handler) ListKader(w http.ResponseWriter, r *http.Request) {
 		seasonFilter, args = `k.season_id = ?`, append(args, id)
 	}
 	rows, err := h.db.QueryContext(r.Context(), `
-		SELECT k.id, COALESCE(`+kaderNameSQL("k")+`, ''),
+		SELECT k.id, k.team_id, COALESCE(`+kaderNameSQL("k")+`, ''),
 			(SELECT COUNT(*) FROM kader_members km JOIN members m ON m.id = km.member_id
 			  WHERE km.kader_id = k.id AND m.status <> 'ausgetreten')
 			+ (SELECT COUNT(*) FROM kader_extended_members kem JOIN members m ON m.id = kem.member_id
@@ -53,13 +54,18 @@ func (h *Handler) ListKader(w http.ResponseWriter, r *http.Request) {
 	out := []KaderEntry{}
 	for rows.Next() {
 		var k KaderEntry
-		if err := rows.Scan(&k.ID, &k.Name, &k.Players, &k.OpenRounds); err != nil {
+		var team sql.NullInt64
+		if err := rows.Scan(&k.ID, &team, &k.Name, &k.Players, &k.OpenRounds); err != nil {
 			internal(w, r, err)
 			return
 		}
 		a := kaderAccess(claims, k.ID)
 		if a == accessNone {
 			continue
+		}
+		if team.Valid {
+			t := int(team.Int64)
+			k.TeamID = &t
 		}
 		k.CanWrite = a == accessWrite
 		out = append(out, k)
