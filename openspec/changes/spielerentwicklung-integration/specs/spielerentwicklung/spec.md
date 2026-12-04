@@ -16,7 +16,7 @@ Die Startseite SHALL für jede offene Runde in einem Kader, in dem der Nutzer `s
 
 #### Scenario: Offene Runde
 - **WHEN** im Kader des Trainers eine Runde offen ist
-- **THEN** liefert `GET /api/dashboard` sie in `development_rounds` mit `own_assessed` und `players`
+- **THEN** liefert `GET /api/dashboard` sie in `developmentRounds` mit `ownAssessed` und `players`
 
 #### Scenario: Abgeschlossen
 - **WHEN** die Runde abgeschlossen wird

@@ -12,8 +12,8 @@
 - [x] 2.3 `ListRounds` liefert `previous_average` und `current_goal` je Spieler
 
 ## 3. Startseite und Menü (B)
-- [ ] 3.1 `development_rounds` in `GET /api/dashboard` mit Tests
-- [ ] 3.2 Capability `player_development_overview`, Nav-Eintrag in *Verwaltung*
+- [x] 3.1 `developmentRounds` in `GET /api/dashboard` mit Tests
+- [x] 3.2 Capability `player_development_overview`, Nav-Eintrag in *Verwaltung*
 
 ## 4. Frontend
 - [ ] 4.1 Mein Team: Reiter „Entwicklung“ (B)

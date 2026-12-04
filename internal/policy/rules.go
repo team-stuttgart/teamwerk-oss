@@ -256,17 +256,20 @@ const (
 	CapPlayerDevelopmentRead  = "player_development_read"
 	CapPlayerDevelopmentWrite = "player_development_write"
 	CapCompetenciesManage     = "competencies_manage"
-	CapManageSeasons          = "manage_seasons"
-	CapManageClub             = "manage_club"
-	CapManageFees             = "manage_fees"
-	CapManageDutyTypes        = "manage_duty_types"
-	CapImpersonate            = "impersonate"
-	CapManageTrainings        = "manage_trainings"
-	CapFulfillDuties          = "fulfill_duties"
-	CapManageDocuments        = "manage_documents"
-	CapCreateRootFolder       = "create_root_folder"
-	CapBroadcast              = "broadcast_messages"
-	CapModerateChat           = "moderate_chat"
+	// Menüplatz „Verwaltung › Spielerentwicklung“: vereinsweites Lesen. Die
+	// Route bleibt mit Recht im Kader offen (Einstieg über Mein Team).
+	CapPlayerDevelopmentOverview = "player_development_overview"
+	CapManageSeasons             = "manage_seasons"
+	CapManageClub                = "manage_club"
+	CapManageFees                = "manage_fees"
+	CapManageDutyTypes           = "manage_duty_types"
+	CapImpersonate               = "impersonate"
+	CapManageTrainings           = "manage_trainings"
+	CapFulfillDuties             = "fulfill_duties"
+	CapManageDocuments           = "manage_documents"
+	CapCreateRootFolder          = "create_root_folder"
+	CapBroadcast                 = "broadcast_messages"
+	CapModerateChat              = "moderate_chat"
 
 	CapSuppressEventNotification = "suppress_event_notification"
 
@@ -318,6 +321,7 @@ func Capabilities(p *Principal) []string {
 	add(CanAny(p, rights.Spielerentwicklung, rights.Read), CapPlayerDevelopmentRead)
 	add(CanAny(p, rights.Spielerentwicklung, rights.Write), CapPlayerDevelopmentWrite)
 	add(Can(p, rights.Spielerentwicklung, rights.Write), CapCompetenciesManage)
+	add(Can(p, rights.Spielerentwicklung, rights.Read), CapPlayerDevelopmentOverview)
 	add(Can(p, rights.Vereinsdaten, rights.Write), CapManageSeasons)
 	add(Can(p, rights.DiensteVerwaltung, rights.Write), CapManageDutyTypes)
 	// Vereins-Stammdaten (SEPA) und Beitragswesen — steuert die

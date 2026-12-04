@@ -13,6 +13,7 @@
       "player_development_read",
       "player_development_write",
       "competencies_manage",
+      "player_development_overview",
       "manage_seasons",
       "manage_duty_types",
       "manage_club",
@@ -154,6 +155,7 @@
       "player_development_read",
       "player_development_write",
       "competencies_manage",
+      "player_development_overview",
       "manage_trainings",
       "fulfill_duties",
       "broadcast_messages"
@@ -187,6 +189,7 @@
       "player_development_read",
       "player_development_write",
       "competencies_manage",
+      "player_development_overview",
       "manage_trainings",
       "fulfill_duties",
       "broadcast_messages"

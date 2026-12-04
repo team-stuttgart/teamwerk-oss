@@ -37,7 +37,10 @@ import {
 
 interface NavModule {
   label: string
-  items: { to: string; label: string; end?: boolean; indent?: boolean }[]
+  // `cap`: Eintrag erscheint zusätzlich nur mit dieser Capability. Für
+  // Seiten, deren Route breiter offen ist als ihr Menüplatz (Spielerentwicklung:
+  // Trainer kommen über Mein Team, das Menü zeigt sie nur vereinsweit).
+  items: { to: string; label: string; end?: boolean; indent?: boolean; cap?: string }[]
 }
 
 // Static layout descriptor — defines grouping, labels, and ordering.
@@ -60,7 +63,6 @@ const navModules: NavModule[] = [
       { to: '/staffeln', label: 'Staffeln' },
       { to: '/anwesenheit', label: 'Anwesenheit' },
       { to: '/trainingstagebuch', label: 'Trainingstagebuch' },
-      { to: '/spielerentwicklung', label: 'Spielerentwicklung' },
     ],
   },
   {
@@ -84,6 +86,7 @@ const navModules: NavModule[] = [
       { to: '/kinderschutz', label: 'Kinderschutz' },
       { to: '/kader', label: 'Kader' },
       { to: '/uebungsgruppen', label: 'Übungsgruppen' },
+      { to: '/spielerentwicklung', label: 'Spielerentwicklung', cap: 'player_development_overview' },
       { to: '/diensttypen', label: 'Diensttypen' },
       { to: '/dienstplan-vorlagen', label: 'Dienstplan-Vorlagen' },
       { to: '/veranstaltungsorte', label: 'Veranstaltungsorte' },
@@ -124,7 +127,7 @@ function fmtRotationDeadline(iso: string): string {
 }
 
 export default function AppShell() {
-  const { user, loading, logout, impersonating, stopImpersonation, navRoutes: navRouteList, passwordChangeRecommended, dismissPasswordChangeHint, passwordRotation, syncPasswordRotation, syncPermissions } = useAuth()
+  const { user, loading, logout, impersonating, stopImpersonation, navRoutes: navRouteList, capabilities, passwordChangeRecommended, dismissPasswordChangeHint, passwordRotation, syncPasswordRotation, syncPermissions } = useAuth()
   // Neu ausgelöste oder umgestellte Passwort-Rotation sofort sichtbar machen.
   useLiveUpdates(event => {
     if (event === 'password-rotation') syncPasswordRotation?.()
@@ -358,6 +361,7 @@ export default function AppShell() {
         if (!user) return false
         // While /api/me is loading, fall back to showing all items to avoid flash
         if (navRoutes.size === 0) return true
+        if (item.cap && !capabilities.includes(item.cap)) return false
         return navRoutes.has(item.to)
       })
       return {

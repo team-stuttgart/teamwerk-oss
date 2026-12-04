@@ -16,7 +16,7 @@ bewusst: Jugendliche sollen Einschätzungen über sich nicht sehen.
   im Kader): offene Runde mit eigenem Fortschritt, Spielerliste mit Ø, Trend und
   aktuellem Ziel, Sprung in Matrix und Spielerakte.
 - **B – Startseite:** Karte **Spielerentwicklung**, solange für den Nutzer eine Runde
-  in einem seiner Kader offen ist (`GET /api/dashboard` liefert `development_rounds`).
+  in einem seiner Kader offen ist (`GET /api/dashboard` liefert `developmentRounds`).
 - **B – Menü:** der Eintrag *Spielerentwicklung* wandert von *Spielbetrieb* nach
   *Verwaltung* und erscheint nur mit vereinsweitem Lesen (sportliche Leitung, Admin).
   Trainer erreichen Runden und Matrix über *Mein Team*; die Seite selbst bleibt.
@@ -74,7 +74,7 @@ bewusst: Jugendliche sollen Einschätzungen über sich nicht sehen.
 | `PUT/DELETE /api/development-notes/{id}` | `TestNotes_NurEigene` | fremde Notiz 403/404, eigene 200/204 |
 | `GET /api/training-sessions/{id}/development-goals` | `TestGoals_TrainerSiehtZiele` | 200, nur Spieler mit Ziel |
 | | `TestGoals_SpielerSiehtNichts` | 404 |
-| `GET /api/dashboard` | `TestDashboard_OffeneRunde` | `development_rounds` mit eigenem Fortschritt |
+| `GET /api/dashboard` | `TestDashboard_OffeneRunde` | `developmentRounds` mit eigenem Fortschritt |
 | | `TestDashboard_SpielerOhneKarte` | Feld leer |
 | Scheduler | `TestNotesRetention` | Notizen älter als 12 Monate gelöscht, jüngere bleiben |
 

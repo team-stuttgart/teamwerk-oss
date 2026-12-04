@@ -182,6 +182,8 @@ type Response struct {
 	// LiveTicker: die Karte "Live-Ticker" erscheint (Vereins-Homepage
 	// konfiguriert), auch ohne laufendes Spiel.
 	LiveTicker bool `json:"liveTicker"`
+	// DevelopmentRounds: offene Bewertungsrunden, die der Nutzer bewerten darf.
+	DevelopmentRounds []DevelopmentRound `json:"developmentRounds"`
 }
 
 // GET /api/dashboard
@@ -197,6 +199,7 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 		CarpoolingOpenGroups: []CarpoolingOpenGroup{},
 		Events:               h.queryEvents(ctx, userID),
 		LiveGames:            []LiveGame{},
+		DevelopmentRounds:    []DevelopmentRound{},
 		LiveTicker:           strings.TrimSpace(h.homepage) != "",
 	}
 
@@ -221,6 +224,7 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 	resp.CarpoolingConfirmed = h.queryCarpoolingConfirmed(r, userID, seasonID)
 	resp.CarpoolingOpenGroups = h.queryCarpoolingOpenRequests(r, userID, seasonID)
 	resp.LiveGames = h.queryLiveGames(ctx, userID, seasonID)
+	resp.DevelopmentRounds = h.queryDevelopmentRounds(ctx, claims, seasonID)
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(resp)
