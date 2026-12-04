@@ -650,6 +650,7 @@ func runScheduler() {
 		AddJob(gamestats.SchedulerJob(database, cfg)).
 		AddJob(childprotection.SchedulerJob(database)).
 		AddJob(dutynudge.SchedulerJob(database, cfg)).
+		AddJob(development.SchedulerJob(database)).
 		Run()
 	// notify.Send verschickt Mails im Hintergrund. Ohne Warten endete der
 	// Prozess vor dem Versand, obwohl notification_log die Meldung schon als
