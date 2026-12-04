@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
-import { AlertTriangle, Check, MinusCircle, X, ChevronRight, EyeOff, Eye } from 'lucide-react'
+import { Link, useParams, useNavigate } from 'react-router-dom'
+import { AlertTriangle, Check, MinusCircle, X, ChevronRight, EyeOff, Eye, FileUser } from 'lucide-react'
+import { useOptionalAuth } from '../contexts/AuthContext'
+import { aktePath } from '../lib/playerDevelopment'
 import { api } from '../lib/api'
 import PersonChip from '../components/PersonChip'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
@@ -9,6 +11,19 @@ import { CARD, HEADER_FIELD, PAGE_HEADER } from '../lib/buttonStyles'
 import { PAGE_TITLE, SECTION_TITLE } from '../lib/typography'
 import { DataTable, TBODY, Td, Th, Tr } from '../components/ui'
 import { formatDate } from '../lib/tableFormat'
+
+/** Link auf die Spielerakte, nur mit Leserecht der Spielerentwicklung. */
+function AkteLink({ memberId, name }: { memberId: number; name: string }) {
+  // optional: die Matrix rendert in Tests auch ohne AuthProvider
+  const auth = useOptionalAuth()
+  if (!auth?.capabilities.includes('player_development_read')) return null
+  return (
+    <Link to={aktePath(memberId)} onClick={e => e.stopPropagation()} aria-label={`Spielerakte ${name}`} title="Spielerakte"
+      className="inline-flex items-center ml-1.5 align-middle text-brand-text-muted hover:text-brand-text">
+      <FileUser className="w-4 h-4" />
+    </Link>
+  )
+}
 
 interface MemberCounts {
   member_id: number
@@ -126,6 +141,7 @@ function StatTable({ title, members, averages, onMember, showGames = true, avgLa
             <Tr key={m.member_id} onClick={() => onMember(m.member_id)}>
               <Td strong>
                 <PersonChip userId={m.user_id || undefined} name={m.member_name} />
+                <AkteLink memberId={m.member_id} name={m.member_name} />
               </Td>
               <Td><PillarCell present={m.training_present} excused={m.training_excused} missed={m.training_missed} /></Td>
               {showGames && <Td><PillarCell present={m.game_present} excused={m.game_excused} missed={m.game_missed} /></Td>}
@@ -153,6 +169,7 @@ function StatTable({ title, members, averages, onMember, showGames = true, avgLa
             <div className="min-w-0">
               <div className="font-medium text-brand-text mb-1">
                 <PersonChip userId={m.user_id || undefined} name={m.member_name} />
+                <AkteLink memberId={m.member_id} name={m.member_name} />
               </div>
               <div className="text-xs text-brand-text-muted mb-0.5">Trainings</div>
               <PillarCell present={m.training_present} excused={m.training_excused} missed={m.training_missed} />
