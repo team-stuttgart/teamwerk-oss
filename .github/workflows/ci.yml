@@ -3,6 +3,10 @@
 # Wird u.a. von Dependabot-PRs zur Validierung benutzt. Ein grüner Push-Lauf auf
 # main startet release.yml (workflow_run): Tag, Release-Asset, Beta-Deploy.
 #
+# Der Video-Encoder (tools/video-encoder, eigenes Go-Modul) hat einen eigenen
+# Workflow (video-encoder.yml, mit Pfadfilter): release.yml wartet auf den
+# GESAMTEN ci-Lauf, ein langsamer Encoder-Job hielt so jedes Release auf.
+#
 # Race-Detector läuft hier bewusst NICHT (siehe docs/agent/08-verification.md):
 # konsistent mit pre-push, separater make-Target `test-race` für gezielte
 # Auditierung heikler nebenläufiger Bereiche.
@@ -43,7 +47,6 @@ jobs:
       web: ${{ steps.f.outputs.web }}
       e2e: ${{ steps.f.outputs.e2e }}
       audit: ${{ steps.f.outputs.audit }}
-      encoder: ${{ steps.f.outputs.encoder }}
     steps:
       - uses: actions/checkout@v5
       - id: f
@@ -51,7 +54,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          all() { for k in web e2e audit encoder; do echo "$k=true"; done >> "$GITHUB_OUTPUT"; }
+          all() { for k in web e2e audit; do echo "$k=true"; done >> "$GITHUB_OUTPUT"; }
           if [ "$EVENT" != "pull_request" ]; then all; exit 0; fi
           git fetch --no-tags --depth=1 origin "$BASE_SHA" || { all; exit 0; }
           files=$(git diff --name-only "$BASE_SHA" HEAD) || { all; exit 0; }
@@ -64,10 +67,9 @@ jobs:
           [ -n "$code" ] && c=1 || c=0
           has '^web/' && w=1 || w=0
           has '^(web/package\.json|web/pnpm-lock\.yaml|go\.mod|go\.sum)$' && a=1 || a=0
-          has '^(tools/video-encoder/|\.github/)' && v=1 || v=0
           has '^\.github/' && { w=1; a=1; }
           {
-            flag e2e "$c"; flag web "$w"; flag audit "$a"; flag encoder "$v"
+            flag e2e "$c"; flag web "$w"; flag audit "$a"
           } >> "$GITHUB_OUTPUT"
           cat "$GITHUB_OUTPUT"
 
@@ -241,36 +243,6 @@ jobs:
             # skipped = vom Pfadfilter (job `changes`) übersprungen; gilt nur auf PRs.
             [ "$r" = "success" ] || [ "$r" = "skipped" ] || { echo "::error::Gate-Job nicht grün ($r)"; exit 1; }
           done
-
-  # Offline-Encoding-Tool (tools/video-encoder): eigenes Go-Modul, von `go test ./...`
-  # im gate nicht erfasst. Getestet werden nur die internal/-Pakete — reines Go, ohne
-  # Fyne/CGo/Fenstersystem. ffmpeg aus apt, damit die Integrationstests (Zielformat,
-  # Keyframes, Profil/Level) hier wirklich laufen statt zu skippen.
-  video-encoder:
-    needs: changes
-    if: needs.changes.outputs.encoder == 'true'
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: tools/video-encoder
-    steps:
-      - uses: actions/checkout@v5
-
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: tools/video-encoder/go.mod
-          cache-dependency-path: tools/video-encoder/go.sum
-
-      # Google-Chrome-apt-Quelle wie im web-test-Job vorher entfernen (Hash-Mismatch-Risiko).
-      # Erst ohne `apt-get update` (spart 20–45 s); nur wenn der Paketindex des Images
-      # veraltet ist und der Install scheitert, mit Update wiederholen.
-      - run: |
-          sudo rm -f /etc/apt/sources.list.d/google-chrome*
-          sudo apt-get install -y ffmpeg || { sudo apt-get update && sudo apt-get install -y ffmpeg; }
-
-      - run: go vet ./internal/...
-      # Volles `go vet` läuft oben einmal; der Vet-Teilsatz von go test wäre doppelt.
-      - run: go test -vet=off ./internal/...
 
   # Läuft PARALLEL zu gate (kein needs). Eigener Job statt Schritt im Gate: die Datenbanken
   # hinter govulncheck/pnpm audit sind extern (nicht dieses Repo) und können jederzeit einen
