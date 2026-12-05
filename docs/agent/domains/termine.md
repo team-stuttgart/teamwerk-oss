@@ -24,7 +24,7 @@ ersten produktiven Lauf trotzdem kurz mit BWHV/H4A abstimmen. Kein Rechtsrat, nu
 festgehaltener Vorbehalt aus `openspec/changes/h4a-import/design.md` §2.
 
 **Vor dem ersten Lauf auf Prod:**
-1. Hallenliste unter `/veranstaltungsorte` neu importieren — erst dadurch bekommen die
+1. Hallenliste unter `/einstellungen/verein?tab=orte` neu importieren — erst dadurch bekommen die
    Bestands-Venues ihre `hall_number`, über die der Spielimport den Spielort auflöst.
    Den ausgewiesenen Report (zugeordnet / mehrdeutig / ohne Treffer) mit der lokalen
    Verifikation abgleichen; Abweichungen sind unkritisch (fail-safe: unsichere Zeilen

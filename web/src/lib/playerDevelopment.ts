@@ -78,18 +78,8 @@ export interface PlayerAssessments {
   can_rate: boolean
 }
 
-export type ThrowingHand = '' | 'rechts' | 'links' | 'beidseitig'
-
-export const THROWING_HAND_LABEL: Record<ThrowingHand, string> = {
-  '': 'Keine Angabe',
-  rechts: 'Rechts',
-  links: 'Links',
-  beidseitig: 'Beidseitig',
-}
-
+// Positionen und Wurfhand: Sportprofil des Mitglieds (lib/sportProfile.ts).
 export interface DevProfile {
-  positions: string[]
-  throwing_hand: ThrowingHand
   strengths: string
   development_areas: string
   current_goal: string
@@ -132,7 +122,6 @@ export interface Observation {
 export interface MemberDevelopment {
   member: { id: number; name: string }
   profile: DevProfile
-  positions: string[]
   can_write: boolean
   raters: RaterStat[]
   series: SeriesPoint[]
@@ -231,6 +220,7 @@ export interface TrainingGoal {
 export interface DashboardDevRound {
   roundId: number
   kaderId: number
+  teamId: number
   kaderName: string
   title: string
   heldOn: string

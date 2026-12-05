@@ -285,14 +285,14 @@ bild: vs-dienste_rangliste | /dienste/rangliste
 
 ---
 typ: funktion
-weg: Verwaltung › Dienstplan-Vorlagen
+weg: Einstellungen › Dienste › Vorlagen
 titel: Dienstplan-Vorlagen
 absicht: Automatisierte Dienstplan-Erstellung.
 - Mehrere Vorlagen für Heim, Auswärts oder Event möglich
 - Event anlegen erzeugt Dienste automatisch
 - Von Hand geänderte Dienste bleiben erhalten
 rollen: Vorstand / Trainer
-bild: vs-dienstplan_vorlagen | /dienstplan-vorlagen
+bild: vs-dienstplan_vorlagen | /einstellungen/dienste?tab=vorlagen
 hinweis: Beispieldaten
 
 ---
@@ -304,7 +304,7 @@ absicht: Kuchen fair über die Teams verteilen.
 - Die Teams des Spieltags wechseln sich ab
 - Ausrichter gilt je Spieltag
 rollen: Vorstand
-bild: vs-heimspieltage | /einstellungen?tab=heimspieltage
+bild: vs-heimspieltage | /einstellungen/dienste?tab=heimspieltage
 hinweis: Beispieldaten
 
 ---
@@ -373,7 +373,7 @@ absicht: Die aktive Saison steuert alles.
 - Kader gelten immer für eine Saison
 - Der Wechsel ist ein Klick: „Aktivieren“
 rollen: Vorstand
-bild: vs-saisons | /einstellungen?tab=saisons
+bild: vs-saisons | /einstellungen/verein?tab=saisons
 hinweis: Beispieldaten
 
 ---
@@ -392,13 +392,13 @@ hinweis: Beispieldaten
 typ: liste
 titel: Außerdem im Tool
 - Diensttypen
-  weg: Verwaltung › Diensttypen
+  weg: Einstellungen › Dienste › Diensttypen
   Sekretär, Kamera, Bewirtung, jeweils mit Anleitung
 - Hallen
-  weg: Verwaltung › Veranstaltungsorte
+  weg: Einstellungen › Verein › Veranstaltungsorte
   Adressen, einmal gepflegt, überall verlinkt
 - Tresor
-  weg: Verwaltung › Tresor
+  weg: Einstellungen › Finanzen › Tresor
   Entsperrt die Bankdaten, nur für Vorstand und Kassierer
 - Anleitung
   weg: unten links

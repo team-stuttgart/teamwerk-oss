@@ -6,14 +6,14 @@
  */
 import { describe, test, expect, vi } from 'vitest'
 import { screen, fireEvent, waitFor } from '@testing-library/react'
-import AdminSettingsPage from '../AdminSettingsPage'
+import VerbandsnamenSection from '../../components/settings/VerbandsnamenSection'
 import { renderAsPersona, flushAsync } from '../../test/renderAsPersona'
 import { getApiMock } from '../../test/apiMock'
 
 vi.mock('../../hooks/useLiveUpdates', () => ({ useLiveUpdates: vi.fn() }))
 
 function renderVerein(aliases: string[]) {
-  renderAsPersona(<AdminSettingsPage />, 'vorstand', { route: '/einstellungen?tab=verein' })
+  renderAsPersona(<VerbandsnamenSection />, 'vorstand', { route: '/einstellungen/verein' })
   const mock = getApiMock()
   mock.reset()
   mock.onGet('/club').reply(200, {})
@@ -26,7 +26,7 @@ function renderVerein(aliases: string[]) {
   return mock
 }
 
-describe('AdminSettingsPage — Name im Verbandsspielbetrieb', () => {
+describe('Einstellungen — Name im Verbandsspielbetrieb', () => {
   test('zeigt die gepflegten Namen zeilenweise', async () => {
     renderVerein(['Beispielverein', 'Beispielverein 2'])
     await flushAsync()

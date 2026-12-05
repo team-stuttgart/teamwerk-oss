@@ -214,19 +214,19 @@ func TestNavFor_MitgliederVisibility(t *testing.T) {
 }
 
 func TestNavFor_Kassierer(t *testing.T) {
-	// Kassierer sieht Mitglieder, Beitragslauf und Einstellungen.
+	// Kassierer sieht Mitglieder, Beitragslauf und die Einstellungen (Finanzen).
 	nav := policy.NavFor(kassiererP())
 	routes := make(map[string]bool, len(nav))
 	for _, item := range nav {
 		routes[item.Route] = true
 	}
-	for _, want := range []string{"/mitglieder", "/beitragslauf", "/einstellungen"} {
+	for _, want := range []string{"/mitglieder", "/beitragslauf", "/einstellungen", "/einstellungen/finanzen"} {
 		if !routes[want] {
 			t.Errorf("kassierer should see %s in nav", want)
 		}
 	}
 	// Aber keine reinen Vorstands-Einträge (Nutzerverwaltung, Diensttypen).
-	for _, notWant := range []string{"/nutzer", "/diensttypen"} {
+	for _, notWant := range []string{"/nutzer", "/einstellungen/dienste", "/einstellungen/verein"} {
 		if routes[notWant] {
 			t.Errorf("kassierer should NOT see %s in nav", notWant)
 		}
@@ -506,13 +506,13 @@ func TestCapabilities_PollBwhv(t *testing.T) {
 // Aktivitätsprotokoll nur für die System-Rolle admin, nicht für vorstand.
 func TestNavFor_AktivitaetsprotokollNurAdmin(t *testing.T) {
 	has := func(p *policy.Principal) bool {
-		return slices.ContainsFunc(policy.NavFor(p), func(n policy.NavItem) bool { return n.Route == "/protokoll" })
+		return slices.ContainsFunc(policy.NavFor(p), func(n policy.NavItem) bool { return n.Route == "/system/protokoll" })
 	}
 	if !has(adminP()) {
-		t.Error("admin sieht /protokoll nicht")
+		t.Error("admin sieht /system/protokoll nicht")
 	}
 	if has(vorstandP()) {
-		t.Error("vorstand sieht /protokoll")
+		t.Error("vorstand sieht /system/protokoll")
 	}
 }
 
@@ -559,7 +559,7 @@ func TestCapabilities_Spielerentwicklung(t *testing.T) {
 	}
 	nav := func(p *policy.Principal) bool {
 		for _, n := range policy.NavFor(p) {
-			if n.Route == "/spielerentwicklung" {
+			if n.Route == "/einstellungen/spielerentwicklung" {
 				return true
 			}
 		}
@@ -572,7 +572,9 @@ func TestCapabilities_Spielerentwicklung(t *testing.T) {
 		want []bool
 		nav  bool
 	}{
-		{"trainer", trainerP(), []bool{true, true, false}, true},
+		// Keine eigene Seite mehr: der Menüplatz ist der Einstellungs-Bereich
+		// (Kompetenzen), nur vereinsweit schreibend (spielerentwicklung-integriert).
+		{"trainer", trainerP(), []bool{true, true, false}, false},
 		{"sportliche_leitung", slP(), []bool{true, true, true}, true},
 		{"admin", adminP(), []bool{true, true, true}, true},
 		{"vorstand", vorstandP(), []bool{false, false, false}, false},
@@ -586,6 +588,73 @@ func TestCapabilities_Spielerentwicklung(t *testing.T) {
 		}
 		if nav(c.p) != c.nav {
 			t.Errorf("%s: nav=%v, erwartet %v", c.name, nav(c.p), c.nav)
+		}
+	}
+}
+
+func navRoutes(p *policy.Principal) map[string]bool {
+	out := map[string]bool{}
+	for _, n := range policy.NavFor(p) {
+		out[n.Route] = true
+	}
+	return out
+}
+
+// TestNav_Einstellungen_JeRecht: jeder Bereich der Einstellungen hängt am Recht
+// seiner Schreib-Routen, die Übersicht erscheint mit irgendeinem Bereich
+// (Change menue-einstellungen-system).
+func TestNav_Einstellungen_JeRecht(t *testing.T) {
+	alle := []string{
+		"/einstellungen/verein", "/einstellungen/mitglieder", "/einstellungen/funktionen",
+		"/einstellungen/dienste", "/einstellungen/finanzen", "/einstellungen/spielerentwicklung",
+	}
+	nurDienste := &policy.Principal{UserID: 20, Role: "standard",
+		Grant: rights.Grant{Club: map[rights.Block]rights.Level{rights.DiensteVerwaltung: rights.Write}}}
+	for _, c := range []struct {
+		name string
+		p    *policy.Principal
+		want []string
+	}{
+		{"nur dienste_verwaltung", nurDienste, []string{"/einstellungen/dienste"}},
+		{"kassierer", kassiererP(), []string{"/einstellungen/finanzen"}},
+		// Vorstand trägt im Seed keine Spielerentwicklung.
+		{"vorstand", vorstandP(), []string{"/einstellungen/verein", "/einstellungen/mitglieder",
+			"/einstellungen/funktionen", "/einstellungen/dienste", "/einstellungen/finanzen"}},
+		{"sportliche_leitung", slP(), []string{"/einstellungen/spielerentwicklung"}},
+		{"admin", adminP(), alle},
+		{"trainer", trainerP(), nil},
+		{"spieler", spielerP(), nil},
+	} {
+		r := navRoutes(c.p)
+		for _, a := range alle {
+			if r[a] != slices.Contains(c.want, a) {
+				t.Errorf("%s: %s=%v", c.name, a, r[a])
+			}
+		}
+		if r["/einstellungen"] != (len(c.want) > 0) {
+			t.Errorf("%s: Übersicht /einstellungen=%v bei Bereichen %v", c.name, r["/einstellungen"], c.want)
+		}
+	}
+}
+
+// TestNav_System_NurAdmin: Wartungsmodus und Aktivitätsprotokoll stehen nur der
+// System-Rolle admin offen; die alten Pfade liefert NavFor nicht mehr.
+func TestNav_System_NurAdmin(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		p    *policy.Principal
+		want bool
+	}{{"admin", adminP(), true}, {"vorstand", vorstandP(), false}, {"kassierer", kassiererP(), false}} {
+		r := navRoutes(c.p)
+		for _, route := range []string{"/system/wartung", "/system/protokoll"} {
+			if r[route] != c.want {
+				t.Errorf("%s: %s=%v, erwartet %v", c.name, route, r[route], c.want)
+			}
+		}
+		for _, alt := range []string{"/wartung", "/protokoll", "/tresor", "/diensttypen", "/dienstplan-vorlagen", "/veranstaltungsorte", "/vereinsfunktionen", "/spielerentwicklung"} {
+			if r[alt] {
+				t.Errorf("%s: alter Pfad %s noch in NavFor", c.name, alt)
+			}
 		}
 	}
 }

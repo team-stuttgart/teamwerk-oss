@@ -344,7 +344,10 @@ function DutyTypeForm({ state, onChange, types, excludeId }: {
   )
 }
 
-export default function AdminDutyTypesPage() {
+// `embedded`: eingebettet als Reiter einer Einstellungs-Seite (Change
+// menue-einstellungen-system) — dann trägt die Seite den Titel, hier stehen nur
+// die Aktionen, nicht klebend.
+export default function AdminDutyTypesPage({ embedded = false }: { embedded?: boolean } = {}) {
   const [types, setTypes] = useState<DutyType[]>([])
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [create, setCreate] = useState<EditState>(emptyCreate())
@@ -437,9 +440,9 @@ export default function AdminDutyTypesPage() {
   return (
     <div>
       {/* Header */}
-      <div className={`${PAGE_HEADER} mb-4`}>
-        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3">
-          <h1 className={PAGE_TITLE}>Diensttypen</h1>
+      <div className={`${embedded ? '' : PAGE_HEADER} mb-4`}>
+        <div className={`flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 ${embedded ? 'sm:justify-end' : 'sm:justify-between'}`}>
+          {!embedded && <h1 className={PAGE_TITLE}>Diensttypen</h1>}
           <button
             onClick={() => setShowCreateModal(true)}
             className={`${HEADER_CTRL} ${HEADER_PRIMARY}`}

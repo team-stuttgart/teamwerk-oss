@@ -5,13 +5,14 @@ import { useLiveUpdates } from '../../hooks/useLiveUpdates'
 import { errorMessage } from '../../lib/errors'
 import { SECTION_TITLE, SUBSECTION_TITLE } from '../../lib/typography'
 import { INPUT } from '../../lib/buttonStyles'
-import { Button, Card, Field, Select, Stamp, Textarea } from '../ui'
+import { Button, Card, Field, Textarea } from '../ui'
+import SportProfileEditor from '../SportProfileEditor'
 import DevelopmentChart from './DevelopmentChart'
 import NotesList from './NotesList'
 import NoteSheet from './NoteSheet'
 import {
-  THROWING_HAND_LABEL, formatAverage, formatDay,
-  type DevNote, type DevProfile, type MemberDevelopment, type ThrowingHand,
+  formatAverage, formatDay,
+  type DevNote, type DevProfile, type MemberDevelopment,
 } from '../../lib/playerDevelopment'
 
 function ErrorBox({ text }: { text: string }) {
@@ -19,11 +20,14 @@ function ErrorBox({ text }: { text: string }) {
   return <div className="mb-4 p-3 bg-brand-danger-light border border-brand-danger/30 rounded-lg text-sm text-brand-danger">{text}</div>
 }
 
-/** Entwicklungsprofil: lesend oder als Formular (mit `can_write`). */
-function ProfileCard({ memberId, profile, positions, canWrite }: {
+/**
+ * Entwicklungsprofil: lesend oder als Formular (mit `can_write`). Positionen
+ * und Wurfhand kommen aus dem Sportprofil des Mitglieds und haben ihr eigenes
+ * Recht (SportProfileEditor, spielerentwicklung-integriert).
+ */
+function ProfileCard({ memberId, profile, canWrite }: {
   memberId: number
   profile: DevProfile
-  positions: string[]
   canWrite: boolean
 }) {
   const [editing, setEditing] = useState(false)
@@ -32,19 +36,11 @@ function ProfileCard({ memberId, profile, positions, canWrite }: {
   const [error, setError] = useState('')
 
 
-  const slots = [0, 1, 2].map(i => draft.positions[i] ?? '')
-  function setSlot(i: number, v: string) {
-    const next = [...slots]
-    next[i] = v
-    setDraft({ ...draft, positions: next.filter(Boolean) })
-  }
-
   async function save() {
     setSaving(true)
     setError('')
     try {
       await api.put(`/members/${memberId}/development-profile`, {
-        positions: draft.positions, throwing_hand: draft.throwing_hand,
         strengths: draft.strengths, development_areas: draft.development_areas, current_goal: draft.current_goal,
       })
       setEditing(false)
@@ -69,13 +65,11 @@ function ProfileCard({ memberId, profile, positions, canWrite }: {
         {canWrite && !editing && <Button variant="small" onClick={() => { setDraft(profile); setEditing(true) }}>Bearbeiten</Button>}
       </div>
       <ErrorBox text={error} />
+      <div className="mb-3">
+        <SportProfileEditor memberId={memberId} title={null} />
+      </div>
       {!editing ? (
         <div className="space-y-3">
-          <div className="flex flex-wrap gap-1.5">
-            {profile.positions.length === 0 && <Stamp tone="muted">Position offen</Stamp>}
-            {profile.positions.map((p, i) => <Stamp key={p} tone={i === 0 ? 'ink' : 'neutral'}>{p}</Stamp>)}
-            <Stamp tone="neutral">Wurfhand: {THROWING_HAND_LABEL[profile.throwing_hand] ?? '–'}</Stamp>
-          </div>
           {text('Stärken', profile.strengths)}
           {text('Entwicklungsfelder', profile.development_areas)}
           {text('Aktuelles Entwicklungsziel', profile.current_goal)}
@@ -85,21 +79,6 @@ function ProfileCard({ memberId, profile, positions, canWrite }: {
         </div>
       ) : (
         <div className="space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {slots.map((v, i) => (
-              <Field key={i} id={`dev-pos-${i}`} label={i === 0 ? 'Hauptposition' : `Position ${i + 1} (optional)`}>
-                <Select id={`dev-pos-${i}`} value={v} onChange={e => setSlot(i, e.target.value)} disabled={i > 0 && !slots[i - 1]}>
-                  <option value="">Bitte wählen</option>
-                  {positions.filter(p => p === v || !slots.includes(p)).map(p => <option key={p} value={p}>{p}</option>)}
-                </Select>
-              </Field>
-            ))}
-          </div>
-          <Field id="dev-hand" label="Wurfhand">
-            <Select id="dev-hand" value={draft.throwing_hand} onChange={e => setDraft({ ...draft, throwing_hand: e.target.value as ThrowingHand })}>
-              {(Object.keys(THROWING_HAND_LABEL) as ThrowingHand[]).map(k => <option key={k} value={k}>{THROWING_HAND_LABEL[k]}</option>)}
-            </Select>
-          </Field>
           <Field id="dev-strengths" label="Stärken">
             <Textarea id="dev-strengths" rows={3} maxLength={2000} value={draft.strengths} onChange={e => setDraft({ ...draft, strengths: e.target.value })} />
           </Field>
@@ -193,7 +172,7 @@ export default function MemberDevelopmentView({ data, rater, onRater }: {
         )}
       </Card>
 
-      <ProfileCard memberId={data.member.id} profile={data.profile} positions={data.positions} canWrite={data.can_write} />
+      <ProfileCard memberId={data.member.id} profile={data.profile} canWrite={data.can_write} />
 
       <Card className="p-6 lg:col-span-2">
         <div className="flex items-center justify-between gap-2 mb-3">

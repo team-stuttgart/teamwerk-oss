@@ -739,5 +739,5 @@ func notifyVaultRotation(ctx context.Context, database *sql.DB, cfg *appconfig.C
 		title = "Tresor-Schlüssel ausgetauscht"
 	}
 	notify.SendAsync(database, cfg, ids, "admin", title,
-		"Nicht abgesprochen? Admin informieren: der vorherige Stand lässt sich 30 Tage lang wiederherstellen.", "/tresor")
+		"Nicht abgesprochen? Admin informieren: der vorherige Stand lässt sich 30 Tage lang wiederherstellen.", "/einstellungen/finanzen?tab=tresor")
 }

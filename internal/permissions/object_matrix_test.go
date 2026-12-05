@@ -438,7 +438,12 @@ func objectFixtures() map[string]objFixture {
 		body: map[string]any{"observation": "x"}, noOwnerProbe: true})
 	add("GET /api/members/{id}/development", objFixture{who: personaT, params: devMember, noOwnerProbe: true})
 	add("PUT /api/members/{id}/development-profile", objFixture{who: personaT, params: devMember,
-		body: map[string]any{"positions": []string{"Kreis"}}, noOwnerProbe: true})
+		body: map[string]any{"current_goal": "Sperren"}, noOwnerProbe: true})
+	// Sportprofil (spielerentwicklung-integriert): T trägt kader: write, aber
+	// nicht im Kader von B → 404. B selbst liest (200) und darf nicht ändern (403).
+	add("GET /api/members/{id}/sport-profile", objFixture{who: personaT, params: devMember})
+	add("PUT /api/members/{id}/sport-profile", objFixture{who: personaT, params: devMember,
+		body: map[string]any{"positions": []string{"Torwart"}}})
 	add("GET /api/development-rounds/{id}/players/{memberId}/context", objFixture{who: personaT, params: devPlayer, noOwnerProbe: true})
 	add("GET /api/training-sessions/{id}/development-goals", objFixture{who: personaT,
 		params: func(w *objWorld) map[string]string {

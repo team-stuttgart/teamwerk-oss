@@ -86,30 +86,19 @@ Das System SHALL für einen Spieler den Verlauf über alle Runden aller Kader li
 - **THEN** antwortet der Server mit 404
 
 ### Requirement: Trainerinternes Entwicklungsprofil
-Das System SHALL je Spieler ein Entwicklungsprofil führen: bis zu drei verschiedene Positionen aus der festen Liste Tor, Linksaußen, Rechtsaußen, Rückraum links, Rückraum Mitte, Rückraum rechts, Kreis, Universal (die erste ist die Hauptposition), Wurfhand (rechts, links, beidseitig oder keine Angabe), Stärken, Entwicklungsfelder und aktuelles Entwicklungsziel (je höchstens 2000 Zeichen). Lesen SHALL nach denselben Regeln wie der Entwicklungsverlauf, ändern SHALL, wer `spielerentwicklung: write` vereinsweit oder für einen Kader der aktiven Saison des Spielers trägt. Das Profil SHALL festhalten, wer es zuletzt wann geändert hat. Unbekannte Positionen, mehr als drei oder doppelte SHALL mit 400 abgelehnt werden.
+Das System SHALL je Spieler ein Entwicklungsprofil mit Stärken, Entwicklungsfeldern und aktuellem Entwicklungsziel (je höchstens 2000 Zeichen) führen. Positionen und Wurfhand SHALL nicht Teil des Entwicklungsprofils sein, sondern aus dem Sportprofil des Mitglieds kommen; die Entwicklungsansicht SHALL sie anzeigen und für Berechtigte dort bearbeitbar machen. Lesen SHALL nach denselben Regeln wie der Entwicklungsverlauf, ändern SHALL, wer `spielerentwicklung: write` vereinsweit oder für einen Kader der aktiven Saison des Spielers trägt. Das Profil SHALL festhalten, wer es zuletzt wann geändert hat.
 
 #### Scenario: Profil pflegen
-- **WHEN** ein Trainer des Kaders Rückraum Mitte und Kreis als Positionen und ein Entwicklungsziel speichert
-- **THEN** sehen alle Leseberechtigten das Profil mit Rückraum Mitte als Hauptposition und dem Trainer als letztem Bearbeiter
+- **WHEN** ein Trainer des Kaders ein Entwicklungsziel speichert
+- **THEN** sehen alle Leseberechtigten das Ziel mit dem Trainer als letztem Bearbeiter
 
 #### Scenario: Unbekannte Position
-- **WHEN** eine Position außerhalb der festen Liste gesendet wird
-- **THEN** antwortet der Server mit 400
+- **WHEN** in der Entwicklungsansicht eine Position außerhalb des Katalogs gespeichert wird
+- **THEN** antwortet der Server mit 400, weil die Positionen über das Sportprofil laufen
 
 #### Scenario: Nur lesend
 - **WHEN** ein Mitglied mit `spielerentwicklung: read` für den Kader das Profil ändern will
 - **THEN** antwortet der Server mit 403
-
-### Requirement: Oberfläche Spielerentwicklung
-Wer den Block in irgendeinem Kader oder vereinsweit mindestens lesend trägt, SHALL in der Navigation den Eintrag „Spielerentwicklung“ sehen. Die Seite SHALL die Kader der aktiven Saison zur Auswahl anbieten, für die der Nutzer lesen darf, und je Kader die Runden, je Runde die Spieler mit der Zahl der Bewertungen und je Spieler die Bewertungsmatrix (Kompetenzen × Bewertende samt Durchschnitt) zeigen; bearbeitbar ist nur die eigene Spalte in einer offenen Runde. Von dort SHALL die Entwicklungsseite eines Spielers erreichbar sein (Verlauf als Diagramm, Kompetenzprofil, Vergleich der Bewertenden, Beobachtungen, Entwicklungsprofil). Die Kompetenzliste SHALL nur sehen und bearbeiten, wer sie pflegen darf. Änderungen anderer SHALL ohne Neuladen sichtbar werden.
-
-#### Scenario: Navigation ohne Block
-- **WHEN** ein Nutzer ohne den Block die App öffnet
-- **THEN** sieht er keinen Eintrag „Spielerentwicklung“ und die Seite zeigt ihm keine Daten
-
-#### Scenario: Live-Aktualisierung
-- **WHEN** ein zweiter Trainer in derselben Runde eine Bewertung speichert
-- **THEN** erscheinen seine Werte bei geöffneter Matrix ohne Neuladen
 
 ### Requirement: Entwicklung in Mein Team
 Mein Team SHALL für Nutzer mit `spielerentwicklung: read` im Kader der gezeigten Mannschaft einen Reiter „Entwicklung“ zeigen: die offene Runde mit dem eigenen Fortschritt (bewertete Spieler von allen), je Spieler den Durchschnitt der jüngsten Runde, den Trend gegenüber der vorherigen abgeschlossenen Runde und das aktuelle Entwicklungsziel. Spieler, Eltern und Nutzer ohne den Block SHALL den Reiter nicht sehen.
@@ -123,7 +112,7 @@ Mein Team SHALL für Nutzer mit `spielerentwicklung: read` im Kader der gezeigte
 - **THEN** gibt es keinen Reiter „Entwicklung“
 
 ### Requirement: Startseiten-Karte bei offener Runde
-Die Startseite SHALL für jede offene Runde in einem Kader, in dem der Nutzer `spielerentwicklung: write` hat, eine Karte mit Kader, Runde und eigenem Fortschritt zeigen, die zur Bewertung führt. Ohne offene Runde oder ohne Schreibrecht SHALL keine Karte erscheinen.
+Die Startseite SHALL für jede offene Runde in einem Kader, in dem der Nutzer `spielerentwicklung: write` hat, eine Karte mit Kader, Runde und eigenem Fortschritt zeigen, die in Mein Team zur Runde im Reiter „Entwicklung“ führt. Ohne offene Runde oder ohne Schreibrecht SHALL keine Karte erscheinen.
 
 #### Scenario: Offene Runde
 - **WHEN** im Kader des Trainers eine Runde offen ist
@@ -132,13 +121,6 @@ Die Startseite SHALL für jede offene Runde in einem Kader, in dem der Nutzer `s
 #### Scenario: Abgeschlossen
 - **WHEN** die Runde abgeschlossen wird
 - **THEN** verschwindet die Karte
-
-### Requirement: Menüplatz der Spielerentwicklung
-Der Menüeintrag „Spielerentwicklung“ SHALL in der Gruppe „Verwaltung“ stehen und nur Nutzern mit vereinsweitem `spielerentwicklung: read` erscheinen. Die Seite SHALL für Trainer mit Recht im Kader weiter über Links erreichbar bleiben.
-
-#### Scenario: Trainer ohne vereinsweites Recht
-- **WHEN** ein Trainer mit dem Block nur im Kader das Menü öffnet
-- **THEN** steht dort kein Eintrag „Spielerentwicklung“, der Link aus Mein Team öffnet die Seite trotzdem
 
 ### Requirement: Kontext in der Bewertung
 Für einen Spieler einer Runde SHALL das System Kontext seit der letzten abgeschlossenen Runde desselben Kaders liefern (ohne solche: seit Saisonbeginn des Kaders): Trainingsbeteiligung (anwesend von stattgefundenen Trainings des Kaders), Spiele und Tore aus der Saisonstatistik (falls zugeordnet), Eigentraining (Einheiten, Minuten) und Notizen. Zugriff SHALL wie bei der Runde gelten (Recht im Kader, sonst 404).
@@ -184,3 +166,25 @@ Das Training-Detail SHALL Nutzern mit `spielerentwicklung: read` im Kader des Tr
 #### Scenario: Spieler
 - **WHEN** ein Spieler dasselbe Training öffnet
 - **THEN** gibt es den Abschnitt nicht
+
+### Requirement: Runden in Mein Team verwalten
+Der Reiter „Entwicklung“ in Mein Team SHALL die Runden des Kaders auflisten und Nutzern mit `spielerentwicklung: write` im Kader erlauben, eine Runde anzulegen, zu bearbeiten, abzuschließen, wieder zu öffnen und zu löschen. Aus jeder Spielerzeile SHALL die Bewertungsmatrix der gewählten Runde erreichbar sein. Ein Link `/mein-team?team=<id>&tab=entwicklung&runde=<id>` SHALL die Mannschaft aufklappen, den Reiter wählen und die Runde öffnen.
+
+#### Scenario: Runde anlegen
+- **WHEN** ein Trainer im Reiter „Entwicklung“ „Neue Runde“ mit Bezeichnung und Datum speichert
+- **THEN** erscheint die Runde offen in der Liste und auf seiner Startseite
+
+#### Scenario: Nur lesend
+- **WHEN** ein Nutzer mit `spielerentwicklung: read` im Kader den Reiter öffnet
+- **THEN** sieht er Runden und Matrix, aber keine Schaltflächen zum Anlegen oder Abschließen
+
+### Requirement: Weitere Mannschaften für vereinsweites Lesen
+Wer `spielerentwicklung: read` vereinsweit trägt, SHALL in Mein Team nach den eigenen Mannschaften einen abgegrenzten Abschnitt „Weitere Mannschaften“ mit allen übrigen Mannschaften der aktiven Saison sehen. Diese Karten SHALL nur den Reiter „Entwicklung“ zeigen. Übungsgruppen SHALL dort nicht erscheinen. Nutzer ohne vereinsweites Lesen SHALL den Abschnitt nicht sehen.
+
+#### Scenario: Sportliche Leitung
+- **WHEN** die sportliche Leitung Mein Team öffnet
+- **THEN** stehen unter ihren eigenen Mannschaften, durch eine Überschrift getrennt, alle weiteren Mannschaften mit dem Reiter „Entwicklung“
+
+#### Scenario: Trainer
+- **WHEN** ein Trainer mit dem Block nur im eigenen Kader Mein Team öffnet
+- **THEN** gibt es keinen Abschnitt „Weitere Mannschaften“

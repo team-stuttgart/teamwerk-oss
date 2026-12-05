@@ -3,7 +3,6 @@ package development
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"strconv"
@@ -12,39 +11,30 @@ import (
 	"github.com/UlrichFrank/teamwerk-oss/internal/httpx"
 )
 
-// Positions ist die feste Liste der Handball-Positionen; die erste gewählte
-// ist die Hauptposition.
-var Positions = []string{"Tor", "Linksaußen", "Rechtsaußen", "Rückraum links", "Rückraum Mitte", "Rückraum rechts", "Kreis", "Universal"}
-
-var throwingHands = map[string]bool{"": true, "rechts": true, "links": true, "beidseitig": true}
-
-// Profile ist das trainerinterne Entwicklungsprofil eines Spielers.
+// Profile ist das trainerinterne Entwicklungsprofil eines Spielers. Positionen
+// und Wurfhand stehen nicht darin, sondern im Sportprofil des Mitglieds
+// (members.positions/throwing_hand, PUT /api/members/{id}/sport-profile —
+// Change spielerentwicklung-integriert).
 type Profile struct {
-	Positions        []string `json:"positions"`
-	ThrowingHand     string   `json:"throwing_hand"`
-	Strengths        string   `json:"strengths"`
-	DevelopmentAreas string   `json:"development_areas"`
-	CurrentGoal      string   `json:"current_goal"`
-	UpdatedByName    *string  `json:"updated_by_name"`
-	UpdatedAt        *string  `json:"updated_at"`
+	Strengths        string  `json:"strengths"`
+	DevelopmentAreas string  `json:"development_areas"`
+	CurrentGoal      string  `json:"current_goal"`
+	UpdatedByName    *string `json:"updated_by_name"`
+	UpdatedAt        *string `json:"updated_at"`
 }
 
 func (h *Handler) loadProfile(ctx context.Context, memberID int) (Profile, error) {
-	p := Profile{Positions: []string{}}
-	var positions string
+	p := Profile{}
 	var by, at sql.NullString
-	err := h.db.QueryRowContext(ctx, `SELECT positions, throwing_hand, strengths, development_areas, current_goal,
+	err := h.db.QueryRowContext(ctx, `SELECT strengths, development_areas, current_goal,
 		CASE WHEN updated_by IS NULL THEN NULL ELSE `+raterNameSQL("updated_by")+` END, updated_at
 		FROM player_development_profiles WHERE member_id = ?`, memberID).
-		Scan(&positions, &p.ThrowingHand, &p.Strengths, &p.DevelopmentAreas, &p.CurrentGoal, &by, &at)
+		Scan(&p.Strengths, &p.DevelopmentAreas, &p.CurrentGoal, &by, &at)
 	if errors.Is(err, sql.ErrNoRows) {
 		return p, nil
 	}
 	if err != nil {
 		return p, err
-	}
-	if err := json.Unmarshal([]byte(positions), &p.Positions); err != nil || p.Positions == nil {
-		p.Positions = []string{}
 	}
 	if by.Valid {
 		p.UpdatedByName = &by.String
@@ -252,7 +242,6 @@ func (h *Handler) GetMemberDevelopment(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{
 		"member":         map[string]any{"id": id, "name": name},
 		"profile":        profile,
-		"positions":      Positions,
 		"can_write":      a == accessWrite,
 		"raters":         raters,
 		"series":         series,
@@ -262,11 +251,13 @@ func (h *Handler) GetMemberDevelopment(w http.ResponseWriter, r *http.Request) {
 }
 
 type profileInput struct {
-	Positions        []string `json:"positions"`
-	ThrowingHand     string   `json:"throwing_hand"`
-	Strengths        string   `json:"strengths"`
-	DevelopmentAreas string   `json:"development_areas"`
-	CurrentGoal      string   `json:"current_goal"`
+	// Positions/ThrowingHand gehören zum Sportprofil; mitgeschickt → 400,
+	// damit ein alter Client nicht still Daten verliert.
+	Positions        *[]string `json:"positions"`
+	ThrowingHand     *string   `json:"throwing_hand"`
+	Strengths        string    `json:"strengths"`
+	DevelopmentAreas string    `json:"development_areas"`
+	CurrentGoal      string    `json:"current_goal"`
 }
 
 // PutProfile — PUT /api/members/{id}/development-profile. Tier:
@@ -296,39 +287,23 @@ func (h *Handler) PutProfile(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &in) {
 		return
 	}
-	valid := map[string]bool{}
-	for _, p := range Positions {
-		valid[p] = true
-	}
-	seen := map[string]bool{}
-	if len(in.Positions) > 3 {
+	if in.Positions != nil || in.ThrowingHand != nil {
 		validation(w, r)
 		return
-	}
-	positions := []string{}
-	for _, p := range in.Positions {
-		if !valid[p] || seen[p] {
-			validation(w, r)
-			return
-		}
-		seen[p] = true
-		positions = append(positions, p)
 	}
 	strengths, ok1 := cleanText(in.Strengths, maxText)
 	areas, ok2 := cleanText(in.DevelopmentAreas, maxText)
 	goal, ok3 := cleanText(in.CurrentGoal, maxText)
-	if !ok1 || !ok2 || !ok3 || !throwingHands[in.ThrowingHand] {
+	if !ok1 || !ok2 || !ok3 {
 		validation(w, r)
 		return
 	}
-	posJSON, _ := json.Marshal(positions)
 	if _, err := h.db.ExecContext(ctx, `INSERT INTO player_development_profiles
-		(member_id, positions, throwing_hand, strengths, development_areas, current_goal, updated_by, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-		ON CONFLICT (member_id) DO UPDATE SET positions = excluded.positions, throwing_hand = excluded.throwing_hand,
-			strengths = excluded.strengths, development_areas = excluded.development_areas,
+		(member_id, strengths, development_areas, current_goal, updated_by, updated_at)
+		VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+		ON CONFLICT (member_id) DO UPDATE SET strengths = excluded.strengths, development_areas = excluded.development_areas,
 			current_goal = excluded.current_goal, updated_by = excluded.updated_by, updated_at = CURRENT_TIMESTAMP`,
-		id, string(posJSON), in.ThrowingHand, strengths, areas, goal, claims.UserID); err != nil {
+		id, strengths, areas, goal, claims.UserID); err != nil {
 		internal(w, r, err)
 		return
 	}

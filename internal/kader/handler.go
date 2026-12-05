@@ -144,14 +144,17 @@ type kaderRow struct {
 }
 
 type memberRow struct {
-	ID           int     `json:"id"`
-	Name         string  `json:"name"`
-	UserID       *int    `json:"user_id,omitempty"`
-	BirthYear    int     `json:"birth_year"`
-	Gender       string  `json:"gender"`
-	Positions    *string `json:"positions"`
-	Status       string  `json:"status"`
-	JerseyNumber *int    `json:"jersey_number,omitempty"`
+	ID        int    `json:"id"`
+	Name      string `json:"name"`
+	UserID    *int   `json:"user_id,omitempty"`
+	BirthYear int    `json:"birth_year"`
+	Gender    string `json:"gender"`
+	// Sportprofil des Mitglieds (members.positions, JSON-Array, erste =
+	// Hauptposition) und Wurfhand — Change spielerentwicklung-integriert.
+	Positions    json.RawMessage `json:"positions"`
+	ThrowingHand string          `json:"throwing_hand"`
+	Status       string          `json:"status"`
+	JerseyNumber *int            `json:"jersey_number,omitempty"`
 }
 
 type trainerRow struct {
@@ -1202,7 +1205,7 @@ func (h *Handler) loadMembers(ctx context.Context, kaderID int) ([]memberRow, er
 		        m.user_id,
 		        COALESCE(CAST(strftime('%Y', m.date_of_birth) AS INTEGER), 0),
 		        m.gender,
-		        m.position,
+		        m.positions, m.throwing_hand,
 		        m.status,
 		        m.jersey_number
 		 FROM kader_members km
@@ -1218,7 +1221,9 @@ func (h *Handler) loadMembers(ctx context.Context, kaderID int) ([]memberRow, er
 	for rows.Next() {
 		var m memberRow
 		var userID, jerseyNumber sql.NullInt64
-		rows.Scan(&m.ID, &m.Name, &userID, &m.BirthYear, &m.Gender, &m.Positions, &m.Status, &jerseyNumber)
+		var positions string
+		rows.Scan(&m.ID, &m.Name, &userID, &m.BirthYear, &m.Gender, &positions, &m.ThrowingHand, &m.Status, &jerseyNumber)
+		m.Positions = positionsRaw(positions)
 		if userID.Valid {
 			n := int(userID.Int64)
 			m.UserID = &n
@@ -1239,7 +1244,7 @@ func (h *Handler) loadExtendedMembers(ctx context.Context, kaderID int) ([]membe
 		        m.user_id,
 		        COALESCE(CAST(strftime('%Y', m.date_of_birth) AS INTEGER), 0),
 		        m.gender,
-		        m.position,
+		        m.positions, m.throwing_hand,
 		        m.status,
 		        m.jersey_number
 		 FROM kader_extended_members kem
@@ -1255,7 +1260,9 @@ func (h *Handler) loadExtendedMembers(ctx context.Context, kaderID int) ([]membe
 	for rows.Next() {
 		var m memberRow
 		var userID, jerseyNumber sql.NullInt64
-		rows.Scan(&m.ID, &m.Name, &userID, &m.BirthYear, &m.Gender, &m.Positions, &m.Status, &jerseyNumber)
+		var positions string
+		rows.Scan(&m.ID, &m.Name, &userID, &m.BirthYear, &m.Gender, &positions, &m.ThrowingHand, &m.Status, &jerseyNumber)
+		m.Positions = positionsRaw(positions)
 		if userID.Valid {
 			n := int(userID.Int64)
 			m.UserID = &n
@@ -1315,4 +1322,13 @@ func (h *Handler) ExtendedMemberSuggestions(w http.ResponseWriter, r *http.Reque
 	}
 
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"suggestions": result})
+}
+
+// positionsRaw gibt members.positions unverändert als JSON weiter; ein leerer
+// oder ungültiger Wert wird zur leeren Liste.
+func positionsRaw(s string) json.RawMessage {
+	if !json.Valid([]byte(s)) || s == "" {
+		return json.RawMessage("[]")
+	}
+	return json.RawMessage(s)
 }

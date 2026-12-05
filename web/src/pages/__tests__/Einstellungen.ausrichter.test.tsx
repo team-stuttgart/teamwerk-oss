@@ -1,8 +1,8 @@
 /**
- * Einstellungen-Tab „Heimspieltage": vormals „Bewirtung", jetzt zwei Kacheln
- * — „Bewirtung" (unverändert, siehe AdminSettingsPage.bewirtung.test.tsx) und
- * „Ausrichter" (neu, diese Datei). Deckt außerdem den alten Query-Parameter-
- * Alias `?tab=bewirtung` ab, der weiterhin auf dem umbenannten Tab landen muss.
+ * Einstellungen → Dienste, Reiter „Heimspieltage": zwei Kacheln — „Bewirtung"
+ * (siehe Einstellungen.bewirtung.test.tsx) und „Ausrichter" (diese Datei). Der
+ * alte Parameter `?tab=bewirtung` leitet über LEGACY_SETTINGS_TABS um
+ * (EinstellungenPage.test.tsx).
  *
  * Quelle: openspec/changes/heimspieltag-ausrichter/specs/bewirtungsrotation/spec.md
  * — Requirement "Einstellungen-UI Tab „Bewirtung"" (MODIFIED),
@@ -13,7 +13,7 @@
  */
 import { describe, test, expect, vi } from 'vitest'
 import { screen, fireEvent, waitFor, within } from '@testing-library/react'
-import AdminSettingsPage from '../AdminSettingsPage'
+import HeimspieltageSection from '../../components/settings/HeimspieltageSection'
 import { renderAsPersona, flushAsync } from '../../test/renderAsPersona'
 import { getApiMock } from '../../test/apiMock'
 
@@ -31,10 +31,10 @@ const AUSRICHTER = [
  * `onAny()`-Catch-all registriert wird — axios-mock-adapter matched Handler
  * in Registrierungsreihenfolge, ein später hinzugefügter `onPut`/`onGet`
  * würde vom bereits registrierten Catch-all maskiert (Vorbild
- * AdminSettingsPage.bewirtung.test.tsx).
+ * Einstellungen.bewirtung.test.tsx).
  */
-function renderHeimspieltage(route = '/einstellungen?tab=heimspieltage', configure?: (mock: ReturnType<typeof getApiMock>) => void) {
-  renderAsPersona(<AdminSettingsPage />, 'vorstand', { route })
+function renderHeimspieltage(route = '/einstellungen/dienste?tab=heimspieltage', configure?: (mock: ReturnType<typeof getApiMock>) => void) {
+  renderAsPersona(<HeimspieltageSection />, 'vorstand', { route })
   const mock = getApiMock()
   mock.reset()
   mock.onGet('/club').reply(200, {})
@@ -62,7 +62,7 @@ function ausrichterRow(name: string): HTMLElement {
   return row
 }
 
-describe('AdminSettingsPage — Heimspieltage-Tab', () => {
+describe('Einstellungen — Heimspieltage-Tab', () => {
   test('rendert beide Kacheln (Bewirtung + Ausrichter)', async () => {
     renderHeimspieltage()
     await flushAsync()
@@ -82,17 +82,6 @@ describe('AdminSettingsPage — Heimspieltage-Tab', () => {
 
     expect(screen.getByText(/Dienst-Generierung bei/)).toBeTruthy()
     expect(screen.getByText('Heimspielen')).toBeTruthy()
-  })
-
-  test('alter Query-Parameter ?tab=bewirtung landet auf dem umbenannten Tab', async () => {
-    renderHeimspieltage('/einstellungen?tab=bewirtung')
-    await flushAsync()
-
-    // Der Tab-Button trägt jetzt das neue Label — der alte Parameterwert
-    // wurde intern auf 'heimspieltage' aufgelöst.
-    const tabButton = screen.getByRole('button', { name: 'Heimspieltage' })
-    expect(tabButton.className).toContain('border-brand-accent')
-    expect(screen.getByRole('heading', { name: 'Ausrichter' })).toBeTruthy()
   })
 
   test('Ausrichter anlegen sendet POST /ausrichter mit dem Namen', async () => {

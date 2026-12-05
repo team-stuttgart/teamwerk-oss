@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
@@ -424,13 +425,30 @@ func TestDevProfile_Save(t *testing.T) {
 	e := newEnv(t)
 	path := fmt.Sprintf("/api/members/%d/development-profile", e.p1)
 	e.want(http.MethodPut, path, e.tokA, map[string]any{
-		"positions": []string{"Rückraum Mitte", "Kreis"}, "throwing_hand": "links",
 		"strengths": "Übersicht", "development_areas": "Abwehr", "current_goal": "Sperren",
 	}, http.StatusNoContent)
 	p := e.want(http.MethodGet, fmt.Sprintf("/api/members/%d/development", e.p1), e.reader, nil, http.StatusOK)["profile"].(map[string]any)
-	pos := p["positions"].([]any)
-	if len(pos) != 2 || pos[0] != "Rückraum Mitte" || p["throwing_hand"] != "links" || p["current_goal"] != "Sperren" || p["updated_by_name"] == nil {
+	if p["current_goal"] != "Sperren" || p["strengths"] != "Übersicht" || p["updated_by_name"] == nil {
 		t.Errorf("Profil: %v", p)
+	}
+}
+
+// TestMemberDevelopment_ProfilOhnePositionen: Positionen und Wurfhand stehen
+// nicht mehr im Entwicklungsprofil, sondern im Sportprofil des Mitglieds
+// (Change spielerentwicklung-integriert); die Antwort trägt weder Profilfelder
+// noch den alten Katalog.
+func TestMemberDevelopment_ProfilOhnePositionen(t *testing.T) {
+	e := newEnv(t)
+	out := e.want(http.MethodGet, fmt.Sprintf("/api/members/%d/development", e.p1), e.tokA, nil, http.StatusOK)
+	p := out["profile"].(map[string]any)
+	if _, ok := p["positions"]; ok {
+		t.Errorf("profile.positions noch vorhanden: %v", p)
+	}
+	if _, ok := p["throwing_hand"]; ok {
+		t.Errorf("profile.throwing_hand noch vorhanden: %v", p)
+	}
+	if _, ok := out["positions"]; ok {
+		t.Error("Katalog positions noch in der Antwort")
 	}
 }
 
@@ -438,10 +456,11 @@ func TestDevProfile_Fehler(t *testing.T) {
 	e := newEnv(t)
 	path := fmt.Sprintf("/api/members/%d/development-profile", e.p1)
 	for _, body := range []map[string]any{
+		// Positionen und Wurfhand laufen über das Sportprofil.
 		{"positions": []string{"Mittelfeld"}},
-		{"positions": []string{"Kreis", "Kreis"}},
-		{"positions": []string{"Tor", "Kreis", "Linksaußen", "Rechtsaußen"}},
-		{"throwing_hand": "beide"},
+		{"positions": []string{"Kreisläufer"}},
+		{"throwing_hand": "links"},
+		{"current_goal": strings.Repeat("x", 2001)},
 	} {
 		e.want(http.MethodPut, path, e.tokA, body, http.StatusBadRequest)
 	}

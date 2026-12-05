@@ -12,8 +12,10 @@ import (
 // „Spielerentwicklung“ (Change spielerentwicklung-integration). Nur Runden
 // in Kadern, in denen der Nutzer spielerentwicklung: write hat.
 type DevelopmentRound struct {
-	RoundID     int    `json:"roundId"`
-	KaderID     int    `json:"kaderId"`
+	RoundID int `json:"roundId"`
+	KaderID int `json:"kaderId"`
+	// TeamID: Ziel des Links Mein Team › Entwicklung (spielerentwicklung-integriert).
+	TeamID      int    `json:"teamId"`
 	KaderName   string `json:"kaderName"`
 	Title       string `json:"title"`
 	HeldOn      string `json:"heldOn"`
@@ -29,7 +31,7 @@ func (h *Handler) queryDevelopmentRounds(ctx context.Context, claims *auth.Claim
 		return out
 	}
 	rows, err := h.db.QueryContext(ctx, `
-		SELECT r.id, r.kader_id, COALESCE(k.name, k.age_class || ' ' ||
+		SELECT r.id, r.kader_id, COALESCE(k.team_id, 0), COALESCE(k.name, k.age_class || ' ' ||
 			CASE k.gender WHEN 'm' THEN 'männlich' WHEN 'f' THEN 'weiblich' ELSE 'gemischt' END), r.title, r.held_on,
 			(SELECT COUNT(DISTINCT a.member_id) FROM development_assessments a
 			  WHERE a.round_id = r.id AND a.rater_user_id = ?
@@ -49,7 +51,7 @@ func (h *Handler) queryDevelopmentRounds(ctx context.Context, claims *auth.Claim
 	defer rows.Close()
 	for rows.Next() {
 		var d DevelopmentRound
-		if err := rows.Scan(&d.RoundID, &d.KaderID, &d.KaderName, &d.Title, &d.HeldOn, &d.OwnAssessed, &d.Players); err != nil {
+		if err := rows.Scan(&d.RoundID, &d.KaderID, &d.TeamID, &d.KaderName, &d.Title, &d.HeldOn, &d.OwnAssessed, &d.Players); err != nil {
 			slog.Error("dashboard: Spielerentwicklung", "err", err)
 			return out
 		}

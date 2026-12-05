@@ -18,7 +18,7 @@ const baseMember: Member = {
   last_name: 'Musterschmidt',
   date_of_birth: '',
   pass_number: '',
-  position: '',
+  positions: [],
   status: 'aktiv',
   cross_team_visible: false,
   dsgvo_verarbeitung: true,

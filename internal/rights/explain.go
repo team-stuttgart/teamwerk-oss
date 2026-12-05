@@ -27,6 +27,7 @@ var explanations = map[Block]Explanation{
 		Write: []string{
 			"Mitglieder anlegen, bearbeiten, Status setzen und löschen",
 			"Mitglieder importieren",
+			"„Einstellungen“ → Mitglieder: Begrüßungsmail",
 			"Mitglied mit einem Nutzerkonto verknüpfen, Kinder-Konto anlegen, Willkommensmail senden",
 			"Familien zuordnen und Mitgliedsfotos hochladen",
 			"Änderungsanträge zu Mitgliedsdaten annehmen oder ablehnen",
@@ -45,12 +46,12 @@ var explanations = map[Block]Explanation{
 		Description: "Bankdaten, SEPA und Beiträge.",
 		Read: []string{
 			"Bankdaten und SEPA-Mandat auf der Mitglied-Detailseite einsehen (mit Tresor-Schlüssel)",
-			"Menüs „Beitragslauf“, „Tresor“ und „Einstellungen“ sehen",
+			"Menü „Beitragslauf“ und „Einstellungen“ → Finanzen sehen",
 		},
 		Write: []string{
 			"Bankdaten und SEPA-Mandate von Mitgliedern pflegen",
-			"„Einstellungen“ → Verein und Beiträge: SEPA-Stammdaten und Beitragssätze",
-			"Tresor einrichten und entsperren",
+			"„Einstellungen“ → Finanzen: Vereins- und SEPA-Stammdaten, Beitragssätze",
+			"„Einstellungen“ → Finanzen → Tresor einrichten und entsperren",
 			"Beitragslauf ausführen und SEPA-Datei erzeugen",
 		},
 	},
@@ -60,7 +61,7 @@ var explanations = map[Block]Explanation{
 		Write: []string{
 			"Saisons anlegen, ändern und aktivieren",
 			"Teams, Stammvereine, Altersklassen-Regeln und Trainingsgruppen-Kategorien pflegen",
-			"Menü „Veranstaltungsorte“",
+			"„Einstellungen“ → Verein: Saisons, Altersklassen, Stammvereine, Veranstaltungsorte und Datenschutzerklärung",
 		},
 	},
 	Spielbetrieb: {
@@ -130,7 +131,7 @@ var explanations = map[Block]Explanation{
 	DiensteVerwaltung: {
 		Description: "Regeln und Vorlagen für Dienste.",
 		Write: []string{
-			"Menüs „Diensttypen“ und „Dienstplan-Vorlagen“",
+			"„Einstellungen“ → Dienste: Diensttypen, Dienstplan-Vorlagen und Dienst-Motivation",
 			"Dienst-Soll je Saison festlegen",
 			"Bewirtung und Heimspieltag-Ausrichter pflegen",
 			"Diensteinträge anderer Personen löschen",
@@ -195,13 +196,13 @@ var explanations = map[Block]Explanation{
 	Spielerentwicklung: {
 		Description: "Einschätzungen der Spieler in Bewertungsrunden und ihr trainerinternes Entwicklungsprofil.",
 		Read: []string{
-			"„Spielerentwicklung“ → Bewertungsrunden, die Bewertungen aller Bewertenden und Durchschnitte",
+			"„Mein Team“ → Entwicklung: Bewertungsrunden, die Bewertungen aller Bewertenden und Durchschnitte (vereinsweit auch „Weitere Mannschaften“)",
 			"Entwicklungsverlauf, Beobachtungen und Entwicklungsprofil eines Spielers",
 		},
 		Write: []string{
 			"Bewertungsrunden anlegen, abschließen, wieder öffnen und löschen",
 			"Spieler selbst bewerten und das Entwicklungsprofil pflegen",
-			"Vereinsweit: das Kompetenzprofil (bewertete Kompetenzen) pflegen",
+			"Vereinsweit: „Einstellungen“ → Spielerentwicklung, das Kompetenzprofil (bewertete Kompetenzen) pflegen",
 		},
 		Team: "Gilt nur für die Spieler der zugeordneten Mannschaften; das Kompetenzprofil pflegt nur, wer den Block vereinsweit trägt.",
 	},

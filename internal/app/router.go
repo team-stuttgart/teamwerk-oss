@@ -548,6 +548,14 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 			})
 		}
 
+		// Sportprofil (Positionen, Wurfhand) am Mitglied — Change
+		// spielerentwicklung-integriert. Katalog für alle; Lesen und Pflegen im
+		// Authenticated-Tier, weil der Handler am Objekt prüft (mitglieder: write
+		// oder kader: write im Kader der aktiven Saison; fremd 404, sonst 403).
+		r.Get("/api/members/positions", h.Members.ListPositions)
+		r.Get("/api/members/{id}/sport-profile", h.Members.GetSportProfile)
+		r.Put("/api/members/{id}/sport-profile", h.Members.PutSportProfile)
+
 		// Kinderschutz-Nachweise (Change kinderschutz-nachweise). Eigener Stand
 		// für alle; der Verlauf einer Person liegt hier, weil der Handler ohne
 		// kinderschutz: read mit 404 statt 403 antwortet.

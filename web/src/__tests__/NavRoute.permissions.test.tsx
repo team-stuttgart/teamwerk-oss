@@ -32,13 +32,15 @@ const STAFF = [...TRAINER_LIKE, 'vorstand', 'vorstand_elternteil']
 
 const GATED_ROUTES: GatedRoute[] = [
   { route: '/mitglieder', allowedIds: KASSIERER_LIKE },
-  { route: '/einstellungen', allowedIds: KASSIERER_LIKE },
+  // Übersicht mit irgendeinem Bereich; sportliche Leitung über Spielerentwicklung.
+  { route: '/einstellungen', allowedIds: [...KASSIERER_LIKE, 'sportliche_leitung', 'sportliche_leitung_elternteil'] },
+  { route: '/einstellungen/finanzen', allowedIds: KASSIERER_LIKE },
+  { route: '/einstellungen/verein', allowedIds: VORSTAND },
+  { route: '/einstellungen/mitglieder', allowedIds: VORSTAND },
+  { route: '/einstellungen/dienste', allowedIds: VORSTAND },
+  { route: '/einstellungen/spielerentwicklung', allowedIds: ['admin', 'sportliche_leitung', 'sportliche_leitung_elternteil'] },
   { route: '/beitragslauf', allowedIds: KASSIERER_LIKE },
-  { route: '/tresor', allowedIds: KASSIERER_LIKE },
   { route: '/nutzer', allowedIds: VORSTAND },
-  { route: '/diensttypen', allowedIds: VORSTAND },
-  { route: '/dienstplan-vorlagen', allowedIds: VORSTAND },
-  { route: '/veranstaltungsorte', allowedIds: VORSTAND },
   { route: '/kader', allowedIds: STAFF },
   { route: '/uebungsgruppen', allowedIds: STAFF },
   { route: '/anwesenheit', allowedIds: STAFF },
@@ -47,9 +49,9 @@ const GATED_ROUTES: GatedRoute[] = [
   { route: '/profil/trainingstagebuch', allowedIds: ['spieler'] },
   { route: '/spielberichte/pruefen', allowedIds: [...VORSTAND, 'medien'] },
   // Pflegerecht Vereinsfunktionen: admin und die Funktion vorstand (E6).
-  { route: '/vereinsfunktionen', allowedIds: VORSTAND },
-  { route: '/wartung', allowedIds: ['admin'] },
-  { route: '/protokoll', allowedIds: ['admin'] },
+  { route: '/einstellungen/funktionen', allowedIds: VORSTAND },
+  { route: '/system/wartung', allowedIds: ['admin'] },
+  { route: '/system/protokoll', allowedIds: ['admin'] },
 ]
 
 describe('NavRoute — Permission-Matrix', () => {

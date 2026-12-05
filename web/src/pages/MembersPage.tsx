@@ -17,10 +17,11 @@ import { BTN_PRIMARY, BTN_SECONDARY, CARD, HEADER_CTRL_ICON, HEADER_FIELD, HEADE
 import PersonChip from '../components/PersonChip'
 import { MENU_ITEM, MODAL_TITLE, OVERLINE, PAGE_TITLE } from '../lib/typography'
 import { useClubFunctions } from '../hooks/useClubFunctions'
+import { formatPositions } from '../lib/sportProfile'
 
 interface Member {
   id: number; first_name: string; last_name: string
-  status: string; pass_number?: string; position?: string; gender?: string; club_functions?: string[]
+  status: string; pass_number?: string; positions?: string[]; gender?: string; club_functions?: string[]
   has_pending_profil_draft?: boolean
   has_pending_bank_draft?: boolean
   member_number_conflict?: string
@@ -566,7 +567,7 @@ export default function MembersPage() {
                     {STATUS_LABEL[m.status] ?? m.status}
                   </span>
                 </td>
-                <td className="hidden md:table-cell px-4 py-3 text-brand-text-muted">{m.position || '–'}</td>
+                <td className="hidden md:table-cell px-4 py-3 text-brand-text-muted">{formatPositions(m.positions) || '–'}</td>
                 <td className="hidden lg:table-cell px-4 py-3 text-brand-text-muted">{clubFunctions.isPlayer(m.club_functions) ? genderLabel(m.gender) : '–'}</td>
                 <td className="hidden xl:table-cell px-4 py-3 text-brand-text-muted">{m.pass_number || '–'}</td>
                 {m.can?.delete && (

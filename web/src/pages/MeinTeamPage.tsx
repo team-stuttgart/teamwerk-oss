@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ChevronDown, ChevronRight, FileUser, Plus, Trash2, X } from 'lucide-react'
@@ -7,7 +7,7 @@ import PersonChip from '../components/PersonChip'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import { useAuth } from '../contexts/AuthContext'
 import { BTN_PRIMARY, BTN_SECONDARY, BTN_SMALL, CARD, INPUT, MODAL } from '../lib/buttonStyles'
-import { MODAL_TITLE, SECTION_TITLE } from '../lib/typography'
+import { MODAL_TITLE, OVERLINE, SECTION_TITLE } from '../lib/typography'
 import { PageHeader } from '../components/ui'
 import { useUiVariant } from '../lib/uiVariant'
 import TeamDevelopmentTab from '../components/development/TeamDevelopmentTab'
@@ -106,6 +106,10 @@ interface RosterSectionProps {
   /** Kader der Spielerentwicklung, wenn der Nutzer dort lesen darf: Reiter
    *  „Entwicklung“ und Links auf die Spielerakte. */
   devKaderId?: number
+  /** Deep-Link (`?tab=entwicklung&runde=<id>`): Start-Reiter und geöffnete Runde. */
+  focusTab?: RosterTab
+  roundId?: number
+  onRound: (id: number | null) => void
 }
 
 /** Link auf die Spielerakte neben dem Namen (nur für den Stab). */
@@ -118,9 +122,11 @@ function AkteLink({ memberId, name }: { memberId: number; name: string }) {
   )
 }
 
-function RosterSection({ roster, teamId, penalties, penaltyHidden, penaltyUnit, cashbook, cashbookHidden, reloadRoster, reloadPenalties, reloadCashbook, bump, devKaderId }: RosterSectionProps) {
+function RosterSection({ roster, teamId, penalties, penaltyHidden, penaltyUnit, cashbook, cashbookHidden, reloadRoster, reloadPenalties, reloadCashbook, bump, devKaderId, focusTab, roundId, onRound }: RosterSectionProps) {
   const { user } = useAuth()
-  const [activeTab, setActiveTab] = useState<RosterTab>('team')
+  // Ohne eigene Wahl gilt der Deep-Link-Reiter, sobald die Kaderliste da ist.
+  const [chosenTab, setActiveTab] = useState<RosterTab | null>(null)
+  const activeTab: RosterTab = chosenTab ?? (focusTab === 'entwicklung' && devKaderId ? 'entwicklung' : 'team')
 
   const allPlayers = [...roster.players, ...roster.extended_players]
 
@@ -398,7 +404,7 @@ function RosterSection({ roster, teamId, penalties, penaltyHidden, penaltyUnit, 
         </>
       )}
 
-      {activeTab === 'entwicklung' && devKaderId && <TeamDevelopmentTab kaderId={devKaderId} />}
+      {activeTab === 'entwicklung' && devKaderId && <TeamDevelopmentTab kaderId={devKaderId} roundId={roundId} onRound={onRound} />}
 
       {activeTab === 'trainer' && (
         roster.trainers.length === 0 ? (
@@ -865,25 +871,42 @@ function RosterSection({ roster, teamId, penalties, penaltyHidden, penaltyUnit, 
 }
 
 export default function MeinTeamPage() {
-  const [searchParams] = useSearchParams()
-  const focusTeamId = searchParams.get('team') ? Number(searchParams.get('team')) : null
+  const [searchParams, setSearchParams] = useSearchParams()
+  const focusTab = searchParams.get('tab') === 'entwicklung' || searchParams.get('kader') ? 'entwicklung' as const : undefined
+  const roundParam = Number(searchParams.get('runde')) || 0
 
   const [myTeams, setMyTeams] = useState<MyTeam[]>([])
   const matchday = useUiVariant() === 'matchday'
   const { capabilities } = useAuth()
   const canDev = capabilities.includes('player_development_read')
-  // Mannschaft → Kader der Spielerentwicklung (aktive Saison), nur mit Recht.
-  const [devKader, setDevKader] = useState<Record<number, number>>({})
+  // Vereinsweites spielerentwicklung: read → „Weitere Mannschaften“ (nur Entwicklung).
+  const canDevOverview = capabilities.includes('player_development_overview')
+  // Kader der Spielerentwicklung (aktive Saison), nur mit Recht. Übungsgruppen
+  // (ohne team_id) erscheinen nicht.
+  const [devItems, setDevItems] = useState<DevKader[]>([])
   useEffect(() => {
     if (!canDev) return
     api.get<{ items: DevKader[] }>('/player-development/kader')
-      .then(res => {
-        const map: Record<number, number> = {}
-        for (const k of res.data.items) if (k.team_id != null) map[k.team_id] = k.id
-        setDevKader(map)
-      })
+      .then(res => setDevItems(res.data.items.filter(k => k.team_id != null)))
       .catch(() => { /* ohne Kaderliste kein Reiter */ })
   }, [canDev])
+  const devKader = useMemo(() => {
+    const map: Record<number, number> = {}
+    for (const k of devItems) map[k.team_id!] = k.id
+    return map
+  }, [devItems])
+  // Alter Link /spielerentwicklung?kader=<id>&runde=<id> kommt als ?kader= an.
+  const kaderParam = Number(searchParams.get('kader')) || 0
+  const focusTeamId = searchParams.get('team')
+    ? Number(searchParams.get('team'))
+    : (devItems.find(k => k.id === kaderParam)?.team_id ?? null)
+  const openRound = (teamId: number) => (id: number | null) => {
+    const p = new URLSearchParams()
+    p.set('team', String(teamId))
+    p.set('tab', 'entwicklung')
+    if (id) p.set('runde', String(id))
+    setSearchParams(p, { replace: true })
+  }
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -1026,6 +1049,16 @@ export default function MeinTeamPage() {
     }
   })
 
+  // Mannschaften außerhalb der eigenen, die vereinsweit lesbar sind.
+  const otherDev = canDevOverview && !loading
+    ? devItems.filter(k => !myTeams.some(t => t.id === k.team_id))
+    : []
+  const focusOther = focusTeamId != null && otherDev.some(k => k.team_id === focusTeamId)
+  useEffect(() => {
+    // Deep-Link auf eine weitere Mannschaft klappt deren Karte auf.
+    if (focusOther && focusTeamId != null) setExpanded(prev => prev.has(focusTeamId) ? prev : new Set(prev).add(focusTeamId))
+  }, [focusOther, focusTeamId])
+
   if (loading) {
     return (
       <div className="max-w-3xl mx-auto space-y-3">
@@ -1049,7 +1082,7 @@ export default function MeinTeamPage() {
 
       <div className={`max-w-3xl ${matchday ? '' : 'mx-auto'}`}>
       {myTeams.length === 0 ? (
-        <p className="text-sm text-brand-text-muted">Kein Team zugeordnet.</p>
+        otherDev.length === 0 && <p className="text-sm text-brand-text-muted">Kein Team zugeordnet.</p>
       ) : (
         <div className="space-y-4">
           {myTeams.map(team => {
@@ -1087,6 +1120,9 @@ export default function MeinTeamPage() {
                         reloadCashbook={() => loadCashbook(team.id)}
                         bump={liveBump}
                         devKaderId={devKader[team.id]}
+                        focusTab={team.id === focusTeamId ? focusTab : undefined}
+                        roundId={team.id === focusTeamId ? roundParam : 0}
+                        onRound={openRound(team.id)}
                       />
                     ) : (
                       <div className="h-20 bg-brand-border-subtle rounded-lg animate-pulse" />
@@ -1097,6 +1133,42 @@ export default function MeinTeamPage() {
             )
           })}
         </div>
+      )}
+      {otherDev.length > 0 && (
+        <section className="mt-8" aria-label="Weitere Mannschaften">
+          <h2 className={`${OVERLINE} mb-2`}>Weitere Mannschaften</h2>
+          <div className="space-y-4">
+            {otherDev.map(k => {
+              const teamId = k.team_id!
+              const isOpen = expanded.has(teamId)
+              return (
+                <div key={k.id} className={`${CARD} overflow-hidden ui-team-card`}>
+                  <button
+                    onClick={() => toggleTeam(teamId)}
+                    aria-expanded={isOpen}
+                    className="w-full flex items-center justify-between px-5 py-4 hover:bg-brand-border-subtle transition-colors min-h-[44px] ui-team-toggle"
+                  >
+                    <h3 className={`${SECTION_TITLE} text-left`}>{k.name}</h3>
+                    {isOpen
+                      ? <ChevronDown className="w-5 h-5 text-brand-text-muted shrink-0" />
+                      : <ChevronRight className="w-5 h-5 text-brand-text-muted shrink-0" />
+                    }
+                  </button>
+                  {isOpen && (
+                    <div className="px-5 py-4 border-t border-brand-border-subtle">
+                      <div className={`${OVERLINE} mb-3`}>Entwicklung</div>
+                      <TeamDevelopmentTab
+                        kaderId={k.id}
+                        roundId={teamId === focusTeamId ? roundParam : 0}
+                        onRound={openRound(teamId)}
+                      />
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </section>
       )}
       </div>
     </div>

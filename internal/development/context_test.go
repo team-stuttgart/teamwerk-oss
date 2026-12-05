@@ -101,7 +101,7 @@ func TestRoundsList_TrendUndZiel(t *testing.T) {
 	e.roundOn("2026-09-01", 5, true)
 	e.roundOn("2026-10-01", 8, false)
 	e.want(http.MethodPut, fmt.Sprintf("/api/members/%d/development-profile", e.p1), e.tokA,
-		map[string]any{"positions": []string{"Kreis"}, "throwing_hand": "rechts", "current_goal": "Sperren"}, http.StatusNoContent)
+		map[string]any{"current_goal": "Sperren"}, http.StatusNoContent)
 
 	out := e.want(http.MethodGet, fmt.Sprintf("/api/kader/%d/development-rounds", e.kaderA), e.tokA, nil, http.StatusOK)
 	for _, it := range out["players"].([]any) {
@@ -121,7 +121,7 @@ func TestGoals_TrainerSiehtZiele(t *testing.T) {
 	e := newEnv(t)
 	for _, m := range []int{e.p1, e.p2} {
 		e.want(http.MethodPut, fmt.Sprintf("/api/members/%d/development-profile", m), e.tokA,
-			map[string]any{"positions": []string{}, "throwing_hand": "rechts", "current_goal": fmt.Sprintf("Ziel %d", m)}, http.StatusNoContent)
+			map[string]any{"current_goal": fmt.Sprintf("Ziel %d", m)}, http.StatusNoContent)
 	}
 	ts := testutil.CreateTrainingSessionForKader(t, e.db, e.kaderA, e.season, "2026-10-05", "")
 	pu := testutil.CreateUser(t, e.db, "standard")

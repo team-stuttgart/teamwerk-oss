@@ -49,19 +49,19 @@
       "/spielberichte/pruefen",
       "/kader",
       "/uebungsgruppen",
-      "/spielerentwicklung",
       "/nutzer",
       "/mitglieder",
       "/kinderschutz",
-      "/diensttypen",
-      "/dienstplan-vorlagen",
-      "/veranstaltungsorte",
-      "/vereinsfunktionen",
       "/beitragslauf",
-      "/tresor",
       "/einstellungen",
-      "/wartung",
-      "/protokoll"
+      "/einstellungen/verein",
+      "/einstellungen/mitglieder",
+      "/einstellungen/funktionen",
+      "/einstellungen/dienste",
+      "/einstellungen/finanzen",
+      "/einstellungen/spielerentwicklung",
+      "/system/wartung",
+      "/system/protokoll"
     ]
   },
   "elternteil": {
@@ -103,8 +103,8 @@
       "/spielberichte",
       "/mitglieder",
       "/beitragslauf",
-      "/tresor",
-      "/einstellungen"
+      "/einstellungen",
+      "/einstellungen/finanzen"
     ]
   },
   "medien": {
@@ -178,7 +178,8 @@
       "/spielberichte",
       "/kader",
       "/uebungsgruppen",
-      "/spielerentwicklung"
+      "/einstellungen",
+      "/einstellungen/spielerentwicklung"
     ]
   },
   "sportliche_leitung_elternteil": {
@@ -212,7 +213,8 @@
       "/spielberichte",
       "/kader",
       "/uebungsgruppen",
-      "/spielerentwicklung"
+      "/einstellungen",
+      "/einstellungen/spielerentwicklung"
     ]
   },
   "trainer": {
@@ -243,8 +245,7 @@
       "/chat",
       "/spielberichte",
       "/kader",
-      "/uebungsgruppen",
-      "/spielerentwicklung"
+      "/uebungsgruppen"
     ]
   },
   "trainer_elternteil": {
@@ -275,8 +276,7 @@
       "/chat",
       "/spielberichte",
       "/kader",
-      "/uebungsgruppen",
-      "/spielerentwicklung"
+      "/uebungsgruppen"
     ]
   },
   "vorstand": {
@@ -325,13 +325,13 @@
       "/nutzer",
       "/mitglieder",
       "/kinderschutz",
-      "/diensttypen",
-      "/dienstplan-vorlagen",
-      "/veranstaltungsorte",
-      "/vereinsfunktionen",
       "/beitragslauf",
-      "/tresor",
-      "/einstellungen"
+      "/einstellungen",
+      "/einstellungen/verein",
+      "/einstellungen/mitglieder",
+      "/einstellungen/funktionen",
+      "/einstellungen/dienste",
+      "/einstellungen/finanzen"
     ]
   },
   "vorstand_beisitzer": {
@@ -398,13 +398,13 @@
       "/nutzer",
       "/mitglieder",
       "/kinderschutz",
-      "/diensttypen",
-      "/dienstplan-vorlagen",
-      "/veranstaltungsorte",
-      "/vereinsfunktionen",
       "/beitragslauf",
-      "/tresor",
-      "/einstellungen"
+      "/einstellungen",
+      "/einstellungen/verein",
+      "/einstellungen/mitglieder",
+      "/einstellungen/funktionen",
+      "/einstellungen/dienste",
+      "/einstellungen/finanzen"
     ]
   }
 }

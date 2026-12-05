@@ -469,7 +469,10 @@ function TemplateForm({ template, onChange, dutyTypes, teams, ausrichter }: {
   )
 }
 
-export default function AdminDutyTemplatesPage() {
+// `embedded`: eingebettet als Reiter einer Einstellungs-Seite (Change
+// menue-einstellungen-system) — dann trägt die Seite den Titel, hier stehen nur
+// die Aktionen, nicht klebend.
+export default function AdminDutyTemplatesPage({ embedded = false }: { embedded?: boolean } = {}) {
   const [templates, setTemplates] = useState<DutyTemplate[]>([])
   const [dutyTypes, setDutyTypes] = useState<DutyType[]>([])
   const [teams, setTeams] = useState<TeamForName[]>([])
@@ -630,10 +633,10 @@ export default function AdminDutyTemplatesPage() {
 
   return (
     <div>
-      <div className={`${PAGE_HEADER} mb-4`}>
+      <div className={`${embedded ? '' : PAGE_HEADER} mb-4`}>
         <div className="max-w-4xl">
-        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3">
-          <h1 className={PAGE_TITLE}>Dienstplan-Vorlagen</h1>
+        <div className={`flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 ${embedded ? 'sm:justify-end' : 'sm:justify-between'}`}>
+          {!embedded && <h1 className={PAGE_TITLE}>Dienstplan-Vorlagen</h1>}
           <button
             onClick={openCreateModal}
             className={`${HEADER_CTRL} ${HEADER_PRIMARY}`}

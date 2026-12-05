@@ -1,11 +1,11 @@
 /**
- * Kachel „Begrüßungsmail" im Tab „Verein" (Vorstand).
+ * Einstellungen → Mitglieder: Begrüßungsmail (Vorstand).
  *
  * Quelle: openspec/changes/opensource-2-entbranding/specs/instance-branding/spec.md
  */
 import { describe, test, expect, vi } from 'vitest'
 import { screen, fireEvent, waitFor } from '@testing-library/react'
-import AdminSettingsPage from '../AdminSettingsPage'
+import BegruessungsmailSection from '../../components/settings/BegruessungsmailSection'
 import { renderAsPersona, flushAsync } from '../../test/renderAsPersona'
 import { getApiMock } from '../../test/apiMock'
 
@@ -21,7 +21,7 @@ const settings = {
 }
 
 function renderVerein(persona: 'vorstand' | 'kassierer') {
-  renderAsPersona(<AdminSettingsPage />, persona, { route: '/einstellungen?tab=verein' })
+  renderAsPersona(<BegruessungsmailSection />, persona, { route: '/einstellungen/verein' })
   const mock = getApiMock()
   mock.reset()
   mock.onGet('/club').reply(200, {})
@@ -32,7 +32,7 @@ function renderVerein(persona: 'vorstand' | 'kassierer') {
   return mock
 }
 
-describe('AdminSettingsPage — Begrüßungsmail', () => {
+describe('Einstellungen — Begrüßungsmail', () => {
   test('Vorstand ändert und speichert Betreff und Text', async () => {
     const mock = renderVerein('vorstand')
     await flushAsync()
@@ -42,11 +42,5 @@ describe('AdminSettingsPage — Begrüßungsmail', () => {
     await waitFor(() => expect(mock.history.put.some(r => r.url === '/settings/welcome-mail')).toBe(true))
     const put = mock.history.put.find(r => r.url === '/settings/welcome-mail')!
     expect(JSON.parse(put.data)).toEqual({ subject: 'Willkommen, {{Vorname}}!', body: 'Hallo {{Vorname}}' })
-  })
-
-  test('Kassierer sieht die Kachel nicht', async () => {
-    renderVerein('kassierer')
-    await flushAsync()
-    expect(screen.queryByText('Begrüßungsmail')).not.toBeInTheDocument()
   })
 })

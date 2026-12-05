@@ -8,6 +8,8 @@ import LoginPage from './pages/LoginPage'
 import AppShell from './components/AppShell'
 import PasswordChangeModal from './components/profile/PasswordChangeModal'
 import DashboardPage from './pages/DashboardPage'
+import { LEGACY_ROUTES } from './lib/settingsAreas'
+import LegacyRedirect from './components/LegacyRedirect'
 
 // Seiten laden als eigene Chunks: der Kaltstart parst nur Anmeldung, Hülle
 // und Startseite statt aller Seiten (Haupt-Chunk vorher 1,6 MB), und ein
@@ -24,15 +26,13 @@ const ChildProfilePage = lazy(() => import('./pages/ChildProfilePage'))
 const DutyPage = lazy(() => import('./pages/DutyPage'))
 const DienstRanglistePage = lazy(() => import('./pages/DienstRanglistePage'))
 const DutyInstructionPage = lazy(() => import('./pages/DutyInstructionPage'))
-const AdminSettingsPage = lazy(() => import('./pages/AdminSettingsPage'))
+const EinstellungenPage = lazy(() => import('./pages/EinstellungenPage'))
+const EinstellungenBereichPage = lazy(() => import('./pages/EinstellungenBereichPage'))
 const BeitragslaufPage = lazy(() => import('./pages/admin/BeitragslaufPage'))
-const TresorPage = lazy(() => import('./pages/admin/TresorPage'))
 const WartungsmodusPage = lazy(() => import('./pages/admin/WartungsmodusPage'))
 const AuditLogPage = lazy(() => import('./pages/admin/AuditLogPage'))
 const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage'))
-const AdminDutyTypesPage = lazy(() => import('./pages/AdminDutyTypesPage'))
 const KalenderPage = lazy(() => import('./pages/KalenderPage'))
-const AdminDutyTemplatesPage = lazy(() => import('./pages/AdminDutyTemplatesPage'))
 const AdminKaderPage = lazy(() => import('./pages/AdminKaderPage'))
 const UebungsgruppenPage = lazy(() => import('./pages/UebungsgruppenPage'))
 const MitfahrgelegenheitenPage = lazy(() => import('./pages/MitfahrgelegenheitenPage'))
@@ -44,10 +44,8 @@ const TerminePage = lazy(() => import('./pages/TerminePage'))
 const TermineDetailPage = lazy(() => import('./pages/TermineDetailPage'))
 const ScoreboardPage = lazy(() => import('./pages/ScoreboardPage'))
 const MeinTeamPage = lazy(() => import('./pages/MeinTeamPage'))
-const AdminVenuesPage = lazy(() => import('./pages/AdminVenuesPage'))
 const ClubFunctionsPage = lazy(() => import('./pages/ClubFunctionsPage'))
 const KinderschutzPage = lazy(() => import('./pages/KinderschutzPage'))
-const SpielerentwicklungPage = lazy(() => import('./pages/SpielerentwicklungPage'))
 const SpielerAktePage = lazy(() => import('./pages/SpielerAktePage'))
 const ChatPage = lazy(() => import('./pages/ChatPage'))
 const MatchReportListPage = lazy(() => import('./pages/MatchReportListPage'))
@@ -93,6 +91,14 @@ export function NavRoute({ route, children }: { route: string; children: React.R
   return <>{children}</>
 }
 
+// CapRoute öffnet eine Seite, die keinen eigenen Menüeintrag hat, an einer
+// Capability aus GET /api/me (Spielerakte: player_development_read).
+export function CapRoute({ cap, children }: { cap: string; children: React.ReactNode }) {
+  const { user, loading, hasCapability, rightsLoaded } = useAuth()
+  if (loading || (user && rightsLoaded === false)) return <div className="flex items-center justify-center h-screen">Laden…</div>
+  if (!user || !hasCapability(cap)) return <Navigate to="/" replace />
+  return <>{children}</>
+}
 
 // Alte Detailseite der Spielerentwicklung → Reiter der Spielerakte.
 function AkteRedirect() {
@@ -150,13 +156,19 @@ export default function App() {
               } />
               <Route path="mitfahrgelegenheiten" element={<MitfahrgelegenheitenPage />} />
               <Route path="anfragen" element={<NavRoute route="/nutzer"><AdminUsersPage /></NavRoute>} />
-              <Route path="einstellungen" element={<NavRoute route="/einstellungen"><AdminSettingsPage /></NavRoute>} />
+              <Route path="einstellungen" element={<NavRoute route="/einstellungen"><EinstellungenPage /></NavRoute>} />
+              <Route path="einstellungen/verein" element={<NavRoute route="/einstellungen/verein"><EinstellungenBereichPage key="verein" area="verein" /></NavRoute>} />
+              <Route path="einstellungen/mitglieder" element={<NavRoute route="/einstellungen/mitglieder"><EinstellungenBereichPage key="mitglieder" area="mitglieder" /></NavRoute>} />
+              <Route path="einstellungen/funktionen" element={<NavRoute route="/einstellungen/funktionen"><ClubFunctionsPage /></NavRoute>} />
+              <Route path="einstellungen/dienste" element={<NavRoute route="/einstellungen/dienste"><EinstellungenBereichPage key="dienste" area="dienste" /></NavRoute>} />
+              <Route path="einstellungen/finanzen" element={<NavRoute route="/einstellungen/finanzen"><EinstellungenBereichPage key="finanzen" area="finanzen" /></NavRoute>} />
+              <Route path="einstellungen/spielerentwicklung" element={<NavRoute route="/einstellungen/spielerentwicklung"><EinstellungenBereichPage key="spielerentwicklung" area="spielerentwicklung" /></NavRoute>} />
+              <Route path="system/wartung" element={<NavRoute route="/system/wartung"><WartungsmodusPage /></NavRoute>} />
+              <Route path="system/protokoll" element={<NavRoute route="/system/protokoll"><AuditLogPage /></NavRoute>} />
               <Route path="beitragslauf" element={<NavRoute route="/beitragslauf"><BeitragslaufPage /></NavRoute>} />
-              <Route path="tresor" element={<NavRoute route="/tresor"><TresorPage /></NavRoute>} />
               <Route path="kader" element={<NavRoute route="/kader"><AdminKaderPage /></NavRoute>} />
               <Route path="uebungsgruppen" element={<NavRoute route="/uebungsgruppen"><UebungsgruppenPage /></NavRoute>} />
               <Route path="nutzer" element={<NavRoute route="/nutzer"><AdminUsersPage /></NavRoute>} />
-              <Route path="diensttypen" element={<NavRoute route="/diensttypen"><AdminDutyTypesPage /></NavRoute>} />
               <Route path="kalender" element={<KalenderPage />} />
               <Route path="termine" element={<TerminePage />} />
               <Route path="termine/:type/:id" element={<TermineDetailPage />} />
@@ -170,15 +182,12 @@ export default function App() {
               <Route path="videos/:id" element={<VideoDetailPage />} />
               <Route path="trainings" element={<Navigate to="/termine" replace />} />
               <Route path="trainings/:id" element={<Navigate to="/termine" replace />} />
-              <Route path="dienstplan-vorlagen" element={<NavRoute route="/dienstplan-vorlagen"><AdminDutyTemplatesPage /></NavRoute>} />
-              <Route path="veranstaltungsorte" element={<NavRoute route="/veranstaltungsorte"><AdminVenuesPage /></NavRoute>} />
-              <Route path="vereinsfunktionen" element={<NavRoute route="/vereinsfunktionen"><ClubFunctionsPage /></NavRoute>} />
               <Route path="kinderschutz" element={<NavRoute route="/kinderschutz"><KinderschutzPage /></NavRoute>} />
-              <Route path="spielerentwicklung" element={<NavRoute route="/spielerentwicklung"><SpielerentwicklungPage /></NavRoute>} />
               <Route path="spielerentwicklung/spieler/:memberId" element={<AkteRedirect />} />
-              <Route path="spieler/:memberId" element={<NavRoute route="/spielerentwicklung"><SpielerAktePage /></NavRoute>} />
-              <Route path="wartung" element={<NavRoute route="/wartung"><WartungsmodusPage /></NavRoute>} />
-              <Route path="protokoll" element={<NavRoute route="/protokoll"><AuditLogPage /></NavRoute>} />
+              {Object.entries(LEGACY_ROUTES).map(([from, to]) => (
+                <Route key={from} path={from.slice(1)} element={<LegacyRedirect to={to} />} />
+              ))}
+              <Route path="spieler/:memberId" element={<CapRoute cap="player_development_read"><SpielerAktePage /></CapRoute>} />
             </Route>
 
             <Route path="*" element={<Navigate to="/" replace />} />
