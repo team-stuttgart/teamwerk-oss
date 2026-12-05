@@ -168,8 +168,8 @@ describe('Mein Team › Weitere Mannschaften', () => {
     expect(within(section).queryByText('Torwarttraining')).toBeNull()
     fireEvent.click(within(section).getByRole('button', { name: /B-Jugend weiblich/ }))
     expect(await within(section).findByText('Noch keine Bewertungsrunde.')).toBeTruthy()
-    // Nur Entwicklung, keine Team-Reiter.
-    expect(within(section).queryByRole('tab')).toBeNull()
+    // Gleiche Karte wie bei den eigenen Mannschaften, aber nur der Reiter Entwicklung.
+    expect(within(section).getAllByRole('tab').map(t => t.textContent)).toEqual(['Entwicklung'])
     await flushAsync()
   })
 

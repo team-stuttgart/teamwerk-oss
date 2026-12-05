@@ -93,13 +93,12 @@ const navModules: NavModule[] = [
   {
     label: 'Einstellungen',
     items: [
-      { to: '/einstellungen', label: 'Übersicht', end: true },
-      { to: '/einstellungen/verein', label: 'Verein', indent: true },
-      { to: '/einstellungen/mitglieder', label: 'Mitglieder', indent: true },
-      { to: '/einstellungen/funktionen', label: 'Funktionen und Rechte', indent: true },
-      { to: '/einstellungen/dienste', label: 'Dienste', indent: true },
-      { to: '/einstellungen/finanzen', label: 'Finanzen', indent: true },
-      { to: '/einstellungen/spielerentwicklung', label: 'Spielerentwicklung', indent: true },
+      { to: '/einstellungen/verein', label: 'Verein' },
+      { to: '/einstellungen/mitglieder', label: 'Mitglieder' },
+      { to: '/einstellungen/funktionen', label: 'Funktionen und Rechte' },
+      { to: '/einstellungen/dienste', label: 'Dienste' },
+      { to: '/einstellungen/finanzen', label: 'Finanzen' },
+      { to: '/einstellungen/spielerentwicklung', label: 'Spielerentwicklung' },
     ],
   },
   {

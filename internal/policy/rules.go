@@ -419,7 +419,8 @@ func NavFor(p *Principal) []NavItem {
 		nav = append(nav, NavItem{"Beitragslauf", "/beitragslauf"})
 	}
 
-	// Einstellungen — eine Übersicht, je Bereich eine Unterseite. Jeder Bereich
+	// Einstellungen — je Bereich eine Seite direkt im Menü; /einstellungen selbst
+	// leitet nur weiter (erster Bereich, alte ?tab=-Links). Jeder Bereich
 	// hängt am Recht seiner Schreib-Routen (Change menue-einstellungen-system),
 	// damit kein Abschnitt erscheint, dessen Speichern 403 gäbe.
 	areas := SettingsAreas(p)
