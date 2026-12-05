@@ -1,6 +1,5 @@
 import { lazy, Suspense, type ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { ChevronLeft } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { PageHeader, Tabs } from '../components/ui'
 import { settingsArea, type SettingsAreaKey } from '../lib/settingsAreas'
@@ -62,11 +61,7 @@ export default function EinstellungenBereichPage({ area: key }: { area: Settings
     <div>
       <PageHeader
         title={area.label}
-        subtitle={(
-          <Link to="/einstellungen" className="inline-flex items-center gap-1 hover:text-brand-text">
-            <ChevronLeft className="w-4 h-4" />Einstellungen
-          </Link>
-        )}
+        subtitle={area.description}
         tabs={tabs.length > 1 ? (
           <Tabs label="Abschnitt" items={tabs} value={active} onChange={k => setParams({ tab: k }, { replace: true })} />
         ) : undefined}

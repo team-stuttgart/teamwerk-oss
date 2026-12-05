@@ -118,7 +118,8 @@ const NO_VERWALTUNG_IDS = ['vorstand_beisitzer', 'spieler', 'elternteil', 'medie
 // Geprüft über das Link-Ziel: Labels wie „Verein“ oder „Dienste“ gibt es auch
 // in anderen Modulen.
 const EINSTELLUNGEN_ITEMS: { to: string; allowedIds: string[] }[] = [
-  { to: '/einstellungen', allowedIds: ['admin', 'vorstand', 'vorstand_elternteil', 'kassierer', 'sportliche_leitung', 'sportliche_leitung_elternteil'] },
+  // Keine Übersicht: die Bereiche stehen direkt unter „Einstellungen“.
+  { to: '/einstellungen', allowedIds: [] },
   { to: '/einstellungen/verein', allowedIds: ['admin', 'vorstand', 'vorstand_elternteil'] },
   { to: '/einstellungen/mitglieder', allowedIds: ['admin', 'vorstand', 'vorstand_elternteil'] },
   { to: '/einstellungen/funktionen', allowedIds: ['admin', 'vorstand', 'vorstand_elternteil'] },

@@ -1,5 +1,5 @@
 /**
- * Einstellungen: Übersicht mit Kacheln je Recht, Bereichsseiten mit Reitern je
+ * Einstellungen: /einstellungen leitet weiter (keine Übersicht), Bereichsseiten mit Reitern je
  * Capability, Umleitung alter Links (Change menue-einstellungen-system).
  * Rechte je Persona aus personaRights.generated.json (policy.NavFor).
  */
@@ -14,16 +14,14 @@ import { LEGACY_ROUTES, redirectTarget } from '../../lib/settingsAreas'
 
 vi.mock('../../hooks/useLiveUpdates', () => ({ useLiveUpdates: vi.fn() }))
 
-const ALLE = ['Verein', 'Mitglieder', 'Funktionen und Rechte', 'Dienste', 'Finanzen', 'Spielerentwicklung']
-
-const KACHELN: Record<string, string[]> = {
-  admin: ALLE,
-  // Vorstand trägt im Seed keine Spielerentwicklung.
-  vorstand: ['Verein', 'Mitglieder', 'Funktionen und Rechte', 'Dienste', 'Finanzen'],
-  kassierer: ['Finanzen'],
-  sportliche_leitung: ['Spielerentwicklung'],
-  trainer: [],
-  spieler: [],
+// Ziel von /einstellungen: erster Bereich mit Recht, sonst die Startseite.
+const ZIEL: Record<string, string> = {
+  admin: '/einstellungen/verein',
+  vorstand: '/einstellungen/verein',
+  kassierer: '/einstellungen/finanzen',
+  sportliche_leitung: '/einstellungen/spielerentwicklung',
+  trainer: '/',
+  spieler: '/',
 }
 
 function Where() {
@@ -31,20 +29,17 @@ function Where() {
   return <div data-testid="where">{loc.pathname + loc.search}</div>
 }
 
-describe('EinstellungenPage — Kacheln je Recht', () => {
-  test.each(Object.entries(KACHELN))('Persona %s', async (persona, want) => {
-    renderAsPersona(<EinstellungenPage />, persona, { route: '/einstellungen' })
+describe('EinstellungenPage — keine Übersicht, nur Weiterleitung', () => {
+  test.each(Object.entries(ZIEL))('Persona %s', async (persona, want) => {
+    renderAsPersona(
+      <Routes>
+        <Route path="/einstellungen" element={<EinstellungenPage />} />
+        <Route path="*" element={<Where />} />
+      </Routes>,
+      persona, { route: '/einstellungen' },
+    )
     await flushAsync()
-    for (const label of ALLE) {
-      const tile = screen.queryByRole('heading', { name: label })
-      expect(Boolean(tile), `${persona}: ${label}`).toBe(want.includes(label))
-    }
-  })
-
-  test('Kachel verlinkt auf den Bereich', async () => {
-    renderAsPersona(<EinstellungenPage />, 'kassierer', { route: '/einstellungen' })
-    await flushAsync()
-    expect(screen.getByRole('heading', { name: 'Finanzen' }).closest('a')?.getAttribute('href')).toBe('/einstellungen/finanzen')
+    expect(screen.getByTestId('where').textContent).toBe(want)
   })
 
   test('alter Reiter ?tab=bewirtung landet in Dienste → Heimspieltage', async () => {

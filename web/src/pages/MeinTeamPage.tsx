@@ -112,6 +112,33 @@ interface RosterSectionProps {
   onRound: (id: number | null) => void
 }
 
+/** Reiterleiste einer Mannschaftskarte (eigene und weitere Mannschaften). */
+function TeamTabs<T extends string>({ tabs, active, onChange }: {
+  tabs: { id: T; label: string }[]
+  active: T
+  onChange: (id: T) => void
+}) {
+  return (
+    <div className="flex flex-wrap gap-1 mb-3 ui-team-tabs" role="tablist">
+      {tabs.map(tab => (
+        <button
+          key={tab.id}
+          onClick={() => onChange(tab.id)}
+          role="tab"
+          aria-selected={active === tab.id}
+          className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ui-team-tab ${
+            active === tab.id
+              ? 'bg-brand-accent text-brand-ink ui-team-tab-on'
+              : 'text-brand-text-muted hover:text-brand-text'
+          }`}
+        >
+          {tab.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 /** Link auf die Spielerakte neben dem Namen (nur für den Stab). */
 function AkteLink({ memberId, name }: { memberId: number; name: string }) {
   return (
@@ -306,23 +333,7 @@ function RosterSection({ roster, teamId, penalties, penaltyHidden, penaltyUnit, 
 
   return (
     <>
-      <div className="flex flex-wrap gap-1 mb-3 ui-team-tabs" role="tablist">
-        {tabs.map(tab => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            role="tab"
-            aria-selected={activeTab === tab.id}
-            className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ui-team-tab ${
-              activeTab === tab.id
-                ? 'bg-brand-accent text-brand-ink ui-team-tab-on'
-                : 'text-brand-text-muted hover:text-brand-text'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      <TeamTabs tabs={tabs} active={activeTab} onChange={setActiveTab} />
 
       {activeTab === 'team' && (
         <>
@@ -1135,7 +1146,7 @@ export default function MeinTeamPage() {
         </div>
       )}
       {otherDev.length > 0 && (
-        <section className="mt-8" aria-label="Weitere Mannschaften">
+        <section className="mt-4" aria-label="Weitere Mannschaften">
           <h2 className={`${OVERLINE} mb-2`}>Weitere Mannschaften</h2>
           <div className="space-y-4">
             {otherDev.map(k => {
@@ -1156,7 +1167,8 @@ export default function MeinTeamPage() {
                   </button>
                   {isOpen && (
                     <div className="px-5 py-4 border-t border-brand-border-subtle">
-                      <div className={`${OVERLINE} mb-3`}>Entwicklung</div>
+                      {/* Gleiche Karte wie eine eigene Mannschaft, nur mit dem Reiter Entwicklung. */}
+                      <TeamTabs tabs={[{ id: 'entwicklung', label: 'Entwicklung' }]} active="entwicklung" onChange={() => {}} />
                       <TeamDevelopmentTab
                         kaderId={k.id}
                         roundId={teamId === focusTeamId ? roundParam : 0}
