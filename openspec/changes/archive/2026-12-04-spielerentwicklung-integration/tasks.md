@@ -1,0 +1,29 @@
+# Tasks
+
+## 1. Notizen und Löschfrist (C)
+- [x] 1.1 Migration `100_entwicklungsnotizen` (up/down), Migrationstest
+- [x] 1.2 Notiz-Routen GET/POST `/api/members/{id}/development-notes`, PUT/DELETE `/api/development-notes/{id}` mit Tests, Broadcast, Objektrechte-Fixture
+- [x] 1.3 Kompetenz-Löschprüfung zählt Notizen mit
+- [x] 1.4 Scheduler-Job Löschfrist 12 Monate mit Test
+
+## 2. Kontext und Ziele (C)
+- [x] 2.1 `GET /api/development-rounds/{id}/players/{memberId}/context` mit Tests
+- [x] 2.2 `GET /api/training-sessions/{id}/development-goals` mit Tests, Objektrechte-Fixture
+- [x] 2.3 `ListRounds` liefert `previous_average` und `current_goal` je Spieler
+
+## 3. Startseite und Menü (B)
+- [x] 3.1 `developmentRounds` in `GET /api/dashboard` mit Tests
+- [x] 3.2 Capability `player_development_overview`, Nav-Eintrag in *Verwaltung*
+
+## 4. Frontend
+- [x] 4.1 Mein Team: Reiter „Entwicklung“ (B)
+- [x] 4.2 Startseite: Karte Spielerentwicklung (B)
+- [x] 4.3 Spielerakte `/spieler/:memberId` mit Reitern, Redirect der alten Detailseite (A)
+- [x] 4.4 Namen verlinken: Mein Team, Anwesenheitsmatrix, Runde (A)
+- [x] 4.5 Matrix: Block „Seit der letzten Runde“ (C)
+- [x] 4.6 Termin-Detail: Schnellnotiz und „Ziele der Anwesenden“ (C)
+- [x] 4.7 Vitest je Fläche (Persona trainer, spieler, eltern)
+
+## 5. Doku und Abschluss
+- [x] 5.1 `docs/agent/domains/spielerentwicklung.md` (Notizen, Löschfrist, Akte), Benutzerhandbuch
+- [x] 5.2 `make test`, `pnpm -C web build/test/lint`, `openspec validate`

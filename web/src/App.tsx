@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { PersonContactProvider } from './contexts/PersonContactContext'
 import { VersionProvider } from './contexts/VersionContext'
@@ -48,7 +48,7 @@ const AdminVenuesPage = lazy(() => import('./pages/AdminVenuesPage'))
 const ClubFunctionsPage = lazy(() => import('./pages/ClubFunctionsPage'))
 const KinderschutzPage = lazy(() => import('./pages/KinderschutzPage'))
 const SpielerentwicklungPage = lazy(() => import('./pages/SpielerentwicklungPage'))
-const SpielerEntwicklungDetailPage = lazy(() => import('./pages/SpielerEntwicklungDetailPage'))
+const SpielerAktePage = lazy(() => import('./pages/SpielerAktePage'))
 const ChatPage = lazy(() => import('./pages/ChatPage'))
 const MatchReportListPage = lazy(() => import('./pages/MatchReportListPage'))
 const MatchReportFormPage = lazy(() => import('./pages/MatchReportFormPage'))
@@ -93,6 +93,12 @@ export function NavRoute({ route, children }: { route: string; children: React.R
   return <>{children}</>
 }
 
+
+// Alte Detailseite der Spielerentwicklung → Reiter der Spielerakte.
+function AkteRedirect() {
+  const { memberId } = useParams()
+  return <Navigate to={`/spieler/${memberId}?tab=entwicklung`} replace />
+}
 
 export default function App() {
   return (
@@ -169,7 +175,8 @@ export default function App() {
               <Route path="vereinsfunktionen" element={<NavRoute route="/vereinsfunktionen"><ClubFunctionsPage /></NavRoute>} />
               <Route path="kinderschutz" element={<NavRoute route="/kinderschutz"><KinderschutzPage /></NavRoute>} />
               <Route path="spielerentwicklung" element={<NavRoute route="/spielerentwicklung"><SpielerentwicklungPage /></NavRoute>} />
-              <Route path="spielerentwicklung/spieler/:memberId" element={<NavRoute route="/spielerentwicklung"><SpielerEntwicklungDetailPage /></NavRoute>} />
+              <Route path="spielerentwicklung/spieler/:memberId" element={<AkteRedirect />} />
+              <Route path="spieler/:memberId" element={<NavRoute route="/spielerentwicklung"><SpielerAktePage /></NavRoute>} />
               <Route path="wartung" element={<NavRoute route="/wartung"><WartungsmodusPage /></NavRoute>} />
               <Route path="protokoll" element={<NavRoute route="/protokoll"><AuditLogPage /></NavRoute>} />
             </Route>

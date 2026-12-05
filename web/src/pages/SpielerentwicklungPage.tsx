@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Check, ChevronLeft, Plus } from 'lucide-react'
+import { Check, ChevronLeft, FileUser, Plus } from 'lucide-react'
 import { api } from '../lib/api'
 import { useAuth } from '../contexts/AuthContext'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
@@ -15,7 +15,7 @@ import ActionMenu from '../components/ActionMenu'
 import AssessmentSheet from '../components/development/AssessmentSheet'
 import CompetencyManager from '../components/development/CompetencyManager'
 import {
-  formatAverage, formatDay,
+  aktePath, formatAverage, formatDay,
   type DevKader, type DevRound, type RoundDetail, type RoundPlayer,
 } from '../lib/playerDevelopment'
 
@@ -180,6 +180,10 @@ function RoundView({ roundId, onBack }: { roundId: number; onBack: () => void })
                 <Tr key={p.member_id} onClick={() => setPlayer(p.member_id)}>
                   <Td>
                     <CellLink onClick={() => setPlayer(p.member_id)}>{p.name}</CellLink>
+                    <Link to={aktePath(p.member_id)} onClick={e => e.stopPropagation()} aria-label={`Spielerakte ${p.name}`} title="Spielerakte"
+                      className="inline-flex items-center ml-1.5 align-middle text-brand-text-muted hover:text-brand-text">
+                      <FileUser className="w-4 h-4" />
+                    </Link>
                     {p.jersey_number !== null && <span className="ml-2 text-brand-text-muted">#{p.jersey_number}</span>}
                     {p.extended && <Stamp tone="muted" className="ml-2">erweitert</Stamp>}
                   </Td>
@@ -300,7 +304,7 @@ export default function SpielerentwicklungPage() {
         <Card className="overflow-hidden">
           {list.players.length === 0 && <p className="p-6 text-sm text-brand-text-muted">Keine Spieler im Kader.</p>}
           {list.players.map(p => (
-            <Link key={p.member_id} to={`/spielerentwicklung/spieler/${p.member_id}`} className="block">
+            <Link key={p.member_id} to={aktePath(p.member_id, 'entwicklung')} className="block">
               <ListRow
                 title={p.name}
                 subtitle={[p.jersey_number !== null ? `#${p.jersey_number}` : '', p.position, p.extended ? 'erweiterter Kader' : ''].filter(Boolean).join(' · ') || undefined}

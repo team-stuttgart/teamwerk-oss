@@ -14,6 +14,7 @@ import (
 // KaderEntry ist ein Kader in der Auswahl der Spielerentwicklung.
 type KaderEntry struct {
 	ID         int    `json:"id"`
+	TeamID     *int   `json:"team_id"`
 	Name       string `json:"name"`
 	Players    int    `json:"players"`
 	OpenRounds int    `json:"open_rounds"`
@@ -36,7 +37,7 @@ func (h *Handler) ListKader(w http.ResponseWriter, r *http.Request) {
 		seasonFilter, args = `k.season_id = ?`, append(args, id)
 	}
 	rows, err := h.db.QueryContext(r.Context(), `
-		SELECT k.id, COALESCE(`+kaderNameSQL("k")+`, ''),
+		SELECT k.id, k.team_id, COALESCE(`+kaderNameSQL("k")+`, ''),
 			(SELECT COUNT(*) FROM kader_members km JOIN members m ON m.id = km.member_id
 			  WHERE km.kader_id = k.id AND m.status <> 'ausgetreten')
 			+ (SELECT COUNT(*) FROM kader_extended_members kem JOIN members m ON m.id = kem.member_id
@@ -53,13 +54,18 @@ func (h *Handler) ListKader(w http.ResponseWriter, r *http.Request) {
 	out := []KaderEntry{}
 	for rows.Next() {
 		var k KaderEntry
-		if err := rows.Scan(&k.ID, &k.Name, &k.Players, &k.OpenRounds); err != nil {
+		var team sql.NullInt64
+		if err := rows.Scan(&k.ID, &team, &k.Name, &k.Players, &k.OpenRounds); err != nil {
 			internal(w, r, err)
 			return
 		}
 		a := kaderAccess(claims, k.ID)
 		if a == accessNone {
 			continue
+		}
+		if team.Valid {
+			t := int(team.Int64)
+			k.TeamID = &t
 		}
 		k.CanWrite = a == accessWrite
 		out = append(out, k)
@@ -187,16 +193,29 @@ func (h *Handler) ListRounds(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	claims := auth.ClaimsFromCtx(r.Context())
-	players, err := h.kaderPlayers(r.Context(), k.ID, 0, claims.UserID)
+	// Mit Runden: Ø und eigener Stand der jüngsten Runde, Trend gegen die
+	// vorherige abgeschlossene.
+	latestID := 0
+	if len(out) > 0 {
+		latestID = out[0].ID
+	}
+	players, err := h.kaderPlayers(r.Context(), k.ID, latestID, claims.UserID)
 	if err != nil {
 		internal(w, r, err)
 		return
 	}
+	if latestID > 0 {
+		if err := h.fillTrend(r.Context(), players, out); err != nil {
+			internal(w, r, err)
+			return
+		}
+	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{
-		"kader":     map[string]any{"id": k.ID, "name": k.Name, "kind": k.Kind},
-		"rounds":    out,
-		"players":   players,
-		"can_write": kaderAccess(claims, k.ID) == accessWrite,
+		"latest_round_id": latestID,
+		"kader":           map[string]any{"id": k.ID, "name": k.Name, "kind": k.Kind},
+		"rounds":          out,
+		"players":         players,
+		"can_write":       kaderAccess(claims, k.ID) == accessWrite,
 	})
 }
 
@@ -394,6 +413,10 @@ type RoundPlayer struct {
 	Assessments  int      `json:"assessments"`
 	Average      *float64 `json:"average"`
 	OwnAssessed  bool     `json:"own_assessed"`
+	// Nur in der Kader-Übersicht (ListRounds): Ø der vorherigen
+	// abgeschlossenen Runde (Trend) und das aktuelle Entwicklungsziel.
+	PreviousAverage *float64 `json:"previous_average,omitempty"`
+	CurrentGoal     string   `json:"current_goal"`
 }
 
 // kaderPlayers liefert Stamm- und erweiterten Kader (ohne Ausgetretene) mit
@@ -402,7 +425,7 @@ type RoundPlayer struct {
 func (h *Handler) kaderPlayers(ctx context.Context, kaderID, roundID, userID int) ([]RoundPlayer, error) {
 	rows, err := h.db.QueryContext(ctx, `
 		SELECT m.id, m.first_name || ' ' || m.last_name, m.jersey_number, p.extended,
-			COALESCE(json_extract(pdp.positions, '$[0]'), ''),
+			COALESCE(json_extract(pdp.positions, '$[0]'), ''), COALESCE(pdp.current_goal, ''),
 			(SELECT COUNT(*) FROM development_assessments a WHERE a.round_id = ? AND a.member_id = m.id),
 			EXISTS (SELECT 1 FROM development_assessments a WHERE a.round_id = ? AND a.member_id = m.id AND a.rater_user_id = ?)
 		FROM (SELECT member_id, 0 AS extended FROM kader_members WHERE kader_id = ?
@@ -421,7 +444,7 @@ func (h *Handler) kaderPlayers(ctx context.Context, kaderID, roundID, userID int
 	for rows.Next() {
 		var p RoundPlayer
 		var jersey sql.NullInt64
-		if err := rows.Scan(&p.MemberID, &p.Name, &jersey, &p.Extended, &p.Position, &p.Assessments, &p.OwnAssessed); err != nil {
+		if err := rows.Scan(&p.MemberID, &p.Name, &jersey, &p.Extended, &p.Position, &p.CurrentGoal, &p.Assessments, &p.OwnAssessed); err != nil {
 			return nil, err
 		}
 		if jersey.Valid {
@@ -431,6 +454,31 @@ func (h *Handler) kaderPlayers(ctx context.Context, kaderID, roundID, userID int
 		players = append(players, p)
 	}
 	return players, rows.Err()
+}
+
+// fillTrend setzt Average (jüngste Runde, rounds[0]) und PreviousAverage
+// (nächstältere abgeschlossene Runde) je Spieler.
+func (h *Handler) fillTrend(ctx context.Context, players []RoundPlayer, rounds []Round) error {
+	latest, err := h.roundScores(ctx, rounds[0].ID, 0)
+	if err != nil {
+		return err
+	}
+	var previous map[int][]score
+	for _, rd := range rounds[1:] {
+		if rd.Status == "closed" {
+			if previous, err = h.roundScores(ctx, rd.ID, 0); err != nil {
+				return err
+			}
+			break
+		}
+	}
+	for i := range players {
+		players[i].Average = summarize(latest[players[i].MemberID]).Overall
+		if previous != nil {
+			players[i].PreviousAverage = summarize(previous[players[i].MemberID]).Overall
+		}
+	}
+	return nil
 }
 
 // GetRound — GET /api/development-rounds/{id}: Runde, Kompetenzen, Spieler

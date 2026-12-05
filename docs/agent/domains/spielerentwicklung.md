@@ -1,6 +1,6 @@
 # Spielerentwicklung
 
-> Nicht per `@` importiert — lesen, bevor du hier arbeitest: `internal/development`, `/spielerentwicklung`, Block `spielerentwicklung`, Migration `099`.
+> Nicht per `@` importiert — lesen, bevor du hier arbeitest: `internal/development`, `/spielerentwicklung`, Block `spielerentwicklung`, Migrationen `099`/`100`, Spielerakte `/spieler/:id`.
 
 ## Gotchas
 
@@ -16,4 +16,14 @@
 
 **Rundenansicht zeigt den aktuellen Kader:** Die Spieler einer Runde sind Stamm- plus erweiterter Kader zum Abrufzeitpunkt (ohne Ausgetretene). Bewertungen eines Spielers, der den Kader verlassen hat, bleiben gespeichert und erscheinen in seinem Verlauf, aber nicht mehr in der Runde; `GET/PUT …/players/{memberId}` antwortet für ihn mit 404. Übungsgruppen (`kind='practice'`) haben keine Runden (409 `practice_group`, erst nach der Rechteprüfung).
 
-**Keine Löschfrist:** Bewertungen und Profil hängen per `ON DELETE CASCADE` am Mitglied; eine automatische Löschung (etwa nach Austritt) gibt es noch nicht, und `Konto schließen` (`internal/auth/close.go`) fasst diese Tabellen nicht an.
+**Keine Löschfrist für Bewertungen und Profil:** Sie hängen per `ON DELETE CASCADE` am Mitglied; eine automatische Löschung (etwa nach Austritt) gibt es noch nicht, und `Konto schließen` (`internal/auth/close.go`) fasst diese Tabellen nicht an.
+
+**Notizen löschen sich nach 12 Monaten:** `development_notes` (Migration `100`) sind Gedächtnisstütze bis zur nächsten Runde, die Runde hält die Beobachtung dauerhaft fest. Der Scheduler-Job `development.SchedulerJob` löscht Notizen mit `noted_on` älter als `NoteRetentionMonths` (12). Eine Notiz gehört einem Kader (`kader_id`, Rechteprüfung `CanInKader(…, write)`); ein Termin ist optional, muss dann zum Kader gehören, und gibt `noted_on` vor. Ändern und Löschen nur durch den Autor, auch Admins nicht. Eine Kompetenz, die in einer Notiz steht, gilt als benutzt (409 beim Löschen).
+
+**Kontext der Matrix ohne fremde Packages:** `GET /api/development-rounds/{id}/players/{memberId}/context` zählt Trainings (Anker `kader_id`, nur `attendance_tracked`), Spiele/Tore (nur mit BWHV-Spielerzuordnung, sonst `games: null`), Tagebuch und Notizen per SQL in `internal/development`; der Arch-Test verbietet den Import von `attendance`/`gamestats`/`trainingdiary`. Zeitraum: ab der letzten **abgeschlossenen** Runde desselben Kaders davor (sonst Saisonbeginn) bis heute bzw. bis `held_on` der abgeschlossenen Runde. Dasselbe gilt für die Startseite: `internal/dashboard` liest offene Runden direkt per SQL.
+
+**Ziele am Training:** `GET /api/training-sessions/{id}/development-goals` liefert nur Spieler, die kommen: bei erfasster Anwesenheit die Anwesenden, sonst Zusagen einschließlich der Standard-Rückmeldung (`rsvp_default_players`/`_extended`). Ohne Leserecht im Kader des Trainings 404, damit die Spieler- und Elternsicht des Termins unverändert bleibt.
+
+**Spielerakte bündelt nur, was ohnehin lesbar ist:** `/spieler/:id` öffnet nur, wenn `GET /api/members/{id}/development` 200 liefert (Spieler und Eltern: „Kein Zugriff“, Variante D bewusst verworfen). Die Reiter Anwesenheit, Statistik und Tagebuch erscheinen nur, wenn ihr eigener Endpunkt antwortet; der Überblick rechnet nur aus diesen Antworten. Es gibt keine Aggregat-API und keine neuen Rechte. Die alte Route `/spielerentwicklung/spieler/:id` leitet auf `?tab=entwicklung` um.
+
+**Menü vs. Route:** Der Menüeintrag „Spielerentwicklung“ (Gruppe Verwaltung) hängt an der Capability `player_development_overview` (vereinsweites Lesen). Die Route bleibt über `navRoutes` (Lesen in irgendeinem Kader) für Trainer erreichbar, die über Mein Team, Startseite und Akte hinkommen. Mein Team ordnet Mannschaft → Kader über `team_id` aus `GET /api/player-development/kader`.

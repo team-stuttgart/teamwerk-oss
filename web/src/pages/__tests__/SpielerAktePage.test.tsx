@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, afterEach } from 'vitest'
 import { screen, fireEvent, waitFor } from '@testing-library/react'
 import { Route, Routes } from 'react-router-dom'
-import SpielerEntwicklungDetailPage from '../SpielerEntwicklungDetailPage'
+import SpielerAktePage from '../SpielerAktePage'
 import { renderAsPersona, flushAsync } from '../../test/renderAsPersona'
 import { api } from '../../lib/api'
 
@@ -29,15 +29,24 @@ const DEV = (canWrite: boolean) => ({
   observations: [{ round_id: 2, title: 'Herbst', held_on: '2026-10-01', rater_name: 'Bernd Muster', observation: 'Ruhig am Ball', next_goal: 'Kreis' }],
 })
 
-function render(persona: string, canWrite: boolean) {
+const NOTES = { items: [
+  { id: 3, member_id: 7, kader_id: 1, kader_name: 'C-Jugend', noted_on: '2026-11-20', text: 'Gute Abwehrarbeit', competency_id: null, competency: '',
+    training_session_id: 5, game_id: null, event: 'Training', author_name: 'Bernd Muster', own: true, updated_at: null },
+] }
+
+function render(persona: string, canWrite: boolean, tab = 'entwicklung', extra: { url: string; data: unknown }[] = []) {
   return renderAsPersona(
-    <Routes><Route path="/spielerentwicklung/spieler/:memberId" element={<SpielerEntwicklungDetailPage />} /></Routes>,
+    <Routes><Route path="/spieler/:memberId" element={<SpielerAktePage />} /></Routes>,
     persona,
-    { route: '/spielerentwicklung/spieler/7', mocks: [{ url: '/members/7/development', data: DEV(canWrite) }] },
+    { route: `/spieler/7?tab=${tab}`, mocks: [
+      { url: '/members/7/development', data: DEV(canWrite) },
+      { url: '/members/7/development-notes', data: NOTES },
+      ...extra,
+    ] },
   )
 }
 
-describe('SpielerEntwicklungDetailPage', () => {
+describe('SpielerAktePage — Reiter Entwicklung', () => {
   test('Verlauf: ein Punkt je Runde, offene Runde vorläufig', async () => {
     render('trainer', true)
     expect(await screen.findByText('Ruhig am Ball')).toBeTruthy()
@@ -72,6 +81,49 @@ describe('SpielerEntwicklungDetailPage', () => {
     render('trainer', false)
     await screen.findByText('Ruhig am Ball')
     expect(screen.queryByRole('button', { name: 'Bearbeiten' })).toBeNull()
+    await flushAsync()
+  })
+})
+
+describe('SpielerAktePage — Akte', () => {
+  test('Reiter nur für antwortende Endpunkte; Überblick aus genau diesen Zahlen', async () => {
+    render('trainer', true, 'ueberblick', [
+      { url: '/members/7/attendance-stats', data: { season_id: 2, counts: { training_present: 18, training_missed: 2, training_excused: 1 }, events: [] } },
+      { url: '/members/7/training-diary', data: { items: [{ id: 1, season_id: 2, trained_on: '2026-11-01', kind: 'lauf', kind_custom: null, duration_min: 90, rpe: 5, note: null }] } },
+    ])
+    expect(await screen.findByText('86 %')).toBeTruthy()
+    expect(screen.getByText('1,5 Std.')).toBeTruthy()
+    expect(screen.getByText('Sperren')).toBeTruthy()
+    const tabs = screen.getAllByRole('tab').map(t => t.textContent)
+    expect(tabs).toEqual(['Überblick', 'Anwesenheit', 'Tagebuch', 'Entwicklung'])
+    await flushAsync()
+  })
+
+  test('ohne Zugriff auf die Entwicklung: kein Zugriff (Spieler, Eltern)', async () => {
+    for (const persona of ['spieler', 'elternteil']) {
+      const real = api.get.bind(api)
+      const spy = vi.spyOn(api, 'get').mockImplementation(((url: string, cfg?: object) =>
+        url === '/members/7/development'
+          ? Promise.reject(Object.assign(new Error('404'), { response: { status: 404 } }))
+          : real(url, cfg)) as typeof api.get)
+      const { unmount } = render(persona, false, 'ueberblick')
+      expect(await screen.findByText('Kein Zugriff auf diese Spielerakte.')).toBeTruthy()
+      expect(screen.queryByText('Sperren')).toBeNull()
+      unmount()
+      spy.mockRestore()
+    }
+    await flushAsync()
+  })
+
+  test('Notizen: eigene mit Bearbeiten, neue Notiz geht an den Spieler', async () => {
+    const post = vi.spyOn(api, 'post').mockResolvedValue({ data: { id: 9 } })
+    render('trainer', true)
+    expect(await screen.findByText('Gute Abwehrarbeit')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Notiz bearbeiten' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Notiz$/ }))
+    fireEvent.change(await screen.findByLabelText('Beobachtung'), { target: { value: 'Sperren geübt' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }))
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/members/7/development-notes', expect.objectContaining({ text: 'Sperren geübt', competency_id: null })))
     await flushAsync()
   })
 })

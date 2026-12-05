@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { createPortal } from 'react-dom'
-import { useSearchParams } from 'react-router-dom'
-import { ChevronDown, ChevronRight, Plus, Trash2, X } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { ChevronDown, ChevronRight, FileUser, Plus, Trash2, X } from 'lucide-react'
 import { api } from '../lib/api'
 import PersonChip from '../components/PersonChip'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
@@ -10,6 +10,8 @@ import { BTN_PRIMARY, BTN_SECONDARY, BTN_SMALL, CARD, INPUT, MODAL } from '../li
 import { MODAL_TITLE, SECTION_TITLE } from '../lib/typography'
 import { PageHeader } from '../components/ui'
 import { useUiVariant } from '../lib/uiVariant'
+import TeamDevelopmentTab from '../components/development/TeamDevelopmentTab'
+import { aktePath, type DevKader } from '../lib/playerDevelopment'
 
 interface TrainerEntry { userId: number; memberId: number; name: string }
 interface Responsibility { id: number; label: string }
@@ -81,7 +83,7 @@ const fmtDate = (iso: string): string => {
   return Number.isNaN(parsed.getTime()) ? d : parsed.toLocaleDateString('de-DE')
 }
 
-type RosterTab = 'team' | 'trainer' | 'eltern' | 'verwalten' | 'strafen' | 'kasse'
+type RosterTab = 'team' | 'trainer' | 'eltern' | 'entwicklung' | 'verwalten' | 'strafen' | 'kasse'
 
 const BASE_TABS: { id: RosterTab; label: string }[] = [
   { id: 'team', label: 'Team' },
@@ -101,9 +103,22 @@ interface RosterSectionProps {
   reloadPenalties: () => void
   reloadCashbook: () => void
   bump: number
+  /** Kader der Spielerentwicklung, wenn der Nutzer dort lesen darf: Reiter
+   *  „Entwicklung“ und Links auf die Spielerakte. */
+  devKaderId?: number
 }
 
-function RosterSection({ roster, teamId, penalties, penaltyHidden, penaltyUnit, cashbook, cashbookHidden, reloadRoster, reloadPenalties, reloadCashbook, bump }: RosterSectionProps) {
+/** Link auf die Spielerakte neben dem Namen (nur für den Stab). */
+function AkteLink({ memberId, name }: { memberId: number; name: string }) {
+  return (
+    <Link to={aktePath(memberId)} aria-label={`Spielerakte ${name}`} title="Spielerakte"
+      className="inline-flex items-center text-brand-text-muted hover:text-brand-text">
+      <FileUser className="w-4 h-4" />
+    </Link>
+  )
+}
+
+function RosterSection({ roster, teamId, penalties, penaltyHidden, penaltyUnit, cashbook, cashbookHidden, reloadRoster, reloadPenalties, reloadCashbook, bump, devKaderId }: RosterSectionProps) {
   const { user } = useAuth()
   const [activeTab, setActiveTab] = useState<RosterTab>('team')
 
@@ -278,6 +293,7 @@ function RosterSection({ roster, teamId, penalties, penaltyHidden, penaltyUnit, 
   }
 
   const tabs = [...BASE_TABS]
+  if (devKaderId) tabs.push({ id: 'entwicklung', label: 'Entwicklung' })
   if (roster.canManage) tabs.push({ id: 'verwalten', label: 'Verwalten' })
   if (!penaltyHidden) tabs.push({ id: 'strafen', label: 'Strafen' })
   if (!cashbookHidden) tabs.push({ id: 'kasse', label: 'Kasse' })
@@ -324,6 +340,7 @@ function RosterSection({ roster, teamId, penalties, penaltyHidden, penaltyUnit, 
                       <td className="py-2">
                         <div className={`flex flex-wrap items-center gap-1.5 ${isMeUser(p.userId) ? 'font-semibold' : ''}`}>
                           <PersonChip userId={p.userId || undefined} name={p.name} />
+                          {devKaderId && <AkteLink memberId={p.memberId} name={p.name} />}
                           {p.isStrafenwart && (
                             <span className="inline-flex items-center rounded-full border border-brand-accent px-2 py-0.5 text-xs text-brand-text-muted ui-team-stamp">
                               Strafenwart
@@ -358,6 +375,7 @@ function RosterSection({ roster, teamId, penalties, penaltyHidden, penaltyUnit, 
                         <td className="py-2">
                           <div className={`flex flex-wrap items-center gap-1.5 ${isMeUser(p.userId) ? 'font-semibold' : ''}`}>
                             <PersonChip userId={p.userId || undefined} name={p.name} />
+                            {devKaderId && <AkteLink memberId={p.memberId} name={p.name} />}
                             {p.isStrafenwart && (
                               <span className="inline-flex items-center rounded-full border border-brand-accent px-2 py-0.5 text-xs text-brand-text-muted ui-team-stamp">
                                 Strafenwart
@@ -379,6 +397,8 @@ function RosterSection({ roster, teamId, penalties, penaltyHidden, penaltyUnit, 
           )}
         </>
       )}
+
+      {activeTab === 'entwicklung' && devKaderId && <TeamDevelopmentTab kaderId={devKaderId} />}
 
       {activeTab === 'trainer' && (
         roster.trainers.length === 0 ? (
@@ -850,6 +870,20 @@ export default function MeinTeamPage() {
 
   const [myTeams, setMyTeams] = useState<MyTeam[]>([])
   const matchday = useUiVariant() === 'matchday'
+  const { capabilities } = useAuth()
+  const canDev = capabilities.includes('player_development_read')
+  // Mannschaft → Kader der Spielerentwicklung (aktive Saison), nur mit Recht.
+  const [devKader, setDevKader] = useState<Record<number, number>>({})
+  useEffect(() => {
+    if (!canDev) return
+    api.get<{ items: DevKader[] }>('/player-development/kader')
+      .then(res => {
+        const map: Record<number, number> = {}
+        for (const k of res.data.items) if (k.team_id != null) map[k.team_id] = k.id
+        setDevKader(map)
+      })
+      .catch(() => { /* ohne Kaderliste kein Reiter */ })
+  }, [canDev])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -1052,6 +1086,7 @@ export default function MeinTeamPage() {
                         reloadPenalties={() => loadPenalties(team.id)}
                         reloadCashbook={() => loadCashbook(team.id)}
                         bump={liveBump}
+                        devKaderId={devKader[team.id]}
                       />
                     ) : (
                       <div className="h-20 bg-brand-border-subtle rounded-lg animate-pulse" />

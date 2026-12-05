@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import {
   Calendar, BarChart2, Users, Car, ArrowRight,
   Home, Plane, Dumbbell, ChevronDown, ChevronRight, Check, Search, Info,
-  MessageSquare, MessageCircle, Megaphone, Activity, Handshake, Radio, ExternalLink
+  MessageSquare, MessageCircle, Megaphone, Activity, Handshake, Radio, ExternalLink, TrendingUp
 } from 'lucide-react'
 import { api } from '../lib/api'
 import { chatUnreadCounts } from '../lib/chatUnread'
@@ -23,6 +23,7 @@ import { useUiVariant } from '../lib/uiVariant'
 import { getEventColors } from '../lib/eventColors'
 import TerminDayBlock from '../components/TerminDayBlock'
 import { dayKindOf } from '../lib/terminDay'
+import type { DashboardDevRound } from '../lib/playerDevelopment'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -170,6 +171,8 @@ interface DashboardData {
   liveGames?: LiveGame[]
   /** Karte „Live-Ticker“ zeigen (Vereins-Homepage konfiguriert), auch ohne laufendes Spiel. */
   liveTicker?: boolean
+  /** Offene Bewertungsrunden, die der Nutzer bewerten darf (Spielerentwicklung). */
+  developmentRounds?: DashboardDevRound[]
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -832,6 +835,23 @@ function LiveDot() {
   )
 }
 
+function EntwicklungSection({ rounds }: { rounds: DashboardDevRound[] }) {
+  return (
+    <ul className="space-y-1 mt-1">
+      {rounds.map(r => (
+        <li key={r.roundId}>
+          <DashboardRow
+            to={`/spielerentwicklung?kader=${r.kaderId}&runde=${r.roundId}`}
+            icon={<TrendingUp className="w-4 h-4" />}
+            title={`${r.kaderName} · ${r.title}`}
+            subtitle={`Runde offen · du: ${r.ownAssessed} von ${r.players} bewertet`}
+          />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 function LiveTickerSection({ games }: { games: LiveGame[] }) {
   if (games.length === 0) {
     return (
@@ -967,7 +987,7 @@ export default function DashboardPage() {
   }, [load])
 
   useLiveUpdates(event => {
-    if (event === 'mitfahrgelegenheiten' || event === 'games' || event === 'trainings' || event === 'duties' || event === 'absences' || event === 'event-note') load(true)
+    if (event === 'mitfahrgelegenheiten' || event === 'games' || event === 'trainings' || event === 'duties' || event === 'absences' || event === 'event-note' || event === 'player-development') load(true)
   })
 
   if (loadState === 'loading') {
@@ -1026,6 +1046,13 @@ export default function DashboardPage() {
         {showFahrt && (
           <Accordion id="fahrt" title="Fahrgemeinschaften" icon={Car} isOpen={isOpen('fahrt')} onToggle={() => toggle('fahrt')}>
             <FahrgemeinschaftenSection confirmed={data.carpoolingConfirmed} openGroups={data.carpoolingOpenGroups} />
+          </Accordion>
+        )}
+
+        {(data.developmentRounds?.length ?? 0) > 0 && (
+          <Accordion id="entwicklung" title="Spielerentwicklung" icon={TrendingUp} isOpen={isOpen('entwicklung')} onToggle={() => toggle('entwicklung')}
+            badge={data.developmentRounds!.reduce((s, r) => s + Math.max(0, r.players - r.ownAssessed), 0)}>
+            <EntwicklungSection rounds={data.developmentRounds!} />
           </Accordion>
         )}
 
