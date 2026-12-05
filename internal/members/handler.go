@@ -117,20 +117,23 @@ func (h *Handler) memberIDsForUser(ctx context.Context, userID int) []int {
 }
 
 type Member struct {
-	ID            int      `json:"id"`
-	FirstName     string   `json:"first_name"`
-	LastName      string   `json:"last_name"`
-	DateOfBirth   string   `json:"date_of_birth,omitempty"`
-	BirthYear     *int     `json:"birth_year,omitempty"`
-	MemberNumber  string   `json:"member_number,omitempty"`
-	PassNumber    string   `json:"pass_number,omitempty"`
-	Handball360ID string   `json:"handball_360_id,omitempty"`
-	JerseyNumber  *int     `json:"jersey_number,omitempty"`
-	Position      string   `json:"position,omitempty"`
-	Gender        string   `json:"gender"`
-	Status        string   `json:"status"`
-	UserID        *int     `json:"user_id,omitempty"`
-	ClubFunctions []string `json:"club_functions"`
+	ID            int    `json:"id"`
+	FirstName     string `json:"first_name"`
+	LastName      string `json:"last_name"`
+	DateOfBirth   string `json:"date_of_birth,omitempty"`
+	BirthYear     *int   `json:"birth_year,omitempty"`
+	MemberNumber  string `json:"member_number,omitempty"`
+	PassNumber    string `json:"pass_number,omitempty"`
+	Handball360ID string `json:"handball_360_id,omitempty"`
+	JerseyNumber  *int   `json:"jersey_number,omitempty"`
+	// Sportprofil (Change spielerentwicklung-integriert): geordnete Positionen,
+	// die erste ist die Hauptposition; Pflege über PUT /api/members/{id}/sport-profile.
+	Positions     PositionList `json:"positions"`
+	ThrowingHand  string       `json:"throwing_hand"`
+	Gender        string       `json:"gender"`
+	Status        string       `json:"status"`
+	UserID        *int         `json:"user_id,omitempty"`
+	ClubFunctions []string     `json:"club_functions"`
 
 	// Extended fields (populated by GetMember)
 	Street       *string `json:"street,omitempty"`
@@ -237,7 +240,7 @@ func scanMember(row interface{ Scan(...any) error }) (Member, error) {
 	var jerseyNum, userID sql.NullInt64
 	var clubFunctionsStr string
 	err := row.Scan(&m.ID, &m.FirstName, &m.LastName, &m.DateOfBirth, &m.MemberNumber, &m.PassNumber,
-		&jerseyNum, &m.Position, &m.Gender, &m.Status, &userID, &clubFunctionsStr)
+		&jerseyNum, &m.Positions, &m.ThrowingHand, &m.Gender, &m.Status, &userID, &clubFunctionsStr)
 	if err != nil {
 		return m, err
 	}
@@ -371,13 +374,13 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	var rows *sql.Rows
 	if wideSearch {
 		query := `SELECT m.id, m.first_name, m.last_name, COALESCE(m.date_of_birth,''), COALESCE(m.member_number,''), COALESCE(m.pass_number,''),
-		        m.jersey_number, COALESCE(m.position,''), COALESCE(m.gender,'u'), m.status, m.user_id, ` + clubFuncSubquery + `
+		        m.jersey_number, m.positions, m.throwing_hand, COALESCE(m.gender,'u'), m.status, m.user_id, ` + clubFuncSubquery + `
 		 FROM members m WHERE ` + ausgetretenExclusion + `1=1` + whereExtra + ` ORDER BY m.last_name, m.first_name LIMIT ? OFFSET ?`
 		args := buildListArgs(nil, clubFuncFilter, search, len(searchCols), statusFilter, &limit, &offset)
 		rows, err = h.db.QueryContext(r.Context(), query, args...)
 	} else {
 		query := `SELECT m.id, m.first_name, m.last_name, COALESCE(m.date_of_birth,''), COALESCE(m.member_number,''), COALESCE(m.pass_number,''),
-		        m.jersey_number, COALESCE(m.position,''), COALESCE(m.gender,'u'), m.status, m.user_id, ` + clubFuncSubquery + `
+		        m.jersey_number, m.positions, m.throwing_hand, COALESCE(m.gender,'u'), m.status, m.user_id, ` + clubFuncSubquery + `
 		 FROM members m WHERE ` + ausgetretenExclusion + scopeWhere + whereExtra + ` ORDER BY m.last_name, m.first_name LIMIT ? OFFSET ?`
 		var prefix []any
 		if scopeNeedsUserID {
@@ -491,7 +494,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 // memberSearchColsFull/Scoped: je Spalte ein LIKE-Platzhalter.
 var memberSearchColsFull = []string{
 	"m.first_name LIKE ?", "m.last_name LIKE ?",
-	"COALESCE(m.position,'') LIKE ?",
+	"m.positions LIKE ?",
 	"COALESCE(m.member_number,'') LIKE ?",
 	"COALESCE(m.pass_number,'') LIKE ?",
 	"COALESCE(CAST(m.jersey_number AS TEXT),'') LIKE ?",
@@ -505,7 +508,7 @@ var memberSearchColsFull = []string{
 
 var memberSearchColsScoped = []string{
 	"m.first_name LIKE ?", "m.last_name LIKE ?",
-	"COALESCE(m.position,'') LIKE ?",
+	"m.positions LIKE ?",
 	"COALESCE(CAST(m.jersey_number AS TEXT),'') LIKE ?",
 	"m.status LIKE ?",
 }
@@ -563,7 +566,6 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		MemberNumber  string   `json:"member_number"`
 		PassNumber    string   `json:"pass_number"`
 		Handball360ID string   `json:"handball_360_id"`
-		Position      string   `json:"position"`
 		Gender        string   `json:"gender"`
 		Status        string   `json:"status"`
 		JoinDate      string   `json:"join_date"`
@@ -602,9 +604,9 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		res, err := h.db.ExecContext(r.Context(),
-			`INSERT INTO members (first_name, last_name, date_of_birth, member_number, pass_number, handball_360_id, position, gender, status, join_date) VALUES (?,?,?,?,?,?,?,?,?,?)`,
+			`INSERT INTO members (first_name, last_name, date_of_birth, member_number, pass_number, handball_360_id, gender, status, join_date) VALUES (?,?,?,?,?,?,?,?,?)`,
 			req.FirstName, req.LastName, nullableString(req.DateOfBirth), nullableString(memberNumber),
-			nullableString(req.PassNumber), nullableString(req.Handball360ID), nullableString(req.Position), req.Gender, req.Status, nullableString(req.JoinDate))
+			nullableString(req.PassNumber), nullableString(req.Handball360ID), req.Gender, req.Status, nullableString(req.JoinDate))
 		if err != nil {
 			if attempt == 2 {
 				http.Error(w, "duplicate pass number or internal error", http.StatusConflict)
@@ -630,7 +632,7 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 	row := h.db.QueryRowContext(r.Context(), `
 		SELECT m.id, m.first_name, m.last_name,
 		       COALESCE(m.date_of_birth,''), COALESCE(m.member_number,''), COALESCE(m.pass_number,''), COALESCE(m.handball_360_id,''),
-		       m.jersey_number, COALESCE(m.position,''), COALESCE(m.gender,'u'), m.status, m.user_id,
+		       m.jersey_number, m.positions, m.throwing_hand, COALESCE(m.gender,'u'), m.status, m.user_id,
 		       COALESCE((SELECT GROUP_CONCAT(mcf.function,',') FROM member_club_functions mcf WHERE mcf.member_id=m.id),''),
 		       m.street, m.zip, m.city, m.home_club, m.home_club_id, COALESCE(sv.name,''), m.join_date, m.exit_date,
 		       m.dsgvo_verarbeitung, m.dsgvo_verarbeitung_date,
@@ -660,7 +662,7 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 	err := row.Scan(
 		&base.ID, &base.FirstName, &base.LastName, &base.DateOfBirth,
 		&base.MemberNumber, &base.PassNumber, &base.Handball360ID,
-		&jerseyNum, &base.Position, &base.Gender, &base.Status, &userID, &clubFunctionsStr,
+		&jerseyNum, &base.Positions, &base.ThrowingHand, &base.Gender, &base.Status, &userID, &clubFunctionsStr,
 		&mStreet, &mZip, &mCity, &mHomeClub, &homeClubID, &mHomeClubName, &joinDate, &exitDate,
 		&dsgvoVerarb, &dsgvoVerarbDate,
 		&dsgvoWeiter, &dsgvoWeiterDate,
@@ -963,7 +965,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	_, err = h.db.ExecContext(r.Context(),
 		`UPDATE members SET
 			first_name=?, last_name=?, date_of_birth=?, member_number=?, pass_number=?, handball_360_id=?,
-			jersey_number=?, position=?, gender=?,
+			jersey_number=?, gender=?,
 			street=?, zip=?, city=?, home_club=?, home_club_id=?,
 			status=?,
 			join_date=?, exit_date=?,
@@ -973,7 +975,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 			updated_at=?
 		WHERE id=?`,
 		req.FirstName, req.LastName, nullableString(req.DateOfBirth), nullableString(memberNumber),
-		nullableString(req.PassNumber), nullableString(req.Handball360ID), req.JerseyNumber, nullableString(req.Position), req.Gender,
+		nullableString(req.PassNumber), nullableString(req.Handball360ID), req.JerseyNumber, req.Gender,
 		nullableString(req.Street), nullableString(req.Zip), nullableString(req.City), nullableString(req.HomeClub), req.HomeClubID,
 		req.Status,
 		nullableString(req.JoinDate), nullableString(req.ExitDate),
@@ -1426,7 +1428,7 @@ func (h *Handler) GetProfile(w http.ResponseWriter, r *http.Request) {
 	{
 		rows, err := h.db.QueryContext(r.Context(),
 			`SELECT m.id, m.first_name, m.last_name, COALESCE(m.date_of_birth,''), COALESCE(m.member_number,''), COALESCE(m.pass_number,''),
-			        m.jersey_number, COALESCE(m.position,''), COALESCE(m.gender,'u'), m.status, m.user_id,
+			        m.jersey_number, m.positions, m.throwing_hand, COALESCE(m.gender,'u'), m.status, m.user_id,
 			        COALESCE((SELECT GROUP_CONCAT(mcf.function,',') FROM member_club_functions mcf WHERE mcf.member_id=m.id),'')
 			 FROM members m
 			 JOIN family_links fl ON fl.member_id = m.id
@@ -2100,7 +2102,7 @@ func (h *Handler) lookupExistingMember(ctx context.Context, firstName, lastName,
 
 	// DB lookup by name (+ dob as tiebreaker when present)
 	query := `SELECT id, member_number, COALESCE(date_of_birth,''),
-	                 pass_number, jersey_number, position, status, gender, user_id, home_club,
+	                 pass_number, jersey_number, NULLIF(positions, '[]'), status, gender, user_id, home_club,
 	                 COALESCE(street,''), COALESCE(zip,''), COALESCE(city,''),
 	                 COALESCE(join_date,''),
 	                 COALESCE(sepa_mandat,0), COALESCE(beitragsfrei,0), COALESCE(beitragsfrei_grund,'')
@@ -2198,13 +2200,13 @@ func (h *Handler) insertNewMember(ctx context.Context, pc *parsedCSV, row []stri
 	if !dryRun {
 		_, insErr := h.db.ExecContext(ctx,
 			`INSERT INTO members (member_number, first_name, last_name, date_of_birth,
-			                      pass_number, jersey_number, position, status, gender, home_club,
+			                      pass_number, jersey_number, positions, status, gender, home_club,
 			                      street, zip, city, join_date, sepa_mandat,
 			                      beitragsfrei, beitragsfrei_grund)
 			 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 			nullableString(col(row, "Mitgliedsnummer")), firstName, lastName,
 			nullableString(dob), nullableString(col(row, "Passnummer")),
-			jerseyArg, nullableString(col(row, "Position")), status, gender,
+			jerseyArg, positionsJSON(ParsePositionList(col(row, "Position"))), status, gender,
 			nullableString(col(row, "Stammverein")),
 			nullableString(col(row, "Adresse")), nullableString(col(row, "PLZ")), nullableString(col(row, "Ort")),
 			nullableString(joinDate),
@@ -2268,7 +2270,18 @@ func buildMemberUpdate(pc *parsedCSV, row []string, dob string, enrichOnly bool,
 	addChange(dob, db.dob, "Geburtsdatum", "date_of_birth")
 	addChange(normalizeGender(col(row, "Geschlecht")), db.gender, "Geschlecht", "gender")
 	addNullableChange(col(row, "Passnummer"), db.passNum, "Passnummer", "pass_number")
-	addNullableChange(col(row, "Position"), db.position, "Position", "position")
+	// Positionen: Kommaliste der CSV in Katalognamen, gespeichert als JSON
+	// (members.positions). Auswahl-Schlüssel bleibt „position“ (Import-Maske).
+	if list := ParsePositionList(col(row, "Position")); len(list) > 0 && fieldAllowed("position") {
+		newJSON := positionsJSON(list)
+		var old PositionList
+		_ = old.Scan(db.position.String)
+		if newJSON != db.position.String && (!enrichOnly || len(old) == 0) {
+			mu.setClauses = append(mu.setClauses, "positions=?")
+			mu.setArgs = append(mu.setArgs, newJSON)
+			mu.changes = append(mu.changes, fmt.Sprintf("Position: %q → %q", strings.Join(old, ", "), strings.Join(list, ", ")))
+		}
+	}
 	addChange(normalizeStatus(col(row, "Status TeamWERK")), db.status, "Status", "status")
 	addNullableChange(col(row, "Stammverein"), db.homeClub, "Stammverein", "home_club")
 
@@ -3015,7 +3028,6 @@ func (h *Handler) UpdateChildMember(w http.ResponseWriter, r *http.Request) {
 		LastName     string `json:"last_name"`
 		DateOfBirth  string `json:"date_of_birth"`
 		JerseyNumber *int   `json:"jersey_number"`
-		Position     string `json:"position"`
 		Street       string `json:"street"`
 		Zip          string `json:"zip"`
 		City         string `json:"city"`
@@ -3025,9 +3037,9 @@ func (h *Handler) UpdateChildMember(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_, err = h.db.ExecContext(r.Context(),
-		`UPDATE members SET first_name=?, last_name=?, date_of_birth=?, jersey_number=?, position=?, street=?, zip=?, city=?, updated_at=? WHERE id=?`,
+		`UPDATE members SET first_name=?, last_name=?, date_of_birth=?, jersey_number=?, street=?, zip=?, city=?, updated_at=? WHERE id=?`,
 		req.FirstName, req.LastName, nullableString(req.DateOfBirth),
-		req.JerseyNumber, nullableString(req.Position),
+		req.JerseyNumber,
 		nullableString(req.Street), nullableString(req.Zip), nullableString(req.City),
 		time.Now(), memberID)
 	if err != nil {

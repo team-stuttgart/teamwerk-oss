@@ -4,6 +4,7 @@ import { api } from '../../lib/api'
 import { useClubFunctions } from '../../hooks/useClubFunctions'
 import { useAuth } from '../../contexts/AuthContext'
 import ImageCropModal from '../ImageCropModal'
+import SportProfileEditor from '../SportProfileEditor'
 import { BTN_PRIMARY, BTN_PRIMARY_SPLIT_CARET, BTN_PRIMARY_SPLIT_MAIN, CARD, INPUT, LABEL } from '../../lib/buttonStyles'
 import { MENU_ITEM_DANGER, SECTION_TITLE } from '../../lib/typography'
 
@@ -16,7 +17,6 @@ interface Member {
   pass_number: string
   handball_360_id: string
   jersey_number?: number
-  position: string
   gender: string
   status: string
   club_functions?: string[]
@@ -65,7 +65,6 @@ const GENDER_OPTIONS = [
 const STATUS_OPTIONS = ['aktiv', 'verletzt', 'pausiert', 'passiv', 'extern', 'anwaerter', 'foerderkind', 'ausgetreten']
 // Nicht-beitragspflichtige Talent-Status ohne Eintrittsdatum-Zwang (kein Beitrag → kein Beitrags-relevantes join_date).
 const STATUS_WITHOUT_JOIN_DATE = ['anwaerter', 'foerderkind']
-const HANDBALL_POSITIONS = ['Torwart', 'Linksaußen', 'Rechtsaußen', 'Rückraum Links', 'Rückraum Mitte', 'Rückraum Rechts', 'Kreisläufer']
 
 export default function MemberStammdatenTab({ form, memberId, isNew, drafts, onFormChange, onDraftAccept, onDraftReject, onSave, saving, saved, error }: Props) {
   const { user } = useAuth()
@@ -102,13 +101,6 @@ export default function MemberStammdatenTab({ form, memberId, isNew, drafts, onF
     return () => document.removeEventListener('mousedown', handler)
   }, [photoDropdown])
 
-  const togglePosition = (pos: string) => {
-    const current = form.position ? form.position.split(',').filter(Boolean) : []
-    const next = current.includes(pos) ? current.filter(p => p !== pos) : [...current, pos]
-    onFormChange({ position: next.join(',') })
-  }
-
-  const selectedPositions = form.position ? form.position.split(',').filter(Boolean) : []
   const clubFunctions = form.club_functions ?? []
   const catalog = useClubFunctions()
   const hasSpieler = catalog.isPlayer(clubFunctions)
@@ -337,26 +329,13 @@ export default function MemberStammdatenTab({ form, memberId, isNew, drafts, onF
           )}
         </div>
 
-        {/* Positionen — nur für Spieler */}
+        {/* Sportprofil (Positionen, Wurfhand) — eigene Route, speichert sofort
+            (Change spielerentwicklung-integriert). */}
         {hasSpieler && (
           <div className="mt-4">
-            <label className="block text-sm font-medium text-brand-text-muted mb-2">Positionen</label>
-            <div className="flex flex-wrap gap-2">
-              {HANDBALL_POSITIONS.map(pos => (
-                <button
-                  key={pos}
-                  type="button"
-                  onClick={() => togglePosition(pos)}
-                  className={`px-3 py-1 rounded-full text-sm border transition-colors ${
-                    selectedPositions.includes(pos)
-                      ? 'bg-brand-accent text-brand-ink border-brand-accent'
-                      : 'text-brand-text-muted border-brand-border hover:border-brand-ink'
-                  }`}
-                >
-                  {pos}
-                </button>
-              ))}
-            </div>
+            {memberId && !isNew
+              ? <SportProfileEditor memberId={memberId} />
+              : <p className="text-sm text-brand-text-muted">Positionen und Wurfhand lassen sich nach dem Anlegen pflegen.</p>}
           </div>
         )}
 

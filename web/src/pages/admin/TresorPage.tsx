@@ -11,7 +11,10 @@ const TILE = `${CARD} p-6`
 const ALERT_ERR = 'p-3 bg-brand-danger-light border border-brand-danger/30 rounded-lg text-sm text-brand-danger'
 const ALERT_INFO = 'p-3 bg-brand-info/10 border border-brand-info/30 rounded-lg text-sm text-brand-text'
 
-export default function TresorPage() {
+// `embedded`: eingebettet als Reiter einer Einstellungs-Seite (Change
+// menue-einstellungen-system) — dann trägt die Seite den Titel, hier stehen nur
+// die Aktionen, nicht klebend.
+export default function TresorPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { isUnlocked, unlock, rotate, lock, publicKeyMismatch } = useVault()
   // Rotation nur durch die System-Rolle admin (Server: 403 rotation_admin_only).
   const { user } = useAuth()
@@ -120,10 +123,12 @@ export default function TresorPage() {
 
   return (
     <div>
-      <div className={`${PAGE_HEADER} flex items-center gap-2 mb-4`}>
-        <ShieldCheck className="w-6 h-6 text-brand-text" />
-        <h1 className={PAGE_TITLE}>Bankdaten-Tresor</h1>
-      </div>
+      {!embedded && (
+        <div className={`${PAGE_HEADER} flex items-center gap-2 mb-4`}>
+          <ShieldCheck className="w-6 h-6 text-brand-text" />
+          <h1 className={PAGE_TITLE}>Bankdaten-Tresor</h1>
+        </div>
+      )}
 
       <div className="max-w-xl space-y-6">
 

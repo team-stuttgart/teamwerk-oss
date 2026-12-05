@@ -101,51 +101,34 @@ const VERWALTUNG_ITEMS: { label: string; allowedIds: string[] }[] = [
     ],
   },
   {
-    label: 'Diensttypen',
-    allowedIds: ['admin', 'vorstand', 'vorstand_elternteil'],
-  },
-  {
-    label: 'Dienstplan-Vorlagen',
-    allowedIds: ['admin', 'vorstand', 'vorstand_elternteil'],
-  },
-  {
-    label: 'Veranstaltungsorte',
-    allowedIds: ['admin', 'vorstand', 'vorstand_elternteil'],
-  },
-  {
-    // Pflegerecht Vereinsfunktionen: admin und die Funktion vorstand (E6).
-    label: 'Vereinsfunktionen',
-    allowedIds: ['admin', 'vorstand', 'vorstand_elternteil'],
-  },
-  {
     // Beitragslauf: kassierer-like (kassierer + vorstand + admin)
     label: 'Beitragslauf',
     allowedIds: ['admin', 'vorstand', 'vorstand_elternteil', 'kassierer'],
   },
-  {
-    // Einstellungen: kassierer-like (Tabs werden in der Seite capability-gefiltert)
-    label: 'Einstellungen',
-    allowedIds: ['admin', 'vorstand', 'vorstand_elternteil', 'kassierer'],
-  },
-  {
-    label: 'Tresor',
-    allowedIds: ['admin', 'vorstand', 'vorstand_elternteil', 'kassierer'],
-  },
-  {
-    label: 'Wartungsmodus',
-    allowedIds: ['admin'],
-  },
-  {
-    // Aktivitätsprotokoll: nur System-Rolle admin, auch nicht vorstand (audit-log)
-    label: 'Aktivitätsprotokoll',
-    allowedIds: ['admin'],
-  },
 ]
 
 // Personas für die KEIN Verwaltungs-Item sichtbar ist → kein Modul-Header.
-// Kassierer sieht Mitglieder/Beitragslauf/Einstellungen und ist daher NICHT mehr hier.
+// Kassierer sieht Mitglieder/Beitragslauf und ist daher NICHT hier.
 // medien hat nur „Spielbericht prüfen“ im Modul Verein.
 const NO_VERWALTUNG_IDS = ['vorstand_beisitzer', 'spieler', 'elternteil', 'medien']
+
+// Einstellungen: je Bereich am Recht der Schreib-Routen (policy.SettingsAreas),
+// die Übersicht mit irgendeinem Bereich. Vorstand trägt im Seed keine
+// Spielerentwicklung, die sportliche Leitung nur sie.
+// Geprüft über das Link-Ziel: Labels wie „Verein“ oder „Dienste“ gibt es auch
+// in anderen Modulen.
+const EINSTELLUNGEN_ITEMS: { to: string; allowedIds: string[] }[] = [
+  { to: '/einstellungen', allowedIds: ['admin', 'vorstand', 'vorstand_elternteil', 'kassierer', 'sportliche_leitung', 'sportliche_leitung_elternteil'] },
+  { to: '/einstellungen/verein', allowedIds: ['admin', 'vorstand', 'vorstand_elternteil'] },
+  { to: '/einstellungen/mitglieder', allowedIds: ['admin', 'vorstand', 'vorstand_elternteil'] },
+  { to: '/einstellungen/funktionen', allowedIds: ['admin', 'vorstand', 'vorstand_elternteil'] },
+  { to: '/einstellungen/dienste', allowedIds: ['admin', 'vorstand', 'vorstand_elternteil'] },
+  { to: '/einstellungen/finanzen', allowedIds: ['admin', 'vorstand', 'vorstand_elternteil', 'kassierer'] },
+  { to: '/einstellungen/spielerentwicklung', allowedIds: ['admin', 'sportliche_leitung', 'sportliche_leitung_elternteil'] },
+]
+
+// System: nur System-Rolle admin, auch nicht vorstand (audit-log).
+const SYSTEM_ITEMS = ['Wartungsmodus', 'Aktivitätsprotokoll']
 
 describe('AppShell — Sidebar-Items pro Persona', () => {
   test.each(PERSONAS)('Persona $id: immer sichtbare Items vorhanden', async (persona) => {
@@ -206,5 +189,33 @@ describe('AppShell — Sidebar-Items pro Persona', () => {
         }
       })
     }
+  })
+
+  // Gruppen Verwaltung/Einstellungen/System je Persona (Change menue-einstellungen-system).
+  describe('Einstellungen-Modul', () => {
+    test.each(PERSONAS)('Persona $id', async (persona) => {
+      const { container } = renderAsPersona(<AppShell />, persona.id, { route: '/' })
+      await flushAsync()
+      const header = screen.queryByRole('button', { name: 'Einstellungen' })
+      if (header) {
+        fireEvent.click(header)
+        await flushAsync()
+      }
+      for (const item of EINSTELLUNGEN_ITEMS) {
+        const el = container.querySelector(`nav a[href="${item.to}"]`)
+        expect(Boolean(el), `${persona.id}: ${item.to}`).toBe(item.allowedIds.includes(persona.id))
+      }
+    })
+  })
+
+  describe('System-Modul', () => {
+    test.each(PERSONAS)('Persona $id', async (persona) => {
+      renderAsPersona(<AppShell />, persona.id, { route: '/' })
+      await flushAsync()
+      for (const label of SYSTEM_ITEMS) {
+        const el = await queryItemInModule('System', label)
+        expect(Boolean(el), `${persona.id}: ${label}`).toBe(persona.id === 'admin')
+      }
+    })
   })
 })

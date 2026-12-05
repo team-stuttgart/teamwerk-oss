@@ -861,6 +861,10 @@ var matrix = []endpointCase{
 	{method: "PUT", path: "/api/development-rounds/{id}/players/{memberId}/assessment", expected: exTrainer},
 	{method: "GET", path: "/api/members/{id}/development", expected: exAuth},
 	{method: "PUT", path: "/api/members/{id}/development-profile", expected: exAuth},
+	// Sportprofil: Katalog für alle, Objektprüfung im Handler (spielerentwicklung-integriert).
+	{method: "GET", path: "/api/members/positions", expected: exAuth},
+	{method: "GET", path: "/api/members/{id}/sport-profile", expected: exAuth},
+	{method: "PUT", path: "/api/members/{id}/sport-profile", expected: exAuth},
 	{method: "GET", path: "/api/members/{id}/development-notes", expected: exAuth},
 	{method: "POST", path: "/api/members/{id}/development-notes", expected: exTrainer},
 	{method: "PUT", path: "/api/development-notes/{id}", expected: exTrainer},

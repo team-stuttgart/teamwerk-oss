@@ -9,7 +9,7 @@ Routenbaum mit allen Gates steht in `internal/app/router.go`, die Zuordnung je P
 | Dimension | Wo | Wirkung |
 |---|---|---|
 | **System-Rolle** | `users.role`: `admin` \| `standard` | `admin` besteht jede Prüfung und hat in jedem Rechte-Block „lesen + schreiben“ vereinsweit |
-| **Vereinsfunktion** | `club_functions` + `member_club_functions` | verleiht je Rechte-Block eine Stufe; frei anlegbar unter *Verwaltung → Vereinsfunktionen* |
+| **Vereinsfunktion** | `club_functions` + `member_club_functions` | verleiht je Rechte-Block eine Stufe; frei anlegbar unter *Einstellungen → Funktionen und Rechte* |
 | **Beziehung** | Eigentum, `family_links`, Kader-Zugehörigkeit, Ordnerrechte | objektbezogen: eigenes Profil, eigene Kinder, eigene Dienste, Chat, eigene Mannschaft |
 
 Eltern sind **keine** Vereinsfunktion. Der Elternstatus entsteht aus `family_links` und verleiht nie

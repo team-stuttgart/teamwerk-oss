@@ -256,8 +256,8 @@ const (
 	CapPlayerDevelopmentRead  = "player_development_read"
 	CapPlayerDevelopmentWrite = "player_development_write"
 	CapCompetenciesManage     = "competencies_manage"
-	// Menüplatz „Verwaltung › Spielerentwicklung“: vereinsweites Lesen. Die
-	// Route bleibt mit Recht im Kader offen (Einstieg über Mein Team).
+	// Vereinsweites Lesen: Abschnitt „Weitere Mannschaften“ in Mein Team
+	// (spielerentwicklung-integriert; eine eigene Seite gibt es nicht mehr).
 	CapPlayerDevelopmentOverview = "player_development_overview"
 	CapManageSeasons             = "manage_seasons"
 	CapManageClub                = "manage_club"
@@ -406,9 +406,6 @@ func NavFor(p *Principal) []NavItem {
 	if CanAny(p, rights.Kader, rights.Read) {
 		nav = append(nav, NavItem{"Übungsgruppen", "/uebungsgruppen"})
 	}
-	if CanAny(p, rights.Spielerentwicklung, rights.Read) {
-		nav = append(nav, NavItem{"Spielerentwicklung", "/spielerentwicklung"})
-	}
 	if Can(p, rights.Nutzer, rights.Write) {
 		nav = append(nav, NavItem{"Nutzerverwaltung", "/nutzer"})
 	}
@@ -418,31 +415,54 @@ func NavFor(p *Principal) []NavItem {
 	if Can(p, rights.Kinderschutz, rights.Read) {
 		nav = append(nav, NavItem{"Kinderschutz", "/kinderschutz"})
 	}
-	if Can(p, rights.DiensteVerwaltung, rights.Write) {
-		nav = append(nav, NavItem{"Diensttypen", "/diensttypen"})
-		nav = append(nav, NavItem{"Dienstplan-Vorlagen", "/dienstplan-vorlagen"})
-	}
-	// Hallen pflegen auch Trainer und sportliche Leitung über den Spielbetrieb
-	// (seed-mapping.md Δ2); der Verwaltungseintrag bleibt bei den Vereinsdaten.
-	if Can(p, rights.Vereinsdaten, rights.Write) {
-		nav = append(nav, NavItem{"Veranstaltungsorte", "/veranstaltungsorte"})
-	}
-	if CanManageClubFunctions(p) {
-		nav = append(nav, NavItem{"Vereinsfunktionen", "/vereinsfunktionen"})
-	}
 	if Can(p, rights.Finanzen, rights.Read) {
 		nav = append(nav, NavItem{"Beitragslauf", "/beitragslauf"})
-		nav = append(nav, NavItem{"Tresor", "/tresor"})
-		nav = append(nav, NavItem{"Einstellungen", "/einstellungen"})
 	}
-	// Wartungsmodus: nur System-Rolle admin (Bypass-Nutzer, kann sich selbst
-	// nicht aussperren, ist verantwortlich für Toggle in Migrations-Fenstern).
+
+	// Einstellungen — eine Übersicht, je Bereich eine Unterseite. Jeder Bereich
+	// hängt am Recht seiner Schreib-Routen (Change menue-einstellungen-system),
+	// damit kein Abschnitt erscheint, dessen Speichern 403 gäbe.
+	areas := SettingsAreas(p)
+	if len(areas) > 0 {
+		nav = append(nav, NavItem{"Einstellungen", "/einstellungen"})
+		nav = append(nav, areas...)
+	}
+
+	// System — nur System-Rolle admin. Wartungsmodus: Bypass-Nutzer, kann sich
+	// selbst nicht aussperren. Aktivitätsprotokoll: zeigt Verhalten einzelner
+	// Nutzer, deshalb nicht vorstand (Change audit-log).
 	if p.Role == "admin" {
-		nav = append(nav, NavItem{"Wartungsmodus", "/wartung"})
-		// Aktivitätsprotokoll: zeigt Verhalten einzelner Nutzer, deshalb nur
-		// System-Rolle admin, nicht vorstand (Change audit-log).
-		nav = append(nav, NavItem{"Aktivitätsprotokoll", "/protokoll"})
+		nav = append(nav, NavItem{"Wartungsmodus", "/system/wartung"})
+		nav = append(nav, NavItem{"Aktivitätsprotokoll", "/system/protokoll"})
 	}
 
 	return nav
+}
+
+// SettingsAreas liefert die Bereiche der Einstellungen, die p sieht, je am
+// Recht der Schreib-Routen des Bereichs (router.go):
+//
+//	Verein              vereinsdaten: write (Saisons, Altersklassen, Stammvereine, Orte, Datenschutz)
+//	Mitglieder          mitglieder: write (Begrüßungsmail)
+//	Funktionen/Rechte   Pflegefunktion (CanManageClubFunctions)
+//	Dienste             dienste_verwaltung: write (Typen, Vorlagen, Bewirtung, Ausrichter, Motivation)
+//	Finanzen            finanzen: read (Vereins-/SEPA-Stammdaten, Beitragssätze, Tresor)
+//	Spielerentwicklung  spielerentwicklung: write vereinsweit (Kompetenzen)
+//
+// Veranstaltungsorte pflegen Trainer und sportliche Leitung zusätzlich über den
+// Spielbetrieb (seed-mapping.md Δ2); der Bereich Verein bleibt bei den Vereinsdaten.
+func SettingsAreas(p *Principal) []NavItem {
+	areas := []NavItem{}
+	add := func(ok bool, label, route string) {
+		if ok {
+			areas = append(areas, NavItem{label, route})
+		}
+	}
+	add(Can(p, rights.Vereinsdaten, rights.Write), "Verein", "/einstellungen/verein")
+	add(Can(p, rights.Mitglieder, rights.Write), "Mitglieder", "/einstellungen/mitglieder")
+	add(CanManageClubFunctions(p), "Funktionen und Rechte", "/einstellungen/funktionen")
+	add(Can(p, rights.DiensteVerwaltung, rights.Write), "Dienste", "/einstellungen/dienste")
+	add(Can(p, rights.Finanzen, rights.Read), "Finanzen", "/einstellungen/finanzen")
+	add(Can(p, rights.Spielerentwicklung, rights.Write), "Spielerentwicklung", "/einstellungen/spielerentwicklung")
+	return areas
 }

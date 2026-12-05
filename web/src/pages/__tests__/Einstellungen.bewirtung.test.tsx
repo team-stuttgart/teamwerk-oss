@@ -1,17 +1,15 @@
 /**
- * Kachel „Bewirtung" im Einstellungen-Tab „Heimspieltage": zeigt/ändert die
- * beiden vereinsweiten Werte — Spiele-zu-Kuchen-Verhältnis und Obergrenze
- * pro Mannschaft. Der Tab selbst hieß früher „Bewirtung" und wurde im Zuge
- * von heimspieltag-ausrichter in „Heimspieltage" umbenannt (zweite Kachel
- * „Ausrichter" siehe AdminSettingsPage.ausrichter.test.tsx); der alte
- * Query-Parameter `?tab=bewirtung` bleibt als Alias gültig.
+ * Kachel „Bewirtung" in Einstellungen → Dienste, Reiter „Heimspieltage":
+ * zeigt/ändert die beiden vereinsweiten Werte — Spiele-zu-Kuchen-Verhältnis und
+ * Obergrenze pro Mannschaft (zweite Kachel „Ausrichter" siehe
+ * Einstellungen.ausrichter.test.tsx).
  *
  * Quelle: openspec/changes/heimspieltag-ausrichter/specs/bewirtungsrotation/spec.md
  * — Requirement "Einstellungen-UI Tab „Bewirtung"" (MODIFIED).
  */
 import { describe, test, expect, vi } from 'vitest'
 import { screen, fireEvent, waitFor } from '@testing-library/react'
-import AdminSettingsPage from '../AdminSettingsPage'
+import HeimspieltageSection from '../../components/settings/HeimspieltageSection'
 import { renderAsPersona, flushAsync } from '../../test/renderAsPersona'
 import { getApiMock } from '../../test/apiMock'
 
@@ -23,7 +21,7 @@ vi.mock('../../hooks/useLiveUpdates', () => ({ useLiveUpdates: vi.fn() }))
  * würde vom bereits registrierten Catch-all maskiert (falscher Grün-Test).
  */
 function renderBewirtung(putReply?: [number, unknown]) {
-  renderAsPersona(<AdminSettingsPage />, 'vorstand', { route: '/einstellungen?tab=bewirtung' })
+  renderAsPersona(<HeimspieltageSection />, 'vorstand', { route: '/einstellungen/dienste?tab=heimspieltage' })
   const mock = getApiMock()
   mock.reset()
   mock.onGet('/club').reply(200, {})
@@ -37,12 +35,9 @@ function renderBewirtung(putReply?: [number, unknown]) {
   return mock
 }
 
-describe('AdminSettingsPage — Bewirtung-Tab', () => {
+describe('Einstellungen — Bewirtung-Tab', () => {
   test('lädt beide Werte und zeigt sie an', async () => {
     renderBewirtung()
-    await flushAsync()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Heimspieltage' }))
     await flushAsync()
 
     expect((screen.getByLabelText('Kuchen je Spiel') as HTMLInputElement).value).toBe('1')
@@ -53,18 +48,12 @@ describe('AdminSettingsPage — Bewirtung-Tab', () => {
     renderBewirtung()
     await flushAsync()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Heimspieltage' }))
-    await flushAsync()
-
     expect(screen.getByText(/Dienst-Generierung bei/)).toBeTruthy()
     expect(screen.getByText('Heimspielen')).toBeTruthy()
   })
 
   test('Speichern-Interaktion: PUT mit korrektem Body, Erfolgsanzeige', async () => {
     const mock = renderBewirtung([200, { verhaeltnis: 0.5, max_per_team: 3 }])
-    await flushAsync()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Heimspieltage' }))
     await flushAsync()
 
     // Deutsches Komma als Dezimaltrennzeichen.
@@ -87,9 +76,6 @@ describe('AdminSettingsPage — Bewirtung-Tab', () => {
     renderBewirtung([403, { error: 'forbidden' }])
     await flushAsync()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Heimspieltage' }))
-    await flushAsync()
-
     fireEvent.click(screen.getByRole('button', { name: 'Speichern' }))
     await flushAsync()
 
@@ -100,9 +86,6 @@ describe('AdminSettingsPage — Bewirtung-Tab', () => {
     renderBewirtung([400, { error: 'invalid_verhaeltnis' }])
     await flushAsync()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Heimspieltage' }))
-    await flushAsync()
-
     fireEvent.click(screen.getByRole('button', { name: 'Speichern' }))
     await flushAsync()
 
@@ -111,9 +94,6 @@ describe('AdminSettingsPage — Bewirtung-Tab', () => {
 
   test('lehnt eine nicht-numerische Eingabe bereits clientseitig ab (kein PUT)', async () => {
     const mock = renderBewirtung()
-    await flushAsync()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Heimspieltage' }))
     await flushAsync()
 
     fireEvent.change(screen.getByLabelText('Kuchen je Spiel'), { target: { value: 'abc' } })
@@ -132,9 +112,6 @@ describe('AdminSettingsPage — Bewirtung-Tab', () => {
    */
   test('lehnt einen leeren Cap clientseitig ab (kein PUT, auch nicht für das gültige Verhältnis)', async () => {
     const mock = renderBewirtung()
-    await flushAsync()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Heimspieltage' }))
     await flushAsync()
 
     fireEvent.change(screen.getByLabelText('Max. Kuchen pro Mannschaft'), { target: { value: '' } })

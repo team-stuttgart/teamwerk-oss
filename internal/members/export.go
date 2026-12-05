@@ -90,7 +90,7 @@ func (h *Handler) Export(w http.ResponseWriter, r *http.Request) {
 		`SELECT m.id, COALESCE(m.member_number,''), m.first_name, m.last_name,
 		        COALESCE(substr(m.date_of_birth,1,10),''), m.gender, m.status,
 		        COALESCE(m.pass_number,''), COALESCE(m.handball_360_id,''), m.jersey_number,
-		        COALESCE(m.position,''), COALESCE(sv.name, m.home_club, ''),
+		        m.positions, COALESCE(sv.name, m.home_club, ''),
 		        COALESCE(m.street,''), COALESCE(m.zip,''), COALESCE(m.city,''),
 		        COALESCE(substr(m.join_date,1,10),''), COALESCE(substr(m.exit_date,1,10),''),
 		        m.dsgvo_verarbeitung, COALESCE(substr(m.dsgvo_verarbeitung_date,1,10),''),
@@ -118,7 +118,8 @@ func (h *Handler) Export(w http.ResponseWriter, r *http.Request) {
 	out := memberExport{Header: exportHeader, Rows: [][]string{}, Bank: []*exportBankEnvelope{}}
 	for rows.Next() {
 		var id int
-		var memberNum, first, last, dob, gender, status, pass, h360, position, homeClub string
+		var memberNum, first, last, dob, gender, status, pass, h360, homeClub string
+		var positions PositionList
 		var street, zip, city, joinDate, exitDate string
 		var dsgvoV, dsgvoW, foto, sepa, sepaDoc, beitragsfrei, zweitspiel bool
 		var dsgvoVDate, dsgvoWDate, fotoDate, sepaDate, beitragsfreiGrund string
@@ -126,7 +127,7 @@ func (h *Handler) Export(w http.ResponseWriter, r *http.Request) {
 		var welcome, created, updated, userEmail, ciphertext, dekEnc string
 		var jersey sql.NullInt64
 		if err := rows.Scan(&id, &memberNum, &first, &last, &dob, &gender, &status,
-			&pass, &h360, &jersey, &position, &homeClub,
+			&pass, &h360, &jersey, &positions, &homeClub,
 			&street, &zip, &city, &joinDate, &exitDate,
 			&dsgvoV, &dsgvoVDate, &dsgvoW, &dsgvoWDate, &foto, &fotoDate,
 			&sepa, &sepaDate, &sepaDoc, &beitragsfrei, &beitragsfreiGrund, &zweitspiel,
@@ -156,7 +157,7 @@ func (h *Handler) Export(w http.ResponseWriter, r *http.Request) {
 		}
 		out.Rows = append(out.Rows, []string{
 			memberNum, first, last, dob, gender, status,
-			strings.Join(functions[id], ", "), pass, h360, jerseyStr, position, homeClub,
+			strings.Join(functions[id], ", "), pass, h360, jerseyStr, strings.Join(positions, ", "), homeClub,
 			street, zip, city, joinDate, exitDate,
 			jaNein(dsgvoV), dsgvoVDate, jaNein(dsgvoW), dsgvoWDate,
 			jaNein(foto), fotoDate,

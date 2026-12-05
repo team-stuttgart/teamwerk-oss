@@ -34,7 +34,7 @@ const KADER_ROUNDS = {
     { id: 1, kader_id: 4, kader_name: 'C-Jugend', title: 'Frühjahr', held_on: '2026-03-01', status: 'closed', closed_at: '2026-03-05', assessments: 2, assessed_players: 1 },
   ],
   players: [{
-    member_id: 7, name: 'Max Mustermann', jersey_number: 7, extended: false, position: 'Kreis', assessments: 1,
+    member_id: 7, name: 'Max Mustermann', jersey_number: 7, extended: false, position: 'Kreisläufer', assessments: 1,
     average: 6.5, previous_average: 5.0, own_assessed: true, current_goal: 'Sperren stellen',
   }],
   can_write: true,
@@ -85,13 +85,13 @@ describe('Startseite — Karte Spielerentwicklung', () => {
   test('offene Runde mit eigenem Fortschritt und Link auf die Runde', async () => {
     renderAsPersona(<DashboardPage />, 'trainer', {
       mocks: [{ url: '/dashboard', data: { ...DASH, developmentRounds: [
-        { roundId: 2, kaderId: 4, kaderName: 'C-Jugend männlich', title: 'Herbst', heldOn: '2026-11-01', ownAssessed: 3, players: 14 },
+        { roundId: 2, kaderId: 4, teamId: 17, kaderName: 'C-Jugend männlich', title: 'Herbst', heldOn: '2026-11-01', ownAssessed: 3, players: 14 },
       ] } }],
     })
     const header = await screen.findByRole('button', { name: /Spielerentwicklung/ })
     if (header.getAttribute('aria-expanded') !== 'true') fireEvent.click(header)
     expect(await screen.findByText('Runde offen · du: 3 von 14 bewertet')).toBeTruthy()
-    expect(screen.getByRole('link', { name: /C-Jugend männlich · Herbst/ }).getAttribute('href')).toBe('/spielerentwicklung?kader=4&runde=2')
+    expect(screen.getByRole('link', { name: /C-Jugend männlich · Herbst/ }).getAttribute('href')).toBe('/mein-team?team=17&tab=entwicklung&runde=2')
     await flushAsync()
   })
 

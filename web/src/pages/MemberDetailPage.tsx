@@ -23,7 +23,6 @@ interface Member {
   pass_number: string
   handball_360_id: string
   jersey_number?: number
-  position: string
   gender: string
   status: string
   user_id?: number
@@ -84,7 +83,7 @@ export default function MemberDetailPage() {
 
   const [form, setForm] = useState<Omit<Member, 'id'>>({
     first_name: '', last_name: '', date_of_birth: '', member_number: '', pass_number: '', handball_360_id: '',
-    jersey_number: undefined, position: '', gender: 'u', status: 'aktiv', club_functions: [],
+    jersey_number: undefined, gender: 'u', status: 'aktiv', club_functions: [],
     home_club: '', home_club_id: null, street: '', zip: '', city: '', join_date: '', exit_date: '', iban: '', account_holder: '',
     photo_url: '', photo_visible: false,
     dsgvo_verarbeitung: false, dsgvo_verarbeitung_date: '',
@@ -132,7 +131,7 @@ export default function MemberDetailPage() {
       member_number: m.member_number ?? '',
       pass_number: m.pass_number ?? '',
       handball_360_id: m.handball_360_id ?? '',
-      jersey_number: m.jersey_number, position: m.position ?? '',
+      jersey_number: m.jersey_number,
       gender: m.gender ?? 'u', status: m.status,
       club_functions: m.club_functions ?? [],
       home_club: m.home_club ?? '',

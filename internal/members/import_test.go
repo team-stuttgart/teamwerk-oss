@@ -1073,7 +1073,8 @@ func TestImport_UpdateChangesContract(t *testing.T) {
 	want := []string{
 		`Geschlecht: "f" → "m"`,
 		`Passnummer: "" → "P123"`,
-		`Position: "" → "TW"`,
+		// Kürzel → Katalogname (Sportprofil, spielerentwicklung-integriert).
+		`Position: "" → "Torwart"`,
 	}
 	got := rep.Rows[0].Changes
 	if len(got) != len(want) {

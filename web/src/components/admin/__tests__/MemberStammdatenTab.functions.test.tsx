@@ -11,7 +11,7 @@ function renderTab(personaId: string, form: Record<string, unknown>) {
     <MemberStammdatenTab
       form={{
         first_name: 'Max', last_name: 'Mustermann', date_of_birth: '', member_number: '', pass_number: '',
-        handball_360_id: '', position: '', gender: '', status: 'aktiv', ...form,
+        handball_360_id: '', gender: '', status: 'aktiv', ...form,
       }}
       memberId={5}
       isNew={false}

@@ -19,7 +19,7 @@ vi.mock('../../lib/api', () => ({
 function makeMember(overrides: Partial<Member> = {}): Member {
   return {
     id: 7, first_name: 'Klara', last_name: 'Muster',
-    date_of_birth: '2008-04-15', pass_number: '', position: '', status: 'aktiv',
+    date_of_birth: '2008-04-15', pass_number: '', positions: [], status: 'aktiv',
     ...overrides,
   }
 }

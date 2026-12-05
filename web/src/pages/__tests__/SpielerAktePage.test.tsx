@@ -12,10 +12,9 @@ afterEach(() => vi.restoreAllMocks())
 const DEV = (canWrite: boolean) => ({
   member: { id: 7, name: 'Max Mustermann' },
   profile: {
-    positions: ['Rückraum Mitte'], throwing_hand: 'links', strengths: 'Übersicht',
+    strengths: 'Übersicht',
     development_areas: '', current_goal: 'Sperren', updated_by_name: 'Bernd Muster', updated_at: '2026-10-02 10:00:00',
   },
-  positions: ['Tor', 'Linksaußen', 'Rechtsaußen', 'Rückraum links', 'Rückraum Mitte', 'Rückraum rechts', 'Kreis', 'Universal'],
   can_write: canWrite,
   raters: [
     { user_id: 1, name: 'Anna Beispiel', count: 1, average: 5 },
@@ -41,6 +40,9 @@ function render(persona: string, canWrite: boolean, tab = 'entwicklung', extra: 
     { route: `/spieler/7?tab=${tab}`, mocks: [
       { url: '/members/7/development', data: DEV(canWrite) },
       { url: '/members/7/development-notes', data: NOTES },
+      // Positionen und Wurfhand: Sportprofil am Mitglied (spielerentwicklung-integriert).
+      { url: '/members/7/sport-profile', data: { positions: ['Rückraum Mitte'], throwing_hand: 'links', can_edit: canWrite } },
+      { url: '/members/positions', data: { positions: [{ name: 'Rückraum Mitte', short: 'RM' }, { name: 'Kreisläufer', short: 'KL' }], throwing_hands: [] } },
       ...extra,
     ] },
   )
@@ -53,7 +55,7 @@ describe('SpielerAktePage — Reiter Entwicklung', () => {
     const points = screen.getAllByTestId('chart-point')
     expect(points.map(p => p.getAttribute('data-status'))).toEqual(['closed', 'open'])
     expect(screen.getByText(/Letzte abgeschlossene Runde: Frühjahr/)).toBeTruthy()
-    expect(screen.getByText('Rückraum Mitte')).toBeTruthy()
+    expect((await screen.findAllByText('Rückraum Mitte')).length).toBeGreaterThan(0)
     await flushAsync()
   })
 
@@ -65,15 +67,17 @@ describe('SpielerAktePage — Reiter Entwicklung', () => {
     await flushAsync()
   })
 
-  test('Profil bearbeiten nur mit can_write, Speichern sendet Positionen', async () => {
+  test('Profil bearbeiten nur mit can_write, Speichern sendet keine Positionen', async () => {
     const put = vi.spyOn(api, 'put').mockResolvedValue({ data: null })
     render('trainer', true)
-    fireEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }))
-    fireEvent.change(screen.getByLabelText('Position 2 (optional)'), { target: { value: 'Kreis' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Profil speichern' }))
-    await waitFor(() => expect(put).toHaveBeenCalledWith('/members/7/development-profile', expect.objectContaining({
-      positions: ['Rückraum Mitte', 'Kreis'], throwing_hand: 'links', current_goal: 'Sperren',
-    })))
+    await screen.findByText('Ruhig am Ball')
+    // Erster „Bearbeiten“: Sportprofil; der Profil-Knopf steht im Kartenkopf.
+    const buttons = await screen.findAllByRole('button', { name: 'Bearbeiten' })
+    fireEvent.click(buttons[0])
+    fireEvent.click(await screen.findByRole('button', { name: 'Profil speichern' }))
+    await waitFor(() => expect(put).toHaveBeenCalledWith('/members/7/development-profile', {
+      strengths: 'Übersicht', development_areas: '', current_goal: 'Sperren',
+    }))
     await flushAsync()
   })
 

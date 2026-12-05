@@ -84,10 +84,10 @@ JSON-Logs. Log-/Metrik-Versand und Uptime-Monitore richtet der Betreiber selbst 
 
 `system_settings.maintenance_mode`. `internal/settings.MaintenanceMiddleware` weist
 bei `on` alle POST/PUT/PATCH/DELETE mit `503` + `X-Maintenance-Mode: 1` ab
-(ausgenommen `/api/auth/*` und System-Rolle `admin`). UI: Admin-Nav → Wartungsmodus;
+(ausgenommen `/api/auth/*` und System-Rolle `admin`). UI: System → Wartungsmodus (`/system/wartung`);
 Notfall-CLI: `teamwerk maintenance on|off --db <DB_PATH>` (wirkt binnen 10 s).
 
-**Passwort-Rotation** (ebenfalls `/wartung`, dort auch Fälligkeit und Vorwarnzeit, Default 365/7 Tage; Env nur `PASSWORD_HISTORY`): Ab Fälligkeit ist der Passwortwechsel bei der Anmeldung Pflicht, gesperrt wird dabei niemand. Nur die manuelle Rotation „Sofort“ sperrt alle Konten, der Weg zurück führt dann ausschließlich über die Reset-Mail; sie setzt also funktionierenden Mailversand voraus. Notausgang: `teamwerk password-rotation cancel --db /var/lib/teamwerk/teamwerk.db` entfernt die jüngste manuelle Rotation.
+**Passwort-Rotation** (ebenfalls `/system/wartung`, dort auch Fälligkeit und Vorwarnzeit, Default 365/7 Tage; Env nur `PASSWORD_HISTORY`): Ab Fälligkeit ist der Passwortwechsel bei der Anmeldung Pflicht, gesperrt wird dabei niemand. Nur die manuelle Rotation „Sofort“ sperrt alle Konten, der Weg zurück führt dann ausschließlich über die Reset-Mail; sie setzt also funktionierenden Mailversand voraus. Notausgang: `teamwerk password-rotation cancel --db /var/lib/teamwerk/teamwerk.db` entfernt die jüngste manuelle Rotation.
 
 ## Zweite Instanz (Beta)
 

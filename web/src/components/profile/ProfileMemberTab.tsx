@@ -4,13 +4,13 @@ import { Member, Parent, ChangeDraft } from '../../pages/ProfilePage'
 import { BTN_DANGER, BTN_PRIMARY, CARD, INPUT, LABEL } from '../../lib/buttonStyles'
 import { SECTION_TITLE } from '../../lib/typography'
 import { useClubFunctions } from '../../hooks/useClubFunctions'
+import { formatPositions } from '../../lib/sportProfile'
 
 interface MemberEditData {
   first_name: string
   last_name: string
   date_of_birth: string
   jersey_number: number | null
-  position: string
 }
 
 interface Props {
@@ -41,7 +41,6 @@ export default function ProfileMemberTab({ ownMember, children = [], parents = [
   const [editLastName, setEditLastName] = useState('')
   const [editDob, setEditDob] = useState('')
   const [editJersey, setEditJersey] = useState('')
-  const [editPosition, setEditPosition] = useState('')
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [saveError, setSaveError] = useState('')
@@ -62,7 +61,6 @@ export default function ProfileMemberTab({ ownMember, children = [], parents = [
       setEditLastName(ownMember.last_name)
       setEditDob(ownMember.date_of_birth ? ownMember.date_of_birth.slice(0, 10) : '')
       setEditJersey(ownMember.jersey_number?.toString() ?? '')
-      setEditPosition(ownMember.position)
     }
     // Edit-Felder/Drafts nur bei Wechsel des Members neu initialisieren
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -78,7 +76,6 @@ export default function ProfileMemberTab({ ownMember, children = [], parents = [
         last_name: editLastName,
         date_of_birth: editDob,
         jersey_number: editJersey !== '' ? parseInt(editJersey, 10) : null,
-        position: editPosition,
       })
       setSaved(true)
       setTimeout(() => setSaved(false), 2000)
@@ -93,8 +90,7 @@ export default function ProfileMemberTab({ ownMember, children = [], parents = [
     editFirstName !== ownMember.first_name ||
     editLastName !== ownMember.last_name ||
     editDob !== (ownMember.date_of_birth ? ownMember.date_of_birth.slice(0, 10) : '') ||
-    editJersey !== (ownMember.jersey_number?.toString() ?? '') ||
-    editPosition !== ownMember.position
+    editJersey !== (ownMember.jersey_number?.toString() ?? '')
   )
 
   const handleCancelDraft = async (draftId: number) => {
@@ -148,10 +144,8 @@ export default function ProfileMemberTab({ ownMember, children = [], parents = [
                 <input type="number" min="1" max="99" value={editJersey} onChange={e => setEditJersey(e.target.value)} placeholder="–" className={inputCls} />
               </div>
             </div>
-            <div>
-              <label className={LABEL}>Position</label>
-              <input type="text" value={editPosition} onChange={e => setEditPosition(e.target.value)} placeholder="–" className={inputCls} />
-            </div>
+            {/* Positionen pflegen Trainer und Mitgliederverwaltung (Sportprofil). */}
+            <Row label="Positionen" value={formatPositions(ownMember.positions) || '–'} />
             <div className="space-y-3 text-sm pt-2 border-t border-brand-border-subtle">
               <Row label="Passnummer" value={ownMember.pass_number || '–'} />
               <Row label="Handball 360 ID" value={ownMember.handball_360_id || '–'} />
@@ -182,7 +176,7 @@ export default function ProfileMemberTab({ ownMember, children = [], parents = [
             <Row label="Passnummer" value={ownMember.pass_number || '–'} />
             <Row label="Handball 360 ID" value={ownMember.handball_360_id || '–'} />
             <Row label="Rückennummer" value={ownMember.jersey_number?.toString() ?? '–'} />
-            <Row label="Position" value={ownMember.position || '–'} />
+            <Row label="Positionen" value={formatPositions(ownMember.positions) || '–'} />
             <Row label="Status" value={ownMember.status || '–'} />
             {(ownMember.club_functions ?? []).length > 0 && (
               <Row label="Vereinsfunktion" value={(ownMember.club_functions ?? []).map(clubFunctions.label).join(', ')} />

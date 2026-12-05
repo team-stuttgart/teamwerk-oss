@@ -5,10 +5,12 @@ import { api } from '../lib/api'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import { errorMessage } from '../lib/errors'
 import { OVERLINE, SECTION_TITLE } from '../lib/typography'
-import { Card, DataTable, PageHeader, Stamp, Tabs, Td, Th, Tr, TBODY } from '../components/ui'
+import { Card, DataTable, PageHeader, Tabs, Td, Th, Tr, TBODY } from '../components/ui'
 import AttendanceStatsView from '../components/AttendanceStatsView'
 import SaisonbilanzPanel from '../components/SaisonbilanzPanel'
 import MemberDevelopmentView from '../components/development/MemberDevelopmentView'
+import SportProfileEditor from '../components/SportProfileEditor'
+import type { SportProfile } from '../lib/sportProfile'
 import { formatDate } from '../lib/tableFormat'
 import { kindLabel, type DiaryEntry } from '../lib/trainingDiary'
 import type { PlayerStat } from '../lib/staffeln'
@@ -60,6 +62,7 @@ export default function SpielerAktePage() {
   const [attendance, setAttendance] = useState<Probe<AttendanceStats>>(undefined)
   const [stats, setStats] = useState<Probe<PlayerStat[]>>(undefined)
   const [diary, setDiary] = useState<Probe<{ items: DiaryEntry[] }>>(undefined)
+  const [sport, setSport] = useState<SportProfile | null>(null)
 
   const loadDev = useCallback(() => {
     api.get<MemberDevelopment>(`/members/${id}/development`, { params: rater ? { rater } : {} })
@@ -72,6 +75,13 @@ export default function SpielerAktePage() {
   }, [id, rater])
   useEffect(() => { loadDev() }, [loadDev])
   useLiveUpdates(event => { if (event === 'player-development') loadDev() })
+
+  // Hauptposition für die Kopfzeile: Sportprofil am Mitglied.
+  const loadSport = useCallback(() => {
+    api.get<SportProfile>(`/members/${id}/sport-profile`).then(r => setSport(r.data)).catch(() => setSport(null))
+  }, [id])
+  useEffect(() => { loadSport() }, [loadSport])
+  useLiveUpdates(event => { if (event === 'members' || event === 'player-development') loadSport() })
 
   useEffect(() => {
     probe<AttendanceStats>(`/members/${id}/attendance-stats`, v => setAttendance(v?.counts ? v : null))
@@ -97,7 +107,7 @@ export default function SpielerAktePage() {
   const tab: AkteTab = tabs.some(t => t.id === wanted) ? wanted! : 'ueberblick'
   const setTab = (t: AkteTab) => setParams(p => { p.set('tab', t); return p }, { replace: true })
 
-  const position = dev?.profile.positions[0]
+  const position = sport?.positions[0]
   const series = dev?.series ?? []
   const last = series[series.length - 1]
   const prev = series[series.length - 2]
@@ -151,11 +161,9 @@ export default function SpielerAktePage() {
           <Card className="p-6">
             <div className={`${OVERLINE} mb-1`}>Aktuelles Entwicklungsziel</div>
             <p className="text-brand-text text-lg">{dev.profile.current_goal || 'Noch kein Ziel gesetzt.'}</p>
-            {dev.profile.positions.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 mt-3">
-                {dev.profile.positions.map((p, i) => <Stamp key={p} tone={i === 0 ? 'ink' : 'neutral'}>{p}</Stamp>)}
-              </div>
-            )}
+            <div className="mt-3">
+              <SportProfileEditor memberId={id} title={null} />
+            </div>
           </Card>
         </div>
       )}

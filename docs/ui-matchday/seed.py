@@ -90,7 +90,7 @@ LAST = ["Schmid", "Keller", "Wagner", "Becker", "Hofmann", "Schäfer", "Koch", "
         "Peters", "Lang", "Scholz", "Möller", "Weiß", "Jung", "Hahn", "Vogel", "Friedrich",
         "Seidel", "Engel", "Roth", "Brandt", "Haas", "Schreiber", "Graf", "Dietrich", "Kühn",
         "Pohl", "Sommer", "Kraus", "Ludwig", "Winter", "Berger"]
-POS = ["Rückraum links", "Rückraum rechts", "Kreis", "Linksaußen", "Rechtsaußen", "Rückraum Mitte",
+POS = ["Rückraum links", "Rückraum rechts", "Kreisläufer", "Linksaußen", "Rechtsaußen", "Rückraum Mitte",
        "Torwart"]
 counter = {"m": 0, "f": 0, "n": 0}
 
@@ -107,7 +107,8 @@ def member(group, gender, born, status="aktiv", joined=None, exit_d=None, name=N
         ln = LAST[(n * 7) % len(LAST)]
     dob = f"{born}-{1 + (n * 5) % 12:02d}-{1 + (n * 11) % 28:02d}"
     return ins("members", first_name=fn, last_name=ln, date_of_birth=dob, gender=gender,
-               jersey_number=number, position=POS[n % len(POS)] if group in ("h1", "h2", "d1") else None,
+               jersey_number=number,
+               positions=json.dumps([POS[n % len(POS)]], ensure_ascii=False) if group in ("h1", "h2", "d1") else "[]",
                status=status, member_number=f"M-{1000 + n}", street=f"Musterweg {n}", zip="12345",
                city="Musterstadt", join_date=joined or f"{2012 + n % 12}-09-01", exit_date=exit_d,
                dsgvo_verarbeitung=1, dsgvo_verarbeitung_date="2026-07-15",

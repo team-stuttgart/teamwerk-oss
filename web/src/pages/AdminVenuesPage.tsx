@@ -64,7 +64,10 @@ const emptyForm: VenueForm = {
   name: '', street: '', city: '', postal_code: '', country: 'DE', note: '', is_home_venue: false, coordinates: '',
 }
 
-export default function AdminVenuesPage() {
+// `embedded`: eingebettet als Reiter einer Einstellungs-Seite (Change
+// menue-einstellungen-system) — dann trägt die Seite den Titel, hier stehen nur
+// die Aktionen, nicht klebend.
+export default function AdminVenuesPage({ embedded = false }: { embedded?: boolean } = {}) {
   const [venues, setVenues] = useState<Venue[]>([])
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
@@ -212,9 +215,9 @@ export default function AdminVenuesPage() {
   return (
     <div className="space-y-6">
       {/* Kopfzeile samt Koordinaten-Filter bleibt stehen, nur die Liste scrollt. */}
-      <div className={PAGE_HEADER}>
-      <div className={`flex flex-wrap items-center justify-between gap-3 ${missingCount > 0 ? 'mb-3' : ''}`}>
-        <h1 className={PAGE_TITLE}>Veranstaltungsorte</h1>
+      <div className={embedded ? '' : PAGE_HEADER}>
+      <div className={`flex flex-wrap items-center gap-3 ${embedded ? 'justify-end' : 'justify-between'} ${missingCount > 0 ? 'mb-3' : ''}`}>
+        {!embedded && <h1 className={PAGE_TITLE}>Veranstaltungsorte</h1>}
         <div ref={actionsMenuRef} className="relative">
           <div className="flex">
             <button

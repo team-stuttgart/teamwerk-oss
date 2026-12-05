@@ -20,7 +20,7 @@ import { useUiVariant } from '../lib/uiVariant'
 export interface Member {
   id: number; first_name: string; last_name: string
   date_of_birth: string; pass_number: string; handball_360_id?: string
-  jersey_number?: number; position: string; status: string
+  jersey_number?: number; positions?: string[]; status: string
   street?: string; zip?: string; city?: string
   iban?: string
   account_holder?: string

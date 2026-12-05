@@ -37,9 +37,8 @@ import {
 
 interface NavModule {
   label: string
-  // `cap`: Eintrag erscheint zusätzlich nur mit dieser Capability. Für
-  // Seiten, deren Route breiter offen ist als ihr Menüplatz (Spielerentwicklung:
-  // Trainer kommen über Mein Team, das Menü zeigt sie nur vereinsweit).
+  // `cap`: Eintrag erscheint zusätzlich nur mit dieser Capability — für Seiten,
+  // deren Route breiter offen ist als ihr Menüplatz.
   items: { to: string; label: string; end?: boolean; indent?: boolean; cap?: string }[]
 }
 
@@ -78,24 +77,36 @@ const navModules: NavModule[] = [
       { to: '/spielberichte/pruefen', label: 'Spielbericht prüfen' },
     ],
   },
+  // Verwaltung: laufende Arbeit an Daten. Konfiguration steht unter
+  // Einstellungen, Systemfunktionen unter System (Change menue-einstellungen-system).
   {
     label: 'Verwaltung',
     items: [
-      { to: '/nutzer', label: 'Nutzerverwaltung' },
       { to: '/mitglieder', label: 'Mitglieder' },
-      { to: '/kinderschutz', label: 'Kinderschutz' },
+      { to: '/nutzer', label: 'Nutzerverwaltung' },
       { to: '/kader', label: 'Kader' },
       { to: '/uebungsgruppen', label: 'Übungsgruppen' },
-      { to: '/spielerentwicklung', label: 'Spielerentwicklung', cap: 'player_development_overview' },
-      { to: '/diensttypen', label: 'Diensttypen' },
-      { to: '/dienstplan-vorlagen', label: 'Dienstplan-Vorlagen' },
-      { to: '/veranstaltungsorte', label: 'Veranstaltungsorte' },
-      { to: '/vereinsfunktionen', label: 'Vereinsfunktionen' },
+      { to: '/kinderschutz', label: 'Kinderschutz' },
       { to: '/beitragslauf', label: 'Beitragslauf' },
-      { to: '/tresor', label: 'Tresor' },
-      { to: '/einstellungen', label: 'Einstellungen' },
-      { to: '/wartung', label: 'Wartungsmodus' },
-      { to: '/protokoll', label: 'Aktivitätsprotokoll' },
+    ],
+  },
+  {
+    label: 'Einstellungen',
+    items: [
+      { to: '/einstellungen', label: 'Übersicht', end: true },
+      { to: '/einstellungen/verein', label: 'Verein', indent: true },
+      { to: '/einstellungen/mitglieder', label: 'Mitglieder', indent: true },
+      { to: '/einstellungen/funktionen', label: 'Funktionen und Rechte', indent: true },
+      { to: '/einstellungen/dienste', label: 'Dienste', indent: true },
+      { to: '/einstellungen/finanzen', label: 'Finanzen', indent: true },
+      { to: '/einstellungen/spielerentwicklung', label: 'Spielerentwicklung', indent: true },
+    ],
+  },
+  {
+    label: 'System',
+    items: [
+      { to: '/system/wartung', label: 'Wartungsmodus' },
+      { to: '/system/protokoll', label: 'Aktivitätsprotokoll' },
     ],
   },
 ]

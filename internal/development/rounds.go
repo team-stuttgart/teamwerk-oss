@@ -425,7 +425,7 @@ type RoundPlayer struct {
 func (h *Handler) kaderPlayers(ctx context.Context, kaderID, roundID, userID int) ([]RoundPlayer, error) {
 	rows, err := h.db.QueryContext(ctx, `
 		SELECT m.id, m.first_name || ' ' || m.last_name, m.jersey_number, p.extended,
-			COALESCE(json_extract(pdp.positions, '$[0]'), ''), COALESCE(pdp.current_goal, ''),
+			COALESCE(json_extract(m.positions, '$[0]'), ''), COALESCE(pdp.current_goal, ''),
 			(SELECT COUNT(*) FROM development_assessments a WHERE a.round_id = ? AND a.member_id = m.id),
 			EXISTS (SELECT 1 FROM development_assessments a WHERE a.round_id = ? AND a.member_id = m.id AND a.rater_user_id = ?)
 		FROM (SELECT member_id, 0 AS extended FROM kader_members WHERE kader_id = ?

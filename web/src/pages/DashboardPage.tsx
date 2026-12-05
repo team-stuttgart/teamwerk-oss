@@ -841,7 +841,7 @@ function EntwicklungSection({ rounds }: { rounds: DashboardDevRound[] }) {
       {rounds.map(r => (
         <li key={r.roundId}>
           <DashboardRow
-            to={`/spielerentwicklung?kader=${r.kaderId}&runde=${r.roundId}`}
+            to={`/mein-team?team=${r.teamId}&tab=entwicklung&runde=${r.roundId}`}
             icon={<TrendingUp className="w-4 h-4" />}
             title={`${r.kaderName} · ${r.title}`}
             subtitle={`Runde offen · du: ${r.ownAssessed} von ${r.players} bewertet`}
