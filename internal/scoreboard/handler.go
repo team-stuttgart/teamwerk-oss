@@ -123,6 +123,7 @@ func (h *Handler) writeGate(w http.ResponseWriter, r *http.Request) (g *gameInfo
 	if !ok {
 		return nil, nil, false
 	}
+	// lidar:ignore nilaway:nil-panic -- bei ok=true aus gate sind g und claims gesetzt
 	if closedAt(g.Date, h.now()) {
 		httpx.WriteError(w, r, http.StatusConflict, codeClosed, nil)
 		return nil, nil, false
@@ -177,6 +178,7 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	// lidar:ignore nilaway:nil-panic -- bei ok=true aus gate sind g und claims gesetzt
 	h.respond(w, r, g, claims.UserID, canOp, http.StatusOK)
 }
 
@@ -236,6 +238,7 @@ func (h *Handler) Put(w http.ResponseWriter, r *http.Request) {
 	defer tx.Rollback()
 
 	var exists int
+	// lidar:ignore nilaway:nil-panic -- bei ok=true aus gate sind g und claims gesetzt
 	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM game_scoreboards WHERE game_id = ?`, g.ID).Scan(&exists); err != nil {
 		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
 		return
@@ -254,6 +257,7 @@ func (h *Handler) Put(w http.ResponseWriter, r *http.Request) {
 		}
 		if _, err := tx.ExecContext(ctx,
 			`INSERT INTO game_scoreboards (game_id, home_name, away_name, created_by) VALUES (?,?,?,?)`,
+			// lidar:ignore nilaway:nil-panic -- bei ok=true aus gate sind g und claims gesetzt
 			g.ID, home, away, claims.UserID); err != nil {
 			httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
 			return

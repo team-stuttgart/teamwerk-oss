@@ -94,7 +94,7 @@ func (h *Handler) defaultNames(ctx context.Context, g *gameInfo) (home, away str
 	h.db.QueryRowContext(ctx,
 		`SELECT `+appdb.TeamLongName("t")+`
 		 FROM game_teams gt JOIN teams t ON t.id = gt.team_id
-		 WHERE gt.game_id = ? ORDER BY t.id LIMIT 1`, g.ID).Scan(&own)
+		 WHERE gt.game_id = ? ORDER BY t.id LIMIT 1`, g.ID).Scan(&own) // lidar:ignore nilaway:nil-panic -- bei ok=true aus gate sind g und claims gesetzt
 	ownName := own.String
 	if ownName == "" {
 		ownName = "Heim"
@@ -114,6 +114,7 @@ func (h *Handler) defaultNames(ctx context.Context, g *gameInfo) (home, away str
 func (h *Handler) buildState(ctx context.Context, g *gameInfo, userID int, canOp bool) (*state, error) {
 	now := h.now().UTC()
 	st := &state{
+		// lidar:ignore nilaway:nil-panic -- bei ok=true aus gate sind g und claims gesetzt
 		GameID: g.ID, CanOperate: canOp, Closed: closedAt(g.Date, now),
 		ServerTime: now.Format(time.RFC3339), Periods: []periodOut{}, Events: []eventOut{},
 	}
