@@ -361,10 +361,14 @@ func (h *Handler) createDirect(w http.ResponseWriter, r *http.Request, claims *a
 		claims.UserID, targetUserID).Scan(&existingID)
 	if err == nil {
 		// Re-join if caller had previously left
-		res, _ := h.db.ExecContext(r.Context(),
+		res, err := h.db.ExecContext(r.Context(),
 			`UPDATE conversation_members SET left_at = NULL
 			 WHERE conversation_id = ? AND user_id = ? AND left_at IS NOT NULL`,
 			existingID, claims.UserID)
+		if err != nil {
+			httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
+			return
+		}
 		if n, _ := res.RowsAffected(); n > 0 {
 			h.hub.BroadcastToUser(targetUserID, fmt.Sprintf("chat:new-message:%d", existingID))
 		}

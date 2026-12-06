@@ -632,8 +632,13 @@ func (s *Scheduler) sendDutyRemindersForOffset(offset int) bool {
 		// ref_type (kein Schema-Zusatz nötig — ref_type ist bereits TEXT),
 		// sonst würde ein bereits verschickter 7-Tage-Reminder den 3-/2-/
 		// 1-Tage-Reminder für denselben event_date blockieren.
-		res, _ := s.db.Exec(`INSERT OR IGNORE INTO notification_log (user_id, ref_type, ref_id) VALUES (?,?,?)`,
+		res, err := s.db.Exec(`INSERT OR IGNORE INTO notification_log (user_id, ref_type, ref_id) VALUES (?,?,?)`,
 			uid, fmt.Sprintf("duty_reminder_%dd", offset), hashDate(targetDate))
+		if err != nil {
+			logIfBusy(err, "duty_reminder_log")
+			slog.Error("duty reminder: notification_log insert failed", "user_id", uid, "error", err)
+			continue
+		}
 		if n, _ := res.RowsAffected(); n == 1 {
 			notify.Send(s.db, s.cfg, []int{uid}, "duty_reminders",
 				"Offene Dienste", "Am "+formatDate(targetDate)+" gibt es noch offene Dienste ("+formatOffsetLabel(offset)+")", "/dienste", notify.NoEmail())
@@ -693,8 +698,13 @@ func (s *Scheduler) sendBoardOverview(offset int, targetDate string, slots []ope
 			}
 		}
 
-		res, _ := s.db.Exec(`INSERT OR IGNORE INTO notification_log (user_id, ref_type, ref_id) VALUES (?,?,?)`,
+		res, err := s.db.Exec(`INSERT OR IGNORE INTO notification_log (user_id, ref_type, ref_id) VALUES (?,?,?)`,
 			u.id, fmt.Sprintf("duty_board_vorstand_%dd", offset), hashDate(targetDate))
+		if err != nil {
+			logIfBusy(err, "duty_board_log")
+			slog.Error("duty board reminder: notification_log insert failed", "user_id", u.id, "error", err)
+			continue
+		}
 		if n, _ := res.RowsAffected(); n == 1 {
 			notify.Send(s.db, s.cfg, []int{u.id}, "duty_reminders",
 				"Offene Dienste – Vorstand", "Am "+formatDate(targetDate)+" sind Dienste unbesetzt ("+formatOffsetLabel(offset)+")", "/dienste", notify.NoEmail())
