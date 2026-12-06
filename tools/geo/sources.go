@@ -68,7 +68,10 @@ func (p *Place) UnmarshalJSON(b []byte) error {
 var httpClient = &http.Client{Timeout: 15 * time.Second}
 
 func getJSON(u string, v any) error {
-	req, _ := http.NewRequest("GET", u, nil)
+	req, err := http.NewRequest("GET", u, nil)
+	if err != nil {
+		return err
+	}
 	req.Header.Set("User-Agent", "TeamWERK-geo/1.0 (+https://github.com/UlrichFrank/teamwerk-oss)")
 	req.Header.Set("Accept-Language", "de")
 	resp, err := httpClient.Do(req)
