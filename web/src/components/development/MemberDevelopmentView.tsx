@@ -6,14 +6,13 @@ import { errorMessage } from '../../lib/errors'
 import { SECTION_TITLE, SUBSECTION_TITLE } from '../../lib/typography'
 import { Button, Card, Field, Textarea } from '../ui'
 import SportProfileEditor from '../SportProfileEditor'
-import TrendChart from './TrendChart'
 import RaterLegend from './RaterLegend'
 import CompetencyTrends from './CompetencyTrends'
 import CompetencySheet from './CompetencySheet'
 import NotesList from './NotesList'
 import NoteSheet from './NoteSheet'
 import {
-  alignedAverage, formatAverage, formatDay, raterOverallLines,
+  formatAverage, formatDay,
   type DevNote, type DevProfile, type MemberDevelopment,
 } from '../../lib/playerDevelopment'
 
@@ -102,7 +101,7 @@ function ProfileCard({ memberId, profile, canWrite }: {
 
 
 /**
- * Entwicklung eines Spielers: Verlauf (je Trainer und Kompetenz), Kompetenz-
+ * Entwicklung eines Spielers: Verlauf je Kompetenz und Trainer, Kompetenz-
  * profil, Entwicklungsprofil, Notizen und dokumentierte Beobachtungen. Reiter
  * „Entwicklung“ der Spielerakte (Change spielerentwicklung-integration). `data`
  * kommt vom Aufrufer, der damit auch den Zugriff prüft. Die Legende blendet
@@ -137,33 +136,20 @@ export default function MemberDevelopmentView({ data }: { data: MemberDevelopmen
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <Card className="p-6 lg:col-span-2">
-        <h2 className={`${SECTION_TITLE} mb-3`}>Durchschnitt im Verlauf</h2>
+        <h2 className={`${SECTION_TITLE} mb-3`}>Kompetenzen im Verlauf</h2>
         {data.raters.length > 0 && (
-          <div className="mb-3">
+          <div className="mb-4">
             <RaterLegend raters={data.raters} hidden={hidden} onToggle={toggleRater}
               showAverage={showAverage} onToggleAverage={() => setShowAverage(v => !v)} />
+            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+              {data.raters.map(r => (
+                <span key={r.user_id} className="text-sm text-brand-text-muted">
+                  <span className="font-medium text-brand-text">{r.name}</span> · {r.count} Bewertung{r.count === 1 ? '' : 'en'} · Ø {formatAverage(r.average)}
+                </span>
+              ))}
+            </div>
           </div>
         )}
-        <TrendChart
-          label="Entwicklungsverlauf des Durchschnitts"
-          rounds={rounds}
-          average={alignedAverage(rounds, rounds.map(r => ({ round_id: r.round_id, average: r.average })))}
-          lines={raterOverallLines(rounds, data.rater_series ?? [], data.raters, hidden)}
-          showAverage={showAverage}
-        />
-        {data.raters.length > 0 && (
-          <div className="mt-4 flex flex-wrap gap-2">
-            {data.raters.map(r => (
-              <span key={r.user_id} className="text-sm text-brand-text-muted">
-                <span className="font-medium text-brand-text">{r.name}</span> · {r.count} Bewertung{r.count === 1 ? '' : 'en'} · Ø {formatAverage(r.average)}
-              </span>
-            ))}
-          </div>
-        )}
-      </Card>
-
-      <Card className="p-6 lg:col-span-2">
-        <h2 className={`${SECTION_TITLE} mb-3`}>Kompetenzen im Verlauf</h2>
         <CompetencyTrends rounds={rounds} series={competencySeries} raters={data.raters}
           hidden={hidden} showAverage={showAverage} onOpen={setDetail} />
       </Card>

@@ -34,12 +34,6 @@ export const COMPETENCY_SERIES: CompetencySeries[] = [
   ] },
 ]
 
-export const RATER_SERIES = [
-  { user_id: 1, points: [{ round_id: 11, average: 5.5 }, { round_id: 12, average: 6 }, { round_id: 13, average: 6.5 }] },
-  { user_id: 2, points: [{ round_id: 11, average: 4.5 }, { round_id: 12, average: 6 }, { round_id: 13, average: 6 }] },
-  { user_id: 3, points: [{ round_id: 13, average: 8 }] },
-]
-
 export const DEV: MemberDevelopment = {
   member: { id: 7, name: 'Max Mustermann' },
   profile: { strengths: '', development_areas: '', current_goal: '', updated_by_name: null, updated_at: null },
@@ -50,7 +44,6 @@ export const DEV: MemberDevelopment = {
   observations: [],
   rounds: ROUNDS,
   competency_series: COMPETENCY_SERIES,
-  rater_series: RATER_SERIES,
 }
 
 const note = (id: number, text: string, competency_id: number | null, competency: string): DevNote => ({

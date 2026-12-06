@@ -105,34 +105,6 @@ func TestMemberDevelopment_KompetenzverlaufLueckeStattNull(t *testing.T) {
 	}
 }
 
-func TestMemberDevelopment_RaterSeriesGleichFilter(t *testing.T) {
-	e, _, _, _, _ := seriesFixture(t)
-	path := fmt.Sprintf("/api/members/%d/development", e.p1)
-	out := e.want(http.MethodGet, path, e.tokA, nil, http.StatusOK)
-	rs := out["rater_series"].([]any)
-	if len(rs) != 2 {
-		t.Fatalf("rater_series: %v", rs)
-	}
-	for _, raw := range rs {
-		s := raw.(map[string]any)
-		uid := int(s["user_id"].(float64))
-		filtered := e.want(http.MethodGet, fmt.Sprintf("%s?rater=%d", path, uid), e.tokA, nil, http.StatusOK)["series"].([]any)
-		pts := s["points"].([]any)
-		if len(pts) != len(filtered) {
-			t.Fatalf("Bewertender %d: %v ≠ %v", uid, pts, filtered)
-		}
-		for i := range pts {
-			p, f := pts[i].(map[string]any), filtered[i].(map[string]any)
-			if p["round_id"] != f["round_id"] || p["average"] != f["average"] {
-				t.Errorf("Bewertender %d Runde %d: %v ≠ %v", uid, i, p, f)
-			}
-		}
-		if uid == e.trainerAUser && (len(pts) != 2 || pts[0].(map[string]any)["average"] != 5.5 || pts[1].(map[string]any)["average"] != 7.0) {
-			t.Errorf("Trainer A: %v", pts)
-		}
-	}
-}
-
 func TestMemberDevelopment_ZurueckgezogeneBewertungFehlt(t *testing.T) {
 	e := newEnv(t)
 	ids := e.competencyIDs()
@@ -147,9 +119,9 @@ func TestMemberDevelopment_ZurueckgezogeneBewertungFehlt(t *testing.T) {
 	if len(ps) != 1 || len(ps[0]["scores"].(map[string]any)) != 1 || ps[0]["average"] != 6.0 {
 		t.Errorf("Kompetenzverlauf nach Rückzug: %v", ps)
 	}
-	for _, raw := range out["rater_series"].([]any) {
+	for _, raw := range out["raters"].([]any) {
 		if int(raw.(map[string]any)["user_id"].(float64)) == e.trainerA2User {
-			t.Errorf("zurückgezogener Bewertender in rater_series: %v", raw)
+			t.Errorf("zurückgezogener Bewertender im Vergleich: %v", raw)
 		}
 	}
 
@@ -157,9 +129,6 @@ func TestMemberDevelopment_ZurueckgezogeneBewertungFehlt(t *testing.T) {
 	out = e.want(http.MethodGet, fmt.Sprintf("/api/members/%d/development", e.p2), e.tokA, nil, http.StatusOK)
 	if cs, ok := out["competency_series"].([]any); !ok || len(cs) != 0 {
 		t.Errorf("competency_series ohne Bewertung: %v", out["competency_series"])
-	}
-	if rs, ok := out["rater_series"].([]any); !ok || len(rs) != 0 {
-		t.Errorf("rater_series ohne Bewertung: %v", out["rater_series"])
 	}
 	if rr, ok := out["rounds"].([]any); !ok || len(rr) != 0 {
 		t.Errorf("rounds ohne Bewertung: %v", out["rounds"])

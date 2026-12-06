@@ -131,8 +131,6 @@ export interface MemberDevelopment {
   rounds?: SeriesPoint[]
   /** Je Kompetenz und Runde die Werte je Bewertendem (Schlüssel user_id). */
   competency_series?: CompetencySeries[]
-  /** Je Bewertendem sein Gesamtdurchschnitt je Runde. */
-  rater_series?: RaterSeries[]
 }
 
 // ── Kurven je Kompetenz und Trainer (Change spielerentwicklung-kurven-je-trainer) ──
@@ -149,11 +147,6 @@ export interface CompetencySeries {
   label: string
   archived: boolean
   points: CompetencyPoint[]
-}
-
-export interface RaterSeries {
-  user_id: number
-  points: { round_id: number; average: number }[]
 }
 
 /** Linienstil eines Bewertenden: Farbe aus einer festen Folge von Marken-Tokens, ab dem dritten zusätzlich gestrichelt. */
@@ -360,24 +353,6 @@ export function competencyLines(
     const values = rounds.map(rd => byRound.get(rd.round_id)?.[String(r.user_id)] ?? null)
     if (values.every(v => v == null)) continue
     out.push({ key: String(r.user_id), label: r.name, style: styles.get(r.user_id)!, values })
-  }
-  return out
-}
-
-/** Linien je Bewertendem für den Gesamtdurchschnitt. */
-export function raterOverallLines(
-  rounds: { round_id: number }[],
-  series: RaterSeries[],
-  raters: RaterStat[],
-  hidden: Set<number>,
-): AlignedLine[] {
-  const styles = raterStyles(raters)
-  const byRater = new Map(series.map(s => [s.user_id, s]))
-  const out: AlignedLine[] = []
-  for (const r of raters) {
-    const s = byRater.get(r.user_id)
-    if (!s || hidden.has(r.user_id)) continue
-    out.push({ key: String(r.user_id), label: r.name, style: styles.get(r.user_id)!, values: alignedAverage(rounds, s.points) })
   }
   return out
 }

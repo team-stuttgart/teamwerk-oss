@@ -36,10 +36,6 @@ const DEV = (canWrite: boolean) => ({
       { round_id: 2, scores: { '1': 9, '2': 7 }, average: 8 },
     ] },
   ],
-  rater_series: [
-    { user_id: 1, points: [{ round_id: 1, average: 5 }, { round_id: 2, average: 9 }] },
-    { user_id: 2, points: [{ round_id: 2, average: 7 }] },
-  ],
 })
 
 const NOTES = { items: [
@@ -66,29 +62,29 @@ describe('SpielerAktePage — Reiter Entwicklung', () => {
   test('Verlauf: ein Punkt je Runde, offene Runde vorläufig', async () => {
     render('trainer', true)
     expect(await screen.findByText('Ruhig am Ball')).toBeTruthy()
-    // Erstes Diagramm: Durchschnitt im Verlauf (danach die Kompetenzen).
-    const points = screen.getAllByTestId('chart-point').slice(0, 2)
+    // Einziges Diagramm: Passqualität (kein eigenes Diagramm des Gesamtdurchschnitts).
+    expect(screen.queryByText('Durchschnitt im Verlauf')).toBeNull()
+    const points = screen.getAllByTestId('chart-point')
     expect(points.map(p => p.getAttribute('data-status'))).toEqual(['closed', 'open'])
     expect(screen.getByText(/Letzte abgeschlossene Runde: Frühjahr/)).toBeTruthy()
     expect((await screen.findAllByText('Rückraum Mitte')).length).toBeGreaterThan(0)
     await flushAsync()
   })
 
-  test('Legende blendet einen Bewertenden in allen Diagrammen aus, der Schnitt bleibt', async () => {
+  test('Legende blendet einen Bewertenden aus, der Schnitt bleibt', async () => {
     const spy = vi.spyOn(api, 'get')
     render('trainer', true)
     await screen.findByText('Ruhig am Ball')
     const lines = () => screen.getAllByTestId('rater-line').map(l => l.getAttribute('data-rater'))
-    // Durchschnitt im Verlauf + Passqualität: je zwei Bewertende.
-    expect(lines()).toEqual(['1', '2', '1', '2'])
+    expect(lines()).toEqual(['1', '2'])
     const points = screen.getAllByTestId('chart-point').length
     fireEvent.click(screen.getByRole('button', { name: /Bernd Muster/ }))
-    expect(lines()).toEqual(['1', '1'])
+    expect(lines()).toEqual(['1'])
     expect(screen.getAllByTestId('chart-point')).toHaveLength(points)
     // Kein Neuladen mit Filter: die Legende filtert im Browser.
     expect(spy.mock.calls.some(c => c[0] === '/members/7/development' && c[1] !== undefined)).toBe(false)
     fireEvent.click(screen.getByRole('button', { name: /Bernd Muster/ }))
-    expect(lines()).toEqual(['1', '2', '1', '2'])
+    expect(lines()).toEqual(['1', '2'])
     await flushAsync()
   })
 

@@ -122,18 +122,6 @@ type CompetencySeries struct {
 	Points       []CompetencyPoint `json:"points"`
 }
 
-// RaterPoint ist der Gesamtdurchschnitt eines Bewertenden in einer Runde.
-type RaterPoint struct {
-	RoundID int     `json:"round_id"`
-	Average float64 `json:"average"`
-}
-
-// RaterSeries ist der Verlauf eines Bewertenden.
-type RaterSeries struct {
-	UserID int          `json:"user_id"`
-	Points []RaterPoint `json:"points"`
-}
-
 // competencyMeta beschreibt eine Kompetenz für den Verlauf in der Reihenfolge
 // des Kompetenzprofils (archivierte zuletzt).
 type competencyMeta struct {
@@ -174,23 +162,6 @@ func competencySeries(scores []score, comps []competencyMeta, roundOrder []int) 
 		if len(cs.Points) > 0 {
 			out = append(out, cs)
 		}
-	}
-	return out
-}
-
-// raterSeries bildet je Bewertendem (Reihenfolge aus raters) und Runde dessen
-// Gesamtdurchschnitt, gleich dem Verlauf mit ?rater= desselben Bewertenden.
-func raterSeries(scores []score, raters []raterStat, roundOrder []int) []RaterSeries {
-	out := []RaterSeries{}
-	for _, rs := range raters {
-		perRound := byRound(onlyRater(scores, rs.UserID))
-		s := RaterSeries{UserID: rs.UserID, Points: []RaterPoint{}}
-		for _, rid := range roundOrder {
-			if o := summarize(perRound[rid]).Overall; o != nil {
-				s.Points = append(s.Points, RaterPoint{RoundID: rid, Average: *o})
-			}
-		}
-		out = append(out, s)
 	}
 	return out
 }

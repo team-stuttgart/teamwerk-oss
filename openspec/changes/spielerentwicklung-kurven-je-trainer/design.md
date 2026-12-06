@@ -13,9 +13,6 @@ aus derselben Menge, ohne weitere Abfrage je Runde:
       { "round_id": 11, "scores": { "7": 5, "9": 4 }, "average": 4.5 },
       { "round_id": 14, "scores": { "7": 7, "9": 8, "12": 8 }, "average": 7.67 }
     ] }
-],
-"rater_series": [
-  { "user_id": 7, "points": [ { "round_id": 11, "average": 6.0 } ] }
 ]
 ```
 
@@ -25,7 +22,7 @@ aus derselben Menge, ohne weitere Abfrage je Runde:
 - Kompetenzen über `competency_id` zugeordnet; die je Runde eingefrorene Menge
   bestimmt, ob ein Punkt existiert. Archivierte Kompetenzen bleiben mit
   `archived: true` sichtbar, solange Werte existieren.
-- `competency_series` und `rater_series` ignorieren `?rater=`: der Filter bleibt
+- `competency_series` und `rounds` ignorieren `?rater=`: der Filter bleibt
   für bestehende Aufrufer erhalten, das neue Frontend filtert in der Legende.
 - Reihenfolge der Kompetenzen wie im aktuellen Kompetenzprofil (`sort_order`),
   archivierte zuletzt.
@@ -57,3 +54,6 @@ aus derselben Menge, ohne weitere Abfrage je Runde:
    Bewertungsmatrix öffnet das Detail anstelle der Matrix, Schließen führt zurück
    (eigene, ungespeicherte Eingaben bleiben erhalten).
 5. `DevelopmentChart` ist in `TrendChart` aufgegangen und entfernt.
+6. Nach Durchsicht entfällt das Diagramm „Durchschnitt im Verlauf“ samt Trainer-
+   Linien und damit `rater_series`; die Legende und der Vergleich der Trainer
+   (Anzahl, Ø) stehen jetzt in der Karte „Kompetenzen im Verlauf“.

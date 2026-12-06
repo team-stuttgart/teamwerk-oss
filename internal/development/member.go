@@ -77,9 +77,8 @@ type Observation struct {
 // Entwicklungsprofil, Verlauf, Kompetenzprofil der jüngsten abgeschlossenen
 // Runde, Vergleich der Bewertenden und Beobachtungen. Dazu ungefiltert (der
 // Filter ?rater= wirkt nur auf series und observations): rounds (alle Runden
-// mit Werten), competency_series (je Kompetenz und Runde die Werte je
-// Bewertendem) und rater_series (je Bewertendem sein Gesamtdurchschnitt je
-// Runde). Tier: authenticated; ohne Recht am Spieler 404.
+// mit Werten) und competency_series (je Kompetenz und Runde die Werte je
+// Bewertendem). Tier: authenticated; ohne Recht am Spieler 404.
 func (h *Handler) GetMemberDevelopment(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	claims := auth.ClaimsFromCtx(ctx)
@@ -241,7 +240,7 @@ func (h *Handler) GetMemberDevelopment(w http.ResponseWriter, r *http.Request) {
 		break
 	}
 
-	// Runden mit Werten, ungefiltert: Achse der Kompetenz- und Trainerkurven.
+	// Runden mit Werten, ungefiltert: Achse der Kompetenzkurven.
 	allRounds := []SeriesPoint{}
 	roundOrder := []int{}
 	for _, m := range rounds {
@@ -262,7 +261,6 @@ func (h *Handler) GetMemberDevelopment(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{
 		"rounds":            allRounds,
 		"competency_series": competencySeries(all, comps, roundOrder),
-		"rater_series":      raterSeries(all, raters, roundOrder),
 		"member":            map[string]any{"id": id, "name": name},
 		"profile":           profile,
 		"can_write":         a == accessWrite,
