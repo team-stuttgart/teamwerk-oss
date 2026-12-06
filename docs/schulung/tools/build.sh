@@ -48,7 +48,7 @@ echo "==> 3/4 Demo-Server starten (http://127.0.0.1:$PORT)"
 # Prod-Drosselung (10/min und IP) scheitert sonst nach gut 20 Screenshots der nächste Login mit 429.
 (
   cd "$BUILD"
-  exec env PORT="$PORT" DB_PATH="$BUILD/demo.db" BASE_URL="http://127.0.0.1:$PORT" \
+  exec env LISTEN_HOST=127.0.0.1 PORT="$PORT" DB_PATH="$BUILD/demo.db" BASE_URL="http://127.0.0.1:$PORT" \
     JWT_SECRET="schulung-demo-secret-mindestens-32-bytes" LOG_FORMAT=text MAILER_DISABLED=true \
     AUTH_RATE_LIMIT_PER_MIN=0 \
     VAPID_PUBLIC_KEY= VAPID_PRIVATE_KEY= TYPO3_IMPORT_URL= \
