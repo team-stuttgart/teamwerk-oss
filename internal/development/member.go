@@ -75,8 +75,10 @@ type Observation struct {
 
 // GetMemberDevelopment — GET /api/members/{id}/development[?rater=<userId>]:
 // Entwicklungsprofil, Verlauf, Kompetenzprofil der jüngsten abgeschlossenen
-// Runde, Vergleich der Bewertenden und Beobachtungen. Tier: authenticated;
-// ohne Recht am Spieler 404.
+// Runde, Vergleich der Bewertenden und Beobachtungen. Dazu ungefiltert (der
+// Filter ?rater= wirkt nur auf series und observations): rounds (alle Runden
+// mit Werten) und competency_series (je Kompetenz und Runde die Werte je
+// Bewertendem). Tier: authenticated; ohne Recht am Spieler 404.
 func (h *Handler) GetMemberDevelopment(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	claims := auth.ClaimsFromCtx(ctx)
@@ -238,16 +240,59 @@ func (h *Handler) GetMemberDevelopment(w http.ResponseWriter, r *http.Request) {
 		break
 	}
 
+	// Runden mit Werten, ungefiltert: Achse der Kompetenzkurven.
+	allRounds := []SeriesPoint{}
+	roundOrder := []int{}
+	for _, m := range rounds {
+		if o := summarize(unfiltered[m.RoundID]).Overall; o != nil {
+			p := m
+			p.Average = o
+			allRounds = append(allRounds, p)
+			roundOrder = append(roundOrder, m.RoundID)
+		}
+	}
+	comps, err := h.scoredCompetencies(ctx, id)
+	if err != nil {
+		internal(w, r, err)
+		return
+	}
+
 	raters := compareRaters(all, names)
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{
-		"member":         map[string]any{"id": id, "name": name},
-		"profile":        profile,
-		"can_write":      a == accessWrite,
-		"raters":         raters,
-		"series":         series,
-		"latest_profile": latest,
-		"observations":   observations,
+		"rounds":            allRounds,
+		"competency_series": competencySeries(all, comps, roundOrder),
+		"member":            map[string]any{"id": id, "name": name},
+		"profile":           profile,
+		"can_write":         a == accessWrite,
+		"raters":            raters,
+		"series":            series,
+		"latest_profile":    latest,
+		"observations":      observations,
 	})
+}
+
+// scoredCompetencies liefert die Kompetenzen, für die der Spieler Werte hat,
+// in der Reihenfolge des Kompetenzprofils (archivierte zuletzt). Die
+// Bezeichnung ist wie in den Runden die aktuelle.
+func (h *Handler) scoredCompetencies(ctx context.Context, memberID int) ([]competencyMeta, error) {
+	rows, err := h.db.QueryContext(ctx, `SELECT c.id, c.label, c.archived_at IS NOT NULL
+		FROM competencies c
+		WHERE c.id IN (SELECT s.competency_id FROM development_assessments a
+			JOIN development_scores s ON s.assessment_id = a.id WHERE a.member_id = ?)
+		ORDER BY c.archived_at IS NOT NULL, c.sort_order, c.id`, memberID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []competencyMeta{}
+	for rows.Next() {
+		var c competencyMeta
+		if err := rows.Scan(&c.ID, &c.Label, &c.Archived); err != nil {
+			return nil, err
+		}
+		out = append(out, c)
+	}
+	return out, rows.Err()
 }
 
 type profileInput struct {

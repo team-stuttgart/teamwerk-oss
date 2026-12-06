@@ -25,6 +25,7 @@ type env struct {
 	kaderA, kaderB   int
 	trainerA, tokA   string
 	trainerAUser     int
+	trainerA2User    int
 	trainerA2        string
 	tokB, sl, reader string
 	player           string
@@ -48,7 +49,7 @@ func newEnv(t *testing.T) *env {
 	}
 	e.trainerAUser, e.tokA = trainer(e.kaderA)
 	e.trainerA = e.tokA
-	_, e.trainerA2 = trainer(e.kaderA)
+	e.trainerA2User, e.trainerA2 = trainer(e.kaderA)
 	_, e.tokB = trainer(e.kaderB)
 
 	slUser := testutil.CreateUser(t, db, "standard")

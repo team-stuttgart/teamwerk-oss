@@ -26,6 +26,16 @@ const DEV = (canWrite: boolean) => ({
   ],
   latest_profile: { round_id: 1, title: 'Frühjahr', held_on: '2026-03-01', items: [{ competency_id: 1, label: 'Passqualität', average: 5 }] },
   observations: [{ round_id: 2, title: 'Herbst', held_on: '2026-10-01', rater_name: 'Bernd Muster', observation: 'Ruhig am Ball', next_goal: 'Kreis' }],
+  rounds: [
+    { round_id: 1, title: 'Frühjahr', held_on: '2026-03-01', status: 'closed', kader_name: 'C-Jugend', season_name: '2025/26', average: 5 },
+    { round_id: 2, title: 'Herbst', held_on: '2026-10-01', status: 'open', kader_name: 'C-Jugend', season_name: '2026/27', average: 8 },
+  ],
+  competency_series: [
+    { competency_id: 1, label: 'Passqualität', archived: false, points: [
+      { round_id: 1, scores: { '1': 5 }, average: 5 },
+      { round_id: 2, scores: { '1': 9, '2': 7 }, average: 8 },
+    ] },
+  ],
 })
 
 const NOTES = { items: [
@@ -52,6 +62,8 @@ describe('SpielerAktePage — Reiter Entwicklung', () => {
   test('Verlauf: ein Punkt je Runde, offene Runde vorläufig', async () => {
     render('trainer', true)
     expect(await screen.findByText('Ruhig am Ball')).toBeTruthy()
+    // Einziges Diagramm: Passqualität (kein eigenes Diagramm des Gesamtdurchschnitts).
+    expect(screen.queryByText('Durchschnitt im Verlauf')).toBeNull()
     const points = screen.getAllByTestId('chart-point')
     expect(points.map(p => p.getAttribute('data-status'))).toEqual(['closed', 'open'])
     expect(screen.getByText(/Letzte abgeschlossene Runde: Frühjahr/)).toBeTruthy()
@@ -59,11 +71,30 @@ describe('SpielerAktePage — Reiter Entwicklung', () => {
     await flushAsync()
   })
 
-  test('Filter auf einen Bewertenden lädt mit rater', async () => {
+  test('Legende blendet einen Bewertenden aus, der Schnitt bleibt', async () => {
     const spy = vi.spyOn(api, 'get')
     render('trainer', true)
-    fireEvent.change(await screen.findByLabelText('Bewertungen anzeigen'), { target: { value: '2' } })
-    await waitFor(() => expect(spy.mock.calls.some(c => c[0] === '/members/7/development' && (c[1]?.params as { rater?: string })?.rater === '2')).toBe(true))
+    await screen.findByText('Ruhig am Ball')
+    const lines = () => screen.getAllByTestId('rater-line').map(l => l.getAttribute('data-rater'))
+    expect(lines()).toEqual(['1', '2'])
+    const points = screen.getAllByTestId('chart-point').length
+    fireEvent.click(screen.getByRole('button', { name: /Bernd Muster/ }))
+    expect(lines()).toEqual(['1'])
+    expect(screen.getAllByTestId('chart-point')).toHaveLength(points)
+    // Kein Neuladen mit Filter: die Legende filtert im Browser.
+    expect(spy.mock.calls.some(c => c[0] === '/members/7/development' && c[1] !== undefined)).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: /Bernd Muster/ }))
+    expect(lines()).toEqual(['1', '2'])
+    await flushAsync()
+  })
+
+  test('Kompetenz im Verlauf: Detail mit Tabelle', async () => {
+    render('trainer', true)
+    await screen.findByText('Ruhig am Ball')
+    fireEvent.click(screen.getByRole('button', { name: 'Passqualität' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog.textContent).toContain('Bewertet von')
+    expect(screen.getAllByTestId('trend-row')).toHaveLength(2)
     await flushAsync()
   })
 

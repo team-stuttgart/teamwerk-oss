@@ -4,10 +4,11 @@ import { api } from '../../lib/api'
 import { useLiveUpdates } from '../../hooks/useLiveUpdates'
 import { errorMessage } from '../../lib/errors'
 import { SECTION_TITLE, SUBSECTION_TITLE } from '../../lib/typography'
-import { INPUT } from '../../lib/buttonStyles'
 import { Button, Card, Field, Textarea } from '../ui'
 import SportProfileEditor from '../SportProfileEditor'
-import DevelopmentChart from './DevelopmentChart'
+import RaterLegend from './RaterLegend'
+import CompetencyTrends from './CompetencyTrends'
+import CompetencySheet from './CompetencySheet'
 import NotesList from './NotesList'
 import NoteSheet from './NoteSheet'
 import {
@@ -100,19 +101,29 @@ function ProfileCard({ memberId, profile, canWrite }: {
 
 
 /**
- * Entwicklung eines Spielers: Verlauf, Kompetenzprofil, Entwicklungsprofil,
- * Notizen und dokumentierte Beobachtungen. Reiter „Entwicklung“ der
- * Spielerakte (Change spielerentwicklung-integration). `data` kommt vom
- * Aufrufer, der damit auch den Zugriff prüft; der Filter auf einen
- * Bewertenden lädt über `onRater` neu.
+ * Entwicklung eines Spielers: Verlauf je Kompetenz und Trainer, Kompetenz-
+ * profil, Entwicklungsprofil, Notizen und dokumentierte Beobachtungen. Reiter
+ * „Entwicklung“ der Spielerakte (Change spielerentwicklung-integration). `data`
+ * kommt vom Aufrufer, der damit auch den Zugriff prüft. Die Legende blendet
+ * Bewertende in allen Diagrammen der Seite aus; der Zustand gilt nur für die
+ * Seite (Change spielerentwicklung-kurven-je-trainer).
  */
-export default function MemberDevelopmentView({ data, rater, onRater }: {
-  data: MemberDevelopment
-  rater: string
-  onRater: (r: string) => void
-}) {
+export default function MemberDevelopmentView({ data }: { data: MemberDevelopment }) {
   const [notes, setNotes] = useState<DevNote[]>([])
   const [adding, setAdding] = useState(false)
+  const [hidden, setHidden] = useState<Set<number>>(new Set())
+  const [showAverage, setShowAverage] = useState(true)
+  const [detail, setDetail] = useState<number | null>(null)
+  const rounds = data.rounds ?? data.series
+  const competencySeries = data.competency_series ?? []
+  function toggleRater(userId: number) {
+    setHidden(prev => {
+      const next = new Set(prev)
+      if (next.has(userId)) next.delete(userId)
+      else next.add(userId)
+      return next
+    })
+  }
   const memberId = data.member.id
   const loadNotes = useCallback(() => {
     api.get<{ items: DevNote[] }>(`/members/${memberId}/development-notes`)
@@ -125,26 +136,27 @@ export default function MemberDevelopmentView({ data, rater, onRater }: {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <Card className="p-6 lg:col-span-2">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h2 className={SECTION_TITLE}>Durchschnitt im Verlauf</h2>
-          {data.raters.length > 1 && (
-            <select aria-label="Bewertungen anzeigen" className={`${INPUT} w-auto`} value={rater} onChange={e => onRater(e.target.value)}>
-              <option value="">Alle Bewertenden</option>
-              {data.raters.map(r => <option key={r.user_id} value={r.user_id}>{r.name}</option>)}
-            </select>
-          )}
-        </div>
-        <DevelopmentChart series={data.series} />
+        <h2 className={`${SECTION_TITLE} mb-3`}>Kompetenzen im Verlauf</h2>
         {data.raters.length > 0 && (
-          <div className="mt-4 flex flex-wrap gap-2">
-            {data.raters.map(r => (
-              <span key={r.user_id} className="text-sm text-brand-text-muted">
-                <span className="font-medium text-brand-text">{r.name}</span> · {r.count} Bewertung{r.count === 1 ? '' : 'en'} · Ø {formatAverage(r.average)}
-              </span>
-            ))}
+          <div className="mb-4">
+            <RaterLegend raters={data.raters} hidden={hidden} onToggle={toggleRater}
+              showAverage={showAverage} onToggleAverage={() => setShowAverage(v => !v)} />
+            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+              {data.raters.map(r => (
+                <span key={r.user_id} className="text-sm text-brand-text-muted">
+                  <span className="font-medium text-brand-text">{r.name}</span> · {r.count} Bewertung{r.count === 1 ? '' : 'en'} · Ø {formatAverage(r.average)}
+                </span>
+              ))}
+            </div>
           </div>
         )}
+        <CompetencyTrends rounds={rounds} series={competencySeries} raters={data.raters}
+          hidden={hidden} showAverage={showAverage} onOpen={setDetail} />
       </Card>
+      {detail != null && (
+        <CompetencySheet memberId={memberId} competencyId={detail} onClose={() => setDetail(null)}
+          data={data} notes={notes} hidden={hidden} showAverage={showAverage} />
+      )}
 
       <Card className="p-6">
         <h2 className={`${SECTION_TITLE} mb-1`}>Kompetenzprofil</h2>

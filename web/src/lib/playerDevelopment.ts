@@ -127,6 +127,83 @@ export interface MemberDevelopment {
   series: SeriesPoint[]
   latest_profile: { round_id: number; title: string; held_on: string; items: ProfileItem[] } | null
   observations: Observation[]
+  /** Alle Runden mit Werten, ungefiltert (Achse der Kurven). */
+  rounds?: SeriesPoint[]
+  /** Je Kompetenz und Runde die Werte je Bewertendem (Schlüssel user_id). */
+  competency_series?: CompetencySeries[]
+}
+
+// ── Kurven je Kompetenz und Trainer (Change spielerentwicklung-kurven-je-trainer) ──
+
+export interface CompetencyPoint {
+  round_id: number
+  /** Wert je Bewertendem; wer nichts abgegeben hat, fehlt (nie 0). */
+  scores: Record<string, number>
+  average: number
+}
+
+export interface CompetencySeries {
+  competency_id: number
+  label: string
+  archived: boolean
+  points: CompetencyPoint[]
+}
+
+/** Linienstil eines Bewertenden: Farbe aus einer festen Folge von Marken-Tokens, ab dem dritten zusätzlich gestrichelt. */
+export interface RaterStyle {
+  color: string
+  dash?: string
+}
+
+const RATER_COLORS = [
+  'var(--color-brand-blue)',
+  'var(--color-brand-green)',
+  'var(--color-brand-warning)',
+  'var(--color-brand-danger)',
+  'var(--color-brand-info)',
+  'var(--color-brand-text-muted)',
+]
+const RATER_DASHES = ['6 3', '2 3', '8 3 2 3']
+
+export function raterStyle(index: number): RaterStyle {
+  const color = RATER_COLORS[index % RATER_COLORS.length]
+  if (index < 2) return { color }
+  return { color, dash: RATER_DASHES[(index - 2) % RATER_DASHES.length] }
+}
+
+/** Stil je Bewertendem in der Reihenfolge von `raters`. */
+export function raterStyles(raters: { user_id: number }[]): Map<number, RaterStyle> {
+  return new Map(raters.map((r, i) => [r.user_id, raterStyle(i)]))
+}
+
+/** Veränderung des Durchschnitts seit der ersten Runde (null bei weniger als zwei Runden). */
+export function changeSinceFirst(points: { average: number }[]): number | null {
+  if (points.length < 2) return null
+  return points[points.length - 1].average - points[0].average
+}
+
+/** +1,5 / −0,5 / ±0,0 */
+export function formatDelta(d: number): string {
+  const v = Math.abs(d).toFixed(1).replace('.', ',')
+  if (v === '0,0') return '±0,0'
+  return d > 0 ? `+${v}` : `−${v}`
+}
+
+/** Abweichungs-Hinweis: ab diesem Abstand (Punkte) zwischen höchstem und niedrigstem Wert. */
+export const DEVIATION_THRESHOLD = 2
+
+/**
+ * Spannweite der Werte in der jüngsten Runde mit mindestens zwei Werten, wenn
+ * sie mindestens DEVIATION_THRESHOLD beträgt; sonst null.
+ */
+export function deviationOf(points: CompetencyPoint[]): number | null {
+  for (let i = points.length - 1; i >= 0; i--) {
+    const vals = Object.values(points[i].scores)
+    if (vals.length < 2) continue
+    const d = Math.max(...vals) - Math.min(...vals)
+    return d >= DEVIATION_THRESHOLD ? d : null
+  }
+  return null
 }
 
 /** Skala der Bewertung. */
@@ -245,4 +322,37 @@ export function formatHours(minutes: number): string {
 /** Pfad der Spielerakte. */
 export function aktePath(memberId: number, tab?: string): string {
   return tab ? `/spieler/${memberId}?tab=${tab}` : `/spieler/${memberId}`
+}
+
+/** Linie für die Kurven: Wert je Runde der Achse, null = Lücke. */
+export interface AlignedLine {
+  key: string
+  label: string
+  style: RaterStyle
+  values: (number | null)[]
+}
+
+/** Durchschnitt einer Kompetenz je Runde der Achse. */
+export function alignedAverage(rounds: { round_id: number }[], points: { round_id: number; average: number }[]): (number | null)[] {
+  const byRound = new Map(points.map(p => [p.round_id, p.average]))
+  return rounds.map(r => byRound.get(r.round_id) ?? null)
+}
+
+/** Linien je Bewertendem für eine Kompetenz; ausgeblendete und solche ohne Wert entfallen. */
+export function competencyLines(
+  rounds: { round_id: number }[],
+  series: CompetencySeries,
+  raters: RaterStat[],
+  hidden: Set<number>,
+): AlignedLine[] {
+  const styles = raterStyles(raters)
+  const byRound = new Map(series.points.map(p => [p.round_id, p.scores]))
+  const out: AlignedLine[] = []
+  for (const r of raters) {
+    if (hidden.has(r.user_id)) continue
+    const values = rounds.map(rd => byRound.get(rd.round_id)?.[String(r.user_id)] ?? null)
+    if (values.every(v => v == null)) continue
+    out.push({ key: String(r.user_id), label: r.name, style: styles.get(r.user_id)!, values })
+  }
+  return out
 }

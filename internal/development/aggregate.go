@@ -104,3 +104,64 @@ func compareRaters(scores []score, names map[int]string) []raterStat {
 	})
 	return out
 }
+
+// CompetencyPoint ist eine Runde im Verlauf einer Kompetenz: die Werte je
+// Bewertendem (Schlüssel user_id) und ihr Mittel. Ein Bewertender ohne Wert
+// fehlt in Scores, er zählt nie als 0.
+type CompetencyPoint struct {
+	RoundID int         `json:"round_id"`
+	Scores  map[int]int `json:"scores"`
+	Average float64     `json:"average"`
+}
+
+// CompetencySeries ist der Verlauf einer Kompetenz über die Runden.
+type CompetencySeries struct {
+	CompetencyID int               `json:"competency_id"`
+	Label        string            `json:"label"`
+	Archived     bool              `json:"archived"`
+	Points       []CompetencyPoint `json:"points"`
+}
+
+// competencyMeta beschreibt eine Kompetenz für den Verlauf in der Reihenfolge
+// des Kompetenzprofils (archivierte zuletzt).
+type competencyMeta struct {
+	ID       int
+	Label    string
+	Archived bool
+}
+
+// competencySeries bildet je Kompetenz (Reihenfolge aus comps) und Runde
+// (Reihenfolge aus roundOrder) die Werte je Bewertendem und deren Mittel.
+// Der Mittelwert ist derselbe wie summarize(...).PerCompetency der Runde,
+// also derselbe wie in Matrix und Kompetenzprofil. Kompetenzen ohne Wert
+// entfallen.
+func competencySeries(scores []score, comps []competencyMeta, roundOrder []int) []CompetencySeries {
+	type key struct{ comp, round int }
+	cells := map[key]map[int]int{}
+	for _, s := range scores {
+		k := key{s.CompetencyID, s.RoundID}
+		if cells[k] == nil {
+			cells[k] = map[int]int{}
+		}
+		cells[k][s.RaterUserID] = s.Value
+	}
+	out := []CompetencySeries{}
+	for _, c := range comps {
+		cs := CompetencySeries{CompetencyID: c.ID, Label: c.Label, Archived: c.Archived, Points: []CompetencyPoint{}}
+		for _, rid := range roundOrder {
+			vals := cells[key{c.ID, rid}]
+			if len(vals) == 0 {
+				continue
+			}
+			sum := 0
+			for _, v := range vals {
+				sum += v
+			}
+			cs.Points = append(cs.Points, CompetencyPoint{RoundID: rid, Scores: vals, Average: float64(sum) / float64(len(vals))})
+		}
+		if len(cs.Points) > 0 {
+			out = append(out, cs)
+		}
+	}
+	return out
+}
