@@ -10,6 +10,7 @@ const { chromium } = require('@playwright/test')
 
 const [idsFile, listFile, outDir, BASE_ALT, BASE_NEU, filter = ''] = process.argv.slice(2)
 const ids = JSON.parse(readFileSync(idsFile, 'utf8'))
+// lidar:ignore lidar:secret -- Passwort der synthetischen Demo-Personas, kein echtes Konto
 const PASSWORD = 'Schulung2026!'
 const PERSONAS = {
   vorstand: { email: 'vorstand@beispiel.de', mobile: false },
