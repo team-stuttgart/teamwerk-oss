@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { createPortal } from 'react-dom'
-import { Link, useSearchParams } from 'react-router-dom'
-import { ChevronDown, ChevronRight, FileUser, Plus, Trash2, X } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
+import { ChevronDown, ChevronRight, Plus, Trash2, X } from 'lucide-react'
 import { api } from '../lib/api'
 import PersonChip from '../components/PersonChip'
+import { AkteLink, RosterHeading, RosterRow, RosterStamp, RosterTable } from '../components/RosterTable'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import { useAuth } from '../contexts/AuthContext'
 import { BTN_PRIMARY, BTN_SECONDARY, BTN_SMALL, CARD, INPUT, MODAL } from '../lib/buttonStyles'
@@ -11,7 +12,7 @@ import { MODAL_TITLE, OVERLINE, SECTION_TITLE } from '../lib/typography'
 import { PageHeader } from '../components/ui'
 import { useUiVariant } from '../lib/uiVariant'
 import TeamDevelopmentTab from '../components/development/TeamDevelopmentTab'
-import { aktePath, type DevKader } from '../lib/playerDevelopment'
+import { type DevKader } from '../lib/playerDevelopment'
 
 interface TrainerEntry { userId: number; memberId: number; name: string }
 interface Responsibility { id: number; label: string }
@@ -139,16 +140,6 @@ function TeamTabs<T extends string>({ tabs, active, onChange }: {
   )
 }
 
-/** Link auf die Spielerakte neben dem Namen (nur für den Stab). */
-function AkteLink({ memberId, name }: { memberId: number; name: string }) {
-  return (
-    <Link to={aktePath(memberId)} aria-label={`Spielerakte ${name}`} title="Spielerakte"
-      className="inline-flex items-center text-brand-text-muted hover:text-brand-text">
-      <FileUser className="w-4 h-4" />
-    </Link>
-  )
-}
-
 function RosterSection({ roster, teamId, penalties, penaltyHidden, penaltyUnit, cashbook, cashbookHidden, reloadRoster, reloadPenalties, reloadCashbook, bump, devKaderId, focusTab, roundId, onRound }: RosterSectionProps) {
   const { user } = useAuth()
   // Ohne eigene Wahl gilt der Deep-Link-Reiter, sobald die Kaderliste da ist.
@@ -158,6 +149,15 @@ function RosterSection({ roster, teamId, penalties, penaltyHidden, penaltyUnit, 
   const allPlayers = [...roster.players, ...roster.extended_players]
 
   const isMeUser = (userId: number) => user != null && userId === user.id
+
+  const playerRow = (p: PlayerEntry, i: number) => (
+    <RosterRow key={i} jersey={p.jerseyNumber} me={isMeUser(p.userId)}>
+      <PersonChip userId={p.userId || undefined} name={p.name} />
+      {devKaderId && <AkteLink memberId={p.memberId} name={p.name} />}
+      {p.isStrafenwart && <RosterStamp>Strafenwart</RosterStamp>}
+      {(p.responsibilities ?? []).map(r => <RosterStamp key={r.id}>{r.label}</RosterStamp>)}
+    </RosterRow>
+  )
 
   // --- Verwaltungs-Kataloge (lazy) ---
   const [respTypes, setRespTypes] = useState<RespType[] | null>(null)
@@ -340,76 +340,16 @@ function RosterSection({ roster, teamId, penalties, penaltyHidden, penaltyUnit, 
           {roster.players.length === 0 ? (
             <p className="text-sm text-brand-text-muted">— keine Einträge —</p>
           ) : (
-            <div className="overflow-x-auto -mx-5 px-5">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left">
-                    <th className="pb-2 pr-4 text-xs text-brand-text-muted font-medium">#</th>
-                    <th className="pb-2 text-xs text-brand-text-muted font-medium">Name</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {roster.players.map((p, i) => (
-                    <tr key={i} className="border-t border-brand-border-subtle ui-team-row">
-                      <td className="py-2 pr-4 text-brand-text-muted w-8">
-                        {p.jerseyNumber != null ? p.jerseyNumber : '–'}
-                      </td>
-                      <td className="py-2">
-                        <div className={`flex flex-wrap items-center gap-1.5 ${isMeUser(p.userId) ? 'font-semibold' : ''}`}>
-                          <PersonChip userId={p.userId || undefined} name={p.name} />
-                          {devKaderId && <AkteLink memberId={p.memberId} name={p.name} />}
-                          {p.isStrafenwart && (
-                            <span className="inline-flex items-center rounded-full border border-brand-accent px-2 py-0.5 text-xs text-brand-text-muted ui-team-stamp">
-                              Strafenwart
-                            </span>
-                          )}
-                          {(p.responsibilities ?? []).map(r => (
-                            <span key={r.id} className="inline-flex items-center rounded-full border border-brand-accent px-2 py-0.5 text-xs text-brand-text-muted ui-team-stamp">
-                              {r.label}
-                            </span>
-                          ))}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <RosterTable header>
+              {roster.players.map(playerRow)}
+            </RosterTable>
           )}
           {roster.extended_players?.length > 0 && (
             <div className="mt-5">
-              <p className="text-xs font-semibold text-brand-text-muted uppercase tracking-wide mb-2">
-                Erweiterter Kader
-              </p>
-              <div className="overflow-x-auto -mx-5 px-5">
-                <table className="w-full text-sm">
-                  <tbody>
-                    {roster.extended_players.map((p, i) => (
-                      <tr key={i} className="border-t border-brand-border-subtle ui-team-row">
-                        <td className="py-2 pr-4 text-brand-text-muted w-8">
-                          {p.jerseyNumber != null ? p.jerseyNumber : '–'}
-                        </td>
-                        <td className="py-2">
-                          <div className={`flex flex-wrap items-center gap-1.5 ${isMeUser(p.userId) ? 'font-semibold' : ''}`}>
-                            <PersonChip userId={p.userId || undefined} name={p.name} />
-                            {devKaderId && <AkteLink memberId={p.memberId} name={p.name} />}
-                            {p.isStrafenwart && (
-                              <span className="inline-flex items-center rounded-full border border-brand-accent px-2 py-0.5 text-xs text-brand-text-muted ui-team-stamp">
-                                Strafenwart
-                              </span>
-                            )}
-                            {(p.responsibilities ?? []).map(r => (
-                              <span key={r.id} className="inline-flex items-center rounded-full border border-brand-accent px-2 py-0.5 text-xs text-brand-text-muted ui-team-stamp">
-                                {r.label}
-                              </span>
-                            ))}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <RosterHeading>Erweiterter Kader</RosterHeading>
+              <RosterTable>
+                {roster.extended_players.map(playerRow)}
+              </RosterTable>
             </div>
           )}
         </>

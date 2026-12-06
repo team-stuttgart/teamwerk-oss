@@ -8,7 +8,7 @@ import { api } from '../../lib/api'
 
 vi.mock('../../hooks/useLiveUpdates', () => ({ useLiveUpdates: vi.fn() }))
 vi.mock('../../components/PersonChip', () => ({
-  default: ({ name }: { name: string }) => <span>{name}</span>,
+  default: ({ name, userId }: { name: string; userId?: number }) => <span data-testid="person" data-user={userId ?? ''}>{name}</span>,
 }))
 
 afterEach(() => vi.restoreAllMocks())
@@ -39,7 +39,7 @@ const PLAYERS = [
 
 const LIST = (canWrite = true, status: 'open' | 'closed' = 'open') => ({
   kader: { id: 3, name: 'C-Jugend männlich', kind: 'team' }, rounds: [ROUND(status)],
-  players: PLAYERS.map(p => ({ ...p, current_goal: '' })), can_write: canWrite, latest_round_id: 11,
+  players: PLAYERS.map(p => ({ ...p, user_id: p.member_id === 7 ? 70 : 0, current_goal: p.member_id === 7 ? 'Sperren stellen' : '' })), can_write: canWrite, latest_round_id: 11,
 })
 
 const COMPS = [
@@ -90,6 +90,22 @@ describe('Mein Team › Entwicklung: Runden (spielerentwicklung-integriert)', ()
     expect(await screen.findByText(/1 von 2 Spielern bewertet/)).toBeTruthy()
     expect(screen.getByRole('tab', { name: 'Entwicklung' }).getAttribute('aria-selected')).toBe('true')
     expect(screen.getByRole('button', { name: 'Bewerten' })).toBeTruthy()
+    await flushAsync()
+  })
+
+  test('Spielerliste wie im Reiter Team: Tabelle, Personen-Chip, Akte-Link, Ziel als Stempel', async () => {
+    renderAsPersona(<MeinTeamPage />, 'trainer', { route: ENTW, mocks: mocks() })
+    await screen.findByText(/1 von 2 Spielern bewertet/)
+    const rows = document.querySelectorAll('tr.ui-team-row')
+    expect(rows).toHaveLength(2)
+    const max = rows[0] as HTMLElement
+    expect(within(max).getByTestId('person').getAttribute('data-user')).toBe('70')
+    expect(within(max).getByText('Ziel: Sperren stellen').className).toContain('ui-team-stamp')
+    expect(within(max).getByRole('link', { name: 'Spielerakte Max Mustermann' }).getAttribute('href')).toBe('/spieler/7?tab=entwicklung')
+    expect(within(max).getByLabelText('Durchschnitt 6,0')).toBeTruthy()
+    // Ohne Konto kein Kontakt-Chip, erweiterter Kader unter eigener Zwischenzeile.
+    expect(within(rows[1] as HTMLElement).getByTestId('person').getAttribute('data-user')).toBe('')
+    expect(screen.getByText('Erweiterter Kader').tagName).toBe('P')
     await flushAsync()
   })
 

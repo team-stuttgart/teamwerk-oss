@@ -249,6 +249,8 @@ export function overallOf(averages: Record<string, number>): number | null {
 
 /** Ø der vorherigen abgeschlossenen Runde und aktuelles Ziel (nur Kaderübersicht). */
 export interface KaderPlayer extends RoundPlayer {
+  /** Konto des Spielers für den Personen-Chip; 0 = keins. */
+  user_id: number
   previous_average?: number
   current_goal: string
 }
