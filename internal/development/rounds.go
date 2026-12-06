@@ -405,7 +405,10 @@ func (h *Handler) roundScores(ctx context.Context, roundID, memberID int) (map[i
 
 // RoundPlayer ist ein Spieler in der Rundenansicht.
 type RoundPlayer struct {
-	MemberID     int      `json:"member_id"`
+	MemberID int `json:"member_id"`
+	// UserID des Kontos (0 = kein oder geschlossenes Konto), für den
+	// Personen-Chip wie im Reiter „Team“.
+	UserID       int      `json:"user_id"`
 	Name         string   `json:"name"`
 	JerseyNumber *int     `json:"jersey_number"`
 	Extended     bool     `json:"extended"`
@@ -424,7 +427,7 @@ type RoundPlayer struct {
 // Aufrufer schon bewertet hat.
 func (h *Handler) kaderPlayers(ctx context.Context, kaderID, roundID, userID int) ([]RoundPlayer, error) {
 	rows, err := h.db.QueryContext(ctx, `
-		SELECT m.id, m.first_name || ' ' || m.last_name, m.jersey_number, p.extended,
+		SELECT m.id, COALESCE(u.id, 0), m.first_name || ' ' || m.last_name, m.jersey_number, p.extended,
 			COALESCE(json_extract(m.positions, '$[0]'), ''), COALESCE(pdp.current_goal, ''),
 			(SELECT COUNT(*) FROM development_assessments a WHERE a.round_id = ? AND a.member_id = m.id),
 			EXISTS (SELECT 1 FROM development_assessments a WHERE a.round_id = ? AND a.member_id = m.id AND a.rater_user_id = ?)
@@ -432,9 +435,10 @@ func (h *Handler) kaderPlayers(ctx context.Context, kaderID, roundID, userID int
 		      UNION SELECT member_id, 1 FROM kader_extended_members WHERE kader_id = ?
 		        AND member_id NOT IN (SELECT member_id FROM kader_members WHERE kader_id = ?)) p
 		JOIN members m ON m.id = p.member_id
+		LEFT JOIN users u ON u.id = m.user_id AND u.closed_at IS NULL
 		LEFT JOIN player_development_profiles pdp ON pdp.member_id = m.id
 		WHERE m.status <> 'ausgetreten'
-		ORDER BY p.extended, m.last_name, m.first_name, m.id`,
+		ORDER BY p.extended, m.first_name, m.last_name, m.id`,
 		roundID, roundID, userID, kaderID, kaderID, kaderID)
 	if err != nil {
 		return nil, err
@@ -444,7 +448,7 @@ func (h *Handler) kaderPlayers(ctx context.Context, kaderID, roundID, userID int
 	for rows.Next() {
 		var p RoundPlayer
 		var jersey sql.NullInt64
-		if err := rows.Scan(&p.MemberID, &p.Name, &jersey, &p.Extended, &p.Position, &p.CurrentGoal, &p.Assessments, &p.OwnAssessed); err != nil {
+		if err := rows.Scan(&p.MemberID, &p.UserID, &p.Name, &jersey, &p.Extended, &p.Position, &p.CurrentGoal, &p.Assessments, &p.OwnAssessed); err != nil {
 			return nil, err
 		}
 		if jersey.Valid {

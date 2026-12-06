@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { ArrowDownRight, ArrowRight, ArrowUpRight, ChevronRight, Plus } from 'lucide-react'
+import { ArrowDownRight, ArrowRight, ArrowUpRight, Plus } from 'lucide-react'
 import { api } from '../../lib/api'
 import { errorMessage } from '../../lib/errors'
 import { useLiveUpdates } from '../../hooks/useLiveUpdates'
 import { OVERLINE } from '../../lib/typography'
-import { Button, ListRow, Stamp } from '../ui'
+import { Button, ListRow } from '../ui'
+import PersonChip from '../PersonChip'
+import { AkteLink, RosterHeading, RosterRow, RosterStamp, RosterTable } from '../RosterTable'
+import { useAuth } from '../../contexts/AuthContext'
 import { RoundForm, RoundView, StatusStamp } from './RoundManager'
 import {
-  aktePath, formatAverage, formatDay, trendOf,
+  formatAverage, formatDay, trendOf,
   type KaderPlayer, type KaderRounds,
 } from '../../lib/playerDevelopment'
 
@@ -32,7 +34,7 @@ export default function TeamDevelopmentTab({ kaderId, roundId = 0, onRound }: {
   roundId?: number
   onRound: (id: number | null) => void
 }) {
-  const navigate = useNavigate()
+  const { user } = useAuth()
   const [data, setData] = useState<KaderRounds | null>(null)
   const [error, setError] = useState('')
   const [creating, setCreating] = useState(false)
@@ -56,22 +58,23 @@ export default function TeamDevelopmentTab({ kaderId, roundId = 0, onRound }: {
   const row = (p: KaderPlayer) => {
     const trend = trendOf(p.average, p.previous_average)
     return (
-      <ListRow
+      <RosterRow
         key={p.member_id}
-        onClick={() => navigate(aktePath(p.member_id, 'entwicklung'))}
-        leading={<span className="w-6 text-sm text-brand-text-muted tabular-nums">{p.jersey_number ?? '–'}</span>}
-        title={p.name}
-        subtitle={p.current_goal ? `Ziel: ${p.current_goal}` : (p.position || 'Kein Ziel gesetzt')}
+        jersey={p.jersey_number}
+        me={user != null && p.user_id === user.id}
         trailing={(
-          <span className="flex items-center gap-2 text-sm">
-            <span className="tabular-nums font-medium text-brand-text" aria-label={`Durchschnitt ${formatAverage(p.average)}`}>
+          <span className="inline-flex items-center gap-1.5 text-brand-text">
+            <span className="tabular-nums" aria-label={`Durchschnitt ${formatAverage(p.average)}`}>
               Ø {formatAverage(p.average)}
             </span>
             {trend && <span className="text-brand-text-muted">{TREND_ICON[trend]}</span>}
-            <ChevronRight className="w-4 h-4 text-brand-text-subtle" />
           </span>
         )}
-      />
+      >
+        <PersonChip userId={p.user_id || undefined} name={p.name} />
+        <AkteLink memberId={p.member_id} name={p.name} tab="entwicklung" />
+        {p.current_goal && <RosterStamp>Ziel: {p.current_goal}</RosterStamp>}
+      </RosterRow>
     )
   }
 
@@ -103,13 +106,19 @@ export default function TeamDevelopmentTab({ kaderId, roundId = 0, onRound }: {
       {data.players.length === 0 ? (
         <p className="text-sm text-brand-text-muted">Keine Spieler im Kader.</p>
       ) : (
-        <div className="-mx-5">
-          {data.players.filter(p => !p.extended).map(row)}
+        <div>
+          {data.players.some(p => !p.extended) && (
+            <RosterTable header>
+              {data.players.filter(p => !p.extended).map(row)}
+            </RosterTable>
+          )}
           {data.players.some(p => p.extended) && (
-            <>
-              <div className="px-5 pt-3"><Stamp tone="muted">Erweiterter Kader</Stamp></div>
-              {data.players.filter(p => p.extended).map(row)}
-            </>
+            <div className="mt-5">
+              <RosterHeading>Erweiterter Kader</RosterHeading>
+              <RosterTable>
+                {data.players.filter(p => p.extended).map(row)}
+              </RosterTable>
+            </div>
           )}
         </div>
       )}
