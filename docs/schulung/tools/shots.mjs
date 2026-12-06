@@ -8,7 +8,7 @@ const { chromium } = require('@playwright/test')
 
 const [idsFile, listFile, outDir, BASE] = process.argv.slice(2)
 const ids = JSON.parse(readFileSync(idsFile, 'utf8'))
-// lidar:ignore lidar:secret -- Passwort der synthetischen Demo-Personas, kein echtes Konto
+// lidar:ignore lidar:secret -- Wegwerf-Passwort der anonymisierten Demo-DB, Server nur auf Loopback
 const PASSWORD = 'Schulung2026!'
 
 // Personas: Login und Gerät. Die Adressen setzt anon.py.

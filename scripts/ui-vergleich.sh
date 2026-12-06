@@ -40,7 +40,7 @@ start() { # name port variant
   local n="$1" port="$2" variant="$3" st="$BUILD/store/$1"
   (
     cd "$BUILD"
-    exec env PORT="$port" DB_PATH="$BUILD/db/$n.db" BASE_URL="http://127.0.0.1:$port" UI_VARIANT="$variant" \
+    exec env LISTEN_HOST=127.0.0.1 PORT="$port" DB_PATH="$BUILD/db/$n.db" BASE_URL="http://127.0.0.1:$port" UI_VARIANT="$variant" \
       JWT_SECRET="ui-vergleich-secret-mindestens-32-bytes!!" LOG_FORMAT=text MAILER_DISABLED=true \
       AUTH_RATE_LIMIT_PER_MIN=0 VAPID_PUBLIC_KEY= VAPID_PRIVATE_KEY= TYPO3_IMPORT_URL= AUDIT_DB_PATH="$BUILD/db/audit-$n.db" \
       UPLOAD_DIR="$st/uploads" FILES_DIR="$st/files" MEDIA_DIR="$st/media" BEITRAGSLAUF_DIR="$st/beitrag" \
