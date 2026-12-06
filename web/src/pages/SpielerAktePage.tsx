@@ -56,7 +56,6 @@ export default function SpielerAktePage() {
   const id = Number(memberId)
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  const [rater, setRater] = useState('')
   const [dev, setDev] = useState<Probe<MemberDevelopment>>(undefined)
   const [devError, setDevError] = useState('')
   const [attendance, setAttendance] = useState<Probe<AttendanceStats>>(undefined)
@@ -65,14 +64,14 @@ export default function SpielerAktePage() {
   const [sport, setSport] = useState<SportProfile | null>(null)
 
   const loadDev = useCallback(() => {
-    api.get<MemberDevelopment>(`/members/${id}/development`, { params: rater ? { rater } : {} })
+    api.get<MemberDevelopment>(`/members/${id}/development`)
       .then(res => { setDev(res.data); setDevError('') })
       .catch(e => {
         const status = (e as { response?: { status?: number } })?.response?.status
         if (status === 404 || status === 403) setDev(null)
         else setDevError(errorMessage(e, 'Die Spielerakte konnte nicht geladen werden.'))
       })
-  }, [id, rater])
+  }, [id])
   useEffect(() => { loadDev() }, [loadDev])
   useLiveUpdates(event => { if (event === 'player-development') loadDev() })
 
@@ -194,7 +193,7 @@ export default function SpielerAktePage() {
           </DataTable>
         )
       )}
-      {dev && tab === 'entwicklung' && <MemberDevelopmentView data={dev} rater={rater} onRater={setRater} />}
+      {dev && tab === 'entwicklung' && <MemberDevelopmentView data={dev} />}
     </div>
   )
 }

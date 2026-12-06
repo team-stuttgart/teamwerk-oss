@@ -5,6 +5,7 @@ import { useLiveUpdates } from '../../hooks/useLiveUpdates'
 import { SUBSECTION_TITLE } from '../../lib/typography'
 import { Button, Field, Select, Sheet, Textarea } from '../ui'
 import PlayerContextBlock from './PlayerContextBlock'
+import CompetencySheet from './CompetencySheet'
 import {
   SCORES, averagesOf, formatAverage, overallOf,
   type PlayerAssessments,
@@ -29,6 +30,8 @@ export default function AssessmentSheet({ roundId, memberId, onClose }: Props) {
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  // Kompetenz im Verlauf: ersetzt die Matrix, bis es geschlossen wird (eigene Eingaben bleiben erhalten).
+  const [trend, setTrend] = useState<number | null>(null)
 
   const load = useCallback((keepOwn: boolean) => {
     api.get<PlayerAssessments>(`/development-rounds/${roundId}/players/${memberId}`)
@@ -90,6 +93,10 @@ export default function AssessmentSheet({ roundId, memberId, onClose }: Props) {
   const ownRater = data?.raters.find(r => r.own)
   const title = data ? `${data.member.name} · ${data.round.title}` : 'Bewertung'
 
+  if (trend != null) {
+    return <CompetencySheet memberId={memberId} competencyId={trend} onClose={() => setTrend(null)} />
+  }
+
   return (
     <Sheet
       open
@@ -130,7 +137,11 @@ export default function AssessmentSheet({ roundId, memberId, onClose }: Props) {
               <tbody className="divide-y divide-brand-border-subtle">
                 {data.competencies.map(c => (
                   <tr key={c.id}>
-                    <td className="px-2 py-2 text-brand-text" title={c.description || undefined}>{c.label}</td>
+                    <td className="px-2 py-2 text-brand-text" title={c.description || undefined}>
+                      <button type="button" className="text-left hover:underline" aria-label={`${c.label} im Verlauf`} onClick={() => setTrend(c.id)}>
+                        {c.label}
+                      </button>
+                    </td>
                     {ownColumn && (
                       <td className="px-2 py-2 text-center">
                         {canRate ? (
@@ -167,7 +178,9 @@ export default function AssessmentSheet({ roundId, memberId, onClose }: Props) {
             {data.competencies.map(c => (
               <li key={c.id} className="py-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium text-brand-text">{c.label}</span>
+                  <button type="button" className="font-medium text-brand-text text-left hover:underline" aria-label={`${c.label} im Verlauf (mobil)`} onClick={() => setTrend(c.id)}>
+                    {c.label}
+                  </button>
                   <span className="text-sm text-brand-text-muted tabular-nums">Ø {formatAverage(averages[String(c.id)])}</span>
                 </div>
                 {canRate && (
