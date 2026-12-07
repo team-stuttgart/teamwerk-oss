@@ -219,6 +219,14 @@ func Effective(ctx context.Context, q Querier, userID int) (Grant, error) {
 	if err != nil {
 		return Grant{}, fmt.Errorf("rights: role: %w", err)
 	}
+	return EffectiveAs(ctx, q, userID, role == "admin")
+}
+
+// EffectiveAs liest die Rechte wie Effective, nimmt die Admin-Eigenschaft aber
+// vom Aufrufer statt aus users.role: Login und Refresh setzen sie nur bei
+// angenommener Admin-Rolle (Change admin-rolle-auf-zeit), sonst rechnet das
+// Konto mit seinen Vereinsfunktionen wie jedes andere.
+func EffectiveAs(ctx context.Context, q Querier, userID int, admin bool) (Grant, error) {
 	fns, err := userFunctions(ctx, q, userID)
 	if err != nil {
 		return Grant{}, err
@@ -232,7 +240,7 @@ func Effective(ctx context.Context, q Querier, userID int) (Grant, error) {
 			break
 		}
 	}
-	return Combine(role == "admin", fns, kader), nil
+	return Combine(admin, fns, kader), nil
 }
 
 // UserFunctions liest die nicht archivierten Funktionen eines Nutzers samt

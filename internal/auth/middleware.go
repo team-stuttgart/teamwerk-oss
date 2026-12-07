@@ -56,16 +56,23 @@ func CookieMiddleware(db *sql.DB) func(http.Handler) http.Handler {
 			var userID int
 			var email, role string
 			var expiresAt time.Time
+			var adminUntil sql.NullTime
 			err = db.QueryRowContext(r.Context(),
-				`SELECT u.id, u.email, u.role, rt.expires_at
+				`SELECT u.id, u.email, u.role, rt.expires_at, rt.admin_until
 				 FROM refresh_tokens rt JOIN users u ON u.id = rt.user_id
 				 WHERE rt.token_hash = ?`, tokenHash,
-			).Scan(&userID, &email, &role, &expiresAt)
+			).Scan(&userID, &email, &role, &expiresAt, &adminUntil)
 			if err != nil || time.Now().After(expiresAt) {
 				http.Error(w, "unauthorized", http.StatusUnauthorized)
 				return
 			}
-			claims := &Claims{UserID: userID, Email: email, Role: role}
+			// Aktive Rolle wie im Access-Token: admin nur bei angenommener,
+			// noch gültiger Admin-Rolle dieser Sitzung (admin-rolle-auf-zeit).
+			adm := adminSession{Can: role == RoleAdmin}
+			if adminUntil.Valid {
+				adm.Until = adminUntil.Time
+			}
+			claims := &Claims{UserID: userID, Email: email, Role: adm.role(time.Now()), CanAdmin: adm.Can}
 			ctx := context.WithValue(r.Context(), claimsKey, claims)
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
@@ -84,6 +91,12 @@ func RequireRole(roles ...string) func(http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			claims := ClaimsFromCtx(r.Context())
 			if claims == nil || !allowed[claims.Role] {
+				// Admin-Rolle auf Zeit: ein Konto, das die Rolle annehmen darf,
+				// erfährt, dass es nur noch das Passwort braucht.
+				if claims != nil && claims.CanAdmin && claims.ImpersonatedBy == nil && allowed[RoleAdmin] {
+					writeCode(w, http.StatusForbidden, CodeAdminRoleRequired)
+					return
+				}
 				http.Error(w, "forbidden", http.StatusForbidden)
 				return
 			}

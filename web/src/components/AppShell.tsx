@@ -5,7 +5,7 @@ import { Suspense, useState, useEffect, useCallback, useRef } from 'react'
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { createPortal } from 'react-dom'
 import { useRegisterSW } from 'virtual:pwa-register/react'
-import { Menu, X, Eye, RefreshCw, ChevronDown, ChevronRight, ChevronLeft, AlertTriangle, Home, CalendarDays, ClipboardList, MessageSquare } from 'lucide-react'
+import { Menu, X, Eye, RefreshCw, ChevronDown, ChevronRight, ChevronLeft, AlertTriangle, Home, CalendarDays, ClipboardList, MessageSquare, ShieldCheck, ShieldOff } from 'lucide-react'
 import { BottomNav, type BottomNavItem } from './ui'
 import { useUiVariant } from '../lib/uiVariant'
 import ChangelogModal from './ChangelogModal'
@@ -15,6 +15,7 @@ import DutyNudgeModal from './DutyNudgeModal'
 import { useDutyNudges } from '../hooks/useDutyNudges'
 import RouteErrorBoundary from './RouteErrorBoundary'
 import MaintenanceBanner from './MaintenanceBanner'
+import AdminRoleDialog from './AdminRoleDialog'
 import { useAuth } from '../contexts/AuthContext'
 import { useMediaQuery } from '../lib/useMediaQuery'
 import { usePushSubscription } from '../hooks/usePushSubscription'
@@ -136,8 +137,16 @@ function fmtRotationDeadline(iso: string): string {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })
 }
 
+// Uhrzeit der Endzeit der Admin-Rolle, z. B. „19:40“.
+function adminUntilTime(ms: number): string {
+  return new Date(ms).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
+}
+
 export default function AppShell() {
-  const { user, loading, logout, impersonating, stopImpersonation, navRoutes: navRouteList, capabilities, passwordChangeRecommended, dismissPasswordChangeHint, passwordRotation, syncPasswordRotation, syncPermissions } = useAuth()
+  const { user, loading, logout, impersonating, stopImpersonation, navRoutes: navRouteList, capabilities, passwordChangeRecommended, dismissPasswordChangeHint, passwordRotation, syncPasswordRotation, syncPermissions, takeAdminRole, leaveAdminRole, adminRoleDialogOpen, adminRoleMinutes, openAdminRoleDialog, closeAdminRoleDialog } = useAuth()
+  // Admin-Rolle auf Zeit (Change admin-rolle-auf-zeit): angenommen, solange adminUntil gesetzt ist.
+  const adminUntil = !impersonating && user?.role === 'admin' && user.adminUntil ? user.adminUntil : null
+  const canTakeAdmin = !impersonating && !!user?.canAdmin && !adminUntil
   // Neu ausgelöste oder umgestellte Passwort-Rotation sofort sichtbar machen.
   useLiveUpdates(event => {
     if (event === 'password-rotation') syncPasswordRotation?.()
@@ -487,6 +496,30 @@ export default function AppShell() {
       </nav>
       <div className="px-4 py-4 border-t border-brand-ink/10 text-xs">
         <div className="truncate mb-2 text-brand-ink/40">{user?.email}</div>
+        {canTakeAdmin && (
+          <button
+            onClick={() => { closeSidebar(); openAdminRoleDialog?.() }}
+            className="flex items-center gap-1.5 mb-2 font-semibold text-brand-ink/60 hover:text-brand-ink transition-colors"
+          >
+            <ShieldCheck className="w-4 h-4" />
+            Admin-Rolle annehmen
+          </button>
+        )}
+        {adminUntil && (
+          <div className="mb-2">
+            <div className="flex items-center gap-1.5 font-bold text-brand-danger">
+              <ShieldCheck className="w-4 h-4" />
+              Admin aktiv bis {adminUntilTime(adminUntil)}
+            </div>
+            <button
+              onClick={() => { leaveAdminRole?.() }}
+              className="flex items-center gap-1.5 mt-1.5 text-brand-ink/60 hover:text-brand-ink transition-colors"
+            >
+              <ShieldOff className="w-4 h-4" />
+              Admin-Rolle verlassen
+            </button>
+          </div>
+        )}
         <button onClick={handleLogout} className="text-brand-ink/40 hover:text-brand-ink transition-colors">
           Abmelden
         </button>
@@ -620,6 +653,23 @@ export default function AppShell() {
           </div>
         )}
 
+        {/* Admin-Rolle aktiv (admin-rolle-auf-zeit): unübersehbar, mit Endzeit */}
+        {adminUntil && (
+          <div role="status" className="bg-brand-danger text-brand-white px-4 py-2 flex items-center gap-2 text-sm font-medium shrink-0">
+            <ShieldCheck className="w-4 h-4 shrink-0" />
+            <span className="flex-1">
+              Admin-Rolle aktiv bis <strong>{adminUntilTime(adminUntil)}</strong>
+              <span className="hidden sm:inline"> · alle Änderungen werden protokolliert</span>
+            </span>
+            <button
+              onClick={() => { leaveAdminRole?.() }}
+              className="bg-brand-white text-brand-danger rounded-sm px-2 py-0.5 text-xs font-semibold hover:bg-brand-white/90 transition-colors"
+            >
+              Verlassen
+            </button>
+          </div>
+        )}
+
         {/* Main content */}
         {/* Rahmen um den Scroll-Container: die große Eckfahne (nur UI_VARIANT=eckfahne,
             sonst `hidden`) sitzt hier statt als Hintergrund von <main> — als
@@ -708,6 +758,14 @@ export default function AppShell() {
       </div>
 
       {showChangelog && <ChangelogModal onClose={() => setShowChangelog(false)} />}
+      {takeAdminRole && (
+        <AdminRoleDialog
+          isOpen={!!adminRoleDialogOpen && !!user?.canAdmin && !impersonating}
+          minutes={adminRoleMinutes ?? 720}
+          onClose={() => closeAdminRoleDialog?.()}
+          onSubmit={takeAdminRole}
+        />
+      )}
       {!showChangelog && <GameResultsModal items={gameResults.items} onClose={gameResults.dismiss} />}
       {/* Dienst-Einladung erst, wenn nichts anderes offen ist — nie zwei Sheets übereinander. */}
       {!showChangelog && gameResults.items.length === 0 && (

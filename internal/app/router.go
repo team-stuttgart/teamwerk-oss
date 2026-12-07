@@ -305,6 +305,10 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 		r.Get("/api/members/{id}/sepa-mandat/download-token", h.Upload.SepaDownloadToken)
 		r.Delete("/api/members/{id}/sepa-mandat", h.Upload.DeleteSepaMandat)
 		r.Get("/api/me", h.Auth.GetMe)
+		// Admin-Rolle auf Zeit (admin-rolle-auf-zeit): annehmen mit Passwort,
+		// verlassen. Unter /api/auth/, damit der Wartungsmodus sie durchlässt.
+		r.Post("/api/auth/admin-role", h.Auth.AdminRoleTake)
+		r.Delete("/api/auth/admin-role", h.Auth.AdminRoleLeave)
 		r.Get("/api/profile/me", h.Members.GetProfile)
 		r.Put("/api/profile/me", h.Members.UpdateProfile)
 		r.Get("/api/profile/vehicle", h.Members.GetVehicle)

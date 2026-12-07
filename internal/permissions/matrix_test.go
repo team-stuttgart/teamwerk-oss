@@ -396,6 +396,11 @@ var matrix = []endpointCase{
 
 	// Me
 	{method: "GET", path: "/api/me", expected: exAuth},
+	// Admin-Rolle auf Zeit: Bearer-Pflicht (Authenticated-Tier), der Handler
+	// verlangt zusätzlich das Refresh-Cookie der Sitzung → ohne Cookie 401,
+	// als Nicht-Admin 403. Middleware-seitig erreichbar, darum httpAnyOK.
+	{method: "POST", path: "/api/auth/admin-role", expected: exPublic},
+	{method: "DELETE", path: "/api/auth/admin-role", expected: exPublic},
 
 	// Profile
 	{method: "GET", path: "/api/profile/me", expected: exAuth},

@@ -78,6 +78,8 @@ interface RenderOptions {
   initialEntries?: string[]
   /** Extra API mock entries registered before the catch-all. */
   mocks?: MockEntry[]
+  /** Überschreibt Felder des Auth-Kontexts (z. B. `user` mit Admin-Rolle). */
+  ctx?: Partial<AuthCtx>
 }
 
 export function renderAsPersona(
@@ -88,7 +90,7 @@ export function renderAsPersona(
   const { route = '/', initialEntries, mocks } = options
   setupApiMock(mocks)
   const persona = personaById(personaId)
-  const ctx = makeCtx(personaToUser(persona), personaCapabilities(persona), personaNavRoutes(persona))
+  const ctx = { ...makeCtx(personaToUser(persona), personaCapabilities(persona), personaNavRoutes(persona)), ...options.ctx }
 
   return render(
     <AuthContext.Provider value={ctx}>

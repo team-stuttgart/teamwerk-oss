@@ -20,6 +20,9 @@ const CODE_MESSAGES: Record<string, string> = {
   conflict: 'Der Datensatz existiert bereits',
   validation: 'Eingabe ungültig',
   unauthorized: 'Nicht angemeldet',
+  invalid_credentials: 'Passwort falsch',
+  too_many_attempts: 'Zu viele Fehlversuche. Bitte später erneut versuchen.',
+  admin_role_required: 'Dafür die Admin-Rolle annehmen',
 
   // Fachlich (games / trainings / kader)
   no_active_season: 'Keine aktive Saison eingestellt',

@@ -33,6 +33,13 @@ type Claims struct {
 	// (Passwort-Rotation, Modus "force"). Middleware lässt dann nur
 	// passwordChangeAllowed durch. Setzen nur Login und Refresh.
 	PasswordChangeRequired bool `json:"pw_change_required,omitempty"`
+	// CanAdmin: das Konto trägt users.role = admin und darf die Admin-Rolle
+	// annehmen (Change admin-rolle-auf-zeit). Role ist dann trotzdem
+	// "standard", bis die Rolle angenommen ist.
+	CanAdmin bool `json:"can_admin,omitempty"`
+	// AdminUntil: Endzeit der angenommenen Admin-Rolle (Unix-Sekunden), nur
+	// bei Role = admin aus einer Sitzung mit angenommener Rolle gesetzt.
+	AdminUntil int64 `json:"adm,omitempty"`
 	// Effektive Rechte (vereinsfunktionen-rechte), bei Login und Refresh aus
 	// der DB berechnet (rights.Effective). Kompakt: Stufe "r"/"w" je Block.
 	// Perm = vereinsweit. TF = Stufen je mannschaftsgebundener Funktion, TK =
@@ -169,24 +176,55 @@ func (c *Claims) CanOverrideRSVPCutoff() bool {
 // dem Seed (rights.SeedGrant) zu den genannten Funktionsschlüsseln. Für Tests;
 // Login und Refresh rechnen mit rights.Effective gegen die DB.
 func IssueAccessToken(secret string, userID int, email, role string, clubFunctions []string, isParent bool) (string, error) {
-	return issueAccessToken(secret, userID, email, role, rights.SeedGrant(role, clubFunctions, nil), isParent, false)
+	return issueAccessToken(secret, userID, email, role, rights.SeedGrant(role, clubFunctions, nil), isParent, false, adminSession{})
+}
+
+// adminSession ist der Stand der Admin-Rolle einer Anmeldung (Change
+// admin-rolle-auf-zeit): Can = users.role ist admin, Until = Endzeit der
+// angenommenen Rolle aus refresh_tokens.admin_until (Zero = nicht angenommen).
+type adminSession struct {
+	Can   bool
+	Until time.Time
+}
+
+// active meldet, ob die Admin-Rolle zum Zeitpunkt now gilt.
+func (a adminSession) active(now time.Time) bool {
+	return a.Can && !a.Until.IsZero() && now.Before(a.Until)
+}
+
+// role ist die aktive System-Rolle der Sitzung: admin nur bei angenommener,
+// noch nicht abgelaufener Admin-Rolle.
+func (a adminSession) role(now time.Time) string {
+	if a.active(now) {
+		return RoleAdmin
+	}
+	return RoleStandard
 }
 
 // issueAccessToken stellt das Token mit den effektiven Rechten und dem
 // Pflichtwechsel-Flag der Passwort-Rotation aus (nur Login und Refresh setzen
-// es).
-func issueAccessToken(secret string, userID int, email, role string, grant rights.Grant, isParent, mustChangePassword bool) (string, error) {
+// es). Bei aktiver Admin-Rolle läuft es spätestens zu deren Endzeit ab.
+func issueAccessToken(secret string, userID int, email, role string, grant rights.Grant, isParent, mustChangePassword bool, adm adminSession) (string, error) {
+	now := time.Now()
+	exp := now.Add(accessTokenDuration)
 	claims := Claims{
 		UserID:                 userID,
 		Email:                  email,
 		Role:                   role,
 		IsParent:               isParent,
 		PasswordChangeRequired: mustChangePassword,
+		CanAdmin:               adm.Can,
 		RegisteredClaims: jwt.RegisteredClaims{
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(accessTokenDuration)),
-			IssuedAt:  jwt.NewNumericDate(time.Now()),
+			IssuedAt: jwt.NewNumericDate(now),
 		},
 	}
+	if role == RoleAdmin && adm.active(now) {
+		claims.AdminUntil = adm.Until.Unix()
+		if adm.Until.Before(exp) {
+			exp = adm.Until
+		}
+	}
+	claims.ExpiresAt = jwt.NewNumericDate(exp)
 	claims.setGrant(grant)
 	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte(secret))
 }
@@ -259,7 +297,7 @@ func PasswordResetExpiry() time.Time {
 // IssueTestToken stellt ein Token mit einem vorgegebenen Grant aus — für Tests,
 // die eine bestimmte Rechte-Kombination brauchen.
 func IssueTestToken(secret string, userID int, email, role string, grant rights.Grant, isParent bool) (string, error) {
-	return issueAccessToken(secret, userID, email, role, grant, isParent, false)
+	return issueAccessToken(secret, userID, email, role, grant, isParent, false, adminSession{})
 }
 
 // Can meldet eine vereinsweite Stufe am Block (admin immer).
