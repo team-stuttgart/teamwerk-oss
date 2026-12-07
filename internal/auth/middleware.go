@@ -91,6 +91,12 @@ func RequireRole(roles ...string) func(http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			claims := ClaimsFromCtx(r.Context())
 			if claims == nil || !allowed[claims.Role] {
+				// Admin-Rolle auf Zeit: ein Konto, das die Rolle annehmen darf,
+				// erfährt, dass es nur noch das Passwort braucht.
+				if claims != nil && claims.CanAdmin && claims.ImpersonatedBy == nil && allowed[RoleAdmin] {
+					writeCode(w, http.StatusForbidden, CodeAdminRoleRequired)
+					return
+				}
 				http.Error(w, "forbidden", http.StatusForbidden)
 				return
 			}
