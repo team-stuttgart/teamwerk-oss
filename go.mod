@@ -6,7 +6,7 @@ toolchain go1.26.11
 
 require (
 	github.com/SherClockHolmes/webpush-go v1.4.0
-	github.com/agnivade/levenshtein v1.2.2-0.20250519083737-420867539855
+	github.com/agnivade/levenshtein v1.2.2
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/go-chi/httprate v0.16.1
 	github.com/golang-jwt/jwt/v5 v5.3.1
