@@ -1,14 +1,18 @@
 package auth_test
 
 import (
+	"bytes"
 	"database/sql"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
+	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
 	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
 )
 
@@ -244,5 +248,248 @@ func TestCookieMiddleware_AktiveRolle(t *testing.T) {
 	setAdminUntil(t, db, cookie, time.Now().Add(-time.Second))
 	if got := roleOf(); got != auth.RoleStandard {
 		t.Errorf("abgelaufen: %q, want standard", got)
+	}
+}
+
+// adminRoleCall ruft POST/DELETE /api/auth/admin-role mit Bearer-Token und
+// Refresh-Cookie auf.
+func adminRoleCall(t *testing.T, srv *httptest.Server, method, token, cookie string, body any) (*http.Response, map[string]string) {
+	t.Helper()
+	var buf bytes.Buffer
+	if body != nil {
+		json.NewEncoder(&buf).Encode(body)
+	}
+	req, _ := http.NewRequest(method, srv.URL+"/api/auth/admin-role", &buf)
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Content-Type", "application/json")
+	if cookie != "" {
+		req.AddCookie(&http.Cookie{Name: "refresh_token", Value: cookie})
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	out := map[string]string{}
+	json.NewDecoder(res.Body).Decode(&out)
+	return res, out
+}
+
+func adminUntilOf(t *testing.T, db *sql.DB, cookie string) sql.NullTime {
+	t.Helper()
+	var until sql.NullTime
+	if err := db.QueryRow(`SELECT admin_until FROM refresh_tokens WHERE token_hash = ?`,
+		auth.HashToken(cookie)).Scan(&until); err != nil {
+		t.Fatal(err)
+	}
+	return until
+}
+
+func TestAdminRole_Annehmen(t *testing.T) {
+	db := testutil.NewDB(t)
+	adminID := testutil.CreateUser(t, db, "admin")
+	srv := newAuthServer(t, db)
+	tok, cookie := loginAs(t, srv, db, adminID)
+
+	res, body := adminRoleCall(t, srv, http.MethodPost, tok, cookie, map[string]string{"password": "test"})
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("status %d", res.StatusCode)
+	}
+	c := claimsOf(t, body["access_token"])
+	if c.Role != auth.RoleAdmin || !c.Grant().Admin {
+		t.Fatalf("role %q, want admin", c.Role)
+	}
+	until := adminUntilOf(t, db, cookie)
+	if !until.Valid {
+		t.Fatal("admin_until nicht gesetzt")
+	}
+	if d := time.Until(until.Time); d < 11*time.Hour+59*time.Minute || d > 12*time.Hour {
+		t.Errorf("Dauer %v, want ~12h", d)
+	}
+	if c.AdminUntil != until.Time.Unix() || body["admin_until"] == "" {
+		t.Errorf("adm %d / admin_until %q passen nicht zu %v", c.AdminUntil, body["admin_until"], until.Time)
+	}
+	// Mit dem neuen Token geht die Admin-Route.
+	r2 := testutil.Get(t, srv, "/api/admin/audit-log", "Bearer "+body["access_token"])
+	r2.Body.Close()
+	if r2.StatusCode != http.StatusOK {
+		t.Errorf("admin route mit Rolle: %d", r2.StatusCode)
+	}
+	// Event-Log der Kategorie admin.
+	var n int
+	db.QueryRow(`SELECT COUNT(*) FROM user_events WHERE user_id = ? AND category = 'admin'`, adminID).Scan(&n)
+	if n != 1 {
+		t.Errorf("event log: %d Einträge, want 1", n)
+	}
+}
+
+func TestAdminRole_FalschesPasswort(t *testing.T) {
+	db := testutil.NewDB(t)
+	adminID := testutil.CreateUser(t, db, "admin")
+	srv := newAuthServer(t, db)
+	tok, cookie := loginAs(t, srv, db, adminID)
+
+	res, body := adminRoleCall(t, srv, http.MethodPost, tok, cookie, map[string]string{"password": "falsch"})
+	if res.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("status %d, want 401", res.StatusCode)
+	}
+	if body["access_token"] != "" || adminUntilOf(t, db, cookie).Valid {
+		t.Error("falsches Passwort darf nichts freischalten")
+	}
+}
+
+func TestAdminRole_GesperrtesKonto(t *testing.T) {
+	db := testutil.NewDB(t)
+	adminID := testutil.CreateUser(t, db, "admin")
+	srv := newAuthServer(t, db)
+	tok, cookie := loginAs(t, srv, db, adminID)
+	db.Exec(`UPDATE users SET locked_until = ? WHERE id = ?`,
+		time.Now().Add(10*time.Minute).Format(time.RFC3339), adminID)
+
+	res, _ := adminRoleCall(t, srv, http.MethodPost, tok, cookie, map[string]string{"password": "test"})
+	if res.StatusCode != http.StatusTooManyRequests {
+		t.Fatalf("status %d, want 429", res.StatusCode)
+	}
+}
+
+func TestAdminRole_KeinAdmin(t *testing.T) {
+	db := testutil.NewDB(t)
+	userID := testutil.CreateUser(t, db, "standard")
+	srv := newAuthServer(t, db)
+	tok, cookie := loginAs(t, srv, db, userID)
+
+	res, _ := adminRoleCall(t, srv, http.MethodPost, tok, cookie, map[string]string{"password": "test"})
+	if res.StatusCode != http.StatusForbidden {
+		t.Fatalf("status %d, want 403", res.StatusCode)
+	}
+	if adminUntilOf(t, db, cookie).Valid {
+		t.Error("admin_until für Standard-Konto gesetzt")
+	}
+}
+
+func TestAdminRole_OhneSession(t *testing.T) {
+	db := testutil.NewDB(t)
+	adminID := testutil.CreateUser(t, db, "admin")
+	otherAdmin := testutil.CreateUser(t, db, "admin")
+	srv := newAuthServer(t, db)
+	tok, _ := loginAs(t, srv, db, adminID)
+	_, foreignCookie := loginAs(t, srv, db, otherAdmin)
+
+	if res, _ := adminRoleCall(t, srv, http.MethodPost, tok, "", map[string]string{"password": "test"}); res.StatusCode != http.StatusUnauthorized {
+		t.Errorf("ohne Cookie: %d, want 401", res.StatusCode)
+	}
+	// Fremde Sitzung: das Cookie gehört nicht zum Konto des Tokens.
+	if res, _ := adminRoleCall(t, srv, http.MethodPost, tok, foreignCookie, map[string]string{"password": "test"}); res.StatusCode != http.StatusUnauthorized {
+		t.Errorf("fremdes Cookie: %d, want 401", res.StatusCode)
+	}
+	if adminUntilOf(t, db, foreignCookie).Valid {
+		t.Error("fremde Sitzung wurde erhöht")
+	}
+}
+
+func TestAdminRole_OhneToken(t *testing.T) {
+	db := testutil.NewDB(t)
+	srv := newAuthServer(t, db)
+	res := testutil.Post(t, srv, "/api/auth/admin-role", "", map[string]string{"password": "test"})
+	res.Body.Close()
+	if res.StatusCode != http.StatusUnauthorized {
+		t.Errorf("status %d, want 401", res.StatusCode)
+	}
+}
+
+func TestAdminRole_Verlassen(t *testing.T) {
+	db := testutil.NewDB(t)
+	adminID := testutil.CreateUser(t, db, "admin")
+	srv := newAuthServer(t, db)
+	tok, cookie := loginAs(t, srv, db, adminID)
+	_, body := adminRoleCall(t, srv, http.MethodPost, tok, cookie, map[string]string{"password": "test"})
+
+	res, out := adminRoleCall(t, srv, http.MethodDelete, body["access_token"], cookie, nil)
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("status %d", res.StatusCode)
+	}
+	if c := claimsOf(t, out["access_token"]); c.Role != auth.RoleStandard || !c.CanAdmin {
+		t.Errorf("nach Verlassen: role %q can_admin %v", c.Role, c.CanAdmin)
+	}
+	if adminUntilOf(t, db, cookie).Valid {
+		t.Error("admin_until nach Verlassen noch gesetzt")
+	}
+	tok2, _ := refreshWith(t, srv, cookie)
+	if c := claimsOf(t, tok2); c.Role != auth.RoleStandard {
+		t.Errorf("Refresh nach Verlassen: %q", c.Role)
+	}
+	// Ohne Cookie: 401.
+	if res, _ := adminRoleCall(t, srv, http.MethodDelete, out["access_token"], "", nil); res.StatusCode != http.StatusUnauthorized {
+		t.Errorf("DELETE ohne Cookie: %d, want 401", res.StatusCode)
+	}
+}
+
+func TestAdminRole_ImpersonationVerboten(t *testing.T) {
+	db := testutil.NewDB(t)
+	adminID := testutil.CreateUser(t, db, "admin")
+	srv := newAuthServer(t, db)
+	_, cookie := loginAs(t, srv, db, adminID)
+	imp, err := auth.IssueImpersonationToken(testutil.TestJWTSecret, adminID, "x", "standard", rights.Grant{}, false, 999)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res, _ := adminRoleCall(t, srv, http.MethodPost, imp, cookie, map[string]string{"password": "test"}); res.StatusCode != http.StatusForbidden {
+		t.Errorf("status %d, want 403", res.StatusCode)
+	}
+}
+
+func TestRequireRole_AdminRoleRequired(t *testing.T) {
+	db := testutil.NewDB(t)
+	adminID := testutil.CreateUser(t, db, "admin")
+	userID := testutil.CreateUser(t, db, "standard")
+	srv := newAuthServer(t, db)
+	adminTok, _ := loginAs(t, srv, db, adminID)
+	userTok, _ := loginAs(t, srv, db, userID)
+
+	res := testutil.Get(t, srv, "/api/admin/audit-log", "Bearer "+adminTok)
+	var body map[string]string
+	json.NewDecoder(res.Body).Decode(&body)
+	res.Body.Close()
+	if res.StatusCode != http.StatusForbidden || body["error"] != auth.CodeAdminRoleRequired {
+		t.Errorf("Admin ohne Rolle: %d %v", res.StatusCode, body)
+	}
+	res = testutil.Get(t, srv, "/api/admin/audit-log", "Bearer "+userTok)
+	b, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	if res.StatusCode != http.StatusForbidden || strings.Contains(string(b), auth.CodeAdminRoleRequired) {
+		t.Errorf("Standard-Nutzer: %d %s", res.StatusCode, b)
+	}
+}
+
+func TestGetMe_AdminRole(t *testing.T) {
+	db := testutil.NewDB(t)
+	adminID := testutil.CreateUser(t, db, "admin")
+	userID := testutil.CreateUser(t, db, "standard")
+	srv := newAuthServer(t, db)
+	tok, cookie := loginAs(t, srv, db, adminID)
+	userTok, _ := loginAs(t, srv, db, userID)
+
+	type me struct {
+		AdminRole struct {
+			Available bool   `json:"available"`
+			Until     string `json:"until"`
+		} `json:"admin_role"`
+	}
+	getMe := func(token string) me {
+		res := testutil.Get(t, srv, "/api/me", "Bearer "+token)
+		defer res.Body.Close()
+		var m me
+		json.NewDecoder(res.Body).Decode(&m)
+		return m
+	}
+	if m := getMe(tok); !m.AdminRole.Available || m.AdminRole.Until != "" {
+		t.Errorf("Admin ohne Rolle: %+v", m.AdminRole)
+	}
+	_, body := adminRoleCall(t, srv, http.MethodPost, tok, cookie, map[string]string{"password": "test"})
+	if m := getMe(body["access_token"]); !m.AdminRole.Available || m.AdminRole.Until != body["admin_until"] {
+		t.Errorf("Admin mit Rolle: %+v, want until %s", m.AdminRole, body["admin_until"])
+	}
+	if m := getMe(userTok); m.AdminRole.Available {
+		t.Errorf("Standard-Nutzer: %+v", m.AdminRole)
 	}
 }
