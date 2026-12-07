@@ -1,7 +1,7 @@
 ## 1. Datenbank und Konfiguration
 
-- [ ] 1.1 Migration `102_admin_rolle_auf_zeit` (up/down): `refresh_tokens.admin_until DATETIME NULL`
-- [ ] 1.2 `ADMIN_ELEVATION` in `internal/config` (Default 12h, geklemmt 15m–12h, Warnung) + Test; `.env.example`
+- [x] 1.1 Migration `102_admin_rolle_auf_zeit` (up/down): `refresh_tokens.admin_until DATETIME NULL`
+- [x] 1.2 `ADMIN_ELEVATION` in `internal/config` (Default 12h, geklemmt 15m–12h, Warnung) + Test; `.env.example`
 
 ## 2. Token und Anmeldung
 

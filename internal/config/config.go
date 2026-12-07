@@ -2,10 +2,12 @@ package config
 
 import (
 	"fmt"
+	"log/slog"
 	"net/url"
 	"os"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Neutrale Vereinsidentität, wenn die Instanz nichts konfiguriert. An keiner
@@ -102,6 +104,10 @@ type Config struct {
 	// LoginLockMinutes: Dauer der Konto-Sperre in Minuten nach Überschreiten von
 	// LoginMaxFailures.
 	LoginLockMinutes int
+	// AdminElevation: wie lange eine angenommene Admin-Rolle gilt
+	// (ADMIN_ELEVATION, Change admin-rolle-auf-zeit). Default 12h, geklemmt
+	// auf MinAdminElevation–MaxAdminElevation.
+	AdminElevation time.Duration
 	// ForgotPasswordCooldownSec: Mindestabstand in Sekunden zwischen zwei
 	// Passwort-Reset-Mails pro Konto (zusätzlich zur IP-Drosselung). 0 deaktiviert
 	// die Konto-Drosselung (z.B. in Tests).
@@ -202,6 +208,7 @@ func Load() (*Config, error) {
 		FilesUserQuotaMB:          getEnvInt("FILES_USER_QUOTA_MB", 2048),
 		LoginMaxFailures:          getEnvInt("LOGIN_MAX_FAILURES", 5),
 		LoginLockMinutes:          getEnvInt("LOGIN_LOCK_MINUTES", 15),
+		AdminElevation:            adminElevation(os.Getenv("ADMIN_ELEVATION")),
 		ForgotPasswordCooldownSec: getEnvInt("FORGOT_PASSWORD_COOLDOWN_SEC", 60),
 		PasswordMinLength:         getEnvInt("PASSWORD_MIN_LENGTH", 12),
 		PasswordHistory:           getEnvInt("PASSWORD_HISTORY", 3),
@@ -272,6 +279,36 @@ const (
 	VideoProfileH265x1080 = "h265-1080p"
 	VideoProfileH264x720  = "h264-720p"
 )
+
+// Grenzen und Standard der Admin-Rolle auf Zeit (ADMIN_ELEVATION).
+const (
+	DefaultAdminElevation = 12 * time.Hour
+	MinAdminElevation     = 15 * time.Minute
+	MaxAdminElevation     = 12 * time.Hour
+)
+
+// adminElevation liest ADMIN_ELEVATION (Go-Dauer, z. B. "8h", "90m"). Leer oder
+// ungültig ergibt den Standard; Werte außerhalb der Grenzen werden mit Warnung
+// auf die Grenze gesetzt — länger als 12 Stunden gilt die Rolle nie.
+func adminElevation(v string) time.Duration {
+	if v == "" {
+		return DefaultAdminElevation
+	}
+	d, err := time.ParseDuration(v)
+	if err != nil {
+		slog.Warn("ADMIN_ELEVATION ungültig, Standard 12h", "value", v)
+		return DefaultAdminElevation
+	}
+	switch {
+	case d < MinAdminElevation:
+		slog.Warn("ADMIN_ELEVATION unter 15m, auf 15m gesetzt", "value", v)
+		return MinAdminElevation
+	case d > MaxAdminElevation:
+		slog.Warn("ADMIN_ELEVATION über 12h, auf 12h gesetzt", "value", v)
+		return MaxAdminElevation
+	}
+	return d
+}
 
 func getEnv(key, fallback string) string {
 	if v := os.Getenv(key); v != "" {
