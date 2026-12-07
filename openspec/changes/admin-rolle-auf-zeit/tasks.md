@@ -5,9 +5,9 @@
 
 ## 2. Token und Anmeldung
 
-- [ ] 2.1 Claims `can_admin` und `adm`; `issueAccessToken` mit aktiver Rolle, `exp = min(15 min, admin_until)`; `loadJWTExtras` rechnet `Grant.Admin` aus der aktiven Rolle
-- [ ] 2.2 Login stellt immer `standard` aus (`can_admin` bei `users.role='admin'`); Refresh übernimmt `admin_until` in die rotierte Zeile und setzt die Rolle danach; Tests `TestLogin_AdminStartetAlsStandard`, `TestRefresh_AdminRolleAbgelaufen`, `TestRefresh_AdminRolleBleibtOhneVerlaengerung`, `TestAdminRole_NurDieseSession`
-- [ ] 2.3 `CookieMiddleware` (SSE) nutzt die aktive Rolle der Sitzung + Test
+- [x] 2.1 Claims `can_admin` und `adm`; `issueAccessToken` mit aktiver Rolle, `exp = min(15 min, admin_until)`; `loadJWTExtras` rechnet `Grant.Admin` aus der aktiven Rolle
+- [x] 2.2 Login stellt immer `standard` aus (`can_admin` bei `users.role='admin'`); Refresh übernimmt `admin_until` in die rotierte Zeile und setzt die Rolle danach; Tests `TestLogin_AdminStartetAlsStandard`, `TestRefresh_AdminRolleAbgelaufen`, `TestRefresh_AdminRolleBleibtOhneVerlaengerung`, `TestAdminRole_NurDieseSession`
+- [x] 2.3 `CookieMiddleware` (SSE) nutzt die aktive Rolle der Sitzung + Test
 
 ## 3. Routen
 
