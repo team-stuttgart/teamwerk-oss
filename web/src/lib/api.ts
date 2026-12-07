@@ -5,6 +5,7 @@ let accessToken: string | null = null
 let refreshPromise: Promise<string> | null = null
 let maintenanceHandler: (() => void) | null = null
 let passwordChangeRequiredHandler: (() => void) | null = null
+let adminRoleRequiredHandler: (() => void) | null = null
 
 export const api = axios.create({ baseURL: '/api', withCredentials: true })
 
@@ -39,6 +40,15 @@ export function setMaintenanceHandler(fn: (() => void) | null) {
  */
 export function setPasswordChangeRequiredHandler(fn: (() => void) | null) {
   passwordChangeRequiredHandler = fn
+}
+
+/**
+ * Registriert einen Callback für `403 admin_role_required`: ein Admin ruft eine
+ * Admin-Route auf, ohne die Admin-Rolle angenommen zu haben (Change
+ * admin-rolle-auf-zeit). Der AuthContext öffnet darauf die Passwortabfrage.
+ */
+export function setAdminRoleRequiredHandler(fn: (() => void) | null) {
+  adminRoleRequiredHandler = fn
 }
 
 export function setAccessToken(token: string | null) {
@@ -101,7 +111,10 @@ api.interceptors.response.use(
   res => res,
   async err => {
     const original = err.config
-    if (err.response?.status === 401 && !original._retry) {
+    // invalid_credentials (falsches Passwort beim Annehmen der Admin-Rolle) ist
+    // kein abgelaufenes Token: kein Refresh, keine Wiederholung — sonst zählte
+    // der Fehlversuch doppelt.
+    if (err.response?.status === 401 && !original._retry && err.response?.data?.error !== 'invalid_credentials') {
       original._retry = true
       try {
         const newToken = await refreshAccessToken()
@@ -121,6 +134,9 @@ api.interceptors.response.use(
     }
     if (err.response?.status === 403 && err.response?.data?.error === 'password_change_required') {
       if (passwordChangeRequiredHandler) passwordChangeRequiredHandler()
+    }
+    if (err.response?.status === 403 && err.response?.data?.error === 'admin_role_required') {
+      if (adminRoleRequiredHandler) adminRoleRequiredHandler()
     }
     return Promise.reject(err)
   },

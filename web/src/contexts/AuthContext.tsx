@@ -1,14 +1,19 @@
 import { createContext, useContext, useState, useEffect, useRef, useCallback, ReactNode } from 'react'
 import axios from 'axios'
-import { api, setAccessToken, setPasswordChangeRequiredHandler, refreshAccessToken } from '../lib/api'
+import { api, setAccessToken, setPasswordChangeRequiredHandler, setAdminRoleRequiredHandler, refreshAccessToken } from '../lib/api'
 
 // mustChangePassword: Pflicht-Passwortwechsel (Rotation, Modus „force“) aus dem
 // Token-Claim pw_change_required. Optional, damit Test-Mocks ohne auskommen.
 // clubFunctions sind Daten (Anzeige), nie eine Rechteprüfung; isPlayer und
 // hasTeamFunction kommen aus den Eigenschaften der Funktionen (Claims fx, tf).
+// canAdmin/adminUntil: Admin-Rolle auf Zeit (Change admin-rolle-auf-zeit).
+// canAdmin = Konto darf die Rolle annehmen (Claim can_admin), adminUntil =
+// Endzeit der angenommenen Rolle in ms (Claim adm), sonst null. role ist die
+// aktive Rolle: „admin“ nur, solange sie angenommen ist.
 interface User {
   id: number; email: string; role: string; clubFunctions: string[]; isParent: boolean; mustChangePassword?: boolean
   isPlayer?: boolean; hasTeamFunction?: boolean
+  canAdmin?: boolean; adminUntil?: number | null
 }
 
 // Rechte-Claims (vereinsfunktionen-rechte): fk Funktionsschlüssel, fx
@@ -16,6 +21,7 @@ interface User {
 interface TokenPayload {
   uid: number; email: string; role: string; is_parent?: boolean; pw_change_required?: boolean
   fk?: string[]; fx?: string[]; tf?: Record<string, unknown>
+  can_admin?: boolean; adm?: number
 }
 
 function userFromToken(payload: TokenPayload): User {
@@ -28,7 +34,13 @@ function userFromToken(payload: TokenPayload): User {
     hasTeamFunction: Object.keys(payload.tf ?? {}).length > 0,
     isParent: payload.is_parent ?? false,
     mustChangePassword: payload.pw_change_required === true,
+    canAdmin: payload.can_admin === true,
+    adminUntil: payload.role === 'admin' && payload.adm ? payload.adm * 1000 : null,
   }
+}
+
+function userFromAccessToken(token: string): User {
+  return userFromToken(JSON.parse(atob(token.split('.')[1])))
 }
 interface Impersonating { userId: number; name: string }
 type MapsProvider = 'auto' | 'google' | 'apple'
@@ -70,6 +82,16 @@ interface AuthCtx {
   logout: () => Promise<void>
   startImpersonation: (userId: number, name: string) => Promise<void>
   stopImpersonation: () => Promise<void>
+  // Admin-Rolle auf Zeit: annehmen (Passwort), verlassen, und der Dialog zum
+  // Annehmen (auch von einer Admin-Route mit 403 admin_role_required
+  // geöffnet). Optional, damit Test-Mocks des Kontexts ohne auskommen.
+  takeAdminRole?: (password: string) => Promise<void>
+  leaveAdminRole?: () => Promise<void>
+  adminRoleDialogOpen?: boolean
+  // Dauer einer angenommenen Admin-Rolle in Minuten (GET /api/me admin_role.minutes).
+  adminRoleMinutes?: number
+  openAdminRoleDialog?: () => void
+  closeAdminRoleDialog?: () => void
 }
 
 export type { MapsProvider, User, AuthCtx, PasswordRotation }
@@ -101,6 +123,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [rightsLoaded, setRightsLoaded] = useState(false)
   const [passwordChangeRecommended, setPasswordChangeRecommended] = useState(false)
   const [passwordRotation, setPasswordRotation] = useState<PasswordRotation | null>(null)
+  const [adminRoleDialogOpen, setAdminRoleDialogOpen] = useState(false)
+  const [adminRoleMinutes, setAdminRoleMinutes] = useState(720)
 
   // Nach SSE „password-rotation“: Token erneuern, damit ein Pflichtwechsel
   // sofort greift (sonst erst beim nächsten Refresh, bis zu 15 Minuten), und
@@ -144,6 +168,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Pflichtwechsel: /me bleibt erlaubt; sonst greift der nächste Ladevorgang.
     }
   }
+
+  // Admin-Route ohne angenommene Admin-Rolle: Passwortabfrage anbieten.
+  useEffect(() => {
+    setAdminRoleRequiredHandler(() => setAdminRoleDialogOpen(true))
+    return () => setAdminRoleRequiredHandler(null)
+  }, [])
+
+  async function takeAdminRole(password: string) {
+    const res = await api.post('/auth/admin-role', { password })
+    const token: string = res.data.access_token
+    setAccessToken(token)
+    setUser(userFromAccessToken(token))
+    setAdminRoleDialogOpen(false)
+  }
+
+  async function leaveAdminRole() {
+    const res = await api.delete('/auth/admin-role')
+    const token: string = res.data.access_token
+    setAccessToken(token)
+    setUser(userFromAccessToken(token))
+  }
+
+  // Ablauf der Admin-Rolle: zur Endzeit ein neues Token holen — der Server
+  // stellt dann role=standard aus, Navigation und Capabilities folgen über
+  // den /me-Abgleich unten.
+  const adminUntil = user?.adminUntil ?? null
+  useEffect(() => {
+    if (!adminUntil || impersonating) return
+    const ms = Math.max(0, adminUntil - Date.now()) + 1000
+    const t = setTimeout(() => {
+      refreshAccessToken()
+        .then(token => setUser(userFromAccessToken(token)))
+        .catch(() => {})
+    }, ms)
+    return () => clearTimeout(t)
+  }, [adminUntil, impersonating])
 
   // Ein während der Sitzung erneuertes Token kann den Pflichtwechsel verlangen;
   // der Server antwortet dann mit 403 password_change_required.
@@ -262,10 +322,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setCapabilities(r.data?.capabilities ?? [])
         setNavRoutes((r.data?.nav ?? []).map((n: { route: string }) => n.route))
         setPasswordRotation(r.data?.password_rotation ?? null)
+        if (r.data?.admin_role?.minutes) setAdminRoleMinutes(r.data.admin_role.minutes)
       })
       .catch(() => {})
       .finally(() => setRightsLoaded(true))
-  }, [user?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+    // role: Annehmen/Verlassen der Admin-Rolle ändert Navigation und Capabilities.
+  }, [user?.id, user?.role]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function login(email: string, password: string) {
     // Umschließende Whitespaces (Autofill/Copy-Paste) abschneiden — Backend trimmt ebenso.
@@ -299,7 +361,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, impersonating, mapsProvider, setMapsProvider, capabilities, hasCapability: (cap: string) => capabilities.includes(cap), navRoutes, rightsLoaded, passwordChangeRecommended, dismissPasswordChangeHint: () => setPasswordChangeRecommended(false), passwordRotation, syncPasswordRotation, syncPermissions, keepAlive, login, logout, startImpersonation, stopImpersonation }}>
+    <AuthContext.Provider value={{ user, loading, impersonating, mapsProvider, setMapsProvider, capabilities, hasCapability: (cap: string) => capabilities.includes(cap), navRoutes, rightsLoaded, passwordChangeRecommended, dismissPasswordChangeHint: () => setPasswordChangeRecommended(false), passwordRotation, syncPasswordRotation, syncPermissions, keepAlive, login, logout, startImpersonation, stopImpersonation, takeAdminRole, leaveAdminRole, adminRoleDialogOpen, adminRoleMinutes, openAdminRoleDialog: () => setAdminRoleDialogOpen(true), closeAdminRoleDialog: () => setAdminRoleDialogOpen(false) }}>
       {children}
       {showWarning && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">

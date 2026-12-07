@@ -2240,6 +2240,8 @@ func principalFromClaims(c *Claims) *policy.Principal {
 type adminRoleState struct {
 	Available bool   `json:"available"`
 	Until     string `json:"until,omitempty"`
+	// Minutes: wie lange die Rolle nach dem Annehmen gilt (ADMIN_ELEVATION).
+	Minutes int `json:"minutes,omitempty"`
 }
 
 func (h *Handler) GetMe(w http.ResponseWriter, r *http.Request) {
@@ -2275,6 +2277,9 @@ func (h *Handler) GetMe(w http.ResponseWriter, r *http.Request) {
 	resp.User.Email = claims.Email
 	resp.User.Role = claims.Role
 	resp.AdminRole.Available = claims.CanAdmin
+	if claims.CanAdmin {
+		resp.AdminRole.Minutes = int(h.adminElevation() / time.Minute)
+	}
 	if claims.Role == RoleAdmin && claims.AdminUntil > 0 {
 		resp.AdminRole.Until = time.Unix(claims.AdminUntil, 0).UTC().Format(time.RFC3339)
 	}

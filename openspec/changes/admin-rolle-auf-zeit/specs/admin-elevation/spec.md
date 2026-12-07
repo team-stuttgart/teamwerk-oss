@@ -69,11 +69,11 @@ Das System SHALL über `DELETE /api/auth/admin-role` die Admin-Rolle der aktuell
 - **THEN** liefert ein folgender Refresh dieser Sitzung `role = standard`
 
 ### Requirement: Stand der Admin-Rolle in /api/me
-Das System SHALL in `GET /api/me` das Feld `admin_role` mit `available` (Konto darf die Rolle annehmen) und `until` (Endzeit als RFC-3339-Zeit, nur bei aktiver Rolle) liefern.
+Das System SHALL in `GET /api/me` das Feld `admin_role` mit `available` (Konto darf die Rolle annehmen), `minutes` (Dauer einer angenommenen Rolle, nur bei `available`) und `until` (Endzeit als RFC-3339-Zeit, nur bei aktiver Rolle) liefern.
 
 #### Scenario: Admin ohne aktive Rolle
 - **WHEN** ein Admin ohne aktive Rolle `GET /api/me` aufruft
-- **THEN** enthält die Antwort `admin_role.available = true` ohne `until`
+- **THEN** enthält die Antwort `admin_role.available = true` und `admin_role.minutes` (Standard 720) ohne `until`
 
 #### Scenario: Admin mit aktiver Rolle
 - **WHEN** ein Admin mit aktiver Rolle `GET /api/me` aufruft

@@ -473,6 +473,7 @@ func TestGetMe_AdminRole(t *testing.T) {
 		AdminRole struct {
 			Available bool   `json:"available"`
 			Until     string `json:"until"`
+			Minutes   int    `json:"minutes"`
 		} `json:"admin_role"`
 	}
 	getMe := func(token string) me {
@@ -482,7 +483,7 @@ func TestGetMe_AdminRole(t *testing.T) {
 		json.NewDecoder(res.Body).Decode(&m)
 		return m
 	}
-	if m := getMe(tok); !m.AdminRole.Available || m.AdminRole.Until != "" {
+	if m := getMe(tok); !m.AdminRole.Available || m.AdminRole.Until != "" || m.AdminRole.Minutes != 720 {
 		t.Errorf("Admin ohne Rolle: %+v", m.AdminRole)
 	}
 	_, body := adminRoleCall(t, srv, http.MethodPost, tok, cookie, map[string]string{"password": "test"})
