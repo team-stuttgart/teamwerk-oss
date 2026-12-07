@@ -18,9 +18,9 @@
 
 ## 4. Frontend
 
-- [ ] 4.1 `AuthContext`: `canAdmin`/`adminUntil` aus dem Token, `takeAdminRole`, `leaveAdminRole`, Ablauf-Timer, `/me`-Nachladen bei Rollenwechsel; `lib/api.ts` Handler für `admin_role_required`; `lib/errors.ts` Texte; Vitest
-- [ ] 4.2 `AdminRoleDialog` (Passwort, Dauer, Protokoll-Hinweis, Fehlertexte 401/429) + Vitest
-- [ ] 4.3 `AppShell`: Eintrag im Kontoblock (annehmen bzw. „Admin aktiv bis“ + verlassen), roter Balken mit Endzeit und „Verlassen“ + Vitest
+- [x] 4.1 `AuthContext`: `canAdmin`/`adminUntil` aus dem Token, `takeAdminRole`, `leaveAdminRole`, Ablauf-Timer, `/me`-Nachladen bei Rollenwechsel; `lib/api.ts` Handler für `admin_role_required`; `lib/errors.ts` Texte; Vitest
+- [x] 4.2 `AdminRoleDialog` (Passwort, Dauer, Protokoll-Hinweis, Fehlertexte 401/429) + Vitest
+- [x] 4.3 `AppShell`: Eintrag im Kontoblock (annehmen bzw. „Admin aktiv bis“ + verlassen), roter Balken mit Endzeit und „Verlassen“ + Vitest
 
 ## 5. E2E, Doku, Abschluss
 
