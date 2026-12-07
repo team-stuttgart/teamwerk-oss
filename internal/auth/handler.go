@@ -246,13 +246,16 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 	}
 	mustChange := rotation.mustChangeNow(time.Now())
 	h.db.ExecContext(r.Context(), `UPDATE users SET last_login_at = CURRENT_TIMESTAMP WHERE id = ?`, id)
-	grant, isParent, err := h.loadJWTExtras(r.Context(), id)
+	// Admin-Rolle auf Zeit: jede Anmeldung beginnt als Standard-Nutzer, auch
+	// ein Admin. Er nimmt die Rolle danach mit Passwort an (AdminRoleTake).
+	adm := adminSession{Can: role == RoleAdmin}
+	grant, isParent, err := h.loadSessionExtras(r.Context(), id, false)
 	if err != nil {
 		slog.Error("login load rights failed", "error", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
-	accessToken, err := issueAccessToken(h.jwtSecret, id, ident, role, grant, isParent, mustChange)
+	accessToken, err := issueAccessToken(h.jwtSecret, id, ident, RoleStandard, grant, isParent, mustChange, adm)
 	if err != nil {
 		slog.Error("login issue access token failed", "error", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
@@ -372,11 +375,12 @@ func (h *Handler) Refresh(w http.ResponseWriter, r *http.Request) {
 	var id int
 	var email, role string
 	var expiresAt time.Time
+	var adminUntil sql.NullTime
 	err = h.db.QueryRowContext(r.Context(),
-		`SELECT u.id, COALESCE(NULLIF(u.email, ''), u.login_name, ''), u.role, rt.expires_at
+		`SELECT u.id, COALESCE(NULLIF(u.email, ''), u.login_name, ''), u.role, rt.expires_at, rt.admin_until
 		 FROM refresh_tokens rt JOIN users u ON u.id = rt.user_id
 		 WHERE rt.token_hash = ? AND u.closed_at IS NULL`, tokenHash,
-	).Scan(&id, &email, &role, &expiresAt)
+	).Scan(&id, &email, &role, &expiresAt, &adminUntil)
 	if errors.Is(err, sql.ErrNoRows) {
 		h.detectRefreshReuse(r.Context(), tokenHash)
 	}
@@ -395,13 +399,25 @@ func (h *Handler) Refresh(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
-	grant, isParent, err := h.loadJWTExtras(r.Context(), id)
+	// Admin-Rolle auf Zeit: admin nur, solange die in dieser Sitzung
+	// angenommene Rolle gilt. Die Endzeit wandert unverändert in die rotierte
+	// Zeile (nie verlängert); abgelaufen wird sie gelöscht.
+	now := time.Now()
+	adm := adminSession{Can: role == RoleAdmin}
+	if adminUntil.Valid {
+		adm.Until = adminUntil.Time
+	}
+	var carryAdminUntil any
+	if adm.active(now) {
+		carryAdminUntil = adm.Until.UTC()
+	}
+	grant, isParent, err := h.loadSessionExtras(r.Context(), id, adm.active(now))
 	if err != nil {
 		slog.Error("refresh load rights failed", "error", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
-	accessToken, err := issueAccessToken(h.jwtSecret, id, email, role, grant, isParent, rotation.mustChangeNow(time.Now()))
+	accessToken, err := issueAccessToken(h.jwtSecret, id, email, adm.role(now), grant, isParent, rotation.mustChangeNow(now), adm)
 	if err != nil {
 		slog.Error("refresh issue access token failed", "error", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
@@ -442,8 +458,8 @@ func (h *Handler) Refresh(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if _, err := tx.ExecContext(r.Context(),
-		`INSERT INTO refresh_tokens (user_id, token_hash, expires_at) VALUES (?,?,?)`,
-		id, newHash, newExpiry,
+		`INSERT INTO refresh_tokens (user_id, token_hash, expires_at, admin_until) VALUES (?,?,?,?)`,
+		id, newHash, newExpiry, carryAdminUntil,
 	); err != nil {
 		slog.Error("refresh insert failed", "error", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
@@ -1984,11 +2000,26 @@ func (h *Handler) loadJWTExtras(ctx context.Context, userID int) (rights.Grant, 
 	if err != nil {
 		return rights.Grant{}, false, err
 	}
+	return grant, h.isParent(ctx, userID), nil
+}
+
+// loadSessionExtras rechnet die Rechte einer Anmeldung: Admin-Rechte nur bei
+// angenommener Admin-Rolle (Change admin-rolle-auf-zeit), sonst die der
+// Vereinsfunktionen wie bei jedem anderen Konto.
+func (h *Handler) loadSessionExtras(ctx context.Context, userID int, activeAdmin bool) (rights.Grant, bool, error) {
+	grant, err := rights.EffectiveAs(ctx, h.db, userID, activeAdmin)
+	if err != nil {
+		return rights.Grant{}, false, err
+	}
+	return grant, h.isParent(ctx, userID), nil
+}
+
+func (h *Handler) isParent(ctx context.Context, userID int) bool {
 	var isParent bool
 	h.db.QueryRowContext(ctx,
 		`SELECT COUNT(*) > 0 FROM family_links WHERE parent_user_id = ?`, userID,
 	).Scan(&isParent)
-	return grant, isParent, nil
+	return isParent
 }
 
 // POST /api/admin/invitations/import-csv
