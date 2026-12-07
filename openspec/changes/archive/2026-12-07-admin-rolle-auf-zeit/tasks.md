@@ -26,4 +26,4 @@
 
 - [x] 5.1 E2E: `loginAsAdmin` nimmt die Admin-Rolle über die Oberfläche an; Test für Annehmen/Verlassen
 - [x] 5.2 Doku: `docs/agent` (Gotcha „Admin-Rolle auf Zeit“), Benutzerhandbuch-Abschnitt, `10-deployment.md`-Schlüssel
-- [ ] 5.3 Volles Gate (`go test ./...`, `golangci-lint`, `pnpm -C web build/test/lint`, `openspec validate`)
+- [x] 5.3 Volles Gate (`go test ./...`, `golangci-lint`, `pnpm -C web build/test/lint`, `openspec validate`)
