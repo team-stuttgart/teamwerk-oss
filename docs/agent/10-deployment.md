@@ -87,6 +87,8 @@ bei `on` alle POST/PUT/PATCH/DELETE mit `503` + `X-Maintenance-Mode: 1` ab
 (ausgenommen `/api/auth/*` und System-Rolle `admin`). UI: System → Wartungsmodus (`/system/wartung`);
 Notfall-CLI: `teamwerk maintenance on|off --db <DB_PATH>` (wirkt binnen 10 s).
 
+**Admin-Rolle auf Zeit** (Env `ADMIN_ELEVATION`, Default `12h`, erlaubt `15m`–`12h`, Werte außerhalb werden mit Warnung gekappt): Jede Anmeldung, auch die eines Admin-Kontos, beginnt als Standard-Nutzer; die Admin-Rolle nimmt man mit dem Passwort an, sie gilt ab dann höchstens diese Dauer und nur in dieser Anmeldung. Ein Admin ohne angenommene Rolle ist im Wartungsmodus wie jeder andere gesperrt.
+
 **Passwort-Rotation** (ebenfalls `/system/wartung`, dort auch Fälligkeit und Vorwarnzeit, Default 365/7 Tage; Env nur `PASSWORD_HISTORY`): Ab Fälligkeit ist der Passwortwechsel bei der Anmeldung Pflicht, gesperrt wird dabei niemand. Nur die manuelle Rotation „Sofort“ sperrt alle Konten, der Weg zurück führt dann ausschließlich über die Reset-Mail; sie setzt also funktionierenden Mailversand voraus. Notausgang: `teamwerk password-rotation cancel --db /var/lib/teamwerk/teamwerk.db` entfernt die jüngste manuelle Rotation.
 
 ## Zweite Instanz (Beta)
