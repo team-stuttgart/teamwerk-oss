@@ -11,10 +11,10 @@
 
 ## 3. Routen
 
-- [ ] 3.1 `POST /api/auth/admin-role` (Passwort, Sperre, Fehlversuche, Impersonation 403, Event-Log, Broadcast) + Tests Happy-Path/401/403/429/ohne Sitzung
-- [ ] 3.2 `DELETE /api/auth/admin-role` + Tests; Router-Eintrag beider Routen, Tier-Matrix/Broadcast-Gate/Objektmatrix grün
-- [ ] 3.3 `RequireRole`: 403 `admin_role_required` für Konten mit `can_admin` ohne aktive Rolle + Test; Code in `httpx`-Konstanten bzw. Domänen-Literal
-- [ ] 3.4 `GET /api/me` liefert `admin_role {available, until}` + Test
+- [x] 3.1 `POST /api/auth/admin-role` (Passwort, Sperre, Fehlversuche, Impersonation 403, Event-Log, Broadcast) + Tests Happy-Path/401/403/429/ohne Sitzung
+- [x] 3.2 `DELETE /api/auth/admin-role` + Tests; Router-Eintrag beider Routen, Tier-Matrix/Broadcast-Gate/Objektmatrix grün
+- [x] 3.3 `RequireRole`: 403 `admin_role_required` für Konten mit `can_admin` ohne aktive Rolle + Test; Code in `httpx`-Konstanten bzw. Domänen-Literal
+- [x] 3.4 `GET /api/me` liefert `admin_role {available, until}` + Test
 
 ## 4. Frontend
 

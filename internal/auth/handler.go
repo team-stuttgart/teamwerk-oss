@@ -2236,6 +2236,12 @@ func principalFromClaims(c *Claims) *policy.Principal {
 }
 
 // GET /api/me — returns the authenticated user's identity, capabilities, and nav items.
+// adminRoleState ist der Stand der Admin-Rolle in GET /api/me.
+type adminRoleState struct {
+	Available bool   `json:"available"`
+	Until     string `json:"until,omitempty"`
+}
+
 func (h *Handler) GetMe(w http.ResponseWriter, r *http.Request) {
 	claims := ClaimsFromCtx(r.Context())
 	if claims == nil {
@@ -2261,10 +2267,17 @@ func (h *Handler) GetMe(w http.ResponseWriter, r *http.Request) {
 		Nav          []policy.NavItem `json:"nav"`
 		// PasswordRotation ist ab Fälligkeit gesetzt (Banner im Frontend).
 		PasswordRotation *rotationState `json:"password_rotation,omitempty"`
+		// AdminRole: darf das Konto die Admin-Rolle annehmen, und bis wann
+		// gilt sie in dieser Sitzung (admin-rolle-auf-zeit).
+		AdminRole adminRoleState `json:"admin_role"`
 	}{}
 	resp.User.ID = claims.UserID
 	resp.User.Email = claims.Email
 	resp.User.Role = claims.Role
+	resp.AdminRole.Available = claims.CanAdmin
+	if claims.Role == RoleAdmin && claims.AdminUntil > 0 {
+		resp.AdminRole.Until = time.Unix(claims.AdminUntil, 0).UTC().Format(time.RFC3339)
+	}
 	resp.Capabilities = policy.Capabilities(p)
 	resp.Nav = policy.NavFor(p)
 	if claims.ImpersonatedBy == nil {
