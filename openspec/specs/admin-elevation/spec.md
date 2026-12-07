@@ -1,7 +1,7 @@
 # admin-elevation Specification
 
 ## Purpose
-TBD - created by archiving change admin-rolle-auf-zeit. Update Purpose after archive.
+Admins arbeiten im Alltag mit den Rechten ihrer Vereinsfunktionen. Die Admin-Rolle nehmen sie ausdrücklich mit dem Passwort an; sie gilt höchstens `ADMIN_ELEVATION` (Standard 12 Stunden) und nur in der Anmeldung, in der sie angenommen wurde.
 
 ## Requirements
 
