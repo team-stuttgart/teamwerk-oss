@@ -49,7 +49,7 @@ permissions:
   actions: read
 
 env:
-  GO_VERSION: '1.26.11'
+  GO_VERSION: '1.26.12'
   NODE_VERSION: '22'
   PNPM_VERSION: '11.17.0'
 
