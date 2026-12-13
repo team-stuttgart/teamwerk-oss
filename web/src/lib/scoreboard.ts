@@ -118,7 +118,7 @@ export function clockAt(state: Pick<ScoreboardState, 'clock_sec' | 'clock_runnin
 export const KIND_LABEL: Record<EventKind, string> = {
   goal: 'Tor',
   seven_m_goal: '7m getroffen',
-  seven_m_miss: '7m nicht getroffen',
+  seven_m_miss: '7m verworfen',
   yellow: 'Gelb',
   two_min: '2 min',
   red: 'Rot',
