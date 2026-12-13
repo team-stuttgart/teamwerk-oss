@@ -3,6 +3,7 @@ package teams
 import (
 	"database/sql"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"strconv"
 
@@ -25,6 +26,8 @@ type Team struct {
 	DisplayShort string `json:"display_short"`
 	DisplayLong  string `json:"display_long"`
 	IsExtended   bool   `json:"isExtended"`
+	// Rank: Stufe der Mannschaft für den Nutzer (appdb.TeamRank*).
+	Rank int `json:"rank"`
 }
 
 type TrainerEntry struct {
@@ -333,6 +336,16 @@ func (h *Handler) ListMyTeams(w http.ResponseWriter, r *http.Request) {
 		rows.Scan(&t.ID, &t.Name, &t.DisplayShort, &t.DisplayLong, &isExtended)
 		t.IsExtended = isExtended == 1
 		teams = append(teams, t)
+	}
+	// Eigene Hauptmannschaften (und trainierte) zuerst, dann die der Kinder,
+	// dann erweiterte Kader (mannschaften-eigene-zuerst).
+	if ranks, rerr := appdb.UserTeamRanks(ctx, h.db, userID); rerr == nil {
+		for i := range teams {
+			teams[i].Rank = appdb.TeamRankOf(ranks, teams[i].ID)
+		}
+		appdb.SortByTeamRank(teams, ranks, func(t Team) int { return t.ID })
+	} else {
+		slog.Warn("teams/my: Rangfolge", "error", rerr)
 	}
 
 	w.Header().Set("Content-Type", "application/json")

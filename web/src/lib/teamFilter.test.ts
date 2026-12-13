@@ -3,6 +3,8 @@ import {
   buildTeamOptions,
   effectiveTeamIds,
   matchesTeamFilter,
+  PRACTICE_GROUP_RANK,
+  startsNewGroup,
   parseTeamIds,
   serializeTeamIds,
   toggleTeamId,
@@ -126,5 +128,29 @@ describe('buildTeamOptions', () => {
       { id: 1, label: 'mA2' },
       { id: 3, label: 'wB' },
     ])
+  })
+})
+
+describe('Gruppen-Trennlinien', () => {
+  const team = (id: number, rank?: number) => ({ id, age_class: 'B-Jugend', gender: 'männlich', team_number: id, group_count: 3, rank })
+
+  test('buildTeamOptions übernimmt die Stufe vom Server als Gruppe', () => {
+    expect(buildTeamOptions([team(1, 0), team(2, 2)]).map(o => o.group)).toEqual([0, 2])
+  })
+
+  test('Linie nur beim Wechsel zwischen zwei bekannten Gruppen', () => {
+    const opts = [
+      { id: 1, label: 'mB2', group: 0 },
+      { id: 2, label: 'mC1', group: 0 },
+      { id: 3, label: 'wD1', group: 1 },
+      { id: 4, label: 'mA2', group: 2 },
+      { id: -5, label: 'Torwart', group: PRACTICE_GROUP_RANK },
+    ]
+    expect(opts.map((_, i) => startsNewGroup(opts, i))).toEqual([false, false, true, true, true])
+  })
+
+  test('ohne Gruppe (alter Server) keine Linie', () => {
+    const opts = [{ id: 1, label: 'mB2' }, { id: 2, label: 'mA2', group: 2 }]
+    expect(opts.map((_, i) => startsNewGroup(opts, i))).toEqual([false, false])
   })
 })
