@@ -15,7 +15,7 @@ import { calendarLink } from '../lib/calendarLink'
 import { flashFocus } from '../lib/focusFlash'
 import { type RsvpDefault } from '../components/RsvpDefaultsEditor'
 import { eventTypeAttr, getEventColors } from '../lib/eventColors'
-import { buildTeamOptions, effectiveTeamIds, matchesTeamFilter, parseTeamIds, serializeTeamIds, toggleTeamId, trainingFilterId } from '../lib/teamFilter'
+import { buildTeamOptions, effectiveTeamIds, matchesTeamFilter, parseTeamIds, PRACTICE_GROUP_RANK, serializeTeamIds, toggleTeamId, trainingFilterId } from '../lib/teamFilter'
 import { isoDaysFrom, terminLoadWindow, type SeasonWindow } from '../lib/terminWindow'
 import { useAuth } from '../contexts/AuthContext'
 import { useLatestRequest } from '../hooks/useLatestRequest'
@@ -294,7 +294,7 @@ export default function TerminePage() {
   // Übungsgruppen hängen an derselben Dropdown wie Mannschaften, kodiert als
   // negative kader_id (uebungsgruppen-termin-filter) — siehe trainingFilterId.
   const teamOptions = useMemo(
-    () => [...buildTeamOptions(teams), ...practiceGroups.map(pg => ({ id: -pg.id, label: pg.name }))],
+    () => [...buildTeamOptions(teams), ...practiceGroups.map(pg => ({ id: -pg.id, label: pg.name, group: PRACTICE_GROUP_RANK }))],
     [teams, practiceGroups],
   )
   const [loading, setLoading] = useState(true)

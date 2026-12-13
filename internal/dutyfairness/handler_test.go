@@ -36,6 +36,7 @@ type ranglisteBody struct {
 	Teams []struct {
 		ID    int    `json:"id"`
 		Label string `json:"label"`
+		Rank  int    `json:"rank"`
 	} `json:"teams"`
 	Blocks []struct {
 		TeamID int            `json:"teamId"`
@@ -359,5 +360,31 @@ func TestRangliste_AushilfenAnonymisiert(t *testing.T) {
 	_, body = getAushilfeRangliste(t, srv, "?team="+strconv.Itoa(s.teamB), testutil.Token(t, admin, "admin", nil))
 	if a := body.Blocks[0].Aushilfen; len(a) != 1 || a[0].Name == nil {
 		t.Errorf("Admin muss den Namen der Aushilfe sehen: %+v", a)
+	}
+}
+
+// Vereinsweite Sicht mit eigener Mannschaft: die eigene steht in Filter und
+// Blöcken vorn, auch wenn sie kanonisch später käme (mannschaften-eigene-zuerst).
+func TestRangliste_EigeneMannschaftZuerst(t *testing.T) {
+	f := newFixture(t)
+	fremd, _ := f.team("mA1")
+	eigen, kEigen := f.team("mB1")
+	f.player(kEigen, 0)
+	vorstand := testutil.CreateUser(t, f.db, "standard")
+	f.player(kEigen, vorstand)
+	srv := ranglisteServer(t, f.db)
+
+	status, body := getRangliste(t, srv, "", testutil.Token(t, vorstand, "standard", []string{"vorstand"}))
+	if status != http.StatusOK {
+		t.Fatalf("status = %d, want 200", status)
+	}
+	if len(body.Teams) != 2 || body.Teams[0].ID != eigen || body.Teams[1].ID != fremd {
+		t.Fatalf("teams = %+v, want eigene (%d) vor fremder (%d)", body.Teams, eigen, fremd)
+	}
+	if body.Teams[0].Rank != 0 || body.Teams[1].Rank != 3 {
+		t.Errorf("rank = %d/%d, want 0/3 (eigen/fremd)", body.Teams[0].Rank, body.Teams[1].Rank)
+	}
+	if len(body.Blocks) != 2 || body.Blocks[0].TeamID != eigen {
+		t.Errorf("erster Block = %+v, want eigene Mannschaft %d", body.Blocks, eigen)
 	}
 }

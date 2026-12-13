@@ -29,7 +29,7 @@ function SideColumn({
           </button>
           <div className="mt-2 grid grid-cols-2 gap-2">
             <button type="button" onClick={fire('seven_m_goal')} className={HALF_BTN} aria-label="7m getroffen"><Check className="w-4 h-4" /> 7m</button>
-            <button type="button" onClick={fire('seven_m_miss')} className={HALF_BTN} aria-label="7m nicht getroffen"><X className="w-4 h-4" /> 7m</button>
+            <button type="button" onClick={fire('seven_m_miss')} className={HALF_BTN} aria-label="7m verworfen"><X className="w-4 h-4" /> 7m</button>
           </div>
           <div className="mt-2 grid grid-cols-2 gap-2">
             <button type="button" onClick={fire('yellow')} className={HALF_BTN}><span className="h-4 w-3 bg-brand-accent" /> Gelb</button>

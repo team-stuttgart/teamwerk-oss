@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import { ChevronDown, Users } from 'lucide-react'
 import { useDismissOnOutside } from '../hooks/useDismissOnOutside'
-import { type TeamFilterOption } from '../lib/teamFilter'
+import { startsNewGroup, type TeamFilterOption } from '../lib/teamFilter'
 import { HEADER_CTRL, HEADER_CTRL_ICON, HEADER_NEUTRAL, HEADER_PRIMARY } from '../lib/buttonStyles'
 
 interface Props {
@@ -65,19 +65,23 @@ export default function TeamFilter({ teams, active, onToggle, compact, ariaLabel
       </button>
       {open && (
         <div className="absolute left-0 top-full mt-1 z-20 bg-white border border-brand-border rounded-md shadow-xl ring-1 ring-brand-ink/10 py-1 min-w-[160px] max-h-72 overflow-y-auto">
-          {teams.map(t => (
-            <label
-              key={t.id}
-              className="flex items-center gap-2 px-3 py-2 text-sm text-brand-text hover:bg-brand-table-select cursor-pointer"
-            >
-              <input
-                type="checkbox"
-                checked={active.has(t.id)}
-                onChange={() => onToggle(t.id)}
-                className="w-4 h-4 accent-brand-accent"
-              />
-              <span>{t.label}</span>
-            </label>
+          {teams.map((t, i) => (
+            <Fragment key={t.id}>
+              {startsNewGroup(teams, i) && (
+                <div role="separator" className="my-1 border-t border-brand-border-subtle" />
+              )}
+              <label
+                className="flex items-center gap-2 px-3 py-2 text-sm text-brand-text hover:bg-brand-table-select cursor-pointer"
+              >
+                <input
+                  type="checkbox"
+                  checked={active.has(t.id)}
+                  onChange={() => onToggle(t.id)}
+                  className="w-4 h-4 accent-brand-accent"
+                />
+                <span>{t.label}</span>
+              </label>
+            </Fragment>
           ))}
         </div>
       )}

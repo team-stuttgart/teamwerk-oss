@@ -48,7 +48,8 @@ interface RanglisteBlock {
 }
 
 interface RanglisteResponse {
-  teams: TeamFilterOption[]
+  // rank: Stufe der Mannschaft für den Nutzer, wird zur Filter-Gruppe.
+  teams: { id: number; label: string; rank?: number }[]
   blocks: RanglisteBlock[]
 }
 
@@ -197,7 +198,7 @@ export default function DienstRanglistePage() {
     api.get(url)
       .then(r => {
         const data: RanglisteResponse = r.data ?? { teams: [], blocks: [] }
-        setTeamOptions(data.teams ?? [])
+        setTeamOptions((data.teams ?? []).map(t => ({ id: t.id, label: t.label, group: t.rank })))
         setBlocks(data.blocks ?? [])
       })
       .catch(err => {
