@@ -634,6 +634,14 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 		r.Get("/api/videos/{id}/download", h.Videos.Download)
 		r.Patch("/api/videos/{id}", h.Videos.Update)
 		r.Delete("/api/videos/{id}", h.Videos.Delete)
+		// SpielWERK-Analysen am Video (spielwerk-analyse): Lesen sichtbar wie
+		// das Video (CanViewVideo), Ablegen mit Upload-Recht (Rolle oder
+		// Video-Dienst), Löschen durch Videoverwalter oder Hochladenden. Alle
+		// Prüfungen am Objekt im Handler.
+		r.Get("/api/videos/{id}/analysis", h.Videos.AnalysisMeta)
+		r.Get("/api/videos/{id}/analysis/file", h.Videos.AnalysisFile)
+		r.Put("/api/videos/{id}/analysis", h.Videos.PutAnalysis)
+		r.Delete("/api/videos/{id}/analysis", h.Videos.DeleteAnalysis)
 		// Spielvideos — Upload-Tier: NICHT mehr auf Trainer/sportliche
 		// Leitung/Vorstand/Admin beschränkt (video-download-duty-upload). POST
 		// init prüft CanUploadToTeam ODER eine Video-Upload-Dienst-Zuweisung für

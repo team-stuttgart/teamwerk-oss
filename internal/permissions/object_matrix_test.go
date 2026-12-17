@@ -786,6 +786,12 @@ func objectFixtures() map[string]objFixture {
 	add("GET /api/videos/{id}/download", objFixture{params: videoFixture, noOwnerProbe: true})
 	add("PATCH /api/videos/{id}", objFixture{params: videoFixture, noOwnerProbe: true})
 	add("DELETE /api/videos/{id}", objFixture{params: videoFixture, noOwnerProbe: true})
+	// SpielWERK-Analyse: die Fixture legt keine Analyse an, deshalb antwortet
+	// auch B mit 404 (keine Eigentümer-Probe).
+	add("GET /api/videos/{id}/analysis", objFixture{params: videoFixture, noOwnerProbe: true})
+	add("GET /api/videos/{id}/analysis/file", objFixture{params: videoFixture, noOwnerProbe: true})
+	add("PUT /api/videos/{id}/analysis", objFixture{params: videoFixture, noOwnerProbe: true})
+	add("DELETE /api/videos/{id}/analysis", objFixture{params: videoFixture, noOwnerProbe: true})
 	add("GET /api/videos/{id}/hls/master.m3u8", objFixture{params: videoFixture, noOwnerProbe: true})
 	add("GET /api/videos/{id}/hls/{rendition}/{segment}", objFixture{
 		params: func(w *objWorld) map[string]string {

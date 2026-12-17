@@ -628,6 +628,11 @@ var matrix = []endpointCase{
 	{method: "GET", path: "/api/videos/{id}/download", expected: exAuth},
 	{method: "PATCH", path: "/api/videos/{id}", expected: exAuth},
 	{method: "DELETE", path: "/api/videos/{id}", expected: exAuth},
+	// SpielWERK-Analysen (spielwerk-analyse): Objektprüfung im Handler.
+	{method: "GET", path: "/api/videos/{id}/analysis", expected: exAuth},
+	{method: "GET", path: "/api/videos/{id}/analysis/file", expected: exAuth},
+	{method: "PUT", path: "/api/videos/{id}/analysis", expected: exAuth},
+	{method: "DELETE", path: "/api/videos/{id}/analysis", expected: exAuth},
 	// Upload-Init (video-download-duty-upload): NICHT mehr auf Trainer/sportl.
 	// Leitung/Vorstand beschränkt — CanUploadToTeam ODER eine Video-Upload-
 	// Dienst-Zuweisung für game_id wird im Handler selbst geprüft, das
