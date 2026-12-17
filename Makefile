@@ -749,7 +749,7 @@ server-bootstrap: _check-prod-only _check-remote _check-new-remote _check-base-u
 		| ssh $(NEW_REMOTE_RESOLVED) "sudo mkdir -p $(dir $(DB_PATH)) && sudo tee $(DB_PATH) > /dev/null && sudo rm -f $(DB_PATH)-wal $(DB_PATH)-shm"
 	ssh $(REMOTE) "sudo rm -f /tmp/teamwerk-migration.db"
 	@echo ">>> F) Storage-Ordner synchronisieren (Direkt-Rsync zwischen Remotes)"
-	@for d in $(UPLOAD_DIR_REMOTE) $(FILES_DIR_REMOTE) $(MEDIA_DIR_REMOTE) $(BEITRAGSLAUF_DIR_REMOTE) $(MATCH_REPORT_IMAGE_DIR_REMOTE) $(TRAINING_DIARY_DIR_REMOTE) $(VIDEO_STORAGE_DIR_REMOTE); do \
+	@for d in $(UPLOAD_DIR_REMOTE) $(FILES_DIR_REMOTE) $(MEDIA_DIR_REMOTE) $(BEITRAGSLAUF_DIR_REMOTE) $(MATCH_REPORT_IMAGE_DIR_REMOTE) $(TRAINING_DIARY_DIR_REMOTE) $(VIDEO_STORAGE_DIR_REMOTE) $(VIDEO_ANALYSIS_DIR_REMOTE); do \
 		if ssh $(REMOTE) "sudo test -d $$d"; then \
 			echo "    rsync $$d"; \
 			ssh $(REMOTE) "sudo rsync -az -e 'ssh -o StrictHostKeyChecking=accept-new' $$d/ $(NEW_REMOTE_RESOLVED):$$d/" \
@@ -802,7 +802,7 @@ server-sync-data: _check-prod-only _check-remote _check-new-remote _check-base-u
 		| ssh $(NEW_REMOTE_RESOLVED) "sudo tee $(DB_PATH) > /dev/null && sudo rm -f $(DB_PATH)-wal $(DB_PATH)-shm"
 	ssh $(REMOTE) "sudo rm -f /tmp/teamwerk-migration.db"
 	@echo ">>> C) Storage-Ordner synchronisieren"
-	@for d in $(UPLOAD_DIR_REMOTE) $(FILES_DIR_REMOTE) $(MEDIA_DIR_REMOTE) $(BEITRAGSLAUF_DIR_REMOTE) $(MATCH_REPORT_IMAGE_DIR_REMOTE) $(TRAINING_DIARY_DIR_REMOTE) $(VIDEO_STORAGE_DIR_REMOTE); do \
+	@for d in $(UPLOAD_DIR_REMOTE) $(FILES_DIR_REMOTE) $(MEDIA_DIR_REMOTE) $(BEITRAGSLAUF_DIR_REMOTE) $(MATCH_REPORT_IMAGE_DIR_REMOTE) $(TRAINING_DIARY_DIR_REMOTE) $(VIDEO_STORAGE_DIR_REMOTE) $(VIDEO_ANALYSIS_DIR_REMOTE); do \
 		if ssh $(REMOTE) "sudo test -d $$d"; then \
 			echo "    rsync $$d"; \
 			ssh $(REMOTE) "sudo rsync -az --delete -e 'ssh -o StrictHostKeyChecking=accept-new' $$d/ $(NEW_REMOTE_RESOLVED):$$d/" \

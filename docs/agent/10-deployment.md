@@ -31,6 +31,13 @@ stehen** (`/var/lib/teamwerk/…`); die relativen Defaults lösen gegen
 **Ein neuer Storage-Pfad** muss in diese Schleife im `deploy`-Target, in
 `setup-vps.sh`, `.env.example` und in die Backup-/Umzugs-Targets.
 
+**SpielWERK (spielwerk-analyse):** `VIDEO_ANALYSIS_DIR` (Prod `/storage/video-analyses`,
+neben den Videos auf dem eigenen Datenträger) hält die Analysen und wird wie die Videos
+mit `make backup-videos` gesichert, nicht im täglichen Server-Backup. `SPIELWERK_DIR`
+hält die App, befüllt mit `make publish-spielwerk [TAG=] [ENV=beta]` aus den Releases von
+`SPIELWERK_REPO` (`.env`); kein Backup. Die nginx-Vorlagen haben eigene Blöcke für die
+Analyse-Route (`client_max_body_size 110m`) und die App-Downloads.
+
 **nginx aus Vorlagen:** `deploy/nginx-teamwerk.conf.example` (und
 `-beta.conf.example`) tragen nur `${DOMAIN}`, `${PORT}`, `${ANALYTICS_SRC}`.
 `deploy/render-config.sh` erzeugt daraus `deploy/rendered/*` (gitignored);
