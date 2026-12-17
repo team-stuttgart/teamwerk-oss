@@ -25,7 +25,7 @@ apt-get install -y nginx openssl curl ca-certificates gnupg logrotate ffmpeg cro
 # ---------------------------------------------------------------------------
 # 2. Verzeichnisse
 # ---------------------------------------------------------------------------
-mkdir -p /var/lib/teamwerk/{uploads,files,media,match-report-images,beitragslauf-protokolle,training-diary,video-encoder}
+mkdir -p /var/lib/teamwerk/{uploads,files,media,match-report-images,beitragslauf-protokolle,training-diary,video-encoder,spielwerk}
 chown -R www-data:www-data /var/lib/teamwerk
 # Nicht weltlesbar: DB, Uploads, Dokumente. Die Gruppe www-data behält Lesezugriff
 # (ein Pull-Backup-User liest über diese Gruppe).
@@ -36,6 +36,9 @@ chmod -R o-rwx /var/lib/teamwerk
 # erweitern — eigener Datenträger unter /storage). Disk-Guard prüft free(/storage).
 mkdir -p /storage/videos/{uploads,raw,processed}
 chown -R www-data:www-data /storage/videos
+# SpielWERK-Analysen (spielwerk-analyse): mit den Videos auf demselben Datenträger.
+mkdir -p /storage/video-analyses
+chown www-data:www-data /storage/video-analyses
 
 # ---------------------------------------------------------------------------
 # 3. Env-Datei mit Platzhaltern (nur anlegen, wenn nicht vorhanden)

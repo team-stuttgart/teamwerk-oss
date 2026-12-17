@@ -20,9 +20,9 @@
 
 ## 4. Deploy
 
-- [ ] 4.1 `Makefile`: beide Pfade in die Storage-Schleife, `VIDEO_ANALYSIS_DIR` in `backup-videos`/`restore-local-videos`; `setup-vps.sh`. Verifikation: `make -n deploy`.
-- [ ] 4.2 `deploy/publish-spielwerk.sh` + `make publish-spielwerk [TAG=] [ENV=beta]` (öffentliches Repo, `SPIELWERK_REPO`). Verifikation: `make -n`; echter Lauf durch den Maintainer.
-- [ ] 4.3 nginx-Beispiele: Datei-Route und `client_max_body_size 110m` für die Analyse-Route. Verifikation: `nginx -t` beim Deploy.
+- [x] 4.1 `Makefile`: beide Pfade in die Storage-Schleife, `VIDEO_ANALYSIS_DIR` in `backup-videos`/`restore-local-videos`; `setup-vps.sh`. Verifikation: `make -n deploy`.
+- [x] 4.2 `deploy/publish-spielwerk.sh` + `make publish-spielwerk [TAG=] [ENV=beta]` (öffentliches Repo, `SPIELWERK_REPO`). Verifikation: `make -n`; echter Lauf durch den Maintainer.
+- [x] 4.3 nginx-Beispiele: Datei-Route und `client_max_body_size 110m` für die Analyse-Route. Verifikation: `nginx -t` beim Deploy.
 
 ## 5. Doku & Abschluss
 
