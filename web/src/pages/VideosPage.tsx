@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Upload, Video, ArrowUp, ChevronDown, Download, Play } from 'lucide-react'
+import { Upload, Video, ArrowUp, ChevronDown, Download, Play, Activity } from 'lucide-react'
 import { api } from '../lib/api'
 import { useAuth } from '../contexts/AuthContext'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import { useMediaQuery } from '../lib/useMediaQuery'
 import { useEscapeKey } from '../lib/useEscapeKey'
 import { VIDEO_ENCODER_PLATFORMS, appDownloadFor, type EncoderDownloadList } from '../lib/videoEncoderDownloads'
+import { SPIELWERK_LABEL, spielwerkDownload, type SpielwerkDownloadList } from '../lib/spielwerkDownloads'
+import AnalysisBadge from '../components/AnalysisBadge'
 import MobileCard from '../components/MobileCard'
 import VideoStatusPill from '../components/VideoStatusPill'
 import { fmtBytes, fmtDuration, fmtVideoDate } from '../lib/videoFormat'
@@ -30,6 +32,7 @@ interface VideoItem {
   created_at: string
   ready_at?: string | null
   disk_bytes?: number | null
+  analysis_at?: string | null
 }
 
 interface StorageInfo {
@@ -96,6 +99,8 @@ export default function VideosPage() {
   // bei jedem Öffnen neu holen statt einmal beim Seitenaufruf.
   const [encoderDownloads, setEncoderDownloads] = useState<EncoderDownloadList | null>(null)
   const [encoderDownloadsError, setEncoderDownloadsError] = useState(false)
+  const [spielwerk, setSpielwerk] = useState<SpielwerkDownloadList | null>(null)
+  const [spielwerkError, setSpielwerkError] = useState(false)
   useEffect(() => {
     if (!showUploadMenu) return
     let cancelled = false
@@ -106,8 +111,16 @@ export default function VideosPage() {
         setEncoderDownloadsError(false)
       })
       .catch(() => { if (!cancelled) setEncoderDownloadsError(true) })
+    api.get<SpielwerkDownloadList>('/spielwerk/downloads')
+      .then(res => {
+        if (cancelled) return
+        setSpielwerk(res.data)
+        setSpielwerkError(false)
+      })
+      .catch(() => { if (!cancelled) setSpielwerkError(true) })
     return () => { cancelled = true }
   }, [showUploadMenu])
+  const spielwerkFile = spielwerkDownload(spielwerk)
   useEffect(() => {
     if (!showUploadMenu) return
     const handler = (e: MouseEvent) => {
@@ -299,6 +312,37 @@ export default function VideosPage() {
                         </span>
                       )
                     })}
+                    <div className="border-t border-brand-border mt-1">
+                      <p className="px-4 pt-2.5 pb-1.5 text-xs text-brand-text-muted">
+                        Spielanalysen (Szenen, Statistik, Laufwege) rechnet und zeigt SpielWERK auf dem Mac.
+                      </p>
+                      {spielwerkFile ? (
+                        <a
+                          role="menuitem"
+                          href={spielwerkFile.url}
+                          onClick={() => setShowUploadMenu(false)}
+                          className={MENU_ITEM}
+                        >
+                          <Activity className="w-4 h-4 shrink-0 text-brand-text-muted" />
+                          <span className="flex-1">{SPIELWERK_LABEL}</span>
+                          <span className="text-xs text-brand-text-muted">{fmtBytes(spielwerkFile.size)}</span>
+                        </a>
+                      ) : (
+                        <span
+                          role="menuitem"
+                          aria-disabled="true"
+                          className={`${MENU_ITEM} opacity-50 cursor-not-allowed`}
+                        >
+                          <Activity className="w-4 h-4 shrink-0 text-brand-text-muted" />
+                          <span className="flex-1">
+                            {SPIELWERK_LABEL}
+                            {spielwerk && !spielwerkError && (
+                              <span className="block text-xs text-brand-text-muted">derzeit nicht verfügbar</span>
+                            )}
+                          </span>
+                        </span>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>
@@ -371,7 +415,10 @@ export default function VideosPage() {
               <span className="ui-vbody">
                 <span className="ui-vtitle">{v.title}</span>
                 <span className="ui-vmeta">{v.team_name} · {fmtVideoDate(v.created_at)} · {fmtBytes(v.disk_bytes)}</span>
-                <VideoStatusPill status={v.status} />
+                <span className="inline-flex items-center gap-1.5">
+                  <VideoStatusPill status={v.status} />
+                  {v.analysis_at && <AnalysisBadge at={v.analysis_at} />}
+                </span>
               </span>
             </button>
           ))}
@@ -386,7 +433,10 @@ export default function VideosPage() {
               onClick={() => navigate(`/videos/${v.id}`)}
             >
               <div className="flex items-center justify-between">
-                <VideoStatusPill status={v.status} />
+                <span className="inline-flex items-center gap-1.5">
+                  <VideoStatusPill status={v.status} />
+                  {v.analysis_at && <AnalysisBadge at={v.analysis_at} />}
+                </span>
                 <span className="text-brand-text-muted">{fmtDuration(v.duration_sec)}</span>
               </div>
               <div className="text-brand-text-muted mt-1">{fmtBytes(v.disk_bytes)}</div>
@@ -415,7 +465,12 @@ export default function VideosPage() {
                     <Td muted nowrap>{fmtVideoDate(v.created_at)}</Td>
                     <Td muted num>{fmtDuration(v.duration_sec)}</Td>
                     <Td muted num>{fmtBytes(v.disk_bytes)}</Td>
-                    <Td><VideoStatusPill status={v.status} /></Td>
+                    <Td>
+                      <span className="inline-flex items-center gap-1.5">
+                        <VideoStatusPill status={v.status} />
+                        {v.analysis_at && <AnalysisBadge at={v.analysis_at} />}
+                      </span>
+                    </Td>
                   </Tr>
                 ))}
               </tbody>

@@ -63,6 +63,15 @@ type Config struct {
 	// reproduzierbar.
 	VideoEncoderDir string
 
+	// VideoAnalysisDir hält die SpielWERK-Analysen als <video_id>.zip (Change
+	// spielwerk-analyse). Gesichert wie die Videos (`make backup-videos`), nicht
+	// im täglichen Backup: über eine Saison GB-Bereich.
+	VideoAnalysisDir string
+
+	// SpielwerkDir hält die SpielWERK-App (Assets des neuesten Releases),
+	// ausgeliefert über GET /api/spielwerk/downloads. Nicht backup-relevant.
+	SpielwerkDir string
+
 	// ListenHost begrenzt die Schnittstelle, an die der Server bindet (z. B.
 	// 127.0.0.1); leer = alle Schnittstellen.
 	ListenHost string
@@ -187,6 +196,8 @@ func Load() (*Config, error) {
 		TrainingDiaryDir:   getEnv("TRAINING_DIARY_DIR", "./storage/training-diary"),
 		BwhvReportDir:      getEnv("BWHV_REPORT_DIR", "./storage/bwhv-reports"),
 		VideoEncoderDir:    getEnv("VIDEO_ENCODER_DIR", "./storage/video-encoder"),
+		VideoAnalysisDir:   getEnv("VIDEO_ANALYSIS_DIR", "./storage/video-analyses"),
+		SpielwerkDir:       getEnv("SPIELWERK_DIR", "./storage/spielwerk"),
 		AuditDBPath:        getEnv("AUDIT_DB_PATH", "./audit.db"),
 		AuditRetentionDays: getEnvInt("AUDIT_RETENTION_DAYS", 90),
 		BwhvOrgID:          getEnvInt("BWHV_ORG_ID", 0),

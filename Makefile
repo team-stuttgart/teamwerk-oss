@@ -60,6 +60,8 @@ REMOTE_SERVICE   := teamwerk
 REMOTE_BIN       := $(REMOTE_DIR)/teamwerk
 REMOTE_PORT      := 8080
 VIDEO_STORAGE_DIR_REMOTE := /storage/videos
+# SpielWERK-Analysen neben den Videos auf dem eigenen Datenträger.
+VIDEO_ANALYSIS_DIR_REMOTE := /storage/video-analyses
 DEPLOY_BRANCH    := prod
 DEPLOYED_HASH    := .deployed-hash
 BACKUP_ROOT      := $(REPO_ROOT)/backup
@@ -70,6 +72,7 @@ REMOTE_SERVICE   := teamwerk-beta
 REMOTE_BIN       := $(REMOTE_DIR)/teamwerk-beta
 REMOTE_PORT      := $(BETA_PORT)
 VIDEO_STORAGE_DIR_REMOTE := /var/lib/teamwerk-beta/videos
+VIDEO_ANALYSIS_DIR_REMOTE := /var/lib/teamwerk-beta/video-analyses
 DEPLOY_BRANCH    := main
 DEPLOYED_HASH    := .deployed-beta-hash
 # Eigener Unterordner: restore-local sucht backup/20*/ und darf nie einen
@@ -93,6 +96,8 @@ MATCH_REPORT_IMAGE_DIR_REMOTE     := $(REMOTE_DATA)/match-report-images
 TRAINING_DIARY_DIR_REMOTE         := $(REMOTE_DATA)/training-diary
 BWHV_REPORT_DIR_REMOTE            := $(REMOTE_DATA)/bwhv-reports
 VIDEO_ENCODER_DIR_REMOTE          := $(REMOTE_DATA)/video-encoder
+# SpielWERK-App (make publish-spielwerk), wie der Encoder ohne Backup.
+SPIELWERK_DIR_REMOTE              := $(REMOTE_DATA)/spielwerk
 # Aktivitätsprotokoll: eigene SQLite-Datei, bewusst NICHT in backup/mirror.
 AUDIT_DB_PATH_REMOTE              := $(REMOTE_DATA)/audit.db
 UPLOAD_DIR_LOCAL                  := $(REPO_ROOT)/storage/uploads
@@ -103,13 +108,14 @@ MATCH_REPORT_IMAGE_DIR_LOCAL      := $(REPO_ROOT)/storage/match-report-images
 TRAINING_DIARY_DIR_LOCAL          := $(REPO_ROOT)/storage/training-diary
 BWHV_REPORT_DIR_LOCAL             := $(REPO_ROOT)/storage/bwhv-reports
 VIDEO_STORAGE_DIR_LOCAL           := $(REPO_ROOT)/storage/videos
+VIDEO_ANALYSIS_DIR_LOCAL          := $(REPO_ROOT)/storage/video-analyses
 EMAIL      ?= $(shell grep '^EMAIL=' .env 2>/dev/null | cut -d= -f2-)
 PASSWORD   ?= $(shell grep '^PASSWORD=' .env 2>/dev/null | cut -d= -f2-)
 NAME       ?= $(shell grep '^NAME=' .env 2>/dev/null | cut -d= -f2-)
 TS         := $(shell date +%Y-%m-%dT%H-%M-%S)
 BACKUP_DIR := $(BACKUP_ROOT)/$(TS)
 
-.PHONY: _check-base-url-new _check-branch _check-env _check-new-remote _check-prebuilt _check-prod-only _check-remote _smoke backup backup-files backup-videos beispiel-run beispiel-setup build clean coverage create-admin create-admin-remote deploy deploy-beta deploy-new deploy-rollback dev dev-remote env folien geo geo-test hallen-koordinaten hallen-pruefen help hooks init lint local-admin local-build local-demo local-run local-setup measure metrics metrics-gate migrate-down migrate-remote-up migrate-up mirror-beta pii-denylist publish-encoder pull-db pull-files pull-videos push-test-remote release release-status restore-local restore-local-files restore-local-videos schulung seed-beta ui-vergleich server-bootstrap server-cutover server-sync-data setup-beta setup-vps test test-e2e test-race vulncheck harden-host
+.PHONY: _check-base-url-new _check-branch _check-env _check-new-remote _check-prebuilt _check-prod-only _check-remote _smoke backup backup-files backup-videos beispiel-run beispiel-setup build clean coverage create-admin create-admin-remote deploy deploy-beta deploy-new deploy-rollback dev dev-remote env folien geo geo-test hallen-koordinaten hallen-pruefen help hooks init lint local-admin local-build local-demo local-run local-setup measure metrics metrics-gate migrate-down migrate-remote-up migrate-up mirror-beta pii-denylist publish-encoder publish-spielwerk pull-db pull-files pull-videos push-test-remote release release-status restore-local restore-local-files restore-local-videos schulung seed-beta ui-vergleich server-bootstrap server-cutover server-sync-data setup-beta setup-vps test test-e2e test-race vulncheck harden-host
 
 .DEFAULT_GOAL := help
 
@@ -171,6 +177,15 @@ publish-encoder: ## Video-Encoder eines Releases auf den Server (TAG=)
 	@REMOTE=$(REMOTE) TAG=$(TAG) ENV_FILE=$(or $(REMOTE_ENV_FILE),/etc/teamwerk/env) \
 		DEFAULT_DIR=$(VIDEO_ENCODER_DIR_REMOTE) deploy/publish-encoder.sh
 
+# Quelle der SpielWERK-App: Releases eines öffentlichen Repositorys (kein Token
+# nötig), SPIELWERK_REPO=<owner>/<repo> aus .env oder der Kommandozeile.
+SPIELWERK_REPO ?= $(call envval,SPIELWERK_REPO)
+publish-spielwerk: ## SpielWERK-App eines Releases auf den Server (TAG=, ENV=beta)
+	@# Change spielwerk-analyse: /videos verlinkt die App vom eigenen Server.
+	@# Kein Release-Job: die Releases entstehen in einem anderen Repository.
+	@REMOTE=$(REMOTE) TAG=$(TAG) REPO=$(SPIELWERK_REPO) ENV_FILE=$(or $(REMOTE_ENV_FILE),/etc/teamwerk/env) \
+		DEFAULT_DIR=$(SPIELWERK_DIR_REMOTE) deploy/publish-spielwerk.sh
+
 
 # ════════════════════════════════════════════════════════════════════════════
 ##@ Ausrollen (direkt aus diesem Checkout)
@@ -202,7 +217,7 @@ endif
 	@# docs/agent/10-deployment.md); die Beta-Env trägt bewusst false.
 	@# BETA_UI_VARIANT (z. B. eckfahne) schaltet auf der Beta eine Oberflächen-
 	@# Variante ein; Prod bleibt ohne Eintrag beim klassischen Design.
-	@for kv in "TRAINING_DIARY_DIR=$(TRAINING_DIARY_DIR_REMOTE)" "BEITRAGSLAUF_DIR=$(BEITRAGSLAUF_DIR_REMOTE)" "BWHV_REPORT_DIR=$(BWHV_REPORT_DIR_REMOTE)" "VIDEO_ENCODER_DIR=$(VIDEO_ENCODER_DIR_REMOTE)" "AUDIT_DB_PATH=$(AUDIT_DB_PATH_REMOTE)" "LISTEN_HOST=127.0.0.1" $(if $(filter prod,$(ENV)),"HSTS_ENABLED=true") $(if $(and $(filter beta,$(ENV)),$(BETA_UI_VARIANT)),"UI_VARIANT=$(BETA_UI_VARIANT)"); do \
+	@for kv in "TRAINING_DIARY_DIR=$(TRAINING_DIARY_DIR_REMOTE)" "BEITRAGSLAUF_DIR=$(BEITRAGSLAUF_DIR_REMOTE)" "BWHV_REPORT_DIR=$(BWHV_REPORT_DIR_REMOTE)" "VIDEO_ENCODER_DIR=$(VIDEO_ENCODER_DIR_REMOTE)" "VIDEO_ANALYSIS_DIR=$(VIDEO_ANALYSIS_DIR_REMOTE)" "SPIELWERK_DIR=$(SPIELWERK_DIR_REMOTE)" "AUDIT_DB_PATH=$(AUDIT_DB_PATH_REMOTE)" "LISTEN_HOST=127.0.0.1" $(if $(filter prod,$(ENV)),"HSTS_ENABLED=true") $(if $(and $(filter beta,$(ENV)),$(BETA_UI_VARIANT)),"UI_VARIANT=$(BETA_UI_VARIANT)"); do \
 		key=$${kv%%=*}; val=$${kv#*=}; \
 		mkcmd=""; \
 		case "$$key" in \
@@ -591,6 +606,12 @@ backup-videos: _check-env ## Videos sichern (GB-Bereich, bewusst separat)
 	else \
 		echo "  Kein Video-Verzeichnis auf VPS — übersprungen."; \
 	fi
+	@# SpielWERK-Analysen leben mit den Videos (spielwerk-analyse) und werden mit ihnen gesichert.
+	@if ssh $(REMOTE) "sudo test -d $(VIDEO_ANALYSIS_DIR_REMOTE)"; then \
+		mkdir -p $(BACKUP_DIR)/video-analyses; \
+		rsync -az --rsync-path='sudo rsync' $(REMOTE):$(VIDEO_ANALYSIS_DIR_REMOTE)/ $(BACKUP_DIR)/video-analyses/; \
+		echo "Analysen gesichert: $(BACKUP_DIR)/video-analyses/"; \
+	fi
 
 restore-local: ## Letztes DB-Backup lokal einspielen (BACKUP=<dir>)
 	@RESTORE="$${BACKUP:-$$(ls -dt $(BACKUP_ROOT)/20*/ 2>/dev/null | head -1)}"; \
@@ -652,6 +673,9 @@ restore-local-videos: ## Letztes Video-Backup lokal einspielen (BACKUP=<dir>)
 	read ans; \
 	if [ "$$ans" = "y" ]; then \
 		mkdir -p $(VIDEO_STORAGE_DIR_LOCAL) && rsync -a --delete "$$RESTORE/videos/" $(VIDEO_STORAGE_DIR_LOCAL)/; \
+		if [ -d "$$RESTORE/video-analyses" ]; then \
+			mkdir -p $(VIDEO_ANALYSIS_DIR_LOCAL) && rsync -a --delete "$$RESTORE/video-analyses/" $(VIDEO_ANALYSIS_DIR_LOCAL)/; \
+		fi; \
 		echo "Restore abgeschlossen aus $$RESTORE."; \
 	else \
 		echo "Abgebrochen."; \
@@ -725,7 +749,7 @@ server-bootstrap: _check-prod-only _check-remote _check-new-remote _check-base-u
 		| ssh $(NEW_REMOTE_RESOLVED) "sudo mkdir -p $(dir $(DB_PATH)) && sudo tee $(DB_PATH) > /dev/null && sudo rm -f $(DB_PATH)-wal $(DB_PATH)-shm"
 	ssh $(REMOTE) "sudo rm -f /tmp/teamwerk-migration.db"
 	@echo ">>> F) Storage-Ordner synchronisieren (Direkt-Rsync zwischen Remotes)"
-	@for d in $(UPLOAD_DIR_REMOTE) $(FILES_DIR_REMOTE) $(MEDIA_DIR_REMOTE) $(BEITRAGSLAUF_DIR_REMOTE) $(MATCH_REPORT_IMAGE_DIR_REMOTE) $(TRAINING_DIARY_DIR_REMOTE) $(VIDEO_STORAGE_DIR_REMOTE); do \
+	@for d in $(UPLOAD_DIR_REMOTE) $(FILES_DIR_REMOTE) $(MEDIA_DIR_REMOTE) $(BEITRAGSLAUF_DIR_REMOTE) $(MATCH_REPORT_IMAGE_DIR_REMOTE) $(TRAINING_DIARY_DIR_REMOTE) $(VIDEO_STORAGE_DIR_REMOTE) $(VIDEO_ANALYSIS_DIR_REMOTE); do \
 		if ssh $(REMOTE) "sudo test -d $$d"; then \
 			echo "    rsync $$d"; \
 			ssh $(REMOTE) "sudo rsync -az -e 'ssh -o StrictHostKeyChecking=accept-new' $$d/ $(NEW_REMOTE_RESOLVED):$$d/" \
@@ -778,7 +802,7 @@ server-sync-data: _check-prod-only _check-remote _check-new-remote _check-base-u
 		| ssh $(NEW_REMOTE_RESOLVED) "sudo tee $(DB_PATH) > /dev/null && sudo rm -f $(DB_PATH)-wal $(DB_PATH)-shm"
 	ssh $(REMOTE) "sudo rm -f /tmp/teamwerk-migration.db"
 	@echo ">>> C) Storage-Ordner synchronisieren"
-	@for d in $(UPLOAD_DIR_REMOTE) $(FILES_DIR_REMOTE) $(MEDIA_DIR_REMOTE) $(BEITRAGSLAUF_DIR_REMOTE) $(MATCH_REPORT_IMAGE_DIR_REMOTE) $(TRAINING_DIARY_DIR_REMOTE) $(VIDEO_STORAGE_DIR_REMOTE); do \
+	@for d in $(UPLOAD_DIR_REMOTE) $(FILES_DIR_REMOTE) $(MEDIA_DIR_REMOTE) $(BEITRAGSLAUF_DIR_REMOTE) $(MATCH_REPORT_IMAGE_DIR_REMOTE) $(TRAINING_DIARY_DIR_REMOTE) $(VIDEO_STORAGE_DIR_REMOTE) $(VIDEO_ANALYSIS_DIR_REMOTE); do \
 		if ssh $(REMOTE) "sudo test -d $$d"; then \
 			echo "    rsync $$d"; \
 			ssh $(REMOTE) "sudo rsync -az --delete -e 'ssh -o StrictHostKeyChecking=accept-new' $$d/ $(NEW_REMOTE_RESOLVED):$$d/" \

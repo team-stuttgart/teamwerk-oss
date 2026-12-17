@@ -243,3 +243,63 @@ describe('VideoStatusPill', () => {
     expect(within(container).getByText('wat')).toBeInTheDocument()
   })
 })
+
+describe('VideosPage — SpielWERK (spielwerk-analyse)', () => {
+  test('Liste zeigt „Analyse“ nur bei Videos mit analysis_at', async () => {
+    renderAsPersona(<VideosPage />, 'spieler', {
+      mocks: [
+        { url: /\/teams/, data: [] },
+        {
+          url: /\/videos\?/,
+          data: {
+            items: [makeVideo(1, { analysis_at: '2026-12-17 20:00:00' }), makeVideo(2)],
+            total: 2,
+          },
+        },
+      ],
+    })
+    await flushAsync()
+    const badges = screen.getAllByText('Analyse')
+    expect(badges).toHaveLength(1)
+    expect(badges[0].closest('[title]')?.getAttribute('title')).toBe('SpielWERK-Analyse vom 17.12.2026')
+  })
+
+  test('Download-Menü verlinkt SpielWERK vom eigenen Server, auch für Spieler', async () => {
+    renderAsPersona(<VideosPage />, 'spieler', {
+      mocks: [
+        { url: /\/teams/, data: [] },
+        { url: /\/videos\?/, data: { items: [], total: 0 } },
+        { url: /\/videos\/encoder-downloads$/, data: { version: '', files: [] } },
+        {
+          url: /\/spielwerk\/downloads$/,
+          data: {
+            version: 'v0.9.0',
+            files: [{ name: 'spielwerk-0.9.0-macos-arm64.zip', platform: 'macos-arm64', size: 62914560, url: '/api/spielwerk/downloads/file/spielwerk-0.9.0-macos-arm64.zip?dt=s' }],
+          },
+        },
+      ],
+    })
+    await flushAsync()
+    fireEvent.click(screen.getByRole('button', { name: /Video hochladen/i }))
+    await flushAsync()
+    const sw = screen.getByRole('menuitem', { name: /SpielWERK für macOS/i })
+    expect(sw.getAttribute('href')).toBe('/api/spielwerk/downloads/file/spielwerk-0.9.0-macos-arm64.zip?dt=s')
+  })
+
+  test('ohne SpielWERK-Datei: „derzeit nicht verfügbar“ statt Link', async () => {
+    renderAsPersona(<VideosPage />, 'trainer', {
+      mocks: [
+        { url: /\/teams/, data: [] },
+        { url: /\/videos\?/, data: { items: [], total: 0 } },
+        { url: /\/videos\/encoder-downloads$/, data: { version: '', files: [] } },
+        { url: /\/spielwerk\/downloads$/, data: { version: '', files: [] } },
+      ],
+    })
+    await flushAsync()
+    fireEvent.click(screen.getByRole('button', { name: /Video hochladen/i }))
+    await flushAsync()
+    const sw = screen.getByRole('menuitem', { name: /SpielWERK für macOS/i })
+    expect(sw.getAttribute('href')).toBeNull()
+    expect(within(sw).getByText(/derzeit nicht verfügbar/i)).toBeInTheDocument()
+  })
+})
