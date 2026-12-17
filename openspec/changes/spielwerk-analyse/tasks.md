@@ -27,4 +27,4 @@
 ## 5. Doku & Abschluss
 
 - [x] 5.1 `docs/agent/domains/video.md` (Gotchas „Analyse am Video“, „SpielWERK: Verteilung“), `10-deployment.md`, Benutzerhandbuch.
-- [ ] 5.2 Gesamtprüfung: `make test`, `make lint`, `pnpm -C web build/test/lint`, `openspec validate spielwerk-analyse --strict`.
+- [x] 5.2 Gesamtprüfung: `make test`, `make lint`, `pnpm -C web build/test/lint`, `openspec validate spielwerk-analyse --strict`.
