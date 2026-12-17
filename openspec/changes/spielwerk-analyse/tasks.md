@@ -15,8 +15,8 @@
 
 ## 3. Frontend
 
-- [ ] 3.1 `VideosPage`/`VideoDetailPage`: Badge „Analyse vorhanden“ (lucide-Icon, `brand-*`), Hinweis „in SpielWERK öffnen“; `useLiveUpdates` auf `video-updated`. Verifikation: Vitest.
-- [ ] 3.2 `lib/spielwerkDownloads.ts` und Eintrag im Download-Menü; „derzeit nicht verfügbar“ ohne Datei. Verifikation: Vitest.
+- [x] 3.1 `VideosPage`/`VideoDetailPage`: Badge „Analyse vorhanden“ (lucide-Icon, `brand-*`), Hinweis „in SpielWERK öffnen“; `useLiveUpdates` auf `video-updated`. Verifikation: Vitest.
+- [x] 3.2 `lib/spielwerkDownloads.ts` und Eintrag im Download-Menü; „derzeit nicht verfügbar“ ohne Datei. Verifikation: Vitest.
 
 ## 4. Deploy
 

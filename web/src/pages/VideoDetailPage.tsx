@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { AlertTriangle, Clock, Download, Pencil, Trash2, X } from 'lucide-react'
+import { Activity, AlertTriangle, Clock, Download, Pencil, Trash2, X } from 'lucide-react'
 import { api } from '../lib/api'
 import { useAuth } from '../contexts/AuthContext'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
@@ -10,6 +10,8 @@ import { fmtBytes, fmtDuration, fmtVideoDate } from '../lib/videoFormat'
 import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, BTN_SMALL, CARD, HEADER_CTRL, HEADER_DANGER, HEADER_NEUTRAL, INPUT, LABEL, MODAL } from '../lib/buttonStyles'
 import { MODAL_TITLE } from '../lib/typography'
 import { PageHeader } from '../components/ui'
+import AnalysisBadge from '../components/AnalysisBadge'
+import { SPIELWERK_LABEL, fmtAnalysisDate, spielwerkDownload, type SpielwerkDownloadList } from '../lib/spielwerkDownloads'
 
 interface VideoDetail {
   id: number
@@ -27,6 +29,7 @@ interface VideoDetail {
   failure_reason?: string | null
   disk_bytes?: number | null
   can_manage?: boolean
+  analysis_at?: string | null
 }
 
 interface PlayResponse {
@@ -61,6 +64,42 @@ function failureReasonText(reason: string): string {
     return 'Das Videoformat wird nicht unterstützt. Bitte das Video mit dem TeamWERK-Video-Encoder hochladen (Download auf der Videos-Seite).'
   }
   return reason
+}
+
+// AnalysisCard: Hinweis auf die SpielWERK-Analyse des Videos mit Download der
+// App. Die Links sind signiert und laufen nach 2 h ab; geholt wird beim Anzeigen.
+function AnalysisCard({ at }: { at: string }) {
+  const [list, setList] = useState<SpielwerkDownloadList | null>(null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let cancelled = false
+    api.get<SpielwerkDownloadList>('/spielwerk/downloads')
+      .then(res => { if (!cancelled) setList(res.data) })
+      .catch(() => { if (!cancelled) setFailed(true) })
+    return () => { cancelled = true }
+  }, [])
+  const file = spielwerkDownload(list)
+  return (
+    <div className={`${CARD} p-6 mb-6`}>
+      <div className="flex items-start gap-3">
+        <Activity className="w-5 h-5 mt-0.5 shrink-0 text-brand-blue" aria-hidden="true" />
+        <div className="flex-1 min-w-0">
+          <div className="text-sm font-medium text-brand-text">Spielanalyse vorhanden</div>
+          <div className="text-sm text-brand-text-muted mt-0.5">
+            Stand {fmtAnalysisDate(at)}. Szenen, Statistik und Laufwege öffnest du in SpielWERK: „Spiel aus TeamWERK“ wählen und „Analyse laden“.
+          </div>
+          {file ? (
+            <a href={file.url} className={`${BTN_SECONDARY} ${BTN_SMALL} mt-3 inline-flex items-center gap-1.5`}>
+              <Download className="w-4 h-4" />
+              {SPIELWERK_LABEL}
+            </a>
+          ) : list && !failed ? (
+            <div className="text-xs text-brand-text-muted mt-3">SpielWERK ist derzeit nicht zum Download verfügbar.</div>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  )
 }
 
 function VideoPlayer({ id, title }: { id: number; title: string }) {
@@ -394,6 +433,7 @@ export default function VideoDetailPage() {
             <span>{fmtVideoDate(video.created_at)}</span>
             <span>·</span>
             <span>{fmtDuration(video.duration_sec)}</span>
+            {video.analysis_at && <AnalysisBadge at={video.analysis_at} />}
           </div>
         }
         actions={canManage && (
@@ -439,6 +479,8 @@ export default function VideoDetailPage() {
           </div>
         )}
       </div>
+
+      {video.analysis_at && <AnalysisCard at={video.analysis_at} />}
 
       {/* Metadaten */}
       <div className={`${CARD} p-6 space-y-3 ui-vmeta-card`}>
