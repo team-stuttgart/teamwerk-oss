@@ -217,6 +217,8 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 	// Video-Encoder-Tool: Datei-Auslieferung ohne JWT, geschützt durch den
 	// kurzlebigen ?dt=-Token aus GET /api/videos/encoder-downloads (wie HLS).
 	r.Get("/api/videos/encoder-downloads/file/{name}", h.Videos.EncoderDownloadFile)
+	// SpielWERK-App: dasselbe Muster, eigener Token-Zweck (spielwerk-analyse).
+	r.Get("/api/spielwerk/downloads/file/{name}", h.Videos.SpielwerkDownloadFile)
 	r.Route("/api/videos/{id}/hls", func(r chi.Router) {
 		r.Use(h.Videos.StreamTokenMiddleware)
 		r.Get("/master.m3u8", h.Videos.ServeMaster)
@@ -654,6 +656,7 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 		// entscheidet, ob H.265/1080p oder H.264/720p encodiert wird.
 		r.Get("/api/videos/encoding-profile", h.Videos.EncodingProfile)
 		r.Get("/api/videos/encoder-downloads", h.Videos.EncoderDownloads)
+		r.Get("/api/spielwerk/downloads", h.Videos.SpielwerkDownloads)
 		r.Post("/api/videos", h.Videos.CreateUpload)
 		if h.VideosTus != nil {
 			// tusd v2 routet intern über strings.Trim(URL.Path, "/") und

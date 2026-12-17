@@ -809,6 +809,13 @@ func objectFixtures() map[string]objFixture {
 		noOwnerProbe: true,
 	})
 
+	add("GET /api/spielwerk/downloads/file/{name}", objFixture{
+		params: func(w *objWorld) map[string]string {
+			return map[string]string{"name": "spielwerk-0.9.0-macos-arm64.zip"}
+		},
+		noOwnerProbe: true,
+	})
+
 	// ── Spielberichte ────────────────────────────────────────────────────────
 	reportFixture := func(w *objWorld) map[string]string { return p("id", w.newMatchReport()) }
 	add("GET /api/match-reports/{id}", objFixture{params: reportFixture})

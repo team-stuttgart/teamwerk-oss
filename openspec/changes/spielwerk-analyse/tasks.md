@@ -11,7 +11,7 @@
 
 ## 2. SpielWERK-Verteilung (Backend)
 
-- [ ] 2.1 Download-Token-Zweck `sw.` neben `dl.`; Handler `SpielwerkDownloads` (Liste, Authenticated-Tier) und `SpielwerkDownloadFile` (außerhalb JWT, Whitelist, `ServeContent`). Verifikation: `TestSpielwerkDownloads_*`, `TestSpielwerkDownloadFile_*`.
+- [x] 2.1 Download-Token-Zweck `sw.` neben `dl.`; Handler `SpielwerkDownloads` (Liste, Authenticated-Tier) und `SpielwerkDownloadFile` (außerhalb JWT, Whitelist, `ServeContent`). Verifikation: `TestSpielwerkDownloads_*`, `TestSpielwerkDownloadFile_*`.
 
 ## 3. Frontend
 

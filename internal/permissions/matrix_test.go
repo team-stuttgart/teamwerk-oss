@@ -642,6 +642,8 @@ var matrix = []endpointCase{
 	{method: "GET", path: "/api/videos/encoding-profile", expected: exAuth},
 	{method: "GET", path: "/api/videos/encoder-downloads", expected: exAuth},
 	{method: "GET", path: "/api/videos/encoder-downloads/file/{name}", expected: exPublic},
+	{method: "GET", path: "/api/spielwerk/downloads", expected: exAuth},
+	{method: "GET", path: "/api/spielwerk/downloads/file/{name}", expected: exPublic},
 	// HLS-Auslieferung: public, nur per Stream-Token (?st=) — ohne Token 403 für alle.
 	{method: "GET", path: "/api/videos/{id}/hls/master.m3u8", expected: exPublic},
 	{method: "GET", path: "/api/videos/{id}/hls/{rendition}/{segment}", expected: exPublic},
