@@ -133,7 +133,9 @@ dieselbe Route aufsetzen.
 - nginx: `location` für `^/api/spielwerk/downloads/file/` wie beim Encoder
   (`proxy_buffering off`, `proxy_read_timeout 300s`) und für `PUT /api/videos/<id>/analysis`
   `client_max_body_size 110m`.
-- `SPIELWERK_DIR` nicht ins Backup (reproduzierbar), `VIDEO_ANALYSIS_DIR` **ins** Backup.
+- `SPIELWERK_DIR` nicht ins Backup (reproduzierbar). `VIDEO_ANALYSIS_DIR` wird gesichert wie die
+  Videos (`make backup-videos`), nicht im täglichen Server-Backup: 14 Tage Retention mal
+  mehrere GB je Saison sprengten die Platte des VPS.
 
 ## Abgrenzung
 

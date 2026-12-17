@@ -60,13 +60,14 @@ laden die App vom eigenen Server.
   unverändert nutzt, `internal/config` (`VideoAnalysisDir`, `SpielwerkDir`), Router.
 - Migration `103_video_analyses`.
 - Frontend: `VideosPage.tsx`, `VideoDetailPage.tsx`, neue `lib/spielwerkDownloads.ts`.
-- Deploy: `Makefile` (Storage-Schleife, Backup, `publish-spielwerk`), `deploy/setup-vps.sh`,
+- Deploy: `Makefile` (Storage-Schleife, `backup-videos`, `publish-spielwerk`), `deploy/setup-vps.sh`,
   `deploy/nginx-teamwerk.conf` (Upload-Größe der Analyse-Route, Datei-Route),
   `deploy/publish-spielwerk.sh`, `.env.example`.
 - Doku: `docs/agent/domains/video.md`, `docs/agent/10-deployment.md`, Benutzerhandbuch.
 - Gates: Tier-Matrix und Objektrechte-Matrix für alle neuen `{id}`-Routen; Broadcast-Gate
   (`PUT`/`DELETE` senden `video-updated`).
-- Speicher: rund 25 MB je analysiertem Spiel (Spielerwege machen 80 % aus); ins Backup.
+- Speicher: rund 25 MB je analysiertem Spiel (Spielerwege machen 80 % aus); gesichert wie die
+  Videos (`make backup-videos`).
 
 ## Datenschutz
 
