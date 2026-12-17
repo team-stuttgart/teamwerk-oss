@@ -40,11 +40,13 @@ Geprüft wird beim Hochladen (`internal/videos/analysis_archive.go`):
 
 1. Body höchstens 100 MB (`http.MaxBytesReader`), sonst 413.
 2. ZIP-Signatur am Inhalt (`PK\x03\x04`), Zentralverzeichnis lesbar, sonst 400 `invalid_archive`.
-3. Jeder Eintrag steht in der festen Namensliste (`manifest.json`, `tracks.csv`, `poses.csv`,
-   `ball.csv`, `scenes.json`, `phases.json`, `teams.json`, `calibration.json`, `run.json`,
-   `scoreboard.json`, `annotations.json`, `scene_edits.json`, `match.json`, `stats/<name>.csv`
-   mit `[a-z_]+`). Keine Verzeichnisse, kein `..`, kein absoluter Pfad, keine Symlinks.
-   `stats/*.png` (Heatmaps) bleiben draußen, der Viewer rechnet sie neu.
+3. Jeder Eintrag steht in der festen Namensliste: `manifest.json`, `match.json`, `run.json`,
+   `calibration.json`, `keyframes.json`, `annotations.json`, `teams.json`, `teams_colors.json`,
+   `tracks.csv`, `poses.csv`, `ball.csv`, `ball_sam3.csv`, `flights.json`, `scoreboard.csv`,
+   `scoreboard.json`, `goals.json`, `phases.json`, `scenes.json`, `scene_edits.json`,
+   `number_edits.json` und `stats/<name>.csv` mit `[a-z_]+`. Keine Verzeichnisse, kein `..`, kein
+   absoluter Pfad, keine Symlinks. Nicht darin: `events.csv` (enthält Namen aus dem Spielbericht,
+   SpielWERK baut die Datei beim Import neu) und `stats/*.png` (rechnet der Viewer neu).
 4. Summe der entpackten Größen (aus dem Zentralverzeichnis **und** beim Lesen gezählt, gegen
    Zip-Bomben) höchstens 400 MB.
 5. `manifest.json` ist Pflicht: `{format_version, spielwerk_version, created_at, video_frames,
