@@ -341,3 +341,44 @@ func TestAnalysisDelete_Spieler403(t *testing.T) {
 		t.Errorf("Analyse gelöscht")
 	}
 }
+
+func TestVideoList_AnalyseFlag(t *testing.T) {
+	f := newAnalysisFixture(t)
+	res := f.do(t, http.MethodGet, "", f.player, nil)
+	wantStatus(t, res, http.StatusOK)
+	var d videoDetail
+	_ = json.NewDecoder(res.Body).Decode(&d)
+	if d.AnalysisAt != nil {
+		t.Errorf("analysis_at ohne Analyse = %v", *d.AnalysisAt)
+	}
+
+	wantStatus(t, f.put(t, f.trainer, validAnalysis(t)), http.StatusCreated)
+	res = f.do(t, http.MethodGet, "", f.player, nil)
+	d = videoDetail{}
+	_ = json.NewDecoder(res.Body).Decode(&d)
+	if d.AnalysisAt == nil {
+		t.Errorf("Detail: analysis_at fehlt")
+	}
+
+	req, _ := http.NewRequest(http.MethodGet, f.srv.URL+"/api/videos", nil)
+	req.Header.Set("Authorization", f.player)
+	lres, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer lres.Body.Close()
+	var lr listResp
+	_ = json.NewDecoder(lres.Body).Decode(&lr)
+	if len(lr.Items) != 1 || lr.Items[0].AnalysisAt == nil {
+		t.Errorf("Liste: analysis_at fehlt: %+v", lr.Items)
+	}
+}
+
+func TestVideoDelete_LoeschtAnalyse(t *testing.T) {
+	f := newAnalysisFixture(t)
+	wantStatus(t, f.put(t, f.trainer, validAnalysis(t)), http.StatusCreated)
+	wantStatus(t, f.do(t, http.MethodDelete, "", f.trainer, nil), http.StatusOK)
+	if f.rows(t) != 0 || f.fileExists() {
+		t.Errorf("Analyse überlebt ihr Video")
+	}
+}

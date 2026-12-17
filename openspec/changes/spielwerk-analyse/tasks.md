@@ -6,7 +6,7 @@
 - [x] 1.2 `internal/config`: `VideoAnalysisDir` (`VIDEO_ANALYSIS_DIR`, Default `./storage/video-analyses`), `SpielwerkDir` (`SPIELWERK_DIR`, Default `./storage/spielwerk`); `.env.example`. Verifikation: `go test ./internal/config/...`.
 - [x] 1.3 `internal/videos/analysis_archive.go`: Archivprüfung (Signatur, Namensliste, Größen, Zip-Bombe, Manifest, `match.json` ohne Namen) als reine Funktion. Verifikation: Unit-Tests je Ablehnungsgrund mit erzeugten Archiven.
 - [x] 1.4 Handler `Put`/`Meta`/`File`/`Delete` mit Objektprüfung (`CanViewVideo`, `CanUploadToTeam`/`CanUploadForGameViaDuty`, `CanManageTeamVideos`/Hochladender), atomares Schreiben, Broadcast `video-updated`. Verifikation: Tests aus der Tabelle in proposal.md.
-- [ ] 1.5 `internal/videos`: `analysis_at` in Liste und Detail (`LEFT JOIN`), Lösch-Handler entfernt das Archiv. Verifikation: `TestVideoList_AnalyseFlag`, `TestVideoDelete_LoeschtAnalyse`.
+- [x] 1.5 `internal/videos`: `analysis_at` in Liste und Detail (`LEFT JOIN`), Lösch-Handler entfernt das Archiv. Verifikation: `TestVideoList_AnalyseFlag`, `TestVideoDelete_LoeschtAnalyse`.
 - [ ] 1.6 Router, Tier-Matrix, Objektrechte-Matrix (Fixture: Video gehört Team B). Verifikation: `make test` inkl. Gates.
 
 ## 2. SpielWERK-Verteilung (Backend)
