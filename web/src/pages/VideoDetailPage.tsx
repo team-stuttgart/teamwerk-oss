@@ -11,7 +11,7 @@ import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, BTN_SMALL, CARD, HEADER_CTRL, H
 import { MODAL_TITLE } from '../lib/typography'
 import { PageHeader } from '../components/ui'
 import AnalysisBadge from '../components/AnalysisBadge'
-import { SPIELWERK_LABEL, fmtAnalysisDate, spielwerkDownload, type SpielwerkDownloadList } from '../lib/spielwerkDownloads'
+import { fmtAnalysisDate, spielwerkDownloads, type SpielwerkDownloadList } from '../lib/spielwerkDownloads'
 
 interface VideoDetail {
   id: number
@@ -78,7 +78,7 @@ function AnalysisCard({ at }: { at: string }) {
       .catch(() => { if (!cancelled) setFailed(true) })
     return () => { cancelled = true }
   }, [])
-  const file = spielwerkDownload(list)
+  const offers = spielwerkDownloads(list)
   return (
     <div className={`${CARD} p-6 mb-6`}>
       <div className="flex items-start gap-3">
@@ -88,11 +88,15 @@ function AnalysisCard({ at }: { at: string }) {
           <div className="text-sm text-brand-text-muted mt-0.5">
             Stand {fmtAnalysisDate(at)}. Szenen, Statistik und Laufwege öffnest du in SpielWERK: „Spiel aus TeamWERK“ wählen und „Analyse laden“.
           </div>
-          {file ? (
-            <a href={file.url} className={`${BTN_SECONDARY} ${BTN_SMALL} mt-3 inline-flex items-center gap-1.5`}>
-              <Download className="w-4 h-4" />
-              {SPIELWERK_LABEL}
-            </a>
+          {offers.length > 0 ? (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {offers.map(({ file, label }) => (
+                <a key={file.name} href={file.url} className={`${BTN_SECONDARY} ${BTN_SMALL} inline-flex items-center gap-1.5`}>
+                  <Download className="w-4 h-4" />
+                  {label}
+                </a>
+              ))}
+            </div>
           ) : list && !failed ? (
             <div className="text-xs text-brand-text-muted mt-3">SpielWERK ist derzeit nicht zum Download verfügbar.</div>
           ) : null}

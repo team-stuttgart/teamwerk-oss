@@ -83,6 +83,35 @@ func TestSpielwerkDownloads_Liste(t *testing.T) {
 	}
 }
 
+func TestSpielwerkDownloads_Plattformen(t *testing.T) {
+	r := setupSpielwerkDownloads(t, true, map[string]string{
+		swZip:                              "a",
+		"spielwerk-0.9.0-macos-x64.zip":    "b",
+		"spielwerk-0.9.0-windows-x64.zip":  "c",
+		"spielwerk-0.9.0-windows-x64.dmg":  "d", // Windows nur als ZIP
+		"spielwerk-0.9.0-macos-arm32.zip":  "e",
+		"spielwerk-0.9.0-linux-x64.tar.gz": "f",
+	})
+	l := getSpielwerkList(t, r)
+	got := map[string]string{}
+	for _, f := range l.Files {
+		got[f.Name] = f.Platform
+	}
+	want := map[string]string{
+		swZip:                             "macos-arm64",
+		"spielwerk-0.9.0-macos-x64.zip":   "macos-x64",
+		"spielwerk-0.9.0-windows-x64.zip": "windows-x64",
+	}
+	if len(got) != len(want) {
+		t.Fatalf("Liste = %v, erwartet %v", got, want)
+	}
+	for name, p := range want {
+		if got[name] != p {
+			t.Errorf("%s: Plattform %q, erwartet %q", name, got[name], p)
+		}
+	}
+}
+
 func TestSpielwerkDownloads_OhneLogin401(t *testing.T) {
 	r := setupSpielwerkDownloads(t, false, map[string]string{swZip: "app"})
 	if rec := fetch(r, "/api/spielwerk/downloads", nil); rec.Code != http.StatusUnauthorized {
@@ -115,7 +144,7 @@ func TestSpielwerkDownloadFile_Token(t *testing.T) {
 	if _, err := verifyDownloadToken(testStreamSecret, signPurposeToken(spielwerkTokenPurpose, testStreamSecret, swZip, 42, exp), swZip, time.Now().Unix()); err == nil {
 		t.Errorf("SpielWERK-Token als Encoder-Token angenommen")
 	}
-	for _, name := range []string{"..%2Fetc%2Fpasswd", "spielwerk-0.9.0-macos-arm64.exe", "teamwerk-video-encoder-macos.dmg", "spielwerk-0.9.0-windows.zip"} {
+	for _, name := range []string{"..%2Fetc%2Fpasswd", "spielwerk-0.9.0-macos-arm64.exe", "teamwerk-video-encoder-macos.dmg", "spielwerk-0.9.0-windows.zip", "spielwerk-0.9.0-windows-x64.exe"} {
 		rec := httptest.NewRecorder()
 		r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/spielwerk/downloads/file/"+name+"?dt=x", nil))
 		if rec.Code != http.StatusNotFound {

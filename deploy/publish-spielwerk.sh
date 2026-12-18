@@ -24,18 +24,22 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
 echo "Lade SpielWERK-Assets von $REPO $TAG …"
-gh release download "$TAG" -R "$REPO" -p 'spielwerk-*-macos-arm64.*' -D "$tmp"
-if ! ls "$tmp"/spielwerk-*-macos-arm64.* >/dev/null 2>&1; then
-  echo "Release $TAG hat keine SpielWERK-Assets für macOS (Apple Silicon)." >&2
-  exit 1
-fi
-# Nur, was der Server ausliefert (Whitelist in spielwerk_downloads.go).
+gh release download "$TAG" -R "$REPO" -p 'spielwerk-*' -D "$tmp"
+# Nur, was der Server ausliefert (Whitelist in spielwerk_downloads.go): macOS für
+# Apple Silicon und Intel (ZIP/DMG), Windows x64 (ZIP).
 for f in "$tmp"/*; do
   case "$(basename "$f")" in
     spielwerk-*-macos-arm64.zip|spielwerk-*-macos-arm64.dmg) ;;
+    spielwerk-*-macos-x64.zip|spielwerk-*-macos-x64.dmg) ;;
+    spielwerk-*-windows-x64.zip) ;;
     *) rm -f "$f" ;;
   esac
 done
+if ! ls "$tmp"/spielwerk-* >/dev/null 2>&1; then
+  echo "Release $TAG hat keine SpielWERK-Assets (macos-arm64, macos-x64, windows-x64)." >&2
+  exit 1
+fi
+echo "Assets: $(cd "$tmp" && ls spielwerk-* | tr '\n' ' ')"
 printf '%s\n' "$TAG" > "$tmp/VERSION"
 
 # Staging per mktemp (0700): ein fester /tmp-Pfad ließe sich von einem anderen

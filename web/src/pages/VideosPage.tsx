@@ -7,7 +7,7 @@ import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import { useMediaQuery } from '../lib/useMediaQuery'
 import { useEscapeKey } from '../lib/useEscapeKey'
 import { VIDEO_ENCODER_PLATFORMS, appDownloadFor, type EncoderDownloadList } from '../lib/videoEncoderDownloads'
-import { SPIELWERK_LABEL, spielwerkDownload, type SpielwerkDownloadList } from '../lib/spielwerkDownloads'
+import { SPIELWERK_LABEL, spielwerkDownloads, type SpielwerkDownloadList } from '../lib/spielwerkDownloads'
 import AnalysisBadge from '../components/AnalysisBadge'
 import MobileCard from '../components/MobileCard'
 import VideoStatusPill from '../components/VideoStatusPill'
@@ -120,7 +120,8 @@ export default function VideosPage() {
       .catch(() => { if (!cancelled) setSpielwerkError(true) })
     return () => { cancelled = true }
   }, [showUploadMenu])
-  const spielwerkFile = spielwerkDownload(spielwerk)
+  const spielwerkOffers = spielwerkDownloads(spielwerk)
+  const spielwerkOnPC = spielwerkOffers.some(o => o.file.platform === 'windows-x64')
   useEffect(() => {
     if (!showUploadMenu) return
     const handler = (e: MouseEvent) => {
@@ -314,19 +315,22 @@ export default function VideosPage() {
                     })}
                     <div className="border-t border-brand-border mt-1">
                       <p className="px-4 pt-2.5 pb-1.5 text-xs text-brand-text-muted">
-                        Spielanalysen (Szenen, Statistik, Laufwege) rechnet und zeigt SpielWERK auf dem Mac.
+                        Spielanalysen (Szenen, Statistik, Laufwege) rechnet und zeigt SpielWERK {spielwerkOnPC ? 'auf Mac oder PC' : 'auf dem Mac'}.
                       </p>
-                      {spielwerkFile ? (
-                        <a
-                          role="menuitem"
-                          href={spielwerkFile.url}
-                          onClick={() => setShowUploadMenu(false)}
-                          className={MENU_ITEM}
-                        >
-                          <Activity className="w-4 h-4 shrink-0 text-brand-text-muted" />
-                          <span className="flex-1">{SPIELWERK_LABEL}</span>
-                          <span className="text-xs text-brand-text-muted">{fmtBytes(spielwerkFile.size)}</span>
-                        </a>
+                      {spielwerkOffers.length > 0 ? (
+                        spielwerkOffers.map(({ file, label }) => (
+                          <a
+                            key={file.name}
+                            role="menuitem"
+                            href={file.url}
+                            onClick={() => setShowUploadMenu(false)}
+                            className={MENU_ITEM}
+                          >
+                            <Activity className="w-4 h-4 shrink-0 text-brand-text-muted" />
+                            <span className="flex-1">{label}</span>
+                            <span className="text-xs text-brand-text-muted">{fmtBytes(file.size)}</span>
+                          </a>
+                        ))
                       ) : (
                         <span
                           role="menuitem"

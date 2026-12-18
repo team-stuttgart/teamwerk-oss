@@ -274,7 +274,10 @@ describe('VideosPage — SpielWERK (spielwerk-analyse)', () => {
           url: /\/spielwerk\/downloads$/,
           data: {
             version: 'v0.9.0',
-            files: [{ name: 'spielwerk-0.9.0-macos-arm64.zip', platform: 'macos-arm64', size: 62914560, url: '/api/spielwerk/downloads/file/spielwerk-0.9.0-macos-arm64.zip?dt=s' }],
+            files: [
+              { name: 'spielwerk-0.9.0-macos-x64.zip', platform: 'macos-x64', size: 52428800, url: '/api/spielwerk/downloads/file/spielwerk-0.9.0-macos-x64.zip?dt=i' },
+              { name: 'spielwerk-0.9.0-macos-arm64.zip', platform: 'macos-arm64', size: 62914560, url: '/api/spielwerk/downloads/file/spielwerk-0.9.0-macos-arm64.zip?dt=s' },
+            ],
           },
         },
       ],
@@ -282,8 +285,35 @@ describe('VideosPage — SpielWERK (spielwerk-analyse)', () => {
     await flushAsync()
     fireEvent.click(screen.getByRole('button', { name: /Video hochladen/i }))
     await flushAsync()
-    const sw = screen.getByRole('menuitem', { name: /SpielWERK für macOS/i })
+    const sw = screen.getByRole('menuitem', { name: /SpielWERK für macOS \(Apple Silicon\)/i })
     expect(sw.getAttribute('href')).toBe('/api/spielwerk/downloads/file/spielwerk-0.9.0-macos-arm64.zip?dt=s')
+    const intel = screen.getByRole('menuitem', { name: /SpielWERK für macOS \(Intel\)/i })
+    expect(intel.getAttribute('href')).toBe('/api/spielwerk/downloads/file/spielwerk-0.9.0-macos-x64.zip?dt=i')
+    expect(screen.queryByRole('menuitem', { name: /SpielWERK für Windows/i })).toBeNull()
+    expect(screen.getByText(/zeigt SpielWERK auf dem Mac\./)).toBeInTheDocument()
+  })
+
+  test('mit Windows-Datei: Link für Windows, Hinweis nennt Mac oder PC', async () => {
+    renderAsPersona(<VideosPage />, 'trainer', {
+      mocks: [
+        { url: /\/teams/, data: [] },
+        { url: /\/videos\?/, data: { items: [], total: 0 } },
+        { url: /\/videos\/encoder-downloads$/, data: { version: '', files: [] } },
+        {
+          url: /\/spielwerk\/downloads$/,
+          data: {
+            version: 'v0.9.0',
+            files: [{ name: 'spielwerk-0.9.0-windows-x64.zip', platform: 'windows-x64', size: 1, url: '/api/spielwerk/downloads/file/spielwerk-0.9.0-windows-x64.zip?dt=w' }],
+          },
+        },
+      ],
+    })
+    await flushAsync()
+    fireEvent.click(screen.getByRole('button', { name: /Video hochladen/i }))
+    await flushAsync()
+    const win = screen.getByRole('menuitem', { name: /SpielWERK für Windows/i })
+    expect(win.getAttribute('href')).toBe('/api/spielwerk/downloads/file/spielwerk-0.9.0-windows-x64.zip?dt=w')
+    expect(screen.getByText(/auf Mac oder PC\./)).toBeInTheDocument()
   })
 
   test('ohne SpielWERK-Datei: „derzeit nicht verfügbar“ statt Link', async () => {
@@ -298,7 +328,7 @@ describe('VideosPage — SpielWERK (spielwerk-analyse)', () => {
     await flushAsync()
     fireEvent.click(screen.getByRole('button', { name: /Video hochladen/i }))
     await flushAsync()
-    const sw = screen.getByRole('menuitem', { name: /SpielWERK für macOS/i })
+    const sw = screen.getByRole('menuitem', { name: /SpielWERK/i })
     expect(sw.getAttribute('href')).toBeNull()
     expect(within(sw).getByText(/derzeit nicht verfügbar/i)).toBeInTheDocument()
   })
