@@ -15,6 +15,8 @@ INSTANCE_ENV ?= $(firstword $(wildcard overlay/*/instance.env))
 ENV_FILES  := .env $(INSTANCE_ENV)
 envval      = $(shell grep -h '^$(1)=' $(ENV_FILES) 2>/dev/null | tail -n1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$$//')
 REMOTE     := $(call envval,REMOTE)
+# harden-host: Uhrzeit des automatischen Neustarts nach Updates (leer = aus)
+AUTO_REBOOT_TIME ?= $(call envval,AUTO_REBOOT_TIME)
 REMOTE_DIR := $(or $(call envval,REMOTE_DIR),/usr/local/bin)
 BASE_URL   := $(call envval,BASE_URL)
 # Beta-Instanz (optional): eigene Adresse, eigener Port, eigene Oberflächenvariante
@@ -481,10 +483,10 @@ endif
 
 # Updates, Firewall, SSH nur per Schlüssel, fail2ban, sysctl, auditd;
 # idempotent. SKIP_SSH=1 lässt sshd unangetastet.
-harden-host: _check-remote ## Host härten (SKIP_SSH=1 ohne sshd)
+harden-host: _check-remote ## Host härten (SKIP_SSH=1 ohne sshd, AUTO_REBOOT_TIME=HH:MM)
 	ssh $(REMOTE) "install -d -m 700 $(STAGE)"
 	rsync -az deploy/harden-host.sh $(REMOTE):$(STAGE)/harden-host.sh
-	ssh -t $(REMOTE) "sudo SKIP_SSH=$(SKIP_SSH) bash $(STAGE)/harden-host.sh"
+	ssh -t $(REMOTE) "sudo SKIP_SSH=$(SKIP_SSH) AUTO_REBOOT_TIME=$(AUTO_REBOOT_TIME) bash $(STAGE)/harden-host.sh"
 	@echo "Jetzt in einem ZWEITEN Terminal neu per SSH anmelden, bevor diese Sitzung endet."
 
 create-admin-remote: export CREATE_ADMIN_PW = $(PASSWORD)
