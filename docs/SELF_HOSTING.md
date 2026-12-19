@@ -209,8 +209,10 @@ ssh <server> 'install -d -m 700 .teamwerk-stage' && scp deploy/teamwerk.service 
 systemd-analyze security teamwerk   # auf dem Server: Bewertung prüfen
 ```
 
-Liegt die Video-Ablage nicht unter `/storage/videos`, den Pfad in `ReadWritePaths`
-ergänzen. Die Unit setzt `UMask=0027`, `make deploy` setzt `/var/lib/teamwerk` auf
+Liegen Video-Ablage oder Analysen nicht unter `/storage/videos` bzw.
+`/storage/video-analyses`, die Pfade (`VIDEO_STORAGE_DIR`, `VIDEO_ANALYSIS_DIR`)
+in `ReadWritePaths` ergänzen. Das gilt für jeden Speicherpfad außerhalb von
+`/var/lib/teamwerk`. Die Unit setzt `UMask=0027`, `make deploy` setzt `/var/lib/teamwerk` auf
 `750` und entzieht „anderen“ die Rechte. Ein externes Pull-Backup muss deshalb über
 die Gruppe `www-data` lesen (Backup-User in diese Gruppe aufnehmen).
 
