@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // Nie versendete Bilder verschwinden nach 24 h samt Datei; verwendete und

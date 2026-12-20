@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/hub"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
-	"github.com/UlrichFrank/teamwerk-oss/internal/trainings"
+	"github.com/team-stuttgart/teamwerk-oss/internal/hub"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/trainings"
 )
 
 // TestSessions_ParentAltSeasonKader_DoesNotLeak reproduziert den Bug, bei dem

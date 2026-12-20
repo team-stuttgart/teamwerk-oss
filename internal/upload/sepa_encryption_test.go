@@ -12,10 +12,10 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/hub"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
-	"github.com/UlrichFrank/teamwerk-oss/internal/upload"
 	"github.com/go-chi/chi/v5"
+	"github.com/team-stuttgart/teamwerk-oss/internal/hub"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/upload"
 )
 
 // postSepaMandat lädt einen (clientseitig verschlüsselten) Blob unter "file" hoch und

@@ -14,12 +14,12 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/background"
-	"github.com/UlrichFrank/teamwerk-oss/internal/bwhv"
-	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
-	"github.com/UlrichFrank/teamwerk-oss/internal/dashboard"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
-	"github.com/UlrichFrank/teamwerk-oss/internal/timez"
+	"github.com/team-stuttgart/teamwerk-oss/internal/background"
+	"github.com/team-stuttgart/teamwerk-oss/internal/bwhv"
+	appconfig "github.com/team-stuttgart/teamwerk-oss/internal/config"
+	"github.com/team-stuttgart/teamwerk-oss/internal/dashboard"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/timez"
 )
 
 // Simulation eines Spieltags im Minutentakt des Cron-Schedulers: ein eigenes

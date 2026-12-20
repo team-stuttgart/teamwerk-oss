@@ -14,9 +14,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
-	"github.com/UlrichFrank/teamwerk-oss/internal/httpx"
 	"github.com/go-chi/chi/v5"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
+	"github.com/team-stuttgart/teamwerk-oss/internal/httpx"
 )
 
 // Download des Video-Encoder-Tools vom eigenen Server (Change

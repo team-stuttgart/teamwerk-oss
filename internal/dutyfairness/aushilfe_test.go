@@ -3,8 +3,8 @@ package dutyfairness_test
 import (
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/dutyfairness"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/dutyfairness"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // Aushilfe (Change dienste-erweiterter-kader): Zurechnungsstufen 3/4, getrennte

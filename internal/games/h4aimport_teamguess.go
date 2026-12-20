@@ -3,11 +3,11 @@ package games
 import (
 	"context"
 	"fmt"
-	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
+	appdb "github.com/team-stuttgart/teamwerk-oss/internal/db"
 	"sort"
 	"strings"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/h4aimport"
+	"github.com/team-stuttgart/teamwerk-oss/internal/h4aimport"
 )
 
 // staffelKey ist der Verbundschlüssel der Mannschaftszuordnung: dieselbe Staffel

@@ -5,16 +5,16 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
+	"github.com/team-stuttgart/teamwerk-oss/internal/rights"
 	"net/http"
 	"sort"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
-	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
-	"github.com/UlrichFrank/teamwerk-oss/internal/httpx"
-	"github.com/UlrichFrank/teamwerk-oss/internal/policy"
-	"github.com/UlrichFrank/teamwerk-oss/internal/timez"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
+	appdb "github.com/team-stuttgart/teamwerk-oss/internal/db"
+	"github.com/team-stuttgart/teamwerk-oss/internal/httpx"
+	"github.com/team-stuttgart/teamwerk-oss/internal/policy"
+	"github.com/team-stuttgart/teamwerk-oss/internal/timez"
 )
 
 // matrixMaxDays deckelt den Zeitraum der Rückmelde-Matrix: eine Saison plus

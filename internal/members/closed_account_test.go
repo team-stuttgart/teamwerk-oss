@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // Ein pseudonymisiertes Konto hängt noch am Mitglied. Bearbeitet der Vorstand

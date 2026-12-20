@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/push"
+	"github.com/team-stuttgart/teamwerk-oss/internal/push"
 )
 
 func TestBuildBadgePayload(t *testing.T) {

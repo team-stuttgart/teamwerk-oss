@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
+	appdb "github.com/team-stuttgart/teamwerk-oss/internal/db"
 )
 
 // Staffel ist eine gespeicherte Staffel-Zuordnung samt aufgelöster Herkunft.

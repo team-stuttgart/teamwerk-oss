@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/bwhv"
-	"github.com/UlrichFrank/teamwerk-oss/internal/hub"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
 	"github.com/go-chi/chi/v5"
+	"github.com/team-stuttgart/teamwerk-oss/internal/bwhv"
+	"github.com/team-stuttgart/teamwerk-oss/internal/hub"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // resultsServer: Verein aus newClub, ein gemeldetes Ergebnis der Männer 2

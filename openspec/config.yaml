@@ -10,7 +10,7 @@ context: |
 
   **Backend:** Go 1.23, Chi v5 Router, SQLite (modernc.org/sqlite, pure Go, kein CGo),
   golang-migrate für Migrationen, golang-jwt/jwt v5, bcrypt für Passwörter, net/smtp für E-Mail.
-  Go-Modul: github.com/UlrichFrank/teamwerk-oss
+  Go-Modul: github.com/team-stuttgart/teamwerk-oss
 
   **Frontend:** React 18, TypeScript, Tailwind CSS v3, Vite, React Router v6, Axios.
   Das Frontend wird via embed.FS in die Go-Binary eingebettet (web/dist/).

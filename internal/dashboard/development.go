@@ -4,8 +4,8 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
-	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
+	"github.com/team-stuttgart/teamwerk-oss/internal/rights"
 )
 
 // DevelopmentRound ist eine offene Bewertungsrunde für die Startseiten-Karte

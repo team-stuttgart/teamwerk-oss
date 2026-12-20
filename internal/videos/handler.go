@@ -8,8 +8,8 @@ import (
 	"sync"
 	"sync/atomic"
 
-	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
-	"github.com/UlrichFrank/teamwerk-oss/internal/hub"
+	appconfig "github.com/team-stuttgart/teamwerk-oss/internal/config"
+	"github.com/team-stuttgart/teamwerk-oss/internal/hub"
 )
 
 // Handler bündelt die Abhängigkeiten der Video-Routen.

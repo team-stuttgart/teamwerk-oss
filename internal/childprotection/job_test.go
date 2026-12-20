@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	cp "github.com/UlrichFrank/teamwerk-oss/internal/childprotection"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	cp "github.com/team-stuttgart/teamwerk-oss/internal/childprotection"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 func runOn(t *testing.T, db *sql.DB, d string) int64 {

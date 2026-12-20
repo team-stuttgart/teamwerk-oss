@@ -6,9 +6,9 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/hub"
-	"github.com/UlrichFrank/teamwerk-oss/internal/members"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/hub"
+	"github.com/team-stuttgart/teamwerk-oss/internal/members"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // Geburtsdatum im Kontakt-Tab: Self-Service-Kopie auf users.date_of_birth,

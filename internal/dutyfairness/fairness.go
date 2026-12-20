@@ -19,8 +19,8 @@ import (
 	"slices"
 	"time"
 
-	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
-	"github.com/UlrichFrank/teamwerk-oss/internal/timez"
+	appdb "github.com/team-stuttgart/teamwerk-oss/internal/db"
+	"github.com/team-stuttgart/teamwerk-oss/internal/timez"
 )
 
 // Member ist ein Kader-Mitglied der aktiven Saison. Die Dienst-Zählung hängt

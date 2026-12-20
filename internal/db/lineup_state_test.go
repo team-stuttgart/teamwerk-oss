@@ -4,8 +4,8 @@ import (
 	"database/sql"
 	"testing"
 
-	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	appdb "github.com/team-stuttgart/teamwerk-oss/internal/db"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 func lineupState(t *testing.T, db *sql.DB, gameID, memberID int) sql.NullString {

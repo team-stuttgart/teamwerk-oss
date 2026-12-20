@@ -15,7 +15,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/background"
+	"github.com/team-stuttgart/teamwerk-oss/internal/background"
 )
 
 const (

@@ -3,8 +3,8 @@ package push_test
 import (
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/push"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/push"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // TestFilterByPushPref_ChatDisabledExcludes — Regression Defekt 1: eine

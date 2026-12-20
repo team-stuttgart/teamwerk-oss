@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/background"
-	"github.com/UlrichFrank/teamwerk-oss/internal/push"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/background"
+	"github.com/team-stuttgart/teamwerk-oss/internal/push"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // fakeBroadcaster zählt Broadcast-Aufrufe pro Event (thread-safe).

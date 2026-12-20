@@ -11,8 +11,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/matchreports"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/matchreports"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // serveImageServer wires only GET …/images/{imgId}/blob → ServeImage.

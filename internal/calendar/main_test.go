@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/calendar"
+	"github.com/team-stuttgart/teamwerk-oss/internal/calendar"
 )
 
 // feedTestNow: feste Uhr für das Feed-Fenster (feedPastDays). Die Tests legen

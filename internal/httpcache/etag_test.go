@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/httpcache"
+	"github.com/team-stuttgart/teamwerk-oss/internal/httpcache"
 )
 
 func TestServe_NoneMatchReturns304(t *testing.T) {

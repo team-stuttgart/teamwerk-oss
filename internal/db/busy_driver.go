@@ -11,7 +11,7 @@ import (
 	"database/sql"
 	"database/sql/driver"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/health"
+	"github.com/team-stuttgart/teamwerk-oss/internal/health"
 	sqlitedrv "modernc.org/sqlite"
 )
 

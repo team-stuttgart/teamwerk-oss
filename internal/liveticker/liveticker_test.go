@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/timez"
+	"github.com/team-stuttgart/teamwerk-oss/internal/timez"
 )
 
 func TestRunning_FensterAbAnwurfBisSechsStunden(t *testing.T) {
