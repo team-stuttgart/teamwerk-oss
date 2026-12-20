@@ -18,9 +18,9 @@ import (
 	"github.com/tus/tusd/v2/pkg/filestore"
 	tusd "github.com/tus/tusd/v2/pkg/handler"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
-	"github.com/UlrichFrank/teamwerk-oss/internal/background"
-	"github.com/UlrichFrank/teamwerk-oss/internal/httpx"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
+	"github.com/team-stuttgart/teamwerk-oss/internal/background"
+	"github.com/team-stuttgart/teamwerk-oss/internal/httpx"
 )
 
 // maxUploadSize ist das 15-GB-Hard-Limit pro Datei (tusd Config.MaxSize).

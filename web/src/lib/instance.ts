@@ -19,7 +19,7 @@ export const NEUTRAL_INSTANCE: InstanceInfo = {
   short_name: 'TeamWERK',
   homepage_url: '',
   logo_url: '/logo.svg',
-  source_url: 'https://github.com/UlrichFrank/teamwerk-oss',
+  source_url: 'https://github.com/team-stuttgart/teamwerk-oss',
   analytics: null,
 }
 

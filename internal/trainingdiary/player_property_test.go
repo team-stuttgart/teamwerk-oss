@@ -4,9 +4,9 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
-	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
+	"github.com/team-stuttgart/teamwerk-oss/internal/rights"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // TestCreateEntry_SpielerEigenschaftStattName: das eigene Tagebuch hängt an

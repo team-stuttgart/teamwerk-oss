@@ -4,9 +4,9 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/duties"
-	"github.com/UlrichFrank/teamwerk-oss/internal/hub"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/duties"
+	"github.com/team-stuttgart/teamwerk-oss/internal/hub"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // TestFulfill_Spieler403: das Abhaken eines Dienstes ist eine Trainer-/

@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/httpx"
+	"github.com/team-stuttgart/teamwerk-oss/internal/httpx"
 )
 
 // maxAlbumSize begrenzt die Bilder je Nachricht bzw. Mitteilung

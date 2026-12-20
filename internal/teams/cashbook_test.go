@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/hub"
-	"github.com/UlrichFrank/teamwerk-oss/internal/teams"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
 	"github.com/go-chi/chi/v5"
+	"github.com/team-stuttgart/teamwerk-oss/internal/hub"
+	"github.com/team-stuttgart/teamwerk-oss/internal/teams"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // cashbookRoutes registriert alle Kassen-/Kassenwart-Routen für die Tests.

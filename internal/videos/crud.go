@@ -4,8 +4,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
-	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
+	appdb "github.com/team-stuttgart/teamwerk-oss/internal/db"
+	"github.com/team-stuttgart/teamwerk-oss/internal/rights"
 	"log/slog"
 	"net/http"
 	"os"
@@ -15,7 +15,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
 )
 
 // videoListItem ist ein Eintrag der Listen-Antwort (GET /api/videos).

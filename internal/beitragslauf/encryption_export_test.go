@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // Modell B: export-data liefert ausschließlich Ciphertext + Wraps (Mitglieds-Bankdaten und

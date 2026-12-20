@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 func TestGetMe_VorstandCapabilities(t *testing.T) {

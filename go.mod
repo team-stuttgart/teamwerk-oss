@@ -1,4 +1,4 @@
-module github.com/UlrichFrank/teamwerk-oss
+module github.com/team-stuttgart/teamwerk-oss
 
 go 1.26.0
 

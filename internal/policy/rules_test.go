@@ -7,8 +7,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/policy"
-	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
+	"github.com/team-stuttgart/teamwerk-oss/internal/policy"
+	"github.com/team-stuttgart/teamwerk-oss/internal/rights"
 )
 
 func adminP() *policy.Principal { return seeded(&policy.Principal{UserID: 1, Role: "admin"}) }

@@ -1,9 +1,9 @@
 package videos
 
 import (
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
-	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
-	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
+	appdb "github.com/team-stuttgart/teamwerk-oss/internal/db"
+	"github.com/team-stuttgart/teamwerk-oss/internal/rights"
 )
 
 // Video ist die für Berechtigungsprüfungen relevante Teilmenge einer videos-Zeile.

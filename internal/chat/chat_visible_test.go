@@ -3,7 +3,7 @@ package chat_test
 import (
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // TestChatUsers_ChatVisible_SpielerFindetTeamfremdesMitglied — ein Opt-in über

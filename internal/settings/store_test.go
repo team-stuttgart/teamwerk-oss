@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/settings"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/settings"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 func TestStore_InitialValue_DefaultsOff(t *testing.T) {

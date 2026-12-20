@@ -1,8 +1,8 @@
 package policy
 
 import (
-	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
-	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
+	appdb "github.com/team-stuttgart/teamwerk-oss/internal/db"
+	"github.com/team-stuttgart/teamwerk-oss/internal/rights"
 )
 
 // Principal is a lightweight, cycle-free representation of the authenticated caller.

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
-	"github.com/UlrichFrank/teamwerk-oss/internal/liveticker"
+	appdb "github.com/team-stuttgart/teamwerk-oss/internal/db"
+	"github.com/team-stuttgart/teamwerk-oss/internal/liveticker"
 )
 
 // LiveGame ist ein laufendes Spiel der eigenen Mannschaften mit dem Link auf den

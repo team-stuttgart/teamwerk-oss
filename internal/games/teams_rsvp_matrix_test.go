@@ -6,7 +6,7 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // ?scope=rsvp-matrix liefert genau die Mannschaften, deren Rückmelde-Matrix

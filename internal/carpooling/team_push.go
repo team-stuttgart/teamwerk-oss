@@ -3,7 +3,7 @@ package carpooling
 import (
 	"context"
 	"fmt"
-	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
+	appdb "github.com/team-stuttgart/teamwerk-oss/internal/db"
 	"strings"
 )
 

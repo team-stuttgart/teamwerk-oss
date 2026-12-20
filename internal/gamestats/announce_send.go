@@ -9,10 +9,10 @@ import (
 	"strconv"
 	"strings"
 
-	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
-	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
-	"github.com/UlrichFrank/teamwerk-oss/internal/notify"
-	"github.com/UlrichFrank/teamwerk-oss/internal/timez"
+	appconfig "github.com/team-stuttgart/teamwerk-oss/internal/config"
+	appdb "github.com/team-stuttgart/teamwerk-oss/internal/db"
+	"github.com/team-stuttgart/teamwerk-oss/internal/notify"
+	"github.com/team-stuttgart/teamwerk-oss/internal/timez"
 )
 
 // Kategorien der Ergebnis-Meldung (notification_preferences, user_events).

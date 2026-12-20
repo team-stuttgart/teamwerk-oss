@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // runHourly: höchstens ein Lauf pro Stunde (Berlin), danach wieder.

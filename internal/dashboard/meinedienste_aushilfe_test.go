@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/dashboard"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/dashboard"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // Aushilfe-Block und getrennte Bilanz (Change dienste-erweiterter-kader).

@@ -8,8 +8,8 @@ import (
 
 	webpush "github.com/SherClockHolmes/webpush-go"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/background"
-	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
+	"github.com/team-stuttgart/teamwerk-oss/internal/background"
+	appconfig "github.com/team-stuttgart/teamwerk-oss/internal/config"
 )
 
 // sendNotification is the seam over webpush.SendNotification. Tests override it

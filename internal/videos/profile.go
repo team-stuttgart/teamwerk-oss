@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"strings"
 
-	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
-	"github.com/UlrichFrank/teamwerk-oss/internal/notify"
+	appconfig "github.com/team-stuttgart/teamwerk-oss/internal/config"
+	"github.com/team-stuttgart/teamwerk-oss/internal/notify"
 )
 
 // Codec-Namen, wie ffprobe sie für den Video-Stream meldet (`codec_name`).

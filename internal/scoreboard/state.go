@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"time"
 
-	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
+	appdb "github.com/team-stuttgart/teamwerk-oss/internal/db"
 )
 
 // Ereignisarten. Stand = nicht zurückgenommene goal + seven_m_goal.

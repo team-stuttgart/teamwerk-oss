@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/bwhv"
+	"github.com/team-stuttgart/teamwerk-oss/internal/bwhv"
 )
 
 // PendingReport ist eine Begegnung mit freigegebenem Bericht, der noch nicht

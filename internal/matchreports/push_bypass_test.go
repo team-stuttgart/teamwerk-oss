@@ -4,9 +4,9 @@ import (
 	"database/sql"
 	"testing"
 
-	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
-	"github.com/UlrichFrank/teamwerk-oss/internal/push"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	appconfig "github.com/team-stuttgart/teamwerk-oss/internal/config"
+	"github.com/team-stuttgart/teamwerk-oss/internal/push"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // capturePushRecipients ersetzt den push.SendToUsers-Seam und liefert einen

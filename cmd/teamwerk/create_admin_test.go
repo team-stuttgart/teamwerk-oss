@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/db"
+	"github.com/team-stuttgart/teamwerk-oss/internal/db"
 )
 
 // insertAdminUser schrieb bis zu diesem Test in eine Spalte `users.name`, die es

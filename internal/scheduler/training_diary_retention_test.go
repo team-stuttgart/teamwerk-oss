@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	appconfig "github.com/team-stuttgart/teamwerk-oss/internal/config"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // diaryRetentionConfig liefert eine Config mit temporärem TrainingDiaryDir,
