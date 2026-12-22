@@ -178,7 +178,8 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 		       v.size_bytes, v.disk_bytes, a.uploaded_at
 		FROM videos v
 		JOIN teams t ON t.id = v.team_id
-		LEFT JOIN video_analyses a ON a.video_id = v.id
+		LEFT JOIN video_analysis_parts ap ON ap.video_id = v.id
+		LEFT JOIN video_analyses a ON a.video_id = COALESCE(ap.analysis_video_id, v.id)
 		`+whereClause+`
 		ORDER BY v.created_at DESC, v.id DESC
 		LIMIT ? OFFSET ?`,
@@ -263,7 +264,8 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 		       v.upload_id, v.size_bytes, v.failure_reason, v.disk_bytes, a.uploaded_at
 		FROM videos v
 		JOIN teams t ON t.id = v.team_id
-		LEFT JOIN video_analyses a ON a.video_id = v.id
+		LEFT JOIN video_analysis_parts ap ON ap.video_id = v.id
+		LEFT JOIN video_analyses a ON a.video_id = COALESCE(ap.analysis_video_id, v.id)
 		WHERE v.id = ?`, id).Scan(
 		&d.ID, &d.Title, &desc, &d.TeamID, &d.TeamName, &d.SeasonID,
 		&gameID, &d.Status, &durationSec, &d.CreatedBy, &d.CreatedAt, &readyAt,
