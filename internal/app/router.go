@@ -15,45 +15,45 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/httprate"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/absences"
-	"github.com/UlrichFrank/teamwerk-oss/internal/attendance"
-	"github.com/UlrichFrank/teamwerk-oss/internal/audit"
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
-	"github.com/UlrichFrank/teamwerk-oss/internal/beitragslauf"
-	"github.com/UlrichFrank/teamwerk-oss/internal/beitragssaetze"
-	"github.com/UlrichFrank/teamwerk-oss/internal/calendar"
-	"github.com/UlrichFrank/teamwerk-oss/internal/carpooling"
-	"github.com/UlrichFrank/teamwerk-oss/internal/chat"
-	"github.com/UlrichFrank/teamwerk-oss/internal/childprotection"
-	"github.com/UlrichFrank/teamwerk-oss/internal/clubfunctions"
-	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
-	"github.com/UlrichFrank/teamwerk-oss/internal/dashboard"
-	"github.com/UlrichFrank/teamwerk-oss/internal/development"
-	"github.com/UlrichFrank/teamwerk-oss/internal/duties"
-	"github.com/UlrichFrank/teamwerk-oss/internal/dutyfairness"
-	"github.com/UlrichFrank/teamwerk-oss/internal/dutynudge"
-	"github.com/UlrichFrank/teamwerk-oss/internal/files"
-	"github.com/UlrichFrank/teamwerk-oss/internal/games"
-	"github.com/UlrichFrank/teamwerk-oss/internal/gamestats"
-	"github.com/UlrichFrank/teamwerk-oss/internal/health"
-	"github.com/UlrichFrank/teamwerk-oss/internal/hub"
-	"github.com/UlrichFrank/teamwerk-oss/internal/instance"
-	"github.com/UlrichFrank/teamwerk-oss/internal/kader"
-	"github.com/UlrichFrank/teamwerk-oss/internal/matchreports"
-	"github.com/UlrichFrank/teamwerk-oss/internal/media"
-	"github.com/UlrichFrank/teamwerk-oss/internal/members"
-	"github.com/UlrichFrank/teamwerk-oss/internal/notifications"
-	"github.com/UlrichFrank/teamwerk-oss/internal/practicegroups"
-	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
-	"github.com/UlrichFrank/teamwerk-oss/internal/scoreboard"
-	"github.com/UlrichFrank/teamwerk-oss/internal/settings"
-	"github.com/UlrichFrank/teamwerk-oss/internal/stammvereine"
-	"github.com/UlrichFrank/teamwerk-oss/internal/teams"
-	"github.com/UlrichFrank/teamwerk-oss/internal/trainingdiary"
-	"github.com/UlrichFrank/teamwerk-oss/internal/trainings"
-	"github.com/UlrichFrank/teamwerk-oss/internal/upload"
-	"github.com/UlrichFrank/teamwerk-oss/internal/venues"
-	"github.com/UlrichFrank/teamwerk-oss/internal/videos"
+	"github.com/team-stuttgart/teamwerk-oss/internal/absences"
+	"github.com/team-stuttgart/teamwerk-oss/internal/attendance"
+	"github.com/team-stuttgart/teamwerk-oss/internal/audit"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
+	"github.com/team-stuttgart/teamwerk-oss/internal/beitragslauf"
+	"github.com/team-stuttgart/teamwerk-oss/internal/beitragssaetze"
+	"github.com/team-stuttgart/teamwerk-oss/internal/calendar"
+	"github.com/team-stuttgart/teamwerk-oss/internal/carpooling"
+	"github.com/team-stuttgart/teamwerk-oss/internal/chat"
+	"github.com/team-stuttgart/teamwerk-oss/internal/childprotection"
+	"github.com/team-stuttgart/teamwerk-oss/internal/clubfunctions"
+	appconfig "github.com/team-stuttgart/teamwerk-oss/internal/config"
+	"github.com/team-stuttgart/teamwerk-oss/internal/dashboard"
+	"github.com/team-stuttgart/teamwerk-oss/internal/development"
+	"github.com/team-stuttgart/teamwerk-oss/internal/duties"
+	"github.com/team-stuttgart/teamwerk-oss/internal/dutyfairness"
+	"github.com/team-stuttgart/teamwerk-oss/internal/dutynudge"
+	"github.com/team-stuttgart/teamwerk-oss/internal/files"
+	"github.com/team-stuttgart/teamwerk-oss/internal/games"
+	"github.com/team-stuttgart/teamwerk-oss/internal/gamestats"
+	"github.com/team-stuttgart/teamwerk-oss/internal/health"
+	"github.com/team-stuttgart/teamwerk-oss/internal/hub"
+	"github.com/team-stuttgart/teamwerk-oss/internal/instance"
+	"github.com/team-stuttgart/teamwerk-oss/internal/kader"
+	"github.com/team-stuttgart/teamwerk-oss/internal/matchreports"
+	"github.com/team-stuttgart/teamwerk-oss/internal/media"
+	"github.com/team-stuttgart/teamwerk-oss/internal/members"
+	"github.com/team-stuttgart/teamwerk-oss/internal/notifications"
+	"github.com/team-stuttgart/teamwerk-oss/internal/practicegroups"
+	"github.com/team-stuttgart/teamwerk-oss/internal/rights"
+	"github.com/team-stuttgart/teamwerk-oss/internal/scoreboard"
+	"github.com/team-stuttgart/teamwerk-oss/internal/settings"
+	"github.com/team-stuttgart/teamwerk-oss/internal/stammvereine"
+	"github.com/team-stuttgart/teamwerk-oss/internal/teams"
+	"github.com/team-stuttgart/teamwerk-oss/internal/trainingdiary"
+	"github.com/team-stuttgart/teamwerk-oss/internal/trainings"
+	"github.com/team-stuttgart/teamwerk-oss/internal/upload"
+	"github.com/team-stuttgart/teamwerk-oss/internal/venues"
+	"github.com/team-stuttgart/teamwerk-oss/internal/videos"
 )
 
 // Handlers holds all HTTP handler instances needed to build the router.
@@ -217,6 +217,8 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 	// Video-Encoder-Tool: Datei-Auslieferung ohne JWT, geschützt durch den
 	// kurzlebigen ?dt=-Token aus GET /api/videos/encoder-downloads (wie HLS).
 	r.Get("/api/videos/encoder-downloads/file/{name}", h.Videos.EncoderDownloadFile)
+	// SpielWERK-App: dasselbe Muster, eigener Token-Zweck (spielwerk-analyse).
+	r.Get("/api/spielwerk/downloads/file/{name}", h.Videos.SpielwerkDownloadFile)
 	r.Route("/api/videos/{id}/hls", func(r chi.Router) {
 		r.Use(h.Videos.StreamTokenMiddleware)
 		r.Get("/master.m3u8", h.Videos.ServeMaster)
@@ -634,6 +636,14 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 		r.Get("/api/videos/{id}/download", h.Videos.Download)
 		r.Patch("/api/videos/{id}", h.Videos.Update)
 		r.Delete("/api/videos/{id}", h.Videos.Delete)
+		// SpielWERK-Analysen am Video (spielwerk-analyse): Lesen sichtbar wie
+		// das Video (CanViewVideo), Ablegen mit Upload-Recht (Rolle oder
+		// Video-Dienst), Löschen durch Videoverwalter oder Hochladenden. Alle
+		// Prüfungen am Objekt im Handler.
+		r.Get("/api/videos/{id}/analysis", h.Videos.AnalysisMeta)
+		r.Get("/api/videos/{id}/analysis/file", h.Videos.AnalysisFile)
+		r.Put("/api/videos/{id}/analysis", h.Videos.PutAnalysis)
+		r.Delete("/api/videos/{id}/analysis", h.Videos.DeleteAnalysis)
 		// Spielvideos — Upload-Tier: NICHT mehr auf Trainer/sportliche
 		// Leitung/Vorstand/Admin beschränkt (video-download-duty-upload). POST
 		// init prüft CanUploadToTeam ODER eine Video-Upload-Dienst-Zuweisung für
@@ -646,6 +656,7 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 		// entscheidet, ob H.265/1080p oder H.264/720p encodiert wird.
 		r.Get("/api/videos/encoding-profile", h.Videos.EncodingProfile)
 		r.Get("/api/videos/encoder-downloads", h.Videos.EncoderDownloads)
+		r.Get("/api/spielwerk/downloads", h.Videos.SpielwerkDownloads)
 		r.Post("/api/videos", h.Videos.CreateUpload)
 		if h.VideosTus != nil {
 			// tusd v2 routet intern über strings.Trim(URL.Path, "/") und

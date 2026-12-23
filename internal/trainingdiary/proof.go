@@ -10,8 +10,8 @@ import (
 
 	"database/sql"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
 	"github.com/google/uuid"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
 )
 
 // maxProofBytes ist die harte Obergrenze je Nachweis. Das Frontend drückt

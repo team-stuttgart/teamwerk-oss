@@ -8,8 +8,8 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/httpx"
-	"github.com/UlrichFrank/teamwerk-oss/internal/hub"
+	"github.com/team-stuttgart/teamwerk-oss/internal/httpx"
+	"github.com/team-stuttgart/teamwerk-oss/internal/hub"
 )
 
 type Handler struct {

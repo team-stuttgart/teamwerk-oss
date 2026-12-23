@@ -6,9 +6,9 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
-	"github.com/UlrichFrank/teamwerk-oss/internal/db"
-	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
+	"github.com/team-stuttgart/teamwerk-oss/internal/db"
+	"github.com/team-stuttgart/teamwerk-oss/internal/rights"
 )
 
 // AllowedTarget ist ein Ziel, das der Absender verwenden darf, angereichert um

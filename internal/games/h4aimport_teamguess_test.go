@@ -5,8 +5,8 @@ import (
 	"database/sql"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/h4aimport"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/h4aimport"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // insertTeam legt eine Mannschaft mit konkreter Altersklasse/Geschlecht an

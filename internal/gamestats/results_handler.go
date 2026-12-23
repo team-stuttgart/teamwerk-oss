@@ -5,10 +5,10 @@ import (
 	"net/http"
 	"sort"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
-	"github.com/UlrichFrank/teamwerk-oss/internal/httpx"
-	"github.com/UlrichFrank/teamwerk-oss/internal/notify"
-	"github.com/UlrichFrank/teamwerk-oss/internal/push"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
+	"github.com/team-stuttgart/teamwerk-oss/internal/httpx"
+	"github.com/team-stuttgart/teamwerk-oss/internal/notify"
+	"github.com/team-stuttgart/teamwerk-oss/internal/push"
 )
 
 // EventResultsAcked geht an die übrigen Geräte desselben Nutzers, wenn er

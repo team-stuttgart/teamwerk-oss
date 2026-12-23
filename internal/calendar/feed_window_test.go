@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil/prodserver"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil/prodserver"
 )
 
 // TestFeed_ZeitfensterEinJahr: der Feed reicht ein Jahr zurück (feedPastDays),

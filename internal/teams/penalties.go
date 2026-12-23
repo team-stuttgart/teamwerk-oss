@@ -4,13 +4,13 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
+	appdb "github.com/team-stuttgart/teamwerk-oss/internal/db"
 	"net/http"
 	"strconv"
 	"strings"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
 	"github.com/go-chi/chi/v5"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
 )
 
 // Mannschafts-Strafen (Penalties). Alles kader-scoped auf die aktive Saison des

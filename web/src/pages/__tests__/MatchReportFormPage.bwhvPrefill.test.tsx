@@ -32,7 +32,7 @@ const adminCtx: AuthCtx = {
   loading: false, impersonating: null, mapsProvider: 'auto', setMapsProvider: () => {},
   capabilities: [], hasCapability: () => true, navRoutes: [],
   passwordChangeRecommended: false, dismissPasswordChangeHint: () => {},
-  keepAlive: () => {}, login: async () => {}, logout: async () => {},
+  login: async () => {}, logout: async () => {},
   startImpersonation: async () => {}, stopImpersonation: async () => {},
 }
 

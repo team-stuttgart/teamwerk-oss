@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/db"
+	"github.com/team-stuttgart/teamwerk-oss/internal/db"
 )
 
 // TestOpen_SynchronousNormal: Im WAL-Modus genügt NORMAL; FULL kostet je

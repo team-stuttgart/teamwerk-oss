@@ -3,14 +3,15 @@ package dutyfairness
 import (
 	"database/sql"
 	"encoding/json"
-	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
+	"github.com/team-stuttgart/teamwerk-oss/internal/rights"
 	"log/slog"
 	"net/http"
 	"slices"
 	"strconv"
 	"strings"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
+	appdb "github.com/team-stuttgart/teamwerk-oss/internal/db"
 )
 
 type Handler struct{ db *sql.DB }
@@ -20,6 +21,8 @@ func NewHandler(db *sql.DB) *Handler { return &Handler{db: db} }
 type teamOption struct {
 	ID    int    `json:"id"`
 	Label string `json:"label"`
+	// Rank: Stufe der Mannschaft für den Nutzer (appdb.TeamRank*), Trennlinie im Filter.
+	Rank int `json:"rank"`
 }
 
 type ranglisteRow struct {
@@ -107,9 +110,20 @@ func (h *Handler) Rangliste(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// Eigene Mannschaften zuerst (mannschaften-eigene-zuerst), sonst die
+	// kanonische Reihenfolge des Snapshots. Kopie, damit snap.TeamOrder
+	// unangetastet bleibt.
+	scope = slices.Clone(scope)
+	ranks, rerr := appdb.UserTeamRanks(ctx, h.db, claims.UserID)
+	if rerr == nil {
+		appdb.SortByTeamRank(scope, ranks, func(id int) int { return id })
+	} else {
+		slog.Warn("dutyfairness rangliste: Rangfolge", "error", rerr)
+	}
+
 	for _, tid := range scope {
 		t := snap.Teams[tid]
-		resp.Teams = append(resp.Teams, teamOption{ID: t.TeamID, Label: t.Label})
+		resp.Teams = append(resp.Teams, teamOption{ID: t.TeamID, Label: t.Label, Rank: appdb.TeamRankOf(ranks, t.TeamID)})
 		if len(requested) > 0 && !slices.Contains(requested, tid) {
 			continue
 		}

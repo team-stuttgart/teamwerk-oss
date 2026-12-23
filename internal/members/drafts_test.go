@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/hub"
-	"github.com/UlrichFrank/teamwerk-oss/internal/members"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/hub"
+	"github.com/team-stuttgart/teamwerk-oss/internal/members"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // Modell B: Ein bankdaten-Draft trägt den clientseitigen Envelope; Annehmen übernimmt ihn

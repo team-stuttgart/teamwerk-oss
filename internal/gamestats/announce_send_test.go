@@ -8,10 +8,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/bwhv"
-	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
-	"github.com/UlrichFrank/teamwerk-oss/internal/notify"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/bwhv"
+	appconfig "github.com/team-stuttgart/teamwerk-oss/internal/config"
+	"github.com/team-stuttgart/teamwerk-oss/internal/notify"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 type sentMsg struct {

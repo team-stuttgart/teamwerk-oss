@@ -8,8 +8,8 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
 	"github.com/go-chi/chi/v5"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
 )
 
 // Strafen-Einheiten (Euro | Striche) pro Kader. amount_cent ist überall echte

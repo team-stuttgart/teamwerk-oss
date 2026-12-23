@@ -2,16 +2,16 @@ package duties_test
 
 import (
 	"database/sql"
-	"github.com/UlrichFrank/teamwerk-oss/internal/background"
+	"github.com/team-stuttgart/teamwerk-oss/internal/background"
 	"net/http"
 	"strings"
 	"testing"
 
-	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
-	"github.com/UlrichFrank/teamwerk-oss/internal/duties"
-	"github.com/UlrichFrank/teamwerk-oss/internal/hub"
-	"github.com/UlrichFrank/teamwerk-oss/internal/notify"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	appconfig "github.com/team-stuttgart/teamwerk-oss/internal/config"
+	"github.com/team-stuttgart/teamwerk-oss/internal/duties"
+	"github.com/team-stuttgart/teamwerk-oss/internal/hub"
+	"github.com/team-stuttgart/teamwerk-oss/internal/notify"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // ── DeleteSlot: Absage-Benachrichtigung mit Inhalt (openspec absage-benachrichtigung, Abschnitt 6) ──

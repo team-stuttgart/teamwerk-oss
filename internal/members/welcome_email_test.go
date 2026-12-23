@@ -13,12 +13,12 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
-	"github.com/UlrichFrank/teamwerk-oss/internal/mailer"
-	"github.com/UlrichFrank/teamwerk-oss/internal/members"
-	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
-	"github.com/UlrichFrank/teamwerk-oss/internal/settings"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
+	"github.com/team-stuttgart/teamwerk-oss/internal/mailer"
+	"github.com/team-stuttgart/teamwerk-oss/internal/members"
+	"github.com/team-stuttgart/teamwerk-oss/internal/rights"
+	"github.com/team-stuttgart/teamwerk-oss/internal/settings"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 type welcomeSetup struct {

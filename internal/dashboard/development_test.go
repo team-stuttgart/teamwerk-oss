@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/dashboard"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/dashboard"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // TestDashboard_OffeneRunde: der Trainer des Kaders sieht die offene Runde mit

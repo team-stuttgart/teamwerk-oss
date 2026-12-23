@@ -5,7 +5,7 @@
 #    deploy/rendered/nginx-teamwerk.conf, siehe deploy/render-config.sh)
 #
 # Idempotent — kann mehrfach laufen, überschreibt nichts Bestehendes.
-# Vor dem Lauf: docs/SELF_HOSTING.md lesen (manuelle Vorbedingungen).
+# Vor dem Lauf: docs/operations/self-hosting.md lesen (manuelle Vorbedingungen).
 
 set -euo pipefail
 
@@ -25,7 +25,7 @@ apt-get install -y nginx openssl curl ca-certificates gnupg logrotate ffmpeg cro
 # ---------------------------------------------------------------------------
 # 2. Verzeichnisse
 # ---------------------------------------------------------------------------
-mkdir -p /var/lib/teamwerk/{uploads,files,media,match-report-images,beitragslauf-protokolle,training-diary,video-encoder}
+mkdir -p /var/lib/teamwerk/{uploads,files,media,match-report-images,beitragslauf-protokolle,training-diary,video-encoder,spielwerk}
 chown -R www-data:www-data /var/lib/teamwerk
 # Nicht weltlesbar: DB, Uploads, Dokumente. Die Gruppe www-data behält Lesezugriff
 # (ein Pull-Backup-User liest über diese Gruppe).
@@ -36,6 +36,9 @@ chmod -R o-rwx /var/lib/teamwerk
 # erweitern — eigener Datenträger unter /storage). Disk-Guard prüft free(/storage).
 mkdir -p /storage/videos/{uploads,raw,processed}
 chown -R www-data:www-data /storage/videos
+# SpielWERK-Analysen (spielwerk-analyse): mit den Videos auf demselben Datenträger.
+mkdir -p /storage/video-analyses
+chown www-data:www-data /storage/video-analyses
 
 # ---------------------------------------------------------------------------
 # 3. Env-Datei mit Platzhaltern (nur anlegen, wenn nicht vorhanden)
@@ -70,7 +73,7 @@ BEITRAGSLAUF_DIR=/var/lib/teamwerk/beitragslauf-protokolle
 # für www-data nicht anlegbar — der Prozess käme nicht hoch.
 TRAINING_DIARY_DIR=/var/lib/teamwerk/training-diary
 BWHV_REPORT_DIR=/var/lib/teamwerk/bwhv-reports
-# Binaries des Video-Encoder-Tools (make publish-encoder / Release-Job). Kein Backup nötig.
+# Dateien des TeamWERK-VideoEncoders (make publish-encoder). Kein Backup nötig.
 VIDEO_ENCODER_DIR=/var/lib/teamwerk/video-encoder
 # Aktivitätsprotokoll, eigene Datei — nicht im Backup (Speicherdauer 90 Tage).
 AUDIT_DB_PATH=/var/lib/teamwerk/audit.db

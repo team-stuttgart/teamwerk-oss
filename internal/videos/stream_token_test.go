@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
+	appconfig "github.com/team-stuttgart/teamwerk-oss/internal/config"
 )
 
 func tokenHandler(secret string) *Handler {

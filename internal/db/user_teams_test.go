@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	appdb "github.com/team-stuttgart/teamwerk-oss/internal/db"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 func userTeams(t *testing.T, db *sql.DB, kind appdb.UserTeamKind, userID int) []int {

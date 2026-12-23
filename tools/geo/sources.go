@@ -72,7 +72,7 @@ func getJSON(u string, v any) error {
 	if err != nil {
 		return err
 	}
-	req.Header.Set("User-Agent", "TeamWERK-geo/1.0 (+https://github.com/UlrichFrank/teamwerk-oss)")
+	req.Header.Set("User-Agent", "TeamWERK-geo/1.0 (+https://github.com/team-stuttgart/teamwerk-oss)")
 	req.Header.Set("Accept-Language", "de")
 	resp, err := httpClient.Do(req)
 	if err != nil {

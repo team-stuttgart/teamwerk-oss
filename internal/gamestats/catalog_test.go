@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/bwhv"
+	"github.com/team-stuttgart/teamwerk-oss/internal/bwhv"
 )
 
 // katalogServer zählt die Abrufe je Kommando — daran hängt die Aussage, dass

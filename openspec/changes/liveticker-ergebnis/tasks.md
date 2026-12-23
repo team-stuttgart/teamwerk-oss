@@ -34,5 +34,5 @@
 ## 7. Diagnose
 
 - [x] 7.1 `ticker_diag.go`: slog-Zeile `event="ticker_diag"` je Begegnung und Tick (`TickerStep`), `source="ps"` bei Token-Erhalt/-Wechsel/-Ausbleiben (`logTokenChange`), Roh-Aufzeichnung unter `BWHV_REPORT_DIR/ticker-diag/` nur bei Änderung. Test `TestTickerStep_Diagnose`: erste Zeile `kein_ende`, unveränderter Tick schreibt nichts, Ende → zweite Zeile `ende_gemeldet` mit Ticker- und gespeichertem Stand.
-- [ ] 7.2 Vector-Datei-Quelle für `/var/log/teamwerk-scheduler.log` (nur `ticker_diag`) in `teamwerk-ops/vector.toml`: vorbereitet, noch nicht ausgerollt. Verifikation: nach dem Rollout erscheint eine Zeile `event:ticker_diag` in Better Stack.
+- [ ] 7.2 Vector-Datei-Quelle für `/var/log/teamwerk-scheduler.log` (nur `ticker_diag`) im Betriebs-Repository der Instanz: vorbereitet, noch nicht ausgerollt. Verifikation: nach dem Rollout erscheint eine Zeile `event:ticker_diag` im Log-Dienst.
 

@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"strings"
 
-	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
+	appdb "github.com/team-stuttgart/teamwerk-oss/internal/db"
 )
 
 // rsvpCounts sind die drei Kopfzähler eines Spiels (Zusage, Absage, Vielleicht).

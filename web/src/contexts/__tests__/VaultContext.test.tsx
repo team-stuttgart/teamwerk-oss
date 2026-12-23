@@ -169,6 +169,40 @@ describe('VaultContext: Schlüssel-Caching ohne exportierbares Material', () => 
     await waitFor(() => expect(vaultKeyStore.get()).resolves.toBeNull())
   }, 60_000)
 
+  // Im Ruhezustand stehen Timer still, die Uhr läuft weiter: nur Date.now springt.
+  test.each([
+    ['Mausbewegung', () => window.dispatchEvent(new Event('mousemove'))],
+    ['Rückkehr in den Tab', () => document.dispatchEvent(new Event('visibilitychange'))],
+  ])('nach 31 min Ruhezustand sperrt die erste %s, statt die Frist zu verlängern', async (_name, wake) => {
+    mount()
+    await unlockVault()
+    const now = Date.now()
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now + 31 * 60_000)
+    try {
+      await act(async () => { wake() })
+      expect(screen.getByTestId('state').textContent).toBe('locked')
+      expect(sessionStorage.getItem(DEADLINE_KEY)).toBeNull()
+    } finally {
+      clock.mockRestore()
+    }
+    await waitFor(() => expect(vaultKeyStore.get()).resolves.toBeNull())
+  }, 60_000)
+
+  test('Interaktion innerhalb der Frist hält den Tresor offen', async () => {
+    mount()
+    await unlockVault()
+    const now = Date.now()
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now + 29 * 60_000)
+    try {
+      await act(async () => { window.dispatchEvent(new Event('mousemove')) })
+      clock.mockReturnValue(now + 58 * 60_000)
+      await act(async () => { document.dispatchEvent(new Event('visibilitychange')) })
+      expect(screen.getByTestId('state').textContent).toBe('unlocked')
+    } finally {
+      clock.mockRestore()
+    }
+  }, 60_000)
+
   test('falsche Passphrase entsperrt nicht und schreibt nichts', async () => {
     function WrongProbe() {
       const { isUnlocked, unlock } = useVault()

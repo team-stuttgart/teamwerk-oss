@@ -3,12 +3,12 @@ package settings
 import (
 	"encoding/json"
 	"errors"
-	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
+	"github.com/team-stuttgart/teamwerk-oss/internal/rights"
 	"log/slog"
 	"net/http"
 	"strconv"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
 )
 
 // canSeeAusrichterInactive: wie stammvereine.canSeeInactive — nur Vorstand/

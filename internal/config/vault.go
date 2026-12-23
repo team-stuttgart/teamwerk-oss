@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/httpcache"
+	"github.com/team-stuttgart/teamwerk-oss/internal/httpcache"
 )
 
 // Tresor-Verwaltung (Zero-Knowledge-Vault, Modell B — asymmetrisches Gruppen-Keypair).

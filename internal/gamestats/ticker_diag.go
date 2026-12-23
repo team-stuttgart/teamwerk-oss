@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/bwhv"
+	"github.com/team-stuttgart/teamwerk-oss/internal/bwhv"
 )
 
 // Diagnose des Live-Tickers. Der Ticker ist eine undokumentierte Schnittstelle;

@@ -33,7 +33,7 @@ describe('ScoreboardPage', () => {
       expect(screen.getAllByRole('button', { name: new RegExp(label) })).toHaveLength(2)
     }
     expect(screen.getAllByRole('button', { name: '7m getroffen' })).toHaveLength(2)
-    expect(screen.getAllByRole('button', { name: '7m nicht getroffen' })).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: '7m verworfen' })).toHaveLength(2)
   })
 
   test('Tor und 7m schicken Seite, Art und Uhrzeit', async () => {
@@ -41,7 +41,7 @@ describe('ScoreboardPage', () => {
     renderPage()
     await screen.findByLabelText('Spielzeit')
     const away = document.querySelector('[data-side="away"]') as HTMLElement
-    fireEvent.click(away.querySelector('button[aria-label="7m nicht getroffen"]')!)
+    fireEvent.click(away.querySelector('button[aria-label="7m verworfen"]')!)
     await waitFor(() => expect(mockPost).toHaveBeenCalledWith(
       '/games/7/scoreboard/events', { side: 'away', kind: 'seven_m_miss', clock_sec: 754 }))
 

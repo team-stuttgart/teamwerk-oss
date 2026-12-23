@@ -14,9 +14,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
-	"github.com/UlrichFrank/teamwerk-oss/internal/httpx"
 	"github.com/go-chi/chi/v5"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
+	"github.com/team-stuttgart/teamwerk-oss/internal/httpx"
 )
 
 // Download des Video-Encoder-Tools vom eigenen Server (Change
@@ -36,14 +36,21 @@ import (
 // dieselbe URL) muss bei 70 MB über eine langsame Leitung noch gültig sein.
 const encoderDownloadTTL = 2 * time.Hour
 
-// encoderFileRe ist die Whitelist für {name}: nur die Asset-Namen des
-// Release-Jobs `video-encoder`, kein Pfadanteil.
-var encoderFileRe = regexp.MustCompile(`^teamwerk-video-encoder-[a-z0-9-]+\.(exe|dmg|zip)$`)
+// encoderFileRe ist die Whitelist für {name}: nur die Release-Dateien des
+// TeamWERK-VideoEncoders, kein Pfadanteil: teamwerk-videoencoder-<v>-… ab 1.91
+// (eigenes Repository), teamwerk-video-encoder-… davor.
+var encoderFileRe = regexp.MustCompile(`^(?:teamwerk-video-encoder-[a-z0-9-]+|teamwerk-videoencoder-[0-9][a-z0-9.-]*)\.(exe|dmg|zip)$`)
 
 const downloadTokenPurpose = "dl"
 
 func signDownloadToken(secret, name string, uid int, exp int64) string {
-	payload := downloadTokenPurpose + "|" + name + "|" + strconv.Itoa(uid) + "|" + strconv.FormatInt(exp, 10)
+	return signPurposeToken(downloadTokenPurpose, secret, name, uid, exp)
+}
+
+// signPurposeToken signiert einen Datei-Download-Token mit Zweck-Präfix
+// (dl = Encoder, sw = SpielWERK); ein Token eines Zwecks gilt für keinen anderen.
+func signPurposeToken(purpose, secret, name string, uid int, exp int64) string {
+	payload := purpose + "|" + name + "|" + strconv.Itoa(uid) + "|" + strconv.FormatInt(exp, 10)
 	enc := b64.EncodeToString([]byte(payload))
 	return enc + "." + b64.EncodeToString(streamHMAC(secret, enc))
 }
@@ -51,6 +58,11 @@ func signDownloadToken(secret, name string, uid int, exp int64) string {
 // verifyDownloadToken prüft Signatur, Zweck, Bindung an wantName und Ablauf.
 // Reine Funktion (Uhr als Parameter).
 func verifyDownloadToken(secret, token, wantName string, nowUnix int64) (int, error) {
+	return verifyPurposeToken(downloadTokenPurpose, secret, token, wantName, nowUnix)
+}
+
+// verifyPurposeToken prüft Signatur, Zweck, Bindung an wantName und Ablauf.
+func verifyPurposeToken(purpose, secret, token, wantName string, nowUnix int64) (int, error) {
 	if secret == "" {
 		return 0, ErrInvalidStreamToken
 	}
@@ -67,7 +79,7 @@ func verifyDownloadToken(secret, token, wantName string, nowUnix int64) (int, er
 		return 0, ErrInvalidStreamToken
 	}
 	parts := strings.Split(string(raw), "|")
-	if len(parts) != 4 || parts[0] != downloadTokenPurpose || parts[1] != wantName {
+	if len(parts) != 4 || parts[0] != purpose || parts[1] != wantName {
 		return 0, ErrInvalidStreamToken
 	}
 	uid, err1 := strconv.Atoi(parts[2])

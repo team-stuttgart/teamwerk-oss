@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/hub"
 	"github.com/go-chi/chi/v5"
+	"github.com/team-stuttgart/teamwerk-oss/internal/hub"
 )
 
 var validKategorien = map[string]bool{

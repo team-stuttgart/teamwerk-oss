@@ -20,6 +20,7 @@
 #   sudo bash harden-host.sh                 # alles
 #   sudo SKIP_SSH=1 bash harden-host.sh      # sshd unangetastet lassen
 #   sudo SSH_PORT=2222 bash harden-host.sh   # abweichender SSH-Port
+#   sudo AUTO_REBOOT_TIME=04:30 bash harden-host.sh  # Neustart nach Kernel-Updates
 # Vom Entwicklungsrechner: make harden-host (ENV=prod|beta ist egal, ein Host).
 #
 # Selbstaussperrung: Bevor Passwort-Login abgeschaltet wird, prüft das Skript,
@@ -38,6 +39,9 @@ set -euo pipefail
 
 SSH_PORT="${SSH_PORT:-22}"
 SKIP_SSH="${SKIP_SSH:-0}"
+# Uhrzeit (HH:MM, Zeitzone des Hosts) für den automatischen Neustart nach
+# Updates, die ihn verlangen (Kernel, libc, dbus). Leer = kein Neustart.
+AUTO_REBOOT_TIME="${AUTO_REBOOT_TIME:-}"
 ADMIN_USER="${SUDO_USER:-root}"
 
 log() { printf '==> %s\n' "$*"; }
@@ -73,12 +77,27 @@ APT::Periodic::Update-Package-Lists "1";
 APT::Periodic::Unattended-Upgrade "1";
 APT::Periodic::AutocleanInterval "7";
 EOF
-# Neustarts nicht automatisch: ein Reboot ohne Aufsicht kann den Dienst auf dem
-# kleinen VPS länger unterbrechen. Reboot-Bedarf zeigt /var/run/reboot-required.
-cat > /etc/apt/apt.conf.d/52teamwerk-unattended <<'EOF'
-Unattended-Upgrade::Automatic-Reboot "false";
+# Neustart nur mit AUTO_REBOOT_TIME: ohne ihn greifen Kernel-Updates erst beim
+# nächsten manuellen Reboot (Bedarf zeigt /var/run/reboot-required). Mit ihm
+# startet der Host zur angegebenen Uhrzeit neu, aber nur, wenn ein Update es
+# verlangt; der Dienst ist dann 1-2 Minuten weg.
+if [ -n "$AUTO_REBOOT_TIME" ]; then
+    [[ "$AUTO_REBOOT_TIME" =~ ^([01][0-9]|2[0-3]):[0-5][0-9]$ ]] \
+        || { echo "AUTO_REBOOT_TIME muss HH:MM sein, nicht '$AUTO_REBOOT_TIME'." >&2; exit 1; }
+    auto_reboot=true
+else
+    auto_reboot=false
+    AUTO_REBOOT_TIME=now
+fi
+cat > /etc/apt/apt.conf.d/52teamwerk-unattended <<EOF
+// Verwaltet von harden-host.sh (TeamWERK).
+Unattended-Upgrade::Automatic-Reboot "${auto_reboot}";
+Unattended-Upgrade::Automatic-Reboot-WithUsers "true";
+Unattended-Upgrade::Automatic-Reboot-Time "${AUTO_REBOOT_TIME}";
 Unattended-Upgrade::Remove-Unused-Dependencies "true";
 EOF
+[ "$auto_reboot" = true ] && log "Automatischer Neustart bei Bedarf um ${AUTO_REBOOT_TIME}" \
+    || warn "Kein automatischer Neustart (AUTO_REBOOT_TIME leer)"
 
 # ---------------------------------------------------------------------------
 log "2. Firewall (ufw): eingehend nur SSH, HTTP, HTTPS"

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/db"
+	"github.com/team-stuttgart/teamwerk-oss/internal/db"
 )
 
 // TestOpen_SecureDelete_KeineResteInDerDatei: Ein gelöschter Wert darf nach dem

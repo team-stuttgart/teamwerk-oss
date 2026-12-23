@@ -34,11 +34,6 @@ on:
         description: 'Tag hart setzen (z. B. v1.2.3). Leer = aus Commits ableiten.'
         required: false
         default: ''
-      encoder_build:
-        description: 'Video-Encoder neu bauen, auch wenn tools/video-encoder unverändert ist'
-        required: false
-        type: boolean
-        default: false
 
 concurrency:
   group: release
@@ -49,7 +44,7 @@ permissions:
   actions: read
 
 env:
-  GO_VERSION: '1.26.11'
+  GO_VERSION: '1.26.12'
   NODE_VERSION: '22'
   PNPM_VERSION: '11.17.0'
 
@@ -168,196 +163,6 @@ jobs:
           VERSION: ${{ steps.next.outputs.version }}
           BODY: ${{ steps.changelog.outputs.body }}
         run: gh release create "$VERSION" --title "$VERSION" --notes "$BODY"
-
-  # Offline-Encoding-Tool (tools/video-encoder) an JEDES Release hängen, nicht
-  # nur an solche mit Tool-Änderungen: die Download-Links auf /videos zeigen auf
-  # releases/latest/download/… (web/src/lib/videoEncoderDownloads.ts) und
-  # liefen sonst nach dem nächsten Server-Release ins Leere. Asset-Namen dort,
-  # in ENCODER_ASSETS unten und in den Build-Schritten gleich halten.
-  #
-  # Gebaut wird aber nur, wenn sich tools/video-encoder seit dem jüngsten Release
-  # mit vollständigen Encoder-Assets geändert hat (oder encoder_build gesetzt
-  # ist). Sonst übernimmt encoder-carryover dessen Assets: der macOS-Runner stand
-  # zuletzt 24 min in der Warteschlange und scheiterte dann an hdiutil
-  # (Run 47196282109), für ein unverändertes Tool. Achtung: geänderte
-  # Repo-Variablen ENCODER_APP_ID/ENCODER_DEFAULT_SERVER allein lösen keinen
-  # Neubau aus — dafür release manuell mit encoder_build starten.
-  encoder-plan:
-    needs: tag
-    if: needs.tag.outputs.created == 'true'
-    runs-on: ubuntu-latest
-    outputs:
-      build: ${{ steps.p.outputs.build }}
-      source: ${{ steps.p.outputs.source }}
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: ${{ needs.tag.outputs.version }}
-          fetch-depth: 0
-          fetch-tags: true
-
-      - id: p
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.tag.outputs.version }}
-          FORCE_BUILD: ${{ inputs.encoder_build == true }}
-          ENCODER_ASSETS: >-
-            teamwerk-video-encoder-windows-amd64.exe
-            teamwerk-video-encoder-ffmpeg-licenses-windows.zip
-            teamwerk-video-encoder-macos.dmg
-            teamwerk-video-encoder-ffmpeg-licenses-macos.zip
-        run: |
-          set -euo pipefail
-          build() { echo "build=true" >> "$GITHUB_OUTPUT"; echo "Encoder wird gebaut: $1"; exit 0; }
-          [ "$FORCE_BUILD" = "true" ] && build "encoder_build gesetzt"
-          # Jüngstes Release (ohne das gerade angelegte) mit ALLEN Encoder-Assets.
-          # Ein Release, dessen macOS-Build scheiterte, fällt so heraus.
-          src=""
-          for t in $(gh release list --limit 30 --exclude-drafts --json tagName --jq '.[].tagName'); do
-            [ "$t" = "$VERSION" ] && continue
-            have=$(gh release view "$t" --json assets --jq '.assets[].name')
-            ok=1
-            for a in $ENCODER_ASSETS; do echo "$have" | grep -qxF "$a" || { ok=0; break; }; done
-            [ "$ok" = 1 ] && { src="$t"; break; }
-          done
-          [ -n "$src" ] || build "kein Vorgänger-Release mit vollständigen Encoder-Assets"
-          git rev-parse -q --verify "refs/tags/$src" >/dev/null || build "Tag $src lokal unbekannt"
-          git diff --quiet "$src" "$VERSION" -- tools/video-encoder \
-            || build "tools/video-encoder seit $src geändert"
-          echo "build=false" >> "$GITHUB_OUTPUT"
-          echo "source=$src" >> "$GITHUB_OUTPUT"
-          echo "tools/video-encoder seit $src unverändert: Assets werden übernommen."
-
-  encoder-carryover:
-    needs: [tag, encoder-plan]
-    if: needs.encoder-plan.outputs.build == 'false'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Encoder-Assets vom Vorgänger übernehmen
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          VERSION: ${{ needs.tag.outputs.version }}
-          SOURCE: ${{ needs.encoder-plan.outputs.source }}
-        run: |
-          set -euo pipefail
-          gh release download "$SOURCE" -p 'teamwerk-video-encoder-*' -D enc
-          ls -l enc
-          gh release upload "$VERSION" enc/* --clobber
-
-  video-encoder:
-    needs: [tag, encoder-plan]
-    if: needs.encoder-plan.outputs.build == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            platform: windows
-          - os: macos-latest
-            platform: macos
-    runs-on: ${{ matrix.os }}
-    defaults:
-      run:
-        shell: bash
-        working-directory: tools/video-encoder
-    env:
-      VERSION: ${{ needs.tag.outputs.version }}
-      FYNE_CLI: fyne.io/tools/cmd/fyne@v1.7.2
-      APP_NAME: TeamWERK Video-Encoder
-      # Instanz-Werte des Vereins (Repo-Variablen, optional): App-ID und
-      # vorbelegte Server-Adresse. Ohne sie bleibt das Tool neutral.
-      ENCODER_APP_ID: ${{ vars.ENCODER_APP_ID || 'org.teamwerk.videoencoder' }}
-      ENCODER_DEFAULT_SERVER: ${{ vars.ENCODER_DEFAULT_SERVER }}
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: ${{ needs.tag.outputs.version }}
-
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: tools/video-encoder/go.mod
-          cache-dependency-path: tools/video-encoder/go.sum
-
-      - name: Tests (ohne GUI)
-        run: go test ./internal/...
-
-      # Als generierte Datei statt -ldflags: `fyne package` baut unter Windows
-      # selbst und reicht keine eigenen -ldflags durch.
-      - name: Instanz-Werte einsetzen
-        run: |
-          set -euo pipefail
-          # Nur Zeichen, die in einem Go-String ohne Escaping stehen dürfen.
-          # (Leer ist erlaubt: dann bleibt das Tool neutral.)
-          for v in "$ENCODER_APP_ID" "$ENCODER_DEFAULT_SERVER"; do
-            if [[ ! "$v" =~ ^[A-Za-z0-9.:/_-]*$ ]]; then
-              echo "::error::Ungültiger Instanz-Wert: $v"; exit 1
-            fi
-          done
-          printf 'package main\n\nfunc init() {\n\tappID = "%s"\n\tdefaultServer = "%s"\n}\n' \
-            "$ENCODER_APP_ID" "$ENCODER_DEFAULT_SERVER" > zz_instance.go
-          cat zz_instance.go
-
-      - name: C-Compiler für CGo sicherstellen
-        if: matrix.platform == 'windows'
-        run: |
-          if command -v gcc >/dev/null 2>&1; then gcc --version | head -n1; exit 0; fi
-          choco install mingw --no-progress -y
-          echo 'C:\ProgramData\mingw64\mingw64\bin' >> "$GITHUB_PATH"
-
-      - name: Windows bauen
-        if: matrix.platform == 'windows'
-        run: |
-          set -euo pipefail
-          scripts/fetch-ffmpeg.sh win32-x64
-          # --release: GUI-Subsystem (kein Konsolenfenster), Icon + Version aus FyneApp.toml/Flags.
-          go run "$FYNE_CLI" package --os windows --release --name "$APP_NAME" --app-id "$ENCODER_APP_ID" \
-            --app-version "${VERSION#v}" --app-build "${{ github.run_number }}"
-          mkdir -p dist/licenses
-          mv "$APP_NAME.exe" dist/teamwerk-video-encoder-windows-amd64.exe
-          cp internal/ffmpegbin/bin/ffmpeg.LICENSE internal/ffmpegbin/bin/ffmpeg.README internal/ffmpegbin/bin/ffmpeg.SOURCE dist/licenses/
-          (cd dist/licenses && 7z a -tzip ../teamwerk-video-encoder-ffmpeg-licenses-windows.zip . >/dev/null)
-          rm -rf dist/licenses
-
-      - name: macOS bauen (Universal)
-        if: matrix.platform == 'macos'
-        env:
-          MACOSX_DEPLOYMENT_TARGET: '12.0'
-        run: |
-          set -euo pipefail
-          mkdir -p build dist/licenses
-          for arch in arm64 amd64; do
-            case "$arch" in arm64) ff=darwin-arm64 ;; amd64) ff=darwin-x64 ;; esac
-            scripts/fetch-ffmpeg.sh "$ff"
-            CGO_ENABLED=1 GOOS=darwin GOARCH="$arch" go build -trimpath \
-              -ldflags "-s -w -X main.version=${VERSION#v}" -o "build/encoder-$arch" .
-            mkdir -p "dist/licenses/$ff"
-            cp internal/ffmpegbin/bin/ffmpeg.LICENSE internal/ffmpegbin/bin/ffmpeg.README internal/ffmpegbin/bin/ffmpeg.SOURCE "dist/licenses/$ff/"
-          done
-          lipo -create -output build/encoder build/encoder-arm64 build/encoder-amd64
-          go run "$FYNE_CLI" package --os darwin --exe build/encoder --name "$APP_NAME" --app-id "$ENCODER_APP_ID" \
-            --app-version "${VERSION#v}" --app-build "${{ github.run_number }}"
-          # DMG mit App + Lizenztexten; Lizenzen zusätzlich als eigenes Asset.
-          mkdir -p build/dmg
-          mv "$APP_NAME.app" build/dmg/
-          cp -R dist/licenses "build/dmg/ffmpeg-Lizenzen"
-          # hdiutil scheitert auf Runnern sporadisch mit „No space left on device“, weil es
-          # die Image-Größe aus -srcfolder zu knapp schätzt (Run 47196282109). Großzügige
-          # Größe vorgeben und bis zu dreimal versuchen.
-          mb=$(( $(du -sm build/dmg | cut -f1) * 2 + 50 ))
-          for i in 1 2 3; do
-            hdiutil create -volname "$APP_NAME" -srcfolder build/dmg -megabytes "$mb" -ov -format UDZO \
-              dist/teamwerk-video-encoder-macos.dmg && break
-            [ "$i" = 3 ] && exit 1
-            echo "hdiutil fehlgeschlagen (Versuch $i), neuer Versuch …"; sleep 10
-          done
-          (cd dist/licenses && zip -qr ../teamwerk-video-encoder-ffmpeg-licenses-macos.zip .)
-          rm -rf dist/licenses
-
-      - name: Assets ans Release hängen
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$VERSION" dist/* --clobber
 
   # Die Server-Binary EINMAL bauen und ans Release hängen. Ein Deploy-Workflow
   # des Betreibers lädt sie

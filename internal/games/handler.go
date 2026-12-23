@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
+	"github.com/team-stuttgart/teamwerk-oss/internal/rights"
 	"log/slog"
 	"net/http"
 	"os"
@@ -14,14 +14,14 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
-	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
-	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
-	"github.com/UlrichFrank/teamwerk-oss/internal/httpcache"
-	"github.com/UlrichFrank/teamwerk-oss/internal/httpx"
-	"github.com/UlrichFrank/teamwerk-oss/internal/hub"
-	"github.com/UlrichFrank/teamwerk-oss/internal/notify"
-	"github.com/UlrichFrank/teamwerk-oss/internal/policy"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
+	appconfig "github.com/team-stuttgart/teamwerk-oss/internal/config"
+	appdb "github.com/team-stuttgart/teamwerk-oss/internal/db"
+	"github.com/team-stuttgart/teamwerk-oss/internal/httpcache"
+	"github.com/team-stuttgart/teamwerk-oss/internal/httpx"
+	"github.com/team-stuttgart/teamwerk-oss/internal/hub"
+	"github.com/team-stuttgart/teamwerk-oss/internal/notify"
+	"github.com/team-stuttgart/teamwerk-oss/internal/policy"
 )
 
 type Handler struct {
@@ -1754,6 +1754,9 @@ func (h *Handler) ListTeamsForUser(w http.ResponseWriter, r *http.Request) {
 		// anderen Team-Ausgaben ("mC1" / "C-Jugend männlich 1").
 		DisplayShort string `json:"display_short"`
 		DisplayLong  string `json:"display_long"`
+		// Rank: Stufe der Mannschaft für den Nutzer (appdb.TeamRank*); der
+		// Filter zieht zwischen den Stufen eine Trennlinie.
+		Rank int `json:"rank"`
 	}
 
 	const activeSeasonSub = `(SELECT id FROM seasons WHERE is_active=1 LIMIT 1)`
@@ -1856,6 +1859,17 @@ func (h *Handler) ListTeamsForUser(w http.ResponseWriter, r *http.Request) {
 			t.IsActive = active == 1
 			result = append(result, t)
 		}
+	}
+	// Eigene Mannschaften zuerst (mannschaften-eigene-zuerst): Hauptmannschaften
+	// und trainierte Teams, dann Stamm der Kinder, dann erweiterte Kader, dann
+	// der Rest — innerhalb jeder Stufe die kanonische Reihenfolge der Abfrage.
+	if ranks, rerr := appdb.UserTeamRanks(r.Context(), h.db, claims.UserID); rerr == nil {
+		for i := range result {
+			result[i].Rank = appdb.TeamRankOf(ranks, result[i].ID)
+		}
+		appdb.SortByTeamRank(result, ranks, func(t team) int { return t.ID })
+	} else {
+		slog.Warn("teams: Rangfolge", "error", rerr)
 	}
 	// Nutzergefilterte Referenzdaten: ETag aus dem Body (pro Nutzer korrekt),
 	// Revalidierung per 304 — bewusst KEIN geteiltes public/max-age, damit

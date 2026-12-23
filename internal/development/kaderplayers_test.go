@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // Die Kader-Übersicht liefert je Spieler das Konto (für den Personen-Chip wie

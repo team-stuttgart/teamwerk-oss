@@ -1,13 +1,15 @@
 ---
-name: Vorschlag
-about: Idee für eine neue Funktion oder Verbesserung
+name: Suggestion
+about: Idea for a new feature or improvement
 labels: enhancement
 ---
 
-**Welches Problem im Vereinsalltag löst der Vorschlag?**
+<!-- German is welcome too. -->
 
-**Wie stellst du dir die Lösung vor?**
+**Which everyday problem in a club does this solve?**
 
-**Wer nutzt es?** (z. B. Trainer, Vorstand, Eltern, Spieler)
+**How do you imagine the solution?**
 
-**Alternativen, die du erwogen hast**
+**Who uses it?** (such as coaches, board, parents, players)
+
+**Alternatives you have considered**

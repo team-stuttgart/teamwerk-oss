@@ -3,11 +3,11 @@ package matchreports
 import (
 	"context"
 	"database/sql"
-	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
+	"github.com/team-stuttgart/teamwerk-oss/internal/rights"
 	"log/slog"
 
-	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
-	"github.com/UlrichFrank/teamwerk-oss/internal/notify"
+	appconfig "github.com/team-stuttgart/teamwerk-oss/internal/config"
+	"github.com/team-stuttgart/teamwerk-oss/internal/notify"
 )
 
 // reviewerUserIDs sammelt die aktuellen Freigeber — alle Nutzer mit

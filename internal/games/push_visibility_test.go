@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // Diese Tests dokumentieren die Push-Sichtbarkeits-Invariante (event-team-

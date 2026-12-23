@@ -13,9 +13,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil/prodserver"
 	"github.com/go-chi/chi/v5"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil/prodserver"
 )
 
 const (
@@ -628,6 +628,11 @@ var matrix = []endpointCase{
 	{method: "GET", path: "/api/videos/{id}/download", expected: exAuth},
 	{method: "PATCH", path: "/api/videos/{id}", expected: exAuth},
 	{method: "DELETE", path: "/api/videos/{id}", expected: exAuth},
+	// SpielWERK-Analysen (spielwerk-analyse): Objektprüfung im Handler.
+	{method: "GET", path: "/api/videos/{id}/analysis", expected: exAuth},
+	{method: "GET", path: "/api/videos/{id}/analysis/file", expected: exAuth},
+	{method: "PUT", path: "/api/videos/{id}/analysis", expected: exAuth},
+	{method: "DELETE", path: "/api/videos/{id}/analysis", expected: exAuth},
 	// Upload-Init (video-download-duty-upload): NICHT mehr auf Trainer/sportl.
 	// Leitung/Vorstand beschränkt — CanUploadToTeam ODER eine Video-Upload-
 	// Dienst-Zuweisung für game_id wird im Handler selbst geprüft, das
@@ -637,6 +642,8 @@ var matrix = []endpointCase{
 	{method: "GET", path: "/api/videos/encoding-profile", expected: exAuth},
 	{method: "GET", path: "/api/videos/encoder-downloads", expected: exAuth},
 	{method: "GET", path: "/api/videos/encoder-downloads/file/{name}", expected: exPublic},
+	{method: "GET", path: "/api/spielwerk/downloads", expected: exAuth},
+	{method: "GET", path: "/api/spielwerk/downloads/file/{name}", expected: exPublic},
 	// HLS-Auslieferung: public, nur per Stream-Token (?st=) — ohne Token 403 für alle.
 	{method: "GET", path: "/api/videos/{id}/hls/master.m3u8", expected: exPublic},
 	{method: "GET", path: "/api/videos/{id}/hls/{rendition}/{segment}", expected: exPublic},
