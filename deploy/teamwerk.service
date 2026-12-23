@@ -18,9 +18,12 @@ TimeoutStopSec=15
 # Eine Lücke im Prozess (RCE, Path-Traversal) erreicht so weder /etc noch
 # die nginx-Konfiguration oder Zertifikate. ffmpeg (Video-Worker) läuft als
 # Kindprozess mit denselben Grenzen. "-" = Pfad darf fehlen.
+# Jeder Speicherpfad außerhalb von /var/lib/teamwerk (VIDEO_STORAGE_DIR,
+# VIDEO_ANALYSIS_DIR auf /storage, siehe setup-vps.sh) muss hier stehen,
+# sonst scheitern Schreibzugriffe mit "read-only file system".
 NoNewPrivileges=yes
 ProtectSystem=strict
-ReadWritePaths=/var/lib/teamwerk -/storage/videos
+ReadWritePaths=/var/lib/teamwerk -/storage/videos -/storage/video-analyses
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes

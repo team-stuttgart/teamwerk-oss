@@ -1,4 +1,4 @@
-// Download-Links für das Offline-Encoding-Tool (tools/video-encoder). Videos
+// Download-Links für das Offline-Encoding-Tool (TeamWERK-VideoEncoder, Repository teamwerk-oss-videoencoder). Videos
 // lassen sich nur noch über dieses Tool hochladen: es encodiert auf dem Rechner
 // der Filmenden und nutzt dann den bestehenden tus-Upload.
 //
@@ -22,11 +22,6 @@ export interface EncoderDownloadList {
   version: string
   files: EncoderDownloadFile[]
 }
-
-export const VIDEO_ENCODER_PLATFORMS: { platform: EncoderPlatform; label: string }[] = [
-  { platform: 'windows', label: 'Tool für Windows herunterladen' },
-  { platform: 'macos', label: 'Tool für macOS herunterladen' },
-]
 
 /** Die App-Datei (nicht die Lizenztexte) einer Plattform, falls vorhanden. */
 export function appDownloadFor(

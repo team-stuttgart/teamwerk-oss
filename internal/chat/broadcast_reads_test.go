@@ -10,9 +10,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/chat"
-	"github.com/UlrichFrank/teamwerk-oss/internal/hub"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/chat"
+	"github.com/team-stuttgart/teamwerk-oss/internal/hub"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // fanOutBroadcast legt eine Mitteilung samt Fan-out an, wie SendBroadcast es tut:

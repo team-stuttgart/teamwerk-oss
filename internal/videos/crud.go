@@ -4,8 +4,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
-	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
+	appdb "github.com/team-stuttgart/teamwerk-oss/internal/db"
+	"github.com/team-stuttgart/teamwerk-oss/internal/rights"
 	"log/slog"
 	"net/http"
 	"os"
@@ -15,7 +15,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
 )
 
 // videoListItem ist ein Eintrag der Listen-Antwort (GET /api/videos).
@@ -37,6 +37,9 @@ type videoListItem struct {
 	// Rohdatei-Größe (v.size_bytes, siehe effectiveDiskBytes). nil, wenn beides
 	// fehlt (z.B. 'ready' vor dem Disk-Usage-Backfill).
 	DiskBytes *int64 `json:"disk_bytes"`
+	// AnalysisAt: Zeitpunkt der SpielWERK-Analyse (Change spielwerk-analyse),
+	// nil ohne Analyse.
+	AnalysisAt *string `json:"analysis_at"`
 }
 
 // videoDetail ist die Detail-Antwort (GET /api/videos/{id}). Sie erweitert den
@@ -172,9 +175,11 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	rows, err := h.db.Query(`
 		SELECT v.id, v.title, v.description, v.team_id, COALESCE(`+appdb.TeamDisplayName("t")+`, t.name), v.season_id,
 		       v.game_id, v.status, v.duration_sec, v.created_by, v.created_at, v.ready_at,
-		       v.size_bytes, v.disk_bytes
+		       v.size_bytes, v.disk_bytes, a.uploaded_at
 		FROM videos v
 		JOIN teams t ON t.id = v.team_id
+		LEFT JOIN video_analysis_parts ap ON ap.video_id = v.id
+		LEFT JOIN video_analyses a ON a.video_id = COALESCE(ap.analysis_video_id, v.id)
 		`+whereClause+`
 		ORDER BY v.created_at DESC, v.id DESC
 		LIMIT ? OFFSET ?`,
@@ -190,10 +195,10 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 		var it videoListItem
 		var desc sql.NullString
 		var gameID, durationSec, sizeBytes, diskBytes sql.NullInt64
-		var readyAt sql.NullString
+		var readyAt, analysisAt sql.NullString
 		if err := rows.Scan(&it.ID, &it.Title, &desc, &it.TeamID, &it.TeamName,
 			&it.SeasonID, &gameID, &it.Status, &durationSec, &it.CreatedBy,
-			&it.CreatedAt, &readyAt, &sizeBytes, &diskBytes); err != nil {
+			&it.CreatedAt, &readyAt, &sizeBytes, &diskBytes, &analysisAt); err != nil {
 			http.Error(w, "internal error", http.StatusInternalServerError)
 			return
 		}
@@ -212,6 +217,9 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 			it.ReadyAt = &readyAt.String
 		}
 		it.DiskBytes = effectiveDiskBytes(it.Status, sizeBytes, diskBytes)
+		if analysisAt.Valid {
+			it.AnalysisAt = &analysisAt.String
+		}
 		items = append(items, it)
 	}
 	if err := rows.Err(); err != nil {
@@ -248,18 +256,20 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var d videoDetail
-	var desc, readyAt, uploadID, failureReason sql.NullString
+	var desc, readyAt, uploadID, failureReason, analysisAt sql.NullString
 	var gameID, durationSec, sizeBytes, diskBytes sql.NullInt64
 	err = h.db.QueryRow(`
 		SELECT v.id, v.title, v.description, v.team_id, COALESCE(`+appdb.TeamDisplayName("t")+`, t.name), v.season_id,
 		       v.game_id, v.status, v.duration_sec, v.created_by, v.created_at, v.ready_at,
-		       v.upload_id, v.size_bytes, v.failure_reason, v.disk_bytes
+		       v.upload_id, v.size_bytes, v.failure_reason, v.disk_bytes, a.uploaded_at
 		FROM videos v
 		JOIN teams t ON t.id = v.team_id
+		LEFT JOIN video_analysis_parts ap ON ap.video_id = v.id
+		LEFT JOIN video_analyses a ON a.video_id = COALESCE(ap.analysis_video_id, v.id)
 		WHERE v.id = ?`, id).Scan(
 		&d.ID, &d.Title, &desc, &d.TeamID, &d.TeamName, &d.SeasonID,
 		&gameID, &d.Status, &durationSec, &d.CreatedBy, &d.CreatedAt, &readyAt,
-		&uploadID, &sizeBytes, &failureReason, &diskBytes)
+		&uploadID, &sizeBytes, &failureReason, &diskBytes, &analysisAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		http.Error(w, "not found", http.StatusNotFound)
 		return
@@ -304,6 +314,9 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 		d.FailureReason = &failureReason.String
 	}
 	d.DiskBytes = effectiveDiskBytes(d.Status, sizeBytes, diskBytes)
+	if analysisAt.Valid {
+		d.AnalysisAt = &analysisAt.String
+	}
 	if d.CanManage, err = h.CanManageTeamVideos(claims, d.TeamID); err != nil {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
@@ -497,6 +510,8 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 	_ = os.RemoveAll(RawPath(root, id))
 	_ = os.RemoveAll(ProcessedDir(root, id))
 	deleteUploadSessions(root, id)
+	// Die Analyse-Zeile geht per ON DELETE CASCADE, das Archiv hier.
+	_ = os.Remove(analysisPath(h.cfg.VideoAnalysisDir, id))
 
 	h.hub.Broadcast("video-deleted")
 	w.WriteHeader(http.StatusOK)

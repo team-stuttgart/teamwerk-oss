@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 func crossTeamVisible(t *testing.T, db *sql.DB, memberID int) int {

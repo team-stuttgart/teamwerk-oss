@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 func countFxRows(t *testing.T, f *tgFixture, query string, args ...any) int {

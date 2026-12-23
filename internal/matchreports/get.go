@@ -5,7 +5,7 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
 )
 
 // Report ist die JSON-Repräsentation eines Berichts für GET-Responses.

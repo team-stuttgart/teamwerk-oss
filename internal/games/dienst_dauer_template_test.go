@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // TestUpdateTemplate_SpeichertHoursValueJeItem (tasks 3.3): die Zeile behält ihre

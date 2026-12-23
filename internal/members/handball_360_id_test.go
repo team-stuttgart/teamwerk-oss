@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // Happy-Path: Vorstand setzt handball_360_id → 204, Feld persistiert und wird

@@ -1,4 +1,4 @@
-module github.com/UlrichFrank/teamwerk-oss/tools/geo
+module github.com/team-stuttgart/teamwerk-oss/tools/geo
 
 go 1.26.0
 

@@ -17,7 +17,7 @@ func runVisibilityGate(t *testing.T, visibility, checklist string) int {
 	if err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(t.TempDir(), "RELEASE_CHECKLIST.md")
+	path := filepath.Join(t.TempDir(), "publication-checklist.md")
 	if err := os.WriteFile(path, []byte(checklist), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -56,12 +56,12 @@ func TestVisibilityGate(t *testing.T) {
 // Die echte Checkliste muss die Gate-Zeile tragen, sonst wäre der Wächter bei
 // einem öffentlichen Repo dauerhaft rot, ohne dass man ihn grün machen kann.
 func TestVisibilityGate_ChecklisteHatGateZeile(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("..", "..", "docs", "RELEASE_CHECKLIST.md"))
+	data, err := os.ReadFile(filepath.Join("..", "..", "docs", "development", "publication-checklist.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !regexp.MustCompile(`(?m)^Gate „Veröffentlichung“: (offen|bestanden)$`).Match(data) {
-		t.Fatal("docs/RELEASE_CHECKLIST.md: Zeile `Gate „Veröffentlichung“: offen|bestanden` fehlt")
+		t.Fatal("docs/development/publication-checklist.md: Zeile `Gate „Veröffentlichung“: offen|bestanden` fehlt")
 	}
 	if got := runVisibilityGate(t, "private", string(data)); got != 0 {
 		t.Fatalf("privat: Exit %d, erwartet 0", got)

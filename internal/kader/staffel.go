@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/h4aimport"
+	"github.com/team-stuttgart/teamwerk-oss/internal/h4aimport"
 )
 
 // validateStaffel prüft einen Staffelcode gegen den Kader.

@@ -56,9 +56,9 @@ test('Zeitnehmer erfasst ein Tor, die zweite Sitzung sieht es live', async ({ br
   await expect(page.locator('[data-side="home"] [aria-label^="Stand"]')).toHaveText(String(before + 1))
   await expect(readerHome).toHaveText(String(before + 1), { timeout: 10000 })
 
-  // 7m getroffen zählt als Tor, 7m nicht getroffen nicht.
+  // 7m getroffen zählt als Tor, 7m verworfen nicht.
   await page.locator('[data-side="home"]').getByRole('button', { name: '7m getroffen' }).click()
-  await page.locator('[data-side="home"]').getByRole('button', { name: '7m nicht getroffen' }).click()
+  await page.locator('[data-side="home"]').getByRole('button', { name: '7m verworfen' }).click()
   await expect(readerHome).toHaveText(String(before + 2), { timeout: 10000 })
 
   // Termin-Seite des Trainingsspiels: Karte „Anzeigetafel“ statt Verbands-Hinweis,

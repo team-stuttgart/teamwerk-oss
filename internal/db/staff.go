@@ -1,7 +1,7 @@
 package db
 
 import (
-	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
+	"github.com/team-stuttgart/teamwerk-oss/internal/rights"
 )
 
 // StaffOf liefert eine abgeleitete Tabelle (kader_id, member_id) mit den

@@ -6,7 +6,7 @@ import { FOCUS_FLASH_MS } from '../lib/focusFlash'
 import { buildPreviewUrl } from '../lib/dutyPreview'
 import { getEventColors } from '../lib/eventColors'
 import { buildTeamShortNames, formatTeamList, TeamForName } from '../lib/teamName'
-import { buildTeamOptions, effectiveTeamIds, matchesTeamFilter, serializeTeamIds, toggleTeamId, trainingFilterId, type TeamFilterOption } from '../lib/teamFilter'
+import { buildTeamOptions, effectiveTeamIds, matchesTeamFilter, PRACTICE_GROUP_RANK, serializeTeamIds, toggleTeamId, trainingFilterId, type TeamFilterOption } from '../lib/teamFilter'
 import { errorStatus } from '../lib/errors'
 import { useAuth } from '../contexts/AuthContext'
 import { useEscapeKey } from '../lib/useEscapeKey'
@@ -226,7 +226,7 @@ export default function KalenderPage() {
   const teamFilterOptions = useMemo<TeamFilterOption[]>(
     () => [
       ...buildTeamOptions(teams.filter(t => t.is_active)),
-      ...filterPracticeGroups.map(pg => ({ id: -pg.id, label: pg.name })),
+      ...filterPracticeGroups.map(pg => ({ id: -pg.id, label: pg.name, group: PRACTICE_GROUP_RANK })),
     ],
     [teams, filterPracticeGroups],
   )

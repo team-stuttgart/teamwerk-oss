@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/db"
+	"github.com/team-stuttgart/teamwerk-oss/internal/db"
 )
 
 // dbPathForTest legt eine frische SQLite-Datei im Temp-Verzeichnis an und

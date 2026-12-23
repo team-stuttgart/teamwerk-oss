@@ -14,8 +14,8 @@ import (
 	"path/filepath"
 	"strconv"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/background"
-	"github.com/UlrichFrank/teamwerk-oss/internal/hub"
+	"github.com/team-stuttgart/teamwerk-oss/internal/background"
+	"github.com/team-stuttgart/teamwerk-oss/internal/hub"
 )
 
 // Stufen der Datenreduktion eines geschlossenen Kontos. Nur aufwärts:

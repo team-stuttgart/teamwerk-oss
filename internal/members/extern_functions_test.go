@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // TestUpdateMember_Extern_FunktionenNachEigenschaft: bei Status extern bleiben

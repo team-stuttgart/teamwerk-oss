@@ -17,7 +17,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/hub"
+	"github.com/team-stuttgart/teamwerk-oss/internal/hub"
 )
 
 // diaryEvent ist das einzige Live-Update-Ereignis dieses Packages. Bewusst

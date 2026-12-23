@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/rights"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // Wer das Recht über eine Funktion trägt, aber ein geschlossenes Konto hat,

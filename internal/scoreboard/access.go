@@ -5,10 +5,10 @@ import (
 	"database/sql"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
-	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
-	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
-	"github.com/UlrichFrank/teamwerk-oss/internal/timez"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
+	appdb "github.com/team-stuttgart/teamwerk-oss/internal/db"
+	"github.com/team-stuttgart/teamwerk-oss/internal/rights"
+	"github.com/team-stuttgart/teamwerk-oss/internal/timez"
 )
 
 // canOperate meldet, ob der Aufrufer die Tafel dieses Spiels bedienen darf:

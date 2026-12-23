@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
+	"github.com/team-stuttgart/teamwerk-oss/internal/rights"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -16,10 +16,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
-	"github.com/UlrichFrank/teamwerk-oss/internal/crypto"
-	"github.com/UlrichFrank/teamwerk-oss/internal/hub"
 	"github.com/google/uuid"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
+	"github.com/team-stuttgart/teamwerk-oss/internal/crypto"
+	"github.com/team-stuttgart/teamwerk-oss/internal/hub"
 )
 
 // imageTypes / pdfOnlyTypes sind die je Upload-Pfad erlaubten MIME-Types. Sie

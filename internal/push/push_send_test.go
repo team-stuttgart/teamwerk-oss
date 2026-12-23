@@ -13,7 +13,7 @@ import (
 	webpush "github.com/SherClockHolmes/webpush-go"
 	_ "modernc.org/sqlite"
 
-	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
+	appconfig "github.com/team-stuttgart/teamwerk-oss/internal/config"
 )
 
 // newSubDB opens an in-memory SQLite with just the push_subscriptions table.

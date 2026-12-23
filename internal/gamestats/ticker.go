@@ -6,8 +6,8 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/bwhv"
-	"github.com/UlrichFrank/teamwerk-oss/internal/timez"
+	"github.com/team-stuttgart/teamwerk-oss/internal/bwhv"
+	"github.com/team-stuttgart/teamwerk-oss/internal/timez"
 )
 
 // TickerGame ist eine laufende eigene Begegnung im Ticker-Fenster.

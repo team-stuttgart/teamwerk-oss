@@ -8,10 +8,10 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/hub"
-	"github.com/UlrichFrank/teamwerk-oss/internal/teams"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
 	"github.com/go-chi/chi/v5"
+	"github.com/team-stuttgart/teamwerk-oss/internal/hub"
+	"github.com/team-stuttgart/teamwerk-oss/internal/teams"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 func testServer(t *testing.T, h *teams.Handler) *httptest.Server {
@@ -477,5 +477,37 @@ func TestGetRoster_DisplayLongNummerAmEnde(t *testing.T) {
 	json.NewDecoder(res.Body).Decode(&roster)
 	if roster.Team.DisplayLong != "C-Jugend männlich 1" {
 		t.Errorf("display_long = %q, want %q", roster.Team.DisplayLong, "C-Jugend männlich 1")
+	}
+}
+
+// TestListMyTeams_HauptmannschaftVorAushilfe: wer in der mB2 spielt und in der
+// mA2 aushilft, bekommt die mB2 zuerst — obwohl sie nach Namen später käme.
+func TestListMyTeams_HauptmannschaftVorAushilfe(t *testing.T) {
+	db := testutil.NewDB(t)
+	seasonID := testutil.CreateSeason(t, db, "2025/26")
+	aushilfe := testutil.CreateTeam(t, db, "A-Jugend männlich 2")
+	haupt := testutil.CreateTeam(t, db, "B-Jugend männlich 2")
+
+	userID := testutil.CreateUser(t, db, "standard")
+	memberID := testutil.CreateMember(t, db, userID)
+	testutil.AddExtendedKaderMember(t, db, testutil.CreateKader(t, db, aushilfe, seasonID), memberID)
+	testutil.AddKaderMember(t, db, testutil.CreateKader(t, db, haupt, seasonID), memberID)
+
+	srv := testServer(t, teams.NewHandler(db, hub.NewHub()))
+	res := testutil.Get(t, srv, "/api/teams", testutil.Token(t, userID, "standard", nil))
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("expected 200, got %d", res.StatusCode)
+	}
+	var list []struct {
+		ID   int `json:"id"`
+		Rank int `json:"rank"`
+	}
+	json.NewDecoder(res.Body).Decode(&list)
+	if len(list) != 2 || list[0].ID != haupt || list[1].ID != aushilfe {
+		t.Fatalf("Reihenfolge: got %v, want [%d %d]", list, haupt, aushilfe)
+	}
+	if list[0].Rank != 0 || list[1].Rank != 2 {
+		t.Errorf("rank = %d/%d, want 0/2 (Haupt/Aushilfe)", list[0].Rank, list[1].Rank)
 	}
 }

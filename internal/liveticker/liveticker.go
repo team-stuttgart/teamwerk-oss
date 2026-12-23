@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/timez"
+	"github.com/team-stuttgart/teamwerk-oss/internal/timez"
 )
 
 // ShowFor ist die Zeit nach dem Anwurf, bis zu der das Spiel als laufend gilt.

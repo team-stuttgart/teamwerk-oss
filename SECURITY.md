@@ -1,34 +1,33 @@
-# Sicherheit
+# Security
 
-TeamWERK verwaltet personenbezogene Daten von Vereinsmitgliedern, oft
-Minderjährigen. Wir nehmen Sicherheitsmeldungen deshalb ernst.
+TeamWERK holds personal data of club members, many of them minors. We take security reports
+seriously.
 
-## Eine Lücke melden
+## Reporting a vulnerability
 
-Bitte **kein öffentliches Issue**. Melde Schwachstellen über GitHubs
-**Private Vulnerability Reporting** dieses Repositories
-(Reiter „Security“ → „Report a vulnerability“). Die Meldung ist nur für die
-Maintainer sichtbar.
+Please **do not open a public issue**. Use GitHub's **private vulnerability reporting**: tab
+*Security* → *Report a vulnerability*. Only the maintainers can see it.
 
-Hilfreich sind: betroffene Version bzw. Commit, Schritte zum Nachvollziehen,
-erwartete und tatsächliche Wirkung. Bitte keine echten Mitgliederdaten in die
-Meldung kopieren.
+Tell us the affected version or commit, the steps to reproduce, and what happens. Do not include
+real member data.
 
-Wir bestätigen den Eingang in der Regel innerhalb einer Woche, stimmen eine Frist
-für die Veröffentlichung mit dir ab und nennen dich auf Wunsch im Release-Hinweis.
+We usually confirm receipt within a week, agree on a date for disclosure with you, and credit you in
+the release notes if you wish.
 
-## Unterstützte Versionen
+A vulnerability in one club's **instance** (configuration, server) should go to that club.
 
-Sicherheitskorrekturen gibt es für den jeweils **neuesten Release** (Tag
-`vX.Y.Z`). Betreibe deine Instanz deshalb aktuell; Migrationen sind additiv, ein
-Update auf den neuesten Stand ist der vorgesehene Weg.
+## Supported versions
 
-## Was im Modell bereits angelegt ist
+Only the **latest release** receives security fixes. Migrations are additive, so updating to the
+latest version is the intended path.
 
-- Bankdaten und SEPA-Mandate werden im Browser verschlüsselt; der Server hat
-  keinen Schlüssel (Zero-Knowledge).
-- Detail- und Mutationsrouten prüfen Rechte am Objekt; Tests in
-  `internal/permissions` decken jede Route mit Pfad-ID ab.
-- Uploads werden am Inhalt erkannt, nicht an Endung oder behauptetem Typ.
+## Design assumptions
 
-Eine Meldung, die eine dieser Annahmen widerlegt, ist besonders wertvoll.
+A report that disproves one of these is especially valuable:
+
+- Bank details and SEPA mandates are encrypted in the browser. The server has no key.
+- Routes check rights on the individual object. Tests in `internal/permissions` cover routes with an
+  ID in the path.
+- Uploads are identified by content, not by file extension or claimed type.
+- Administrators work with standard rights until they take on the admin role with their password,
+  for a limited time.

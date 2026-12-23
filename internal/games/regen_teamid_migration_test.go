@@ -3,7 +3,7 @@ package games
 import (
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // Die Übergangszusage der Migration (design.md Decision 2): ein Bestands-Slot trägt noch

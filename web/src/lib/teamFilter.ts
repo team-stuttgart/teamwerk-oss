@@ -16,7 +16,17 @@ import { buildTeamShortNames, type TeamForName } from './teamName'
 export interface TeamFilterOption {
   id: number
   label: string
+  /**
+   * Gruppe für die Trennlinien im Dropdown: die Stufe `rank` vom Server
+   * (0 eigene Haupt- und trainierte Mannschaften, 1 Stamm der Kinder,
+   * 2 erweiterte Kader, 3 übrige) bzw. `PRACTICE_GROUP_RANK` für Übungsgruppen.
+   * Fehlt sie, zieht der Filter keine Linie.
+   */
+  group?: number
 }
+
+/** Gruppe der Übungsgruppen im Mannschafts-Filter — hinter allen Mannschaften. */
+export const PRACTICE_GROUP_RANK = 4
 
 /**
  * `team=3` oder `team=3,7` → Menge. Ungültige Teile werden still verworfen
@@ -81,10 +91,22 @@ export function matchesTeamFilter(selected: Set<number>, teamIds: readonly numbe
  * Optionen für `<TeamFilter>` aus der `/teams`-Antwort. Beschriftet wird mit dem
  * Kurznamen („mA2"); fehlen die Felder dafür, greift der volle Name und zuletzt
  * die ID — eine Mannschaft ohne Beschriftung wäre nicht auswählbar.
+ *
+ * Die Reihenfolge kommt vom Server und wird hier nicht angetastet: eigene
+ * Hauptmannschaften und trainierte Teams zuerst, dann Stamm der Kinder, dann
+ * erweiterte Kader, dann der Rest (`appdb.UserTeamRanks`).
  */
-export function buildTeamOptions<T extends TeamForName & { name?: string }>(teams: T[]): TeamFilterOption[] {
+export function buildTeamOptions<T extends TeamForName & { name?: string; rank?: number }>(teams: T[]): TeamFilterOption[] {
   const shortNames = buildTeamShortNames(teams)
-  return teams.map(t => ({ id: t.id, label: shortNames.get(t.id) ?? t.name ?? `Team ${t.id}` }))
+  return teams.map(t => ({ id: t.id, label: shortNames.get(t.id) ?? t.name ?? `Team ${t.id}`, group: t.rank }))
+}
+
+/** Steht vor dieser Option eine Trennlinie? Nur zwischen zwei bekannten, verschiedenen Gruppen. */
+export function startsNewGroup(options: TeamFilterOption[], index: number): boolean {
+  if (index === 0) return false
+  const prev = options[index - 1].group
+  const cur = options[index].group
+  return prev !== undefined && cur !== undefined && prev !== cur
 }
 
 /**

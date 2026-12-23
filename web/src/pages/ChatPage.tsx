@@ -3108,15 +3108,18 @@ function NewConversationModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-ink/40 p-4">
-      <div className={`${MODAL} p-6 w-full max-w-md`}>
-        <div className="flex items-center justify-between mb-4">
+      {/* Höhe gedeckelt (dvh: iOS-Toolbar/Tastatur), damit „Gespräch starten“
+          auch bei vielen gewählten Kontakten sichtbar bleibt; Kontakt-Chips und
+          Trefferliste scrollen je für sich. */}
+      <div className={`${MODAL} p-6 w-full max-w-md max-h-[90dvh] flex flex-col`}>
+        <div className="flex items-center justify-between mb-4 shrink-0">
           <h2 className={MODAL_TITLE}>Neues Gespräch</h2>
           <button onClick={onClose} aria-label="Schließen">
             <X className="w-5 h-5 text-brand-text-muted" />
           </button>
         </div>
 
-        <div className="flex gap-2 mb-4">
+        <div className="flex gap-2 mb-4 shrink-0">
           {(["direct", "group"] as const).map((t) => (
             <button
               key={t}
@@ -3138,11 +3141,11 @@ function NewConversationModal({
             placeholder="Gruppenname"
             value={groupName}
             onChange={(e) => setGroupName(e.target.value)}
-            className={`${INPUT} mb-3`}
+            className={`${INPUT} mb-3 shrink-0`}
           />
         )}
 
-        <div className="relative mb-3">
+        <div className="relative mb-3 shrink-0">
           <Search className="absolute z-10 left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-text-subtle pointer-events-none" />
           <input
             type="text"
@@ -3154,10 +3157,16 @@ function NewConversationModal({
         </div>
 
         {selected.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 mb-3">
+          <div
+            className="flex flex-wrap gap-1.5 mb-3 max-h-24 overflow-y-auto overscroll-contain shrink-0"
+            role="list"
+            aria-label={`${selected.length} ausgewählt`}
+            data-testid="selected-contacts"
+          >
             {selected.map((u) => (
               <span
                 key={u.id}
+                role="listitem"
                 className="flex items-center gap-1 bg-brand-accent/20 text-brand-text text-xs rounded-full px-2 py-0.5"
               >
                 {u.name}
@@ -3174,7 +3183,7 @@ function NewConversationModal({
           </div>
         )}
 
-        <div className="max-h-64 overflow-y-auto border border-brand-border-subtle rounded-md mb-4">
+        <div className="max-h-64 min-h-24 overflow-y-auto overscroll-contain border border-brand-border-subtle rounded-md mb-4">
           {type === "group" && visibleTeamGroups.length > 0 && (
             <>
               <div className="px-3 py-1.5 text-xs uppercase text-brand-text-muted bg-brand-surface-card border-b border-brand-border-subtle">
@@ -3225,7 +3234,7 @@ function NewConversationModal({
           )}
         </div>
 
-        {error && <p className="text-brand-danger text-sm mb-3">{error}</p>}
+        {error && <p className="text-brand-danger text-sm mb-3 shrink-0">{error}</p>}
 
         <button
           onClick={submit}
@@ -3234,7 +3243,7 @@ function NewConversationModal({
             selected.length === 0 ||
             (type === "group" && !groupName.trim())
           }
-          className={`w-full ${BTN_PRIMARY}`}
+          className={`w-full shrink-0 ${BTN_PRIMARY}`}
         >
           {loading ? "Erstelle…" : "Gespräch starten"}
         </button>

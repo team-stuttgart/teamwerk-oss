@@ -3,7 +3,7 @@ package scheduler
 import (
 	"log/slog"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/eventlog"
+	"github.com/team-stuttgart/teamwerk-oss/internal/eventlog"
 )
 
 // purgeEventLog löscht abgelaufene Event-Log-Zeilen (design.md Decision 5):

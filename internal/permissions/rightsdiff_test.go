@@ -23,11 +23,11 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/golang-jwt/jwt/v5"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
-	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
-	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil/prodserver"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
+	appdb "github.com/team-stuttgart/teamwerk-oss/internal/db"
+	"github.com/team-stuttgart/teamwerk-oss/internal/rights"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil/prodserver"
 )
 
 // idSources: erstes Pfadsegment nach /api/ → Abfrage für Beispiel-IDs.
@@ -58,7 +58,7 @@ var idSources = map[string]string{
 // skipRoute: nicht vergleichbar (Streams, signierte URLs, Zufall, Dateien).
 func skipRoute(pattern string) bool {
 	for _, s := range []string{"/api/events", "/hls/", "/play", "/download", "/proof", "/blob", "/pdf",
-		"/api/metrics", "/api/healthz", "/calendar/", ".ics", "/encoder-downloads", "/upload"} {
+		"/api/metrics", "/api/healthz", "/calendar/", ".ics", "/encoder-downloads", "/spielwerk/downloads", "/upload"} {
 		if strings.Contains(pattern, s) {
 			return true
 		}

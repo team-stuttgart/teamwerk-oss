@@ -1,8 +1,8 @@
 package policy_test
 
 import (
-	"github.com/UlrichFrank/teamwerk-oss/internal/policy"
-	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
+	"github.com/team-stuttgart/teamwerk-oss/internal/policy"
+	"github.com/team-stuttgart/teamwerk-oss/internal/rights"
 )
 
 // seeded gibt dem Principal die Rechte, die ein Token zu seinen

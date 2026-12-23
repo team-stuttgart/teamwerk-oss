@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // TestSaveLineup_TrainerFremdesTeam403: ein Trainer, dessen Kader an dem Spiel

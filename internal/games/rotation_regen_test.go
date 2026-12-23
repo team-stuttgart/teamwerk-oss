@@ -15,7 +15,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // insertRotationTemplateI legt eine Heim-Vorlage mit genau einem rotations-aktivierten

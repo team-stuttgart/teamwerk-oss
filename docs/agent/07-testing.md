@@ -1,33 +1,33 @@
-# Test-Standard
+# Test standard
 
-**Wo investieren?** Die Priorisierung (Risiko × Churn vor Coverage-Prozent, Arch-Test vor Copy-Paste, Bug-Fix vor Charakterisierung, E2E vor Vitest-Coverage) ist als Capability `test-strategy` festgehalten: `openspec/specs/test-strategy/spec.md`.
+**Where to invest?** The prioritisation (risk × churn before coverage percentage, arch test before copy-paste, bug fix before characterisation, E2E before Vitest coverage) is recorded as the capability `test-strategy`: `openspec/specs/test-strategy/spec.md`.
 
-Jede neue HTTP-Route **muss** mindestens **Happy-Path** (Erfolg) und **Fehlerfall** (401/403/400/404/409) abdecken. Tests prüfen fachliche Invarianten — keine Dummy-Assertions zur Coverage-Erhöhung.
+Every new HTTP route **must** cover at least the **happy path** (success) and a **failure case** (401/403/400/404/409). Tests check domain invariants — no dummy assertions to raise coverage.
 
-Jeder OpenSpec-Proposal mit neuen Routen / geänderter Geschäftslogik braucht einen Abschnitt `## Test-Anforderungen` (Route → Testname + erwarteter Status, plus die garantierte Invariante).
+Every OpenSpec proposal with new routes or changed business logic needs a section `## Test-Anforderungen` (route → test name + expected status, plus the guaranteed invariant).
 
 **Fixtures** in `internal/testutil/`: `NewDB`, `NewServer`, `CreateUser`, `CreateMember`, `CreateSeason`, `CreateTeam`, `CreateGame`, `CreateKader`, `CreateDutyType`, `CreateDutySlot`, `CreateInvitationToken`, `CreatePasswordResetToken`, `CreateRefreshToken`.
 
-**Asynchroner Versand in Tests.** Handler verschicken Benachrichtigungen über `notify.SendAsync` im Hintergrund. Wer danach den Event-Log (`user_events`) oder ein eingehängtes `notify.Send`-Double prüft, ruft vorher `background.Wait()` — sonst ist der Test wacklig und der Race-Detector meldet ihn. `testutil.NewDB` wartet beim Aufräumen selbst auf laufende Jobs, bevor es die Datenbank schließt.
+**Asynchronous sending in tests.** Handlers send notifications in the background via `notify.SendAsync`. Whoever then checks the event log (`user_events`) or a hooked-in `notify.Send` double calls `background.Wait()` first — otherwise the test is flaky and the race detector reports it. `testutil.NewDB` waits for running jobs itself during cleanup before closing the database.
 
-**In-Memory-SQLite gilt pro Verbindung.** Test-Helfer mit `sql.Open("sqlite", ":memory:…")` funktionieren nur, solange alle Zugriffe über dieselbe Pool-Verbindung laufen. Sobald der Code unter Test eine Goroutine startet (`background.Go`, `notify.SendAsync`, Push-Fan-out), zieht diese eine zweite, leere Verbindung und meldet `no such table` — lokal oft zufällig grün, im CI rot. Für solche Tests eine Datei-DB unter `t.TempDir()` verwenden (`testutil.NewDB` oder ein lokaler Helfer wie `newFileTestDB` in `internal/notify`).
+**In-memory SQLite is per connection.** Test helpers with `sql.Open("sqlite", ":memory:…")` work only as long as all access goes through the same pool connection. As soon as the code under test starts a goroutine (`background.Go`, `notify.SendAsync`, push fan-out), it takes a second, empty connection and reports `no such table` — often green locally by chance, red in CI. Use a file DB under `t.TempDir()` for such tests (`testutil.NewDB` or a local helper such as `newFileTestDB` in `internal/notify`).
 
-`make coverage` → stdout + HTML nach `/tmp/teamwerk-coverage.html`. Coverage ist Indikator, kein Gate.
+`make coverage` → stdout + HTML in `/tmp/teamwerk-coverage.html`. Coverage is an indicator, not a gate.
 
-`make metrics` → erhebt Größe/Komplexität/Coverage/Lint-Dichte/Duplikation, schreibt `metrics/REPORT.md` (gitignored). Komplexität nutzt **separate** `.golangci.metrics.yml` (`gocyclo`, `gocognit`, `funlen`, `dupl`) — die Haupt-`.golangci.yml` (Gate) bleibt unangetastet. Tools sind im jeweiligen Manifest gepinnt: `scc` als `go.mod`-`tool`-Direktive (`go tool scc`), `jscpd` als pnpm-devDependency (`pnpm -C web exec jscpd`). `make metrics-gate` vergleicht zusätzlich gegen `metrics/thresholds.yml` (Ratchet-Prinzip; Exit 1 bei Regression).
+`make metrics` → collects size/complexity/coverage/lint density/duplication and writes `metrics/REPORT.md` (gitignored). Complexity uses a **separate** `.golangci.metrics.yml` (`gocyclo`, `gocognit`, `funlen`, `dupl`) — the main `.golangci.yml` (gate) stays untouched. Tools are pinned in their manifest: `scc` as a `go.mod` `tool` directive (`go tool scc`), `jscpd` as a pnpm devDependency (`pnpm -C web exec jscpd`). `make metrics-gate` additionally compares against `metrics/thresholds.yml` (ratchet; exit 1 on regression).
 
-## E2E-Tests (Playwright) — wann statt Vitest
+## E2E tests (Playwright) — when instead of Vitest
 
-Drei Test-Ebenen: **Go** (Backend-Contracts, HTTP+DB) · **Vitest+jsdom** (JS-Logik, primäre Frontend-Ebene) · **Playwright** (echter Chromium, echtes Layout/Decode/Scroll). Kriterium:
+Three test levels: **Go** (backend contracts, HTTP+DB) · **Vitest+jsdom** (JS logic, primary frontend level) · **Playwright** (real Chromium, real layout/decode/scroll). Criterion:
 
-- **Vitest** = reine JS-Logik, Rendering, Komponenten ohne Layout-Physik. Bleibt die primäre, schnelle Ebene.
-- **Playwright** = **Browser-Verhalten**, das jsdom strukturell nicht kann: Scroll-Position nach Bild-Decode, Layout/`aspect-ratio`, Focus, echte Navigation über Seiten. Klein halten (wenige Killer-Cases), keine flächendeckende UI-Coverage.
+- **Vitest** = pure JS logic, rendering, components without layout physics. Remains the primary, fast level.
+- **Playwright** = **browser behaviour** that jsdom structurally cannot do: scroll position after image decode, layout/`aspect-ratio`, focus, real navigation across pages. Keep it small (few killer cases), no broad UI coverage.
 
-Bei UI-Änderungen an Scroll/Layout/Animation/Focus → E2E-Test erwägen (keine harte Pflicht).
+For UI changes to scroll/layout/animation/focus → consider an E2E test (no hard obligation).
 
-**Setup** (`web/e2e/`): Single-Origin — die Prod-Binary liefert die eingebettete SPA + API auf einem Port. `playwright.config.ts` startet via `webServer` die Test-Binary (`go build` → `e2e-seed` → serve auf :18080). Deterministische Seed-DB via Go-Subcommand `teamwerk e2e-seed --db=<pfad>` (1 Admin `e2e@test.local`/`E2ETestPassword!`, 3 Standard-User, 1 Chat-Konversation). Kein Vite-Proxy, keine geteilte Dev-DB.
+**Setup** (`web/e2e/`): single origin — the prod binary serves the embedded SPA + API on one port. `playwright.config.ts` starts the test binary via `webServer` (`go build` → `e2e-seed` → serve on :18080). Deterministic seed DB via the Go subcommand `teamwerk e2e-seed --db=<path>` (1 admin `e2e@test.local`/`E2ETestPassword!`, 3 standard users, 1 chat conversation). No Vite proxy, no shared dev DB.
 
-**Kommandos:**
-- `make test-e2e` — Frontend bauen + Playwright (echter Chromium). ~2–4 min, **nicht** Teil von `make test`/pre-push.
-- `pnpm -C web exec playwright test --config e2e/playwright.config.ts --debug` — lokales Debugging (headed + Trace-Viewer).
-- Einmalig: `pnpm -C web add -D @playwright/test && pnpm -C web exec playwright install chromium`.
+**Commands:**
+- `make test-e2e` — build the frontend + Playwright (real Chromium). ~2–4 min, **not** part of `make test`/pre-push.
+- `pnpm -C web exec playwright test --config e2e/playwright.config.ts --debug` — local debugging (headed + trace viewer).
+- `make init` installs Chromium for Playwright; to repeat it: `pnpm -C web exec playwright install chromium`.

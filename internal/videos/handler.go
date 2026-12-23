@@ -8,8 +8,8 @@ import (
 	"sync"
 	"sync/atomic"
 
-	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
-	"github.com/UlrichFrank/teamwerk-oss/internal/hub"
+	appconfig "github.com/team-stuttgart/teamwerk-oss/internal/config"
+	"github.com/team-stuttgart/teamwerk-oss/internal/hub"
 )
 
 // Handler bündelt die Abhängigkeiten der Video-Routen.
@@ -30,6 +30,8 @@ type Handler struct {
 	downloadReserved atomic.Int64
 	// downloadUsers: User-IDs mit laufendem Download (je Nutzer höchstens einer).
 	downloadUsers sync.Map
+	// analysisUploads: Video-IDs mit laufendem Analyse-Upload (je Video einer).
+	analysisUploads sync.Map
 }
 
 // maxConcurrentDownloads: mehr parallele Remuxe vertragen der 1-GB-VPS und

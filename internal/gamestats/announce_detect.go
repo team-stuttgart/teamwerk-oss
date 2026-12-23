@@ -5,8 +5,8 @@ import (
 	"database/sql"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/bwhv"
-	"github.com/UlrichFrank/teamwerk-oss/internal/timez"
+	"github.com/team-stuttgart/teamwerk-oss/internal/bwhv"
+	"github.com/team-stuttgart/teamwerk-oss/internal/timez"
 )
 
 // clock ist die Uhr der Ergebnis-Meldung; Tests stellen sie fest.

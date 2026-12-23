@@ -27,7 +27,7 @@ import (
 	"testing"
 )
 
-const modulePrefix = "github.com/UlrichFrank/teamwerk-oss/internal/"
+const modulePrefix = "github.com/team-stuttgart/teamwerk-oss/internal/"
 
 // foundation = shared lower layer. Importable by everyone; may not import DOMAIN/COMPOSITION.
 var foundation = map[string]bool{

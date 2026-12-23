@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // seedUserEvent legt eine user_events-Zeile mit expliziten created_at/seen_at-

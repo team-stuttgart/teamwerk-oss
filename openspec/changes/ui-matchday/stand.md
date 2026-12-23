@@ -7,7 +7,7 @@ Zum Weitermachen nach einer Unterbrechung: diese Datei, `tasks.md` und `git log 
 | Was | Wo |
 |---|---|
 | Branch | `feat/ui-matchday` (nicht gepusht) |
-| Entwurf (Soll) | vboard-Board „TeamWERK – Seiten im Stil 5D (Team Stuttgart)“ |
+| Entwurf (Soll) | vboard-Board „TeamWERK – Seiten im Stil 5D“ |
 | Abnahme (Ist alt/neu) | vboard-Board „TeamWERK 5D – Abnahme (alt/neu)“ (`b_61f79685681bf79d`) |
 | Aussehen der Variante | `web/src/matchday.css` |
 | Komponenten | `web/src/components/ui/` |

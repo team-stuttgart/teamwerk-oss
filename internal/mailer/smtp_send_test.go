@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/config"
+	"github.com/team-stuttgart/teamwerk-oss/internal/config"
 )
 
 // fakeSMTP spielt einen minimalen SMTP-Server ohne STARTTLS und AUTH und

@@ -213,3 +213,43 @@ describe('VideoDetailPage – Spiel-Zuordnung im Edit-Modal', () => {
     expect(patch).toHaveBeenCalledWith('/videos/42', expect.objectContaining({ game_id: null }))
   })
 })
+
+describe('VideoDetailPage – SpielWERK-Analyse (spielwerk-analyse)', () => {
+  test('ohne Analyse keine Analyse-Karte', async () => {
+    renderDetail()
+    await flushAsync()
+    expect(screen.queryByText('Spielanalyse vorhanden')).toBeNull()
+  })
+
+  test('mit Analyse: Hinweis mit Datum und SpielWERK-Download', async () => {
+    renderAsPersona(
+      <Routes>
+        <Route path="/videos/:id" element={<VideoDetailPage />} />
+      </Routes>,
+      'spieler',
+      {
+        initialEntries: ['/videos/42'],
+        mocks: [
+          { url: /\/videos\/42$/, data: { ...VIDEO, can_manage: false, analysis_at: '2026-12-17 20:00:00' } },
+          {
+            url: /\/spielwerk\/downloads$/,
+            data: {
+              version: 'v0.9.0',
+              files: [
+                { name: 'spielwerk-0.9.0-macos-arm64.zip', platform: 'macos-arm64', size: 1, url: '/api/spielwerk/downloads/file/spielwerk-0.9.0-macos-arm64.zip?dt=s' },
+                { name: 'spielwerk-0.9.0-macos-x64.zip', platform: 'macos-x64', size: 1, url: '/api/spielwerk/downloads/file/spielwerk-0.9.0-macos-x64.zip?dt=i' },
+              ],
+            },
+          },
+        ],
+      },
+    )
+    await flushAsync()
+    expect(screen.getByText('Spielanalyse vorhanden')).toBeInTheDocument()
+    expect(screen.getByText(/Stand 17\.12\.2026/)).toBeInTheDocument()
+    const link = screen.getByRole('link', { name: /TeamWERK-VideoAnalyse für macOS \(Apple Silicon\)/i })
+    expect(link.getAttribute('href')).toBe('/api/spielwerk/downloads/file/spielwerk-0.9.0-macos-arm64.zip?dt=s')
+    const intel = screen.getByRole('link', { name: /TeamWERK-VideoAnalyse für macOS \(Intel\)/i })
+    expect(intel.getAttribute('href')).toBe('/api/spielwerk/downloads/file/spielwerk-0.9.0-macos-x64.zip?dt=i')
+  })
+})
