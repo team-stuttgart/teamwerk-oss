@@ -17,8 +17,8 @@ make folien                  # Schulungsfolien aus docs/schulung/folien.txt (Tex
 make schulung                # wie folien + Screenshots aus anonymisierter Kopie der lokalen DB — Howto: docs/schulung/HOWTO.md
 
 # Video-Encoder (Desktop-Tool, eigenes Go-Modul — NICHT Teil von make test/pre-push)
-cd tools/video-encoder && go test ./internal/...   # reines Go; mit ffmpeg/ffprobe im PATH laufen auch die Integrationstests
-cd tools/video-encoder && go run .                 # Fyne braucht einen C-Compiler; ohne eingebettetes ffmpeg wird das aus dem PATH genutzt
+# Der Video-Encoder (TeamWERK-VideoEncoder) liegt seit 1.91 im eigenen Repository
+# teamwerk-oss-videoencoder (make test / make run / make release dort).
 
 # Hallen-Koordinaten (eigenes Go-Modul + Swift-Helfer, nur macOS — NICHT Teil von make test/pre-push)
 make geo / make geo-test                           # tools/geo/bin/geo + bin/apple_geocode (Apple-Geocoder über MapKit)

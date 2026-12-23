@@ -1,4 +1,4 @@
-import { describe, test, expect, vi } from 'vitest'
+import { afterEach, describe, test, expect, vi } from 'vitest'
 import { screen, fireEvent, within } from '@testing-library/react'
 import VideosPage from '../VideosPage'
 import VideoStatusPill from '../../components/VideoStatusPill'
@@ -7,6 +7,49 @@ import { api } from '../../lib/api'
 import { renderAsPersona, renderAsPersonaNoRouter, flushAsync } from '../../test/renderAsPersona'
 
 vi.mock('../../hooks/useLiveUpdates', () => ({ useLiveUpdates: vi.fn() }))
+
+// Das Menü „Apps“ richtet sich nach dem System des Rechners (Variante C).
+const UA = {
+  mac: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15',
+  windows: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36',
+  linux: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36',
+}
+function onSystem(os: keyof typeof UA) {
+  vi.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue(UA[os])
+  vi.spyOn(window.navigator, 'platform', 'get').mockReturnValue(os === 'mac' ? 'MacIntel' : os === 'windows' ? 'Win32' : 'Linux x86_64')
+}
+afterEach(() => { vi.restoreAllMocks() })
+
+const ENCODER_FILES = {
+  version: 'v1.91.0',
+  files: [
+    { name: 'teamwerk-videoencoder-1.91.0-windows-x64.exe', platform: 'windows', kind: 'app', size: 54780416, url: '/api/videos/encoder-downloads/file/teamwerk-videoencoder-1.91.0-windows-x64.exe?dt=w' },
+    { name: 'teamwerk-videoencoder-1.91.0-macos.dmg', platform: 'macos', kind: 'app', size: 72201778, url: '/api/videos/encoder-downloads/file/teamwerk-videoencoder-1.91.0-macos.dmg?dt=m' },
+    { name: 'teamwerk-videoencoder-1.91.0-ffmpeg-licenses-macos.zip', platform: 'macos', kind: 'licenses', size: 7555, url: '/api/videos/encoder-downloads/file/teamwerk-videoencoder-1.91.0-ffmpeg-licenses-macos.zip?dt=l' },
+  ],
+}
+const VA_FILES = {
+  version: 'v0.3.0',
+  files: [
+    { name: 'teamwerk-videoanalyse-0.3.0-macos-x64.zip', platform: 'macos-x64', size: 52428800, url: '/api/spielwerk/downloads/file/teamwerk-videoanalyse-0.3.0-macos-x64.zip?dt=i' },
+    { name: 'teamwerk-videoanalyse-0.3.0-macos-arm64.zip', platform: 'macos-arm64', size: 62914560, url: '/api/spielwerk/downloads/file/teamwerk-videoanalyse-0.3.0-macos-arm64.zip?dt=s' },
+    { name: 'teamwerk-videoanalyse-0.3.0-windows-x64.zip', platform: 'windows-x64', size: 1, url: '/api/spielwerk/downloads/file/teamwerk-videoanalyse-0.3.0-windows-x64.zip?dt=w' },
+  ],
+}
+function appMocks(encoder: unknown = ENCODER_FILES, va: unknown = VA_FILES) {
+  return [
+    { url: /\/teams/, data: [] },
+    { url: /\/videos\?/, data: { items: [], total: 0 } },
+    { url: /\/videos\/encoder-downloads$/, data: encoder },
+    { url: /\/spielwerk\/downloads$/, data: va },
+  ]
+}
+async function openApps() {
+  await flushAsync()
+  fireEvent.click(screen.getByRole('button', { name: /^Apps/ }))
+  await flushAsync()
+}
+const section = (name: string) => within(screen.getByRole('region', { name }))
 
 function makeVideo(id: number, over: Partial<Record<string, unknown>> = {}) {
   return {
@@ -69,7 +112,7 @@ describe('VideosPage — Rendering und Mehr laden', () => {
     void reply
   })
 
-  test('Upload-Button für Trainer sichtbar', async () => {
+  test('Knopf „Apps“ für Trainer sichtbar', async () => {
     renderAsPersona(<VideosPage />, 'trainer', {
       mocks: [
         { url: /\/teams/, data: [] },
@@ -77,73 +120,83 @@ describe('VideosPage — Rendering und Mehr laden', () => {
       ],
     })
     await flushAsync()
-    expect(screen.getByRole('button', { name: /Video hochladen/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Apps/ })).toBeInTheDocument()
   })
 
-  test('Upload-Dropdown verlinkt die signierten Tool-Downloads vom eigenen Server', async () => {
-    renderAsPersona(<VideosPage />, 'trainer', {
-      mocks: [
-        { url: /\/teams/, data: [] },
-        { url: /\/videos\?/, data: { items: [], total: 0 } },
-        {
-          url: /\/videos\/encoder-downloads$/,
-          data: {
-            version: 'v1.42.1',
-            files: [
-              { name: 'teamwerk-video-encoder-windows-amd64.exe', platform: 'windows', kind: 'app', size: 54780416, url: '/api/videos/encoder-downloads/file/teamwerk-video-encoder-windows-amd64.exe?dt=w' },
-              { name: 'teamwerk-video-encoder-macos.dmg', platform: 'macos', kind: 'app', size: 71536990, url: '/api/videos/encoder-downloads/file/teamwerk-video-encoder-macos.dmg?dt=m' },
-              { name: 'teamwerk-video-encoder-ffmpeg-licenses-macos.zip', platform: 'macos', kind: 'licenses', size: 7555, url: '/api/videos/encoder-downloads/file/teamwerk-video-encoder-ffmpeg-licenses-macos.zip?dt=l' },
-            ],
-          },
-        },
-      ],
-    })
+  test('Mac: je App ein Hauptknopf mit der Version, die übrigen Systeme darunter', async () => {
+    onSystem('mac')
+    renderAsPersona(<VideosPage />, 'trainer', { mocks: appMocks() })
     await flushAsync()
-    expect(screen.queryByRole('menu')).toBeNull()
+    expect(screen.queryByRole('dialog', { name: 'Apps' })).toBeNull()
+    await openApps()
 
-    fireEvent.click(screen.getByRole('button', { name: /Video hochladen/i }))
-    await flushAsync()
+    const enc = section('TeamWERK-VideoEncoder')
+    const main = enc.getByRole('link', { name: /1\.91\.0 für macOS laden/ })
+    // Eigener Server, signierter Link: kein GitHub-Ziel.
+    expect(main.getAttribute('href')).toBe('/api/videos/encoder-downloads/file/teamwerk-videoencoder-1.91.0-macos.dmg?dt=m')
+    expect(enc.getByRole('link', { name: 'Windows' }).getAttribute('href')).toMatch(/windows-x64\.exe\?dt=w$/)
+    // die Version steht genau einmal da, die Lizenztexte nicht im Menü
+    expect(enc.getAllByText(/1\.91\.0/)).toHaveLength(1)
+    expect(enc.queryByRole('link', { name: /licenses/i })).toBeNull()
 
-    const win = screen.getByRole('menuitem', { name: /Tool für Windows herunterladen/i })
-    const mac = screen.getByRole('menuitem', { name: /Tool für macOS herunterladen/i })
-    // Eigener Server, signierter Link — kein GitHub-Ziel mehr.
-    expect(win.getAttribute('href')).toBe('/api/videos/encoder-downloads/file/teamwerk-video-encoder-windows-amd64.exe?dt=w')
-    expect(mac.getAttribute('href')).toBe('/api/videos/encoder-downloads/file/teamwerk-video-encoder-macos.dmg?dt=m')
+    const va = section('TeamWERK-VideoAnalyse')
+    // Safari verrät den Prozessor nicht: Apple Silicon vorn, Intel darunter
+    expect(va.getByRole('link', { name: /0\.3\.0 für Mac mit Apple Silicon laden/ }).getAttribute('href')).toMatch(/macos-arm64\.zip\?dt=s$/)
+    expect(va.getByRole('link', { name: 'Mac mit Intel' }).getAttribute('href')).toMatch(/macos-x64\.zip\?dt=i$/)
+    expect(va.getByRole('link', { name: 'Windows' })).toBeInTheDocument()
+    expect(va.getAllByText(/0\.3\.0/)).toHaveLength(1)
     expect(screen.queryByText(/github\.com/)).toBeNull()
 
     // Escape schließt das Menü wieder.
     fireEvent.keyDown(document, { key: 'Escape' })
-    expect(screen.queryByRole('menu')).toBeNull()
+    expect(screen.queryByRole('dialog', { name: 'Apps' })).toBeNull()
   })
 
-  test('Fehlende Plattform-Datei zeigt „derzeit nicht verfügbar" statt eines Links', async () => {
-    renderAsPersona(<VideosPage />, 'trainer', {
-      mocks: [
-        { url: /\/teams/, data: [] },
-        { url: /\/videos\?/, data: { items: [], total: 0 } },
-        {
-          url: /\/videos\/encoder-downloads$/,
-          data: {
-            version: 'v1.42.1',
-            files: [
-              { name: 'teamwerk-video-encoder-macos.dmg', platform: 'macos', kind: 'app', size: 1, url: '/api/videos/encoder-downloads/file/teamwerk-video-encoder-macos.dmg?dt=m' },
-            ],
-          },
-        },
-      ],
-    })
-    await flushAsync()
-    fireEvent.click(screen.getByRole('button', { name: /Video hochladen/i }))
-    await flushAsync()
+  test('Windows: Hauptknöpfe für Windows', async () => {
+    onSystem('windows')
+    renderAsPersona(<VideosPage />, 'trainer', { mocks: appMocks() })
+    await openApps()
+    expect(section('TeamWERK-VideoEncoder').getByRole('link', { name: /1\.91\.0 für Windows laden/ }).getAttribute('href')).toMatch(/dt=w$/)
+    expect(section('TeamWERK-VideoAnalyse').getByRole('link', { name: /0\.3\.0 für Windows laden/ }).getAttribute('href')).toMatch(/windows-x64\.zip\?dt=w$/)
+    expect(section('TeamWERK-VideoAnalyse').getByRole('link', { name: 'Mac mit Apple Silicon' })).toBeInTheDocument()
+  })
 
-    const win = screen.getByRole('menuitem', { name: /Tool für Windows herunterladen/i })
-    expect(win.getAttribute('href')).toBeNull()
-    expect(win.getAttribute('aria-disabled')).toBe('true')
-    expect(within(win).getByText(/derzeit nicht verfügbar/i)).toBeInTheDocument()
-    expect(screen.getByRole('menuitem', { name: /Tool für macOS herunterladen/i }).getAttribute('href')).toMatch(/dt=m$/)
+  test('anderes System (Linux, Tablet): kein Hauptknopf, alle Systeme mit der Version davor', async () => {
+    onSystem('linux')
+    renderAsPersona(<VideosPage />, 'trainer', { mocks: appMocks() })
+    await openApps()
+    const enc = section('TeamWERK-VideoEncoder')
+    expect(enc.getByText(/Version 1\.91\.0 für:/)).toBeInTheDocument()
+    expect(enc.getByRole('link', { name: 'macOS' })).toBeInTheDocument()
+    expect(enc.getByRole('link', { name: 'Windows' })).toBeInTheDocument()
+    expect(enc.queryByRole('link', { name: /laden/ })).toBeNull()
+  })
+
+  test('fehlt die Datei für dieses System, stehen die anderen als Links da', async () => {
+    onSystem('windows')
+    renderAsPersona(<VideosPage />, 'trainer', {
+      mocks: appMocks({ version: 'v1.91.0', files: [ENCODER_FILES.files[1]] }),
+    })
+    await openApps()
+    const enc = section('TeamWERK-VideoEncoder')
+    expect(enc.queryByRole('link', { name: /laden/ })).toBeNull()
+    expect(enc.getByRole('link', { name: 'macOS' }).getAttribute('href')).toMatch(/dt=m$/)
+  })
+
+  test('ohne Dateien: „derzeit nicht verfügbar“ statt Link', async () => {
+    onSystem('mac')
+    renderAsPersona(<VideosPage />, 'trainer', {
+      mocks: appMocks({ version: '', files: [] }, { version: '', files: [] }),
+    })
+    await openApps()
+    for (const name of ['TeamWERK-VideoEncoder', 'TeamWERK-VideoAnalyse']) {
+      expect(section(name).queryByRole('link')).toBeNull()
+      expect(section(name).getByText(/derzeit nicht verfügbar/i)).toBeInTheDocument()
+    }
   })
 
   test('Fehler beim Laden der Download-Liste wird angezeigt', async () => {
+    onSystem('mac')
     renderAsPersona(<VideosPage />, 'trainer', {
       mocks: [
         { url: /\/teams/, data: [] },
@@ -153,13 +206,14 @@ describe('VideosPage — Rendering und Mehr laden', () => {
     await flushAsync()
     const mock = new MockAdapter(api, { onNoMatch: 'passthrough' })
     mock.onGet(/\/videos\/encoder-downloads$/).reply(500, { error: 'internal' })
+    mock.onGet(/\/spielwerk\/downloads$/).reply(200, VA_FILES)
     mock.onAny().reply(200, [])
 
-    fireEvent.click(screen.getByRole('button', { name: /Video hochladen/i }))
-    await flushAsync()
+    await openApps()
 
-    expect(screen.getByRole('alert')).toHaveTextContent(/Download-Links konnten nicht geladen werden/i)
-    expect(screen.getByRole('menuitem', { name: /Tool für Windows herunterladen/i }).getAttribute('href')).toBeNull()
+    expect(section('TeamWERK-VideoEncoder').getByRole('alert')).toHaveTextContent(/Download-Links konnten nicht geladen werden/i)
+    expect(section('TeamWERK-VideoEncoder').queryByRole('link')).toBeNull()
+    expect(section('TeamWERK-VideoAnalyse').getByRole('link', { name: /0\.3\.0 für Mac/ })).toBeInTheDocument()
     mock.restore()
   })
 
@@ -168,7 +222,7 @@ describe('VideosPage — Rendering und Mehr laden', () => {
   // Dienst mit grants_video_upload hochladeberechtigt sein, ohne Trainer/Vorstand
   // zu sein. Der Button verlinkt nur Downloads; die tatsächliche Berechtigung
   // prüft ausschließlich der Server (CanUploadForGameViaDuty).
-  test('Upload-Button auch für Spieler sichtbar — Server entscheidet über die tatsächliche Berechtigung', async () => {
+  test('Knopf „Apps“ auch für Spieler sichtbar — Server entscheidet über die tatsächliche Berechtigung', async () => {
     renderAsPersona(<VideosPage />, 'spieler', {
       mocks: [
         { url: /\/teams/, data: [] },
@@ -176,7 +230,7 @@ describe('VideosPage — Rendering und Mehr laden', () => {
       ],
     })
     await flushAsync()
-    expect(screen.getByRole('button', { name: /Video hochladen/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Apps/ })).toBeInTheDocument()
   })
 
   test('Statusfilter ändert Query', async () => {
@@ -244,7 +298,7 @@ describe('VideoStatusPill', () => {
   })
 })
 
-describe('VideosPage — SpielWERK (spielwerk-analyse)', () => {
+describe('VideosPage — TeamWERK-VideoAnalyse (spielwerk-analyse)', () => {
   test('Liste zeigt „Analyse“ nur bei Videos mit analysis_at', async () => {
     renderAsPersona(<VideosPage />, 'spieler', {
       mocks: [
@@ -261,75 +315,14 @@ describe('VideosPage — SpielWERK (spielwerk-analyse)', () => {
     await flushAsync()
     const badges = screen.getAllByText('Analyse')
     expect(badges).toHaveLength(1)
-    expect(badges[0].closest('[title]')?.getAttribute('title')).toBe('SpielWERK-Analyse vom 17.12.2026')
+    expect(badges[0].closest('[title]')?.getAttribute('title')).toBe('Analyse der TeamWERK-VideoAnalyse vom 17.12.2026')
   })
 
-  test('Download-Menü verlinkt SpielWERK vom eigenen Server, auch für Spieler', async () => {
-    renderAsPersona(<VideosPage />, 'spieler', {
-      mocks: [
-        { url: /\/teams/, data: [] },
-        { url: /\/videos\?/, data: { items: [], total: 0 } },
-        { url: /\/videos\/encoder-downloads$/, data: { version: '', files: [] } },
-        {
-          url: /\/spielwerk\/downloads$/,
-          data: {
-            version: 'v0.9.0',
-            files: [
-              { name: 'spielwerk-0.9.0-macos-x64.zip', platform: 'macos-x64', size: 52428800, url: '/api/spielwerk/downloads/file/spielwerk-0.9.0-macos-x64.zip?dt=i' },
-              { name: 'spielwerk-0.9.0-macos-arm64.zip', platform: 'macos-arm64', size: 62914560, url: '/api/spielwerk/downloads/file/spielwerk-0.9.0-macos-arm64.zip?dt=s' },
-            ],
-          },
-        },
-      ],
-    })
-    await flushAsync()
-    fireEvent.click(screen.getByRole('button', { name: /Video hochladen/i }))
-    await flushAsync()
-    const sw = screen.getByRole('menuitem', { name: /SpielWERK für macOS \(Apple Silicon\)/i })
-    expect(sw.getAttribute('href')).toBe('/api/spielwerk/downloads/file/spielwerk-0.9.0-macos-arm64.zip?dt=s')
-    const intel = screen.getByRole('menuitem', { name: /SpielWERK für macOS \(Intel\)/i })
-    expect(intel.getAttribute('href')).toBe('/api/spielwerk/downloads/file/spielwerk-0.9.0-macos-x64.zip?dt=i')
-    expect(screen.queryByRole('menuitem', { name: /SpielWERK für Windows/i })).toBeNull()
-    expect(screen.getByText(/zeigt SpielWERK auf dem Mac\./)).toBeInTheDocument()
-  })
-
-  test('mit Windows-Datei: Link für Windows, Hinweis nennt Mac oder PC', async () => {
-    renderAsPersona(<VideosPage />, 'trainer', {
-      mocks: [
-        { url: /\/teams/, data: [] },
-        { url: /\/videos\?/, data: { items: [], total: 0 } },
-        { url: /\/videos\/encoder-downloads$/, data: { version: '', files: [] } },
-        {
-          url: /\/spielwerk\/downloads$/,
-          data: {
-            version: 'v0.9.0',
-            files: [{ name: 'spielwerk-0.9.0-windows-x64.zip', platform: 'windows-x64', size: 1, url: '/api/spielwerk/downloads/file/spielwerk-0.9.0-windows-x64.zip?dt=w' }],
-          },
-        },
-      ],
-    })
-    await flushAsync()
-    fireEvent.click(screen.getByRole('button', { name: /Video hochladen/i }))
-    await flushAsync()
-    const win = screen.getByRole('menuitem', { name: /SpielWERK für Windows/i })
-    expect(win.getAttribute('href')).toBe('/api/spielwerk/downloads/file/spielwerk-0.9.0-windows-x64.zip?dt=w')
-    expect(screen.getByText(/auf Mac oder PC\./)).toBeInTheDocument()
-  })
-
-  test('ohne SpielWERK-Datei: „derzeit nicht verfügbar“ statt Link', async () => {
-    renderAsPersona(<VideosPage />, 'trainer', {
-      mocks: [
-        { url: /\/teams/, data: [] },
-        { url: /\/videos\?/, data: { items: [], total: 0 } },
-        { url: /\/videos\/encoder-downloads$/, data: { version: '', files: [] } },
-        { url: /\/spielwerk\/downloads$/, data: { version: '', files: [] } },
-      ],
-    })
-    await flushAsync()
-    fireEvent.click(screen.getByRole('button', { name: /Video hochladen/i }))
-    await flushAsync()
-    const sw = screen.getByRole('menuitem', { name: /SpielWERK/i })
-    expect(sw.getAttribute('href')).toBeNull()
-    expect(within(sw).getByText(/derzeit nicht verfügbar/i)).toBeInTheDocument()
+  test('Menü „Apps“ verlinkt die VideoAnalyse auch für Spieler', async () => {
+    onSystem('mac')
+    renderAsPersona(<VideosPage />, 'spieler', { mocks: appMocks({ version: '', files: [] }) })
+    await openApps()
+    expect(section('TeamWERK-VideoAnalyse').getByRole('link', { name: /0\.3\.0 für Mac mit Apple Silicon laden/ }).getAttribute('href'))
+      .toBe('/api/spielwerk/downloads/file/teamwerk-videoanalyse-0.3.0-macos-arm64.zip?dt=s')
   })
 })

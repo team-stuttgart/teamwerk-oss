@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Lädt die Video-Encoder-Binaries eines GitHub-Releases auf den TeamWERK-Server
+# Lädt die Dateien eines TeamWERK-VideoEncoder-Releases auf den TeamWERK-Server
 # (Change video-encoder-download-server). Ausgeliefert werden sie dort über
 # GET /api/videos/encoder-downloads — das Repository ist privat, Release-Links
 # erreichen Filmende nicht.
 #
-# Aufrufer: `make publish-encoder` und der Release-Job `publish-encoder`.
+# Aufrufer: `make publish-encoder`. Die Releases entstehen im Repository des Encoders
+# (teamwerk-oss-videoencoder, `make release` dort).
 #
-#   REMOTE=<ssh-ziel> [TAG=vX.Y.Z] [ENV_FILE=/etc/teamwerk/env] \
+#   REMOTE=<ssh-ziel> REPO=<owner>/<repo> [TAG=vX.Y.Z] [ENV_FILE=/etc/teamwerk/env] \
 #     [DEFAULT_DIR=/var/lib/teamwerk/video-encoder] deploy/publish-encoder.sh
 #
 # Ohne TAG gilt das neueste Release. Das Zielverzeichnis kommt aus
@@ -18,14 +19,16 @@ set -euo pipefail
 : "${REMOTE:?REMOTE (SSH-Ziel) fehlt}"
 ENV_FILE="${ENV_FILE:-/etc/teamwerk/env}"
 DEFAULT_DIR="${DEFAULT_DIR:-/var/lib/teamwerk/video-encoder}"
-TAG="${TAG:-$(gh release view --json tagName -q .tagName)}"
+: "${REPO:?ENCODER_REPO (owner/repo) fehlt, in .env setzen}"
+TAG="${TAG:-$(gh release view -R "$REPO" --json tagName -q .tagName)}"
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-echo "Lade Video-Encoder-Assets von $TAG …"
-gh release download "$TAG" -p 'teamwerk-video-encoder-*' -D "$tmp"
-if ! ls "$tmp"/teamwerk-video-encoder-* >/dev/null 2>&1; then
+echo "Lade TeamWERK-VideoEncoder von $REPO $TAG …"
+# teamwerk-videoencoder-<v>-…: ab 1.91 (eigenes Repository); teamwerk-video-encoder-…: davor
+gh release download "$TAG" -R "$REPO" -p 'teamwerk-videoencoder-*' -p 'teamwerk-video-encoder-*' -D "$tmp"
+if ! ls "$tmp"/teamwerk-video*encoder-* >/dev/null 2>&1; then
   echo "Release $TAG hat keine Video-Encoder-Assets." >&2
   exit 1
 fi

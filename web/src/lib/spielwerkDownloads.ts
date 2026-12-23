@@ -1,7 +1,7 @@
-// SpielWERK: Analyse-App für Spielvideos (eigenes Open-Source-Projekt). Die
+// TeamWERK-VideoAnalyse (früher SpielWERK): Analyse-App für Spielvideos (eigenes Projekt). Die
 // App liefert der TeamWERK-Server selbst aus (Change spielwerk-analyse), wie
 // den Video-Encoder: GET /api/spielwerk/downloads liefert je vorhandener Datei
-// einen kurzlebigen Link mit ?dt=-Token. Analysen, die SpielWERK am Video
+// einen kurzlebigen Link mit ?dt=-Token. Analysen, die die App am Video
 // ablegt, zeigt TeamWERK nur als Hinweis; angesehen werden sie in der App.
 
 import { parseServerTime } from './relativeTime'
@@ -20,14 +20,11 @@ export interface SpielwerkDownloadList {
   files: SpielwerkDownloadFile[]
 }
 
-/** Beschriftung, solange es keine Datei gibt (Platzhalter im Menü). */
-export const SPIELWERK_LABEL = 'SpielWERK'
-
 /** Plattformen in Anzeigereihenfolge, je mit Beschriftung. */
 export const SPIELWERK_PLATFORMS: { platform: SpielwerkPlatform; label: string }[] = [
-  { platform: 'macos-arm64', label: 'SpielWERK für macOS (Apple Silicon)' },
-  { platform: 'macos-x64', label: 'SpielWERK für macOS (Intel)' },
-  { platform: 'windows-x64', label: 'SpielWERK für Windows' },
+  { platform: 'macos-arm64', label: 'TeamWERK-VideoAnalyse für macOS (Apple Silicon)' },
+  { platform: 'macos-x64', label: 'TeamWERK-VideoAnalyse für macOS (Intel)' },
+  { platform: 'windows-x64', label: 'TeamWERK-VideoAnalyse für Windows' },
 ]
 
 export interface SpielwerkOffer {

@@ -25,9 +25,10 @@ import (
 
 const spielwerkTokenPurpose = "sw"
 
-// spielwerkFileRe: nur die Release-Assets von spielwerk-oss, kein Pfadanteil.
+// spielwerkFileRe: nur die Release-Assets der TeamWERK-VideoAnalyse, kein Pfadanteil:
+// teamwerk-videoanalyse-<v>-… ab 0.3.0, spielwerk-<v>-… davor (alter Name).
 // Gruppe 1 ist die Plattform: Apple Silicon, Intel-Mac, Windows (nur ZIP).
-var spielwerkFileRe = regexp.MustCompile(`^spielwerk-[a-z0-9][a-z0-9.-]*-(macos-arm64|macos-x64)\.(dmg|zip)$|^spielwerk-[a-z0-9][a-z0-9.-]*-(windows-x64)\.zip$`)
+var spielwerkFileRe = regexp.MustCompile(`^(?:spielwerk|teamwerk-videoanalyse)-[a-z0-9][a-z0-9.-]*-(macos-arm64|macos-x64)\.(dmg|zip)$|^(?:spielwerk|teamwerk-videoanalyse)-[a-z0-9][a-z0-9.-]*-(windows-x64)\.zip$`)
 
 // spielwerkPlatform: die Plattform eines erlaubten Dateinamens, sonst "".
 func spielwerkPlatform(name string) string {
