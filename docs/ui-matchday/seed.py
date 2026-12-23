@@ -11,13 +11,19 @@ Das Datum "heute" ist fest auf 2026-10-19 gesetzt, damit Bildpaare vergleichbar 
 Was am Schema scheitert, wird übersprungen und gemeldet (Abschnitt "übersprungen").
 """
 import json
+import os
 import sqlite3
 import sys
 from datetime import date, timedelta
 
 DB, IDS = sys.argv[1], sys.argv[2]
 ASSETS = sys.argv[3] if len(sys.argv) > 3 else None
-TODAY = date(2026, 10, 19)
+# SEED_TODAY=JJJJ-MM-TT (z. B. für die Schulungsfolien): alle Spiel- und Termindaten rücken um
+# ganze Wochen nach vorn, damit Wochentage gleich bleiben und "heute" zum Server passt.
+BASE = date(2026, 10, 19)
+_shift = timedelta(days=(date.fromisoformat(os.environ["SEED_TODAY"]) - BASE).days // 7 * 7
+                   if os.environ.get("SEED_TODAY") else 0)
+TODAY = BASE + _shift
 # bcrypt-Hash von "Schulung2026!" (nur für die Wegwerf-Demo-DB, wie docs/schulung/tools/anon.py)
 PW = "$2a$10$bx7pJwWTjWI4iBHi1.OpgOuijnNRrq04fTIfha7cSsJp3BjvVWvb."
 
@@ -52,6 +58,13 @@ def section(name):
 
 def d(offset):
     return (TODAY + timedelta(days=offset)).isoformat()
+
+
+def S(iso):
+    """Festes Datum aus der Vorlage (Basis 2026-10-19), um die SEED_TODAY-Verschiebung versetzt."""
+    if not _shift:
+        return iso
+    return (date.fromisoformat(iso[:10]) + _shift).isoformat() + iso[10:]
 
 
 def ts(day, hm="12:00"):
@@ -131,7 +144,7 @@ for i in range(8):
     M["dj"].append(member("dj", "m", 2014 + i % 2, st, joined=f"2024-0{1 + i % 9}-01"))
 for i in range(5):
     M["pg"].append(member("pg", "f" if i % 2 else "m", 2018 + i % 2, "foerderkind" if i == 4 else "aktiv",
-                          joined="2026-09-01"))
+                          joined=S("2026-09-01")))
 for i in range(3):
     M["other"].append(member("o", "m", 1970 + i, "passiv", joined="1999-09-01"))
 for i in range(3):
@@ -147,7 +160,7 @@ for mid in M["pg"]:
 # --- Nutzer, Funktionen -----------------------------------------------------
 def user(email, fn, ln, role="standard"):
     return ins("users", email=email, password=PW, role=role, first_name=fn, last_name=ln,
-               can_login=1, password_changed_at="2026-10-01 10:00:00")
+               can_login=1, password_changed_at=S("2026-10-01 10:00:00"))
 
 
 def read(conv, uid, upto, at):
@@ -222,21 +235,21 @@ def game(key, team, day, time, opp, home, venue, **kw):
 
 
 db.execute("BEGIN")
-game("h1_p1", "h1", "2026-10-03", "19:30", "SG Beispielhausen", True, v_home)
-game("h1_p2", "h1", "2026-10-10", "18:00", "TSV Probstadt", False, v_dorf, meet=60, place="Parkplatz Halle")
-game("h1_p3", "h1", "2026-10-17", "19:30", "HSG Nordhausen", True, v_home)
-game("h1_n1", "h1", "2026-10-24", "19:30", "TV Musterbach", True, v_home, end="21:30")
-game("h1_n2", "h1", "2026-10-31", "18:00", "SV Beispielhausen", False, v_beisp, meet=75, place="Parkplatz Halle")
-game("h1_n3", "h1", "2026-11-07", "19:30", "TSV Probstadt", True, v_home)
-game("h1_n4", "h1", "2026-11-14", "20:00", "TV Musterbach", False, v_bach, meet=60, place="Parkplatz Halle")
-game("h2_n1", "h2", "2026-10-25", "14:00", "TV Musterbach 2", True, v_home)
-game("d1_p1", "d1", "2026-10-11", "16:00", "HSG Nordhausen", False, v_dorf, meet=60)
-game("d1_p2", "d1", "2026-10-18", "16:00", "TSV Probstadt", True, v_home)
-game("d1_n1", "d1", "2026-10-25", "16:00", "SG Beispielhausen", True, v_home)
-game("d1_n2", "d1", "2026-11-01", "15:00", "TV Musterbach", False, v_bach, meet=60)
-game("dj_p1", "dj", "2026-10-17", "14:00", "TSV Probstadt", False, v_dorf, meet=45)
-game("dj_n1", "dj", "2026-10-24", "14:00", "HSG Nordhausen", True, v_home)
-game("dj_n2", "dj", "2026-11-08", "11:00", "SG Beispielhausen", False, v_beisp, meet=45)
+game("h1_p1", "h1", S("2026-10-03"), "19:30", "SG Beispielhausen", True, v_home)
+game("h1_p2", "h1", S("2026-10-10"), "18:00", "TSV Probstadt", False, v_dorf, meet=60, place="Parkplatz Halle")
+game("h1_p3", "h1", S("2026-10-17"), "19:30", "HSG Nordhausen", True, v_home)
+game("h1_n1", "h1", S("2026-10-24"), "19:30", "TV Musterbach", True, v_home, end="21:30")
+game("h1_n2", "h1", S("2026-10-31"), "18:00", "SV Beispielhausen", False, v_beisp, meet=75, place="Parkplatz Halle")
+game("h1_n3", "h1", S("2026-11-07"), "19:30", "TSV Probstadt", True, v_home)
+game("h1_n4", "h1", S("2026-11-14"), "20:00", "TV Musterbach", False, v_bach, meet=60, place="Parkplatz Halle")
+game("h2_n1", "h2", S("2026-10-25"), "14:00", "TV Musterbach 2", True, v_home)
+game("d1_p1", "d1", S("2026-10-11"), "16:00", "HSG Nordhausen", False, v_dorf, meet=60)
+game("d1_p2", "d1", S("2026-10-18"), "16:00", "TSV Probstadt", True, v_home)
+game("d1_n1", "d1", S("2026-10-25"), "16:00", "SG Beispielhausen", True, v_home)
+game("d1_n2", "d1", S("2026-11-01"), "15:00", "TV Musterbach", False, v_bach, meet=60)
+game("dj_p1", "dj", S("2026-10-17"), "14:00", "TSV Probstadt", False, v_dorf, meet=45)
+game("dj_n1", "dj", S("2026-10-24"), "14:00", "HSG Nordhausen", True, v_home)
+game("dj_n2", "dj", S("2026-11-08"), "11:00", "SG Beispielhausen", False, v_beisp, meet=45)
 db.execute("COMMIT")
 
 STAT = ["confirmed", "confirmed", "confirmed", "maybe", "declined", "confirmed"]
@@ -270,16 +283,16 @@ trainings = []
 
 @section("Trainings")
 def _():
-    start = date(2026, 9, 29)  # Dienstag
+    start = (date(2026, 9, 29) + _shift)  # Dienstag
     day = start
-    while day <= date(2026, 11, 10):
+    while day <= (date(2026, 11, 10) + _shift):
         if day.weekday() in (1, 3):
             past = day < TODAY
             tid = ins("training_sessions", kader_id=kader["h1"], team_id=teams["h1"], season_id=season,
                       date=day.isoformat(), start_time="19:00", end_time="20:30",
                       location="Sporthalle Musterstadt", venue_id=v_home,
                       attendance_tracked=1 if past else 0, status="active",
-                      note="Schwerpunkt Abwehr" if day.isoformat() == "2026-10-20" else "")
+                      note="Schwerpunkt Abwehr" if day.isoformat() == S("2026-10-20") else "")
             trainings.append((tid, past, day))
         day += timedelta(days=1)
     # eine Absage in der Zukunft
@@ -288,7 +301,7 @@ def _():
     for tid, past, day in trainings:
         for i, mid in enumerate(M["h1"]):
             u = member_user.get(mid, trainer_u)
-            if mid == trainer_m and not past and day.isoformat() == "2026-10-20":
+            if mid == trainer_m and not past and day.isoformat() == S("2026-10-20"):
                 continue
             st = STAT[(i + tid) % len(STAT)]
             if past or i % 2 == 0:
@@ -301,7 +314,7 @@ def _():
 
 @section("Übungsgruppen-Training")
 def _():
-    for day, past in (("2026-10-14", True), ("2026-10-21", False)):
+    for day, past in ((S("2026-10-14"), True), (S("2026-10-21"), False)):
         tid = ins("training_sessions", kader_id=kader["pg"], team_id=None, season_id=season, date=day,
                   start_time="17:00", end_time="18:00", location="Sporthalle Musterstadt", venue_id=v_home,
                   attendance_tracked=1 if past else 0, title="Handball-Zwerge")
@@ -346,20 +359,20 @@ def _():
 def _():
     h1_users = [member_user[m] for m in M["h1"] if m in member_user]
     conv = ins("conversations", type="group", name="Herren 1", created_by=trainer_u,
-               created_at=ts("2026-08-20", "09:00"))
+               created_at=ts(S("2026-08-20"), "09:00"))
     for u in h1_users:
-        ins("conversation_members", conversation_id=conv, user_id=u, joined_at=ts("2026-08-20", "09:00"))
+        ins("conversation_members", conversation_id=conv, user_id=u, joined_at=ts(S("2026-08-20"), "09:00"))
     for kind in ("trainer", "spieler"):
         ins("conversation_sources", conversation_id=conv, group_type="team", ref_id=teams["h1"], kind=kind)
     p = [member_user[M["h1"][i]] for i in (2, 3, 4)]
-    msgs = [(trainer_u, "2026-10-16", "17:05", "Training morgen wie gewohnt um 19 Uhr, Schwerpunkt Abwehr."),
-            (p[0], "2026-10-16", "17:20", "Bin dabei!"),
-            (p[1], "2026-10-16", "18:02", "Ich komme etwas später, Arbeit."),
-            (vorstand_u, "2026-10-18", "10:15", "Danke für das Spiel gestern, starke Leistung!"),
-            (trainer_u, "2026-10-19", "08:30", "Heimspiel am Samstag, Treffpunkt 45 min vor Anpfiff."),
-            (p[2], "2026-10-19", "09:12", "Wer kann am Samstag Trikots waschen?"),
-            (p[0], "2026-10-19", "09:40", "Ich übernehme das."),
-            (vorstand_u, "2026-10-19", "11:03", "Bitte bis Freitag zu- oder absagen.")]
+    msgs = [(trainer_u, S("2026-10-16"), "17:05", "Training morgen wie gewohnt um 19 Uhr, Schwerpunkt Abwehr."),
+            (p[0], S("2026-10-16"), "17:20", "Bin dabei!"),
+            (p[1], S("2026-10-16"), "18:02", "Ich komme etwas später, Arbeit."),
+            (vorstand_u, S("2026-10-18"), "10:15", "Danke für das Spiel gestern, starke Leistung!"),
+            (trainer_u, S("2026-10-19"), "08:30", "Heimspiel am Samstag, Treffpunkt 45 min vor Anpfiff."),
+            (p[2], S("2026-10-19"), "09:12", "Wer kann am Samstag Trikots waschen?"),
+            (p[0], S("2026-10-19"), "09:40", "Ich übernehme das."),
+            (vorstand_u, S("2026-10-19"), "11:03", "Bitte bis Freitag zu- oder absagen.")]
     ids = []
     for s, day, hm, body in msgs:
         ids.append(ins("messages", conversation_id=conv, sender_id=s, body=body, sent_at=ts(day, hm)))
@@ -367,17 +380,17 @@ def _():
     # Trainer die jüngsten drei Nachrichten noch nicht. Eine Lese-Marke je Leser.
     for u in h1_users:
         upto = ids[4] if u == trainer_u else ids[-1]
-        read(conv, u, upto, "2026-10-19 20:00")
-    direct = ins("conversations", type="direct", created_by=vorstand_u, created_at=ts("2026-10-18", "12:00"))
+        read(conv, u, upto, S("2026-10-19 20:00"))
+    direct = ins("conversations", type="direct", created_by=vorstand_u, created_at=ts(S("2026-10-18"), "12:00"))
     ins("conversation_members", conversation_id=direct, user_id=vorstand_u)
     ins("conversation_members", conversation_id=direct, user_id=trainer_u)
-    ins("messages", conversation_id=direct, sender_id=vorstand_u, sent_at=ts("2026-10-18", "12:00"),
+    ins("messages", conversation_id=direct, sender_id=vorstand_u, sent_at=ts(S("2026-10-18"), "12:00"),
         body="Hast du kurz Zeit wegen der Hallenbelegung im November?")
-    mid = ins("messages", conversation_id=direct, sender_id=vorstand_u, sent_at=ts("2026-10-19", "10:30"),
-              body="Die Halle ist am 29.10. belegt, wir müssen das Training verlegen.")
+    mid = ins("messages", conversation_id=direct, sender_id=vorstand_u, sent_at=ts(S("2026-10-19"), "10:30"),
+              body=f"Die Halle ist am {date.fromisoformat(S('2026-10-29')):%d.%m.} belegt, wir müssen das Training verlegen.")
     # erste Nachricht gelesen, die zweite nicht
     first = db.execute("SELECT MIN(id) FROM messages WHERE conversation_id=?", (direct,)).fetchone()[0]
-    read(direct, trainer_u, first, "2026-10-18 13:00")
+    read(direct, trainer_u, first, S("2026-10-18 13:00"))
 
 
 # --- BWHV-Staffel (alles erfunden, kein Abruf beim Verband) -----------------
@@ -388,18 +401,18 @@ STAFFEL = "M-OL-DEMO"
 def _():
     import random
     rnd = random.Random(2026)
-    me = "Team Stuttgart"
+    me = os.environ.get("SEED_CLUB", "Team Stuttgart")
     # Gegner in Runde 1..7 (Runde 5-7 = die verknüpften eigenen Spiele)
     opps = ["TSV Waldheim", "FC Fiktivdorf", "SV Beispielhausen", "TV Musterbach",
             "SG Beispielhausen", "TSV Probstadt", "HSG Nordhausen"]
     n = len(opps)
-    rounds = [date(2026, 9, 5) + timedelta(days=7 * i) for i in range(n)]
+    rounds = [(date(2026, 9, 5) + _shift) + timedelta(days=7 * i) for i in range(n)]
     st = ins("bwhv_staffeln", season_id=season, code=STAFFEL, name="Oberliga Herren Demo",
              org_id=216, period_id="demo")
     db.execute("UPDATE kader SET staffel=? WHERE id=?", (STAFFEL, kader["h1"]))
-    own_games = {"2026-10-03": games["h1_p1"], "2026-10-10": games["h1_p2"], "2026-10-17": games["h1_p3"],
-                 "2026-10-24": games["h1_n1"], "2026-10-31": games["h1_n2"],
-                 "2026-11-07": games["h1_n3"], "2026-11-14": games["h1_n4"]}
+    own_games = {"2026-10-03": games["h1_p1"], S("2026-10-10"): games["h1_p2"], S("2026-10-17"): games["h1_p3"],
+                 S("2026-10-24"): games["h1_n1"], S("2026-10-31"): games["h1_n2"],
+                 S("2026-11-07"): games["h1_n3"], S("2026-11-14"): games["h1_n4"]}
     for dd, gid in own_games.items():
         db.execute("UPDATE games SET external_id=? WHERE id=?", ("D" + dd.replace("-", ""), gid))
     fixtures = []  # (date, time, home, guest, played)
@@ -409,8 +422,8 @@ def _():
         for i, (a_, b_) in enumerate(pairs):
             h, g = (a_, b_) if (r + i) % 2 == 0 else (b_, a_)
             fixtures.append((dd.isoformat(), "19:30" if me in (h, g) else "18:00", h, g, True))
-    future = [("2026-10-24", "19:30", me, "TV Musterbach"), ("2026-10-31", "18:00", "SV Beispielhausen", me),
-              ("2026-11-07", "19:30", me, "TSV Probstadt"), ("2026-11-14", "20:00", "TV Musterbach", me)]
+    future = [(S("2026-10-24"), "19:30", me, "TV Musterbach"), (S("2026-10-31"), "18:00", "SV Beispielhausen", me),
+              (S("2026-11-07"), "19:30", me, "TSV Probstadt"), (S("2026-11-14"), "20:00", "TV Musterbach", me)]
     for dd, tm, h, g in future:
         others = [t for t in opps if t not in (h, g)]
         fixtures.append((dd, tm, h, g, False))
@@ -426,7 +439,7 @@ def _():
                 hg = max(hg, ag + rnd.randint(-2, 6))
             elif me == g:
                 ag = max(ag, hg + rnd.randint(-2, 6))
-            if dd == "2026-10-17" and me in (h, g):
+            if dd == S("2026-10-17") and me in (h, g):
                 hg, ag = 31, 27
             hht, aht = hg // 2 - rnd.randint(0, 2), ag // 2 + rnd.randint(-1, 1)
         no_s = "D" + dd.replace("-", "") if gid else f"D9{no:03d}"
@@ -448,7 +461,7 @@ def _():
              "GoalsAgainst": tab[t]["ga"], "PointsPlus": 2 * tab[t]["w"] + tab[t]["d"],
              "PointsMinus": 2 * (tab[t]["g"] - tab[t]["w"]) - tab[t]["d"]} for i, t in enumerate(order)]
     db.execute("UPDATE bwhv_staffeln SET table_json=?, polled_at=? WHERE id=?",
-               (json.dumps(rows), "2026-10-19T06:00:00Z", st))
+               (json.dumps(rows), S("2026-10-19T06:00:00Z"), st))
     FN = ["Jan", "Tobias", "Marcel", "Dennis", "Sven", "Kai", "Lars", "Nils", "Timo", "Ole"]
     LN = ["Albrecht", "Brandl", "Conrad", "Dreher", "Ebert", "Fiedler", "Gruber", "Heller", "Ihle", "Jahn"]
     roster = {me: []}
@@ -463,7 +476,7 @@ def _():
         if not played:
             continue
         rid = ins("bwhv_reports", bwhv_game_id=bid, sgid=str(bid), state="parsed",
-                  spectators=str(80 + bid * 7 % 120), parsed_at="2026-10-19 06:10:00")
+                  spectators=str(80 + bid * 7 % 120), parsed_at=S("2026-10-19 06:10:00"))
         for side, team, goals in (("home", h, hg), ("guest", g, ag)):
             ps = roster[team]
             left = goals
@@ -525,7 +538,7 @@ def _():
         home_goals=31, away_goals=27, home_goals_ht=15, away_goals_ht=13, title="Heimsieg gegen Nordhausen",
         abstract="Starke zweite Halbzeit sichert zwei Punkte.",
         body_md="Nach ausgeglichener erster Halbzeit setzte sich die Mannschaft ab.",
-        published_at=ts("2026-10-18", "09:00"))
+        published_at=ts(S("2026-10-18"), "09:00"))
 
 
 @section("Spielberichte (weitere Zustände)")
@@ -534,7 +547,7 @@ def _():
         state="pending_review", home_goals=24, away_goals=26, home_goals_ht=12, away_goals_ht=14,
         title="Knappe Niederlage in Probstadt", abstract="Am Ende fehlten zwei Tore.",
         body_md="Die Mannschaft kämpfte bis zur letzten Minute, verlor aber knapp.",
-        submitted_at=ts("2026-10-11", "10:30"))
+        submitted_at=ts(S("2026-10-11"), "10:30"))
     ins("match_reports", game_id=games["h1_p1"], author_user_id=vorstand_u, state="draft",
         home_goals=28, away_goals=25, title="Auftaktsieg gegen Beispielhausen",
         abstract="", body_md="Entwurf: Starker Start in die Saison ...")
@@ -621,8 +634,8 @@ def _():
         raise sqlite3.Error("kein assets-dir übergeben")
     vid = ins("videos", title="Heimsieg gegen HSG Nordhausen", description="Zusammenschnitt 2. Halbzeit",
               team_id=teams["h1"], season_id=season, game_id=games["h1_p3"], status="ready",
-              size_bytes=60000, duration_sec=2, created_by=trainer_u, ready_at=ts("2026-10-18", "12:00"),
-              created_at=ts("2026-10-18", "11:00"))
+              size_bytes=60000, duration_sec=2, created_by=trainer_u, ready_at=ts(S("2026-10-18"), "12:00"),
+              created_at=ts(S("2026-10-18"), "11:00"))
     out = os.path.join(ASSETS, "videos", "processed", str(vid), "720p")
     os.makedirs(out, exist_ok=True)
     try:
@@ -651,12 +664,12 @@ def _():
     # alle anderen Konten haben sie bestätigt, sonst läge das Modal über jedem Bild.
     fan = user("fan.ergebnis@beispiel.de", "Lena", "Musterfrau")
     ins("family_links", parent_user_id=fan, member_id=M["h1"][12])
-    me = "Team Stuttgart"
+    me = os.environ.get("SEED_CLUB", "Team Stuttgart")
     st_d = ins("bwhv_staffeln", season_id=season, code="F-LL-DEMO", name="Landesliga Damen Demo",
                org_id=216, period_id="demo")
     db.execute("UPDATE kader SET staffel=? WHERE id=?", ("F-LL-DEMO", kader["d1"]))
-    for dd, gid, h, g, hg, gg in (("2026-10-11", games["d1_p1"], "HSG Nordhausen", me, 23, 23),
-                                  ("2026-10-18", games["d1_p2"], me, "TSV Probstadt", 29, 23)):
+    for dd, gid, h, g, hg, gg in ((S("2026-10-11"), games["d1_p1"], "HSG Nordhausen", me, 23, 23),
+                                  (S("2026-10-18"), games["d1_p2"], me, "TSV Probstadt", 29, 23)):
         db.execute("UPDATE games SET external_id=? WHERE id=?", ("F" + dd.replace("-", ""), gid))
         ins("bwhv_games", staffel_id=st_d, game_no="F" + dd.replace("-", ""), sgid="", game_id=gid,
             date=dd, time="16:00", home_team=h, guest_team=g, home_goals=hg, guest_goals=gg,
@@ -687,12 +700,12 @@ def _():
 
     db.execute("UPDATE games SET external_id=? WHERE id=?", ("J20261017", games["dj_p1"]))
     dj_bid = ins("bwhv_games", staffel_id=st_j, game_no="J20261017", sgid="", game_id=games["dj_p1"],
-                 date="2026-10-17", time="14:00", home_team="TSV Probstadt", guest_team=me,
+                 date=S("2026-10-17"), time="14:00", home_team="TSV Probstadt", guest_team=me,
                  home_goals=24, guest_goals=19, home_goals_ht=11, guest_goals_ht=10)
 
     h1_bid = db.execute("SELECT id FROM bwhv_games WHERE game_id=?", (games["h1_p3"],)).fetchone()[0]
     d1_bid = db.execute("SELECT id FROM bwhv_games WHERE game_id=?", (games["d1_p2"],)).fetchone()[0]
-    sent = "2026-10-18 18:30:00"
+    sent = S("2026-10-18 18:30:00")
     ins("result_announcements", kind="placement", staffel_id=st_d, team_id=teams["d1"], team_name=me, place=1, notified_at=sent)
     ins("result_announcements", kind="placement", staffel_id=st_h2, team_id=teams["h2"], team_name=me + " 2", place=2, notified_at=sent)
     ins("result_announcements", kind="placement", staffel_id=st_j, team_id=teams["dj"], team_name=me, place=3, notified_at=sent)
@@ -781,7 +794,7 @@ def _():
         ids[f"nudge_{kind}"] = uid
 
 
-ids["training"] = next((t for t, past, day in trainings if day.isoformat() == "2026-10-20"), None)
+ids["training"] = next((t for t, past, day in trainings if day.isoformat() == S("2026-10-20")), None)
 # Rückmelde-Übersicht im Termin-Detail: Voreinstellung als Symbol neben dem Balken
 db.execute("UPDATE training_sessions SET rsvp_default_players='confirmed' WHERE id=?", (ids["training"],))
 with open(IDS, "w") as f:

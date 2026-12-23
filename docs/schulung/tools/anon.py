@@ -1,4 +1,6 @@
-"""Anonymisiert eine Kopie der TeamWERK-DB für Schulungs-Screenshots.
+"""Anonymisiert eine Kopie der TeamWERK-DB für die Beta (deploy/beta-seed.sh).
+
+Die Schulungsfolien nutzen sie nicht mehr: sie entstehen aus erfundenen Daten (tools/build.sh).
 
 Aufruf: python3 anon.py <demo.db> <ids.json>
 

@@ -187,7 +187,6 @@ absicht: Alle Termine eines Monats.
 rollen-text: anlegen
 rollen: Trainer, Vorstand
 bild: vs-kalender | /kalender
-hinweis: Beispieldaten
 
 ---
 typ: funktion
@@ -199,7 +198,6 @@ absicht: Wer kommt?
 - Hinweise am Termin erreichen alle
 rollen: Alle
 bild: vs-termine | /termine
-hinweis: Beispieldaten
 
 ---
 typ: funktion
@@ -212,18 +210,6 @@ absicht: Wer ist aufgestellt?
 - Aufgenommene und Herausgenommene bekommen eine Meldung
 rollen: Trainer
 bild: tr-termin_detail | /termine/spiel/…
-
----
-typ: funktion
-weg: Spielbetrieb › Videos
-titel: Videos
-absicht: Spielaufnahmen fürs Team.
-- Streamen direkt im Browser, Weitergabe per AirPlay/Chromecast
-- Hochladen mit dem Video-Encoder (Desktop-Tool), Konvertierung läuft danach im Hintergrund
-- Sichtbar nur für die eigene Mannschaft
-rollen: Alle
-rollen-zusatz: Hochladen: Trainer
-bild: vs-videos | /videos
 
 ---
 typ: funktion
@@ -293,7 +279,6 @@ absicht: Automatisierte Dienstplan-Erstellung.
 - Von Hand geänderte Dienste bleiben erhalten
 rollen: Vorstand / Trainer
 bild: vs-dienstplan_vorlagen | /einstellungen/dienste?tab=vorlagen
-hinweis: Beispieldaten
 
 ---
 typ: funktion
@@ -305,7 +290,6 @@ absicht: Kuchen fair über die Teams verteilen.
 - Ausrichter gilt je Spieltag
 rollen: Vorstand
 bild: vs-heimspieltage | /einstellungen/dienste?tab=heimspieltage
-hinweis: Beispieldaten
 
 ---
 typ: funktion
@@ -317,7 +301,6 @@ absicht: Team-Chat ohne private Handynummern.
 - Emoji, Umfragen, Lesebestätigung
 rollen: Alle
 bild: vs-chat | /chat
-hinweis: Beispieldaten · Texte ersetzt
 
 ---
 typ: funktion
@@ -340,7 +323,6 @@ absicht: Wer fährt, wer braucht einen Platz?
 - Eltern und Trainer werden benachrichtigt
 rollen: Alle
 bild: vs-mitfahrgelegenheiten | /mitfahrgelegenheiten
-hinweis: Beispieldaten
 
 ---
 typ: funktion
@@ -374,7 +356,6 @@ absicht: Die aktive Saison steuert alles.
 - Der Wechsel ist ein Klick: „Aktivieren“
 rollen: Vorstand
 bild: vs-saisons | /einstellungen/verein?tab=saisons
-hinweis: Beispieldaten
 
 ---
 typ: handy
@@ -386,7 +367,6 @@ absicht: TeamWERK als App auf dem Handy.
 - Einzelne Kategorien unter Profil abschaltbar
 rollen: Alle
 bilder: mob-dashboard, mob-termine
-hinweis: Beispieldaten
 
 ---
 typ: liste
@@ -419,6 +399,117 @@ titel: Saisonstart in sechs Schritten
   weg: Kalender › + Event
 - Neue Mitglieder einladen
   weg: Nutzerverwaltung › + Neu
+
+# ════════════════════════════════════════════════════════════════════
+---
+typ: kapitel
+teil: Teil 3
+titel: Videos und Analyse
+text: Spiele aufnehmen, hochladen, ansehen und auswerten.
+
+---
+typ: modell
+titel: Der Weg eines Spielvideos
+- Aufnahme: Kamera
+  Datei von Kamera oder Handy, gern in mehreren Teilen
+- App: VideoEncoder
+  Verkleinert das Video und lädt es hoch
+- TeamWERK: Videos
+  Konvertiert und streamt, nur fürs eigene Team
+- App: VideoAnalyse
+  Rechnet auf dem eigenen Rechner und legt die Analyse ab
+notiz: Beide **Apps** gibt es für macOS und Windows. Sie melden sich mit dem TeamWERK-Zugang an.
+
+---
+typ: funktion
+weg: Spielbetrieb › Videos
+titel: Videos
+absicht: Spielaufnahmen fürs Team.
+- Streamen direkt im Browser, Weitergabe per AirPlay/Chromecast
+- Zustand: In Warteschlange, Wird verarbeitet, Bereit
+- „Analyse“ zeigt, dass es eine Spielanalyse gibt
+rollen: Alle
+rollen-zusatz: nur die eigene Mannschaft
+bild: tr-videos | /videos
+
+---
+typ: funktion
+weg: Videos › Apps
+titel: Die Apps
+absicht: Hochladen und Auswerten passiert auf dem eigenen Rechner.
+- **TeamWERK-VideoEncoder** lädt Spielvideos hoch
+- **TeamWERK-VideoAnalyse** rechnet Szenen, Statistik und Laufwege
+- Die passende Datei für den Rechner steht oben, andere Systeme darunter
+rollen-text: hochladen
+rollen: Trainer, Sportl. Leitung, Vorstand
+rollen-zusatz: oder wer das Spiel per Dienst filmt
+bild: tr-videos_apps | /videos
+
+---
+typ: schritte
+titel: Video hochladen
+- TeamWERK-VideoEncoder installieren
+  weg: Videos › Apps
+- Mit dem TeamWERK-Zugang anmelden
+  weg: Server, E-Mail, Passwort
+- Mannschaft und Spiel wählen
+  weg: gespielte Spiele, das jüngste zuerst
+- Datei oder Teile hinzufügen
+  weg: z. B. zwei Halbzeiten, in der richtigen Reihenfolge
+- „Encodieren und hochladen“
+  weg: dauert etwa so lange wie das Spiel, Abbrüche lassen sich fortsetzen
+  warn: Rechner wach und am Strom lassen
+- TeamWERK bereitet das Video auf
+  weg: das Team bekommt eine Meldung, sobald es bereit ist
+
+---
+typ: funktion
+weg: Videos › Video öffnen
+titel: Video und Analyse
+absicht: Ansehen im Browser, auswerten in der App.
+- Abspielen, herunterladen oder auf den Fernseher streamen
+- „Spielanalyse vorhanden“ zeigt den Stand der Analyse
+- Szenen, Statistik und Laufwege öffnet die TeamWERK-VideoAnalyse
+rollen: Alle
+rollen-zusatz: der eigenen Mannschaft
+bild: tr-video_analyse | /videos/…
+
+---
+typ: schritte
+titel: Spiel analysieren
+- TeamWERK-VideoAnalyse installieren
+  weg: Videos › Apps
+  warn: lädt beim ersten Start die Erkennung (einige GB)
+- Bei TeamWERK anmelden
+  weg: „Angemeldet bleiben“ spart das Passwort beim nächsten Mal
+- Spiel in der Liste „Laden“
+  weg: die Spiele aus TeamWERK stehen dort, das Video kommt mit „Aus TeamWERK laden“
+- „Analysieren“
+  weg: einige Stunden auf dem eigenen Rechner, ohne Cloud
+  warn: fragt zwischendurch, z. B. nach den Trikotfarben
+- „TeamWERK“ › „In TeamWERK ablegen“
+  weg: die Analyse hängt danach am Video
+- Das Team holt sie mit „Mit Analyse laden“
+  weg: nichts muss neu gerechnet werden
+
+---
+typ: liste
+titel: Datenschutz bei Videos
+- Nur fürs Team
+  weg: Spielbetrieb › Videos
+  Video und Analyse sieht nur die eigene Mannschaft.
+- Ohne Cloud
+  weg: TeamWERK-VideoAnalyse
+  Die Erkennung läuft vollständig auf dem eigenen Rechner.
+- Ohne Namen
+  weg: In TeamWERK ablegen
+  Die Analyse kennt nur Seiten und Rückennummern. Namen bleiben auf dem Rechner.
+- Nicht weitergeben
+  weg: auf dem eigenen Rechner
+  Videos zeigen erkennbare, oft minderjährige Spieler. Nach Gebrauch löschen.
+- Löschen nach der Saison
+  weg: Spielbetrieb › Videos
+  TeamWERK löscht Videos einige Zeit nach Saisonende und warnt vorher.
 
 ---
 typ: titel

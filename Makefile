@@ -892,10 +892,10 @@ hallen-pruefen: geo ## Zeilen mit pruefen=ja auflisten (vor dem Import)
 folien: ## Schulungsfolien erzeugen → docs/schulung/folien/
 	@python3 docs/schulung/tools/folien.py
 
-schulung: folien ## Folien + Screenshots aus anonymisierter lokaler DB
+schulung: folien ## Folien + Screenshots aus erfundenen Demo-Daten
 	@GO="$(GO)" bash docs/schulung/tools/build.sh
 
-ui-vergleich: ## Bildpaare alt/neu (UI_VARIANT=matchday) aus anonymisierter lokaler DB; FILTER=<task>
+ui-vergleich: ## Bildpaare alt/neu (UI_VARIANT=matchday) aus erfundenen Demo-Daten; FILTER=<task>
 	@GO="$(GO)" bash scripts/ui-vergleich.sh
 
 

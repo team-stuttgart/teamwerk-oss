@@ -14,7 +14,7 @@ make test-e2e                # Playwright (real Chromium against the prod binary
 make metrics                 # code metrics (size/complexity/coverage/lint density/duplication) → stdout + metrics/REPORT.md (exit 0)
 make metrics-gate            # like metrics, plus thresholds from metrics/thresholds.yml (exit 1 on regression)
 make folien                  # training slides from docs/schulung/folien.txt (text DSL) → docs/schulung/folien/index.html
-make schulung                # like folien + screenshots from an anonymised copy of the local DB — how-to: docs/schulung/HOWTO.md
+make schulung                # like folien + screenshots from invented demo data (no real DB) — how-to: docs/schulung/HOWTO.md
 
 # Desktop apps: own repositories (teamwerk-oss-videoencoder, teamwerk-oss-videoanalyse).
 make publish-encoder / publish-videoanalyse        # put a release on the server (ENCODER_REPO / VIDEOANALYSE_REPO)

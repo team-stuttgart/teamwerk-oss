@@ -42,7 +42,7 @@ ROLES = {
     "trainer": "c-trainer", "sportliche leitung": "c-trainer", "sportl. leitung": "c-trainer",
     "vorstand": "c-vorstand", "kassierer": "c-kasse", "medien": "c-medien",
 }
-DEFAULT_HINWEIS = "Beispieldaten · Namen anonymisiert"
+DEFAULT_HINWEIS = "Erfundene Beispieldaten"
 
 
 class DslError(Exception):
