@@ -134,6 +134,9 @@ drawn video), links it to the demo game with the analysed video, and photographs
 sees neither your settings, nor your games, nor your keychain. `VIDEOANALYSE_BIN` and `HB_BIN` point
 to other builds of the app and of `hb`.
 
+The app windows have to be drawn on screen: keep the display on and unlocked while this step runs
+(on a Mac the script keeps the display awake, but it cannot unlock it).
+
 Without the variable, `make folien` leaves the slides out whose `va-*` image is missing.
 
 ### In your club's design
