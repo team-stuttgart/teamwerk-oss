@@ -71,6 +71,8 @@ func TestSessions_ParentExtendedChild_InChildrenRSVP(t *testing.T) {
 	}
 	if found == nil {
 		t.Fatalf("session %d not visible to parent of extended-kader child", sessionID)
+
+		return // für staticcheck (SA5011), falls es t.Fatal nicht als Abbruch kennt
 	}
 	if len(found.ChildrenRSVP) != 1 || found.ChildrenRSVP[0].MemberID != childMemberID {
 		t.Fatalf("expected children_rsvp to contain extended child %d, got %+v", childMemberID, found.ChildrenRSVP)
