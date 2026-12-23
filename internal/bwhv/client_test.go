@@ -191,6 +191,8 @@ func TestFetchSchedule_FelderEinerGespieltenBegegnung(t *testing.T) {
 	}
 	if g == nil {
 		t.Fatal("Begegnung 905272 fehlt")
+
+		return // für staticcheck (SA5011), falls es t.Fatal nicht als Abbruch kennt
 	}
 	if g.SGID != "3504061" {
 		t.Errorf("sGID = %q, erwartet 3504061", g.SGID)

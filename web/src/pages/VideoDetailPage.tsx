@@ -85,7 +85,7 @@ function AnalysisCard({ at }: { at: string }) {
         <div className="flex-1 min-w-0">
           <div className="text-sm font-medium text-brand-text">Spielanalyse vorhanden</div>
           <div className="text-sm text-brand-text-muted mt-0.5">
-            Stand {fmtAnalysisDate(at)}. Szenen, Statistik und Laufwege öffnest du in der TeamWERK-VideoAnalyse: „Spiel aus TeamWERK“ wählen und „Analyse laden“.
+            Stand {fmtAnalysisDate(at)}. Szenen, Statistik und Laufwege öffnest du in der TeamWERK-VideoAnalyse: das Spiel „Laden“ und „Mit Analyse laden“ wählen.
           </div>
           {offers.length > 0 ? (
             <div className="mt-3 flex flex-wrap gap-2">

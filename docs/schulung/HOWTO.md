@@ -1,8 +1,9 @@
 # Training slides for club officials
 
 A presentation for board, coaches and treasurer: why TeamWERK, the core concepts (season → squad →
-team, user and member, club functions), and one slide per feature with its purpose, its place in the
-app and a real screenshot. The slides are in German, like the app.
+team, user and member, club functions), one slide per feature with its purpose, its place in the
+app and a screenshot, and a part on videos and analysis with the two desktop apps. The slides are in
+German, like the app. All data in the screenshots is invented.
 
 ```
 docs/schulung/
@@ -17,9 +18,10 @@ docs/schulung/
 │   ├── folien.py       generator: folien.txt + vorlage.html → folien/index.html
 │   ├── vorlage.html    look: CSS, presentation script, frame
 │   ├── build.sh        steps behind make schulung
-│   ├── anon.py         anonymises the copy of the database
-│   └── shots.mjs       takes the screenshots with Playwright
-└── .build/             demo database, binary, server log (not committed)
+│   ├── seed_schulung.py adds videos, analyses and app downloads to the demo data
+│   ├── shots.mjs       takes the screenshots with Playwright
+│   └── anon.py         anonymises a copy of a real database, only for the beta (deploy/beta-seed.sh)
+└── .build/             demo database, files, binary, server log (not committed)
 ```
 
 ## Changing the text
@@ -58,7 +60,7 @@ hinweis: Beispieldaten
 |---|---|---|---|
 | `titel` | title and closing slide | `eyebrow`, `titel`, `untertitel`, `chips` (comma list), `fuss` | — |
 | `kapitel` | chapter divider | `teil`, `titel`, `text` | — |
-| `funktion` | feature with screenshot | `weg`, `titel`, `absicht`, `rollen`, `rollen-text`, `rollen-zusatz`, `bild`, `bild-ganz`, `alt`, `hinweis` | at most three |
+| `funktion` | feature with screenshot | `weg`, `titel`, `absicht`, `rollen`, `rollen-text`, `rollen-zusatz`, `bild`, `bild-ganz`, `bild-schild`, `alt`, `hinweis` | at most three |
 | `handy` | like `funktion`, with two phone images | as `funktion`, but `bilder: file1, file2` instead of `bild` | bullets |
 | `vorher-nachher` | before and after | `titel`, `vorher` (one line per item), `nachher` (last line highlighted), `text` | — |
 | `aussagen` | three statements side by side | `titel` | `- heading`, text indented |
@@ -79,8 +81,9 @@ Fields of the feature slide:
 | `rollen-zusatz` | small text after the roles |
 | `bild` | `file \| address`: file in `folien/img/` without `.jpg`, then the text of the address bar |
 | `bild-ganz` | `ja` shows the screenshot with the app's sidebar (otherwise cropped) |
+| `bild-schild` | `<left> <top> \| text \| small line`: a sign over the screenshot, centred at left/top in percent of the visible image (use with `bild-ganz`), e.g. where the app plays the video |
 | `alt` | description for screen readers (default „Screenshot: Titel“) |
-| `hinweis` | small print at the bottom left, default `Beispieldaten · Namen anonymisiert` |
+| `hinweis` | small print at the bottom left, default `Erfundene Beispieldaten` |
 
 Style: one sentence of purpose, at most three short bullets, and let the image speak. The easiest way
 to add a slide is to copy one of the same type.
@@ -93,33 +96,65 @@ function `r_…` that builds the HTML, and an entry in `RENDER`.
 
 ## Taking new screenshots
 
-`make schulung` recreates all images in `folien/img/` from the current state of the app, in 3 to 4
-minutes:
+`make schulung` recreates all images in `folien/img/` in 3 to 4 minutes. It reads no real database:
 
-1. It copies the **local** `teamwerk.db` to `.build/demo.db`. It refuses paths below
-   `/var/lib/teamwerk`.
-2. It **anonymises** the copy (`anon.py`). If a real full name remains in a free text, it aborts.
-3. It builds frontend and binary and starts a demo server on the copy, with empty media folders, no
-   email and no push.
+1. It builds frontend and binary.
+2. It creates a fresh database and fills it with **invented data**: the club *SV Musterstadt*
+   (`examples/instanzen/musterstadt`), teams, squads, events, duties, chats and match reports from
+   `docs/ui-matchday/seed.py`, plus videos, analyses and app downloads from `tools/seed_schulung.py`.
+   Dates are moved to the current week (`SEED_TODAY`), so overview and event list are filled.
+3. It starts a demo server on it, without email, push or association data.
 4. It takes the screenshots listed in `shots.txt` (desktop 1600 px, phone 600 px wide, JPEG).
 
 The server then stops; demo database and log stay in `.build/` until the next run.
 
-**Requirements:** a local `teamwerk.db`, `pnpm -C web install`, Chromium for Playwright
-(`pnpm -C web exec playwright install chromium`), `sqlite3` and `python3`.
+The video picture is a drawn court with dots instead of players, the app downloads are empty files of
+the real size, and the analyses are placeholders. The video worker of the demo server is kept idle
+(see `seed_schulung.py`) so that the example videos keep their states.
+
+**Requirements:** `pnpm -C web install`, Chromium for Playwright
+(`pnpm -C web exec playwright install chromium`), `sqlite3`, `python3` and `ffmpeg`.
 
 | Variable | Effect |
 |---|---|
-| `SRC_DB=path/to.db` | another source database than `./teamwerk.db` |
 | `SKIP_WEB_BUILD=1` | use the existing frontend build |
 | `KEEP=1` | keep the demo server running so that you can click through it |
-| `SCHULUNG_VORSTAND=10` | user ID that becomes the persona `vorstand@beispiel.de` |
-| `SCHULUNG_TRAINER=11` | user ID that becomes the persona `trainer@beispiel.de` |
 | `SCHULUNG_PORT=18090` | port of the demo server |
+| `SCHULUNG_INSTANCE=<folder>` | look of a club: logo and colours from `<folder>/assets` for slides and screenshots, `seed.sql` if present (default `examples/instanzen/musterstadt`) |
+| `SCHULUNG_ENV=<file>` | club name, homepage, support address and interface (`UI_VARIANT`) for the screenshots (default `<folder>/instance.env`); no other key is read |
+| `SCHULUNG_VIDEOANALYSE=<folder>` | checkout of `teamwerk-oss-videoanalyse` with a release build; adds the screenshots of the desktop app (see below) |
+
+### Screenshots of the VideoAnalyse
+
+The slides on the TeamWERK-VideoAnalyse (game list, scenes, shot chart, reports, playlists) show the
+desktop app, not the web app. `make schulung SCHULUNG_VIDEOANALYSE=../teamwerk-oss-videoanalyse`
+takes them after the browser screenshots: `scripts/schulung-bilder.sh` of that repository invents a
+fully analysed game (`scripts/demo-spiel.py`: match report, scoreboard, scenes, shots, playlists and a
+drawn video), links it to the demo game with the analysed video, and photographs the app signed in as
+`trainer@beispiel.de` at the demo server. The app runs with an empty home folder of its own, so it
+sees neither your settings, nor your games, nor your keychain. `VIDEOANALYSE_BIN` and `HB_BIN` point
+to other builds of the app and of `hb`.
+
+The app windows have to be drawn on screen: keep the display on and unlocked while this step runs
+(on a Mac the script keeps the display awake, but it cannot unlock it).
+
+Without the variable, `make folien` leaves the slides out whose `va-*` image is missing.
+
+### In your club's design
+
+The data stays invented; only logo, colours, club name and interface follow the club. Point the
+variables at the instance folder of your operations repository, for example:
+
+```bash
+make schulung SCHULUNG_INSTANCE=../ops/myclub SCHULUNG_ENV=../ops/myclub/server-env/prod.env
+```
+
+`make folien` alone takes `SCHULUNG_INSTANCE` as well. The slides use `--color-brand-ink` and
+`--color-brand-accent` from `theme.css`.
 
 With `KEEP=1`, sign in at `http://127.0.0.1:18090` as one of the personas with the password
-`Schulung2026!`. The personas need matching club functions (board, or coach of a team in the active
-season); `anon.py` warns if one is missing.
+`Schulung2026!`: `vorstand@beispiel.de` (Erika Musterfrau, board and admin) or
+`trainer@beispiel.de` (Max Mustermann, coach of Herren 1).
 
 ### Adding or changing a screenshot
 
@@ -132,13 +167,20 @@ season); `anon.py` warns if one is missing.
    ```
 
    - `persona`: `vorstand`, `trainer`, `vorstand-mobil`, `trainer-mobil`
-   - `route`: path in the app; `anon.py` fills the placeholders `{vorstand_member}`,
-     `{trainer_team}` and `{trainer_game}`
+   - `route`: path in the app; the seed scripts fill the placeholders listed at the top of
+     `shots.txt`, such as `{vorstand_member}`, `{trainer_game}` or `{video}`
    - `click` (optional): label of a tab or button to click first
    - `scroll` (optional): text to scroll to the top
 2. Run `make schulung SKIP_WEB_BUILD=1`.
 3. Set `bild: <file> | <address>` on the slide in `folien.txt` and run `make folien`. It tells you if
    an image is missing from `shots.txt`.
+
+## Ready-made slides in the repository
+
+`docs/schulung/ausgabe/` holds the current slides in the Team Stuttgart design, made only from
+invented data: `TeamWERK-Schulung.html` (one file, images embedded; fonts from Google Fonts) and
+`TeamWERK-Schulung.pdf` (one 16:9 page per slide). After a new `make schulung`, run
+`make folien-export` and commit both files.
 
 ## Presenting and saving as PDF
 
@@ -148,19 +190,12 @@ season); `anon.py` warns if one is missing.
 - **PDF:** print in the browser and save as PDF; every slide becomes a 16:9 page. In Chrome, enable
   **background graphics** and set the margins to none.
 
-## Sharing: check for personal data first
+## Sharing
 
-The slides are the result of one instance and are not committed. To share them, zip
-`docs/schulung/folien/` or publish it as a web page.
+The slides are not committed. To share them, zip `docs/schulung/folien/` or publish it as a web page.
 
-The screenshots show the **real app with a real structure** but **replaced people**:
+Every name, address, email, team, hall, opponent and text in the screenshots is invented, and no real
+database is read. Still look at new screenshots before sharing them: a screenshot shows whatever the
+page shows, for example the free disk space of the computer that took it.
 
-- **Replaced:** names (also in messages and event texts), email addresses, logins, phone numbers,
-  addresses, day and month of birth, chat and announcement texts, comments, reasons for absence,
-  names of practice groups
-- **Not replaced:** names of teams, halls and opponents, name and address of the club, notes on
-  events, names of chat groups, numbers. The script does not recognise nicknames or personal details
-  there.
-
-**Look at every new screenshot before sharing it.** If something personal appears, extend `anon.py`
-(the list `TEXT`, or an `UPDATE` of its own) and create the images again.
+New content for a screenshot belongs in the seed scripts, never copied from a real instance.
