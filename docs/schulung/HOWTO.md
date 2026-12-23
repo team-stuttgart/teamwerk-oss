@@ -178,9 +178,17 @@ With `KEEP=1`, sign in at `http://127.0.0.1:18090` as one of the personas with t
 ## Ready-made slides in the repository
 
 `docs/schulung/ausgabe/` holds the current slides in the Team Stuttgart design, made only from
-invented data: `TeamWERK-Schulung.html` (one file, images embedded; fonts from Google Fonts) and
-`TeamWERK-Schulung.pdf` (one 16:9 page per slide). After a new `make schulung`, run
-`make folien-export` and commit both files.
+invented data: `TeamWERK-Schulung.html` (one file, images and fonts embedded, loads nothing from
+other servers) and `TeamWERK-Schulung.pdf` (one 16:9 page per slide). After a new `make schulung`,
+run `make folien-export` and commit both files.
+
+The workflow `pages.yml` publishes this folder, and only this folder, on GitHub Pages:
+<https://team-stuttgart.github.io/teamwerk-oss/> (the slides) and
+<https://team-stuttgart.github.io/teamwerk-oss/TeamWERK-Schulung.pdf>. It runs after every push to
+`main` that changes the folder.
+
+The fonts Hanken Grotesk and IBM Plex Mono are in `docs/schulung/tools/fonts/` (SIL Open Font License,
+see the `OFL-*.txt` files there).
 
 ## Presenting and saving as PDF
 
