@@ -1,0 +1,48 @@
+# Veröffentlicht die fertigen Schulungsfolien (docs/schulung/ausgabe/, nur erfundene Daten) auf
+# GitHub Pages: https://team-stuttgart.github.io/teamwerk-oss/
+#
+# Nur dieser Ordner geht hinaus, nicht der Rest von docs/. index.html ist eine Kopie der Folien,
+# daneben liegen die HTML-Datei unter ihrem Namen und das PDF. Die HTML-Datei lädt nichts von außen
+# nach (Schriften eingebettet, siehe docs/schulung/tools/export.mjs).
+name: pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/schulung/ausgabe/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Seite zusammenstellen
+        run: |
+          mkdir -p _site
+          cp docs/schulung/ausgabe/TeamWERK-Schulung.html docs/schulung/ausgabe/TeamWERK-Schulung.pdf _site/
+          cp docs/schulung/ausgabe/TeamWERK-Schulung.html _site/index.html
+          if grep -q 'fonts.googleapis.com' _site/index.html; then
+            echo '::error::Folien laden Google Fonts nach — mit make folien-export neu erzeugen'; exit 1
+          fi
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v5
