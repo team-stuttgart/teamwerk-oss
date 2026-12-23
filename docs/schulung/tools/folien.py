@@ -48,7 +48,7 @@ COPY_FIELDS = {"weg", "titel", "absicht", "rollen", "rollen-text", "rollen-zusat
 TYPES = {
     "titel": {"eyebrow", "titel", "untertitel", "chips", "fuss"},
     "kapitel": {"teil", "titel", "text"},
-    "funktion": COPY_FIELDS | {"bild", "bild-ganz", "alt"},
+    "funktion": COPY_FIELDS | {"bild", "bild-ganz", "bild-schild", "alt"},
     "handy": COPY_FIELDS | {"bilder"},
     "vorher-nachher": {"titel", "vorher", "nachher", "text"},
     "aussagen": {"titel"},
@@ -212,6 +212,23 @@ def copy_block(s):
     </div>"""
 
 
+def sign(s):
+    """bild-schild: <links> <oben> | Text | kleine Zeile — ein Schild über dem Bild, Mitte bei links/oben
+    (Prozent des sichtbaren Bildes; mit bild-ganz also des ganzen Screenshots)."""
+    if not s.f("bild-schild"):
+        return ""
+    pos, *texts = [x.strip() for x in s.f("bild-schild").split("|")]
+    try:
+        left, top = (float(v.rstrip("%")) for v in pos.split())
+    except ValueError:
+        raise DslError(f"folien.txt:{s.field_lines.get('bild-schild', s.line)}: bild-schild braucht "
+                       f"„<links> <oben> | Text“, nicht „{pos}“")
+    if not texts or not texts[0]:
+        raise DslError(f"folien.txt:{s.field_lines.get('bild-schild', s.line)}: bild-schild ohne Text")
+    small = f"<small>{inline(texts[1])}</small>" if len(texts) > 1 and texts[1] else ""
+    return f'<span class="schild" style="left:{left}%;top:{top}%"><b>{inline(texts[0])}</b>{small}</span>'
+
+
 def r_funktion(s):
     file, _, url = (x.strip() for x in s.need("bild").partition("|"))
     s.images.append(file)
@@ -219,7 +236,7 @@ def r_funktion(s):
     full = ' style="width:100%;margin-left:0"' if s.f("bild-ganz").lower() in ("ja", "1", "true") else ""
     return f"""<div class="slide s-feature">
     {copy_block(s)}
-    <figure class="shot"><div class="urlbar">{inline(url or "/")}</div><img src="img/{attr(file)}.jpg" alt="{attr(alt)}"{full} loading="lazy"></figure>
+    <figure class="shot"><div class="urlbar">{inline(url or "/")}</div><div class="pic"><img src="img/{attr(file)}.jpg" alt="{attr(alt)}"{full} loading="lazy">{sign(s)}</div></figure>
     <p class="demo">{inline(s.f("hinweis", DEFAULT_HINWEIS))}</p>
   </div>"""
 

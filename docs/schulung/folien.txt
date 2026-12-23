@@ -515,6 +515,7 @@ absicht: Jeder Angriff, jedes Tor, jede Strafe als Szene.
 - Die Zeitleiste unten zeigt alle Szenen des Spiels
 rollen: Trainer
 bild: va-szenen | TeamWERK-VideoAnalyse › Video
+bild-schild: 37.5 24 | Hier läuft das Spielvideo | in der Schulung: gezeichnetes Spielfeld statt echter Aufnahme
 bild-ganz: ja
 
 ---
@@ -527,6 +528,7 @@ absicht: Wo geworfen wurde und wo der Ball einschlug.
 - Zone anklicken zeigt die Würfe daraus
 rollen: Trainer
 bild: va-wurfbild | TeamWERK-VideoAnalyse › Video › Wurfbild
+bild-schild: 37.5 24 | Hier läuft das Spielvideo | in der Schulung: gezeichnetes Spielfeld statt echter Aufnahme
 bild-ganz: ja
 
 ---
@@ -587,6 +589,7 @@ absicht: Szenen sammeln, ordnen, kommentieren.
 - „Abspielen“ in der Besprechung oder „Als Video exportieren“
 rollen: Trainer
 bild: va-playlists | TeamWERK-VideoAnalyse › Video › Playlists
+bild-schild: 37.5 24 | Hier läuft das Spielvideo | in der Schulung: gezeichnetes Spielfeld statt echter Aufnahme
 bild-ganz: ja
 
 ---

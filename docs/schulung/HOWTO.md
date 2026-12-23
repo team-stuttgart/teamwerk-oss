@@ -60,7 +60,7 @@ hinweis: Beispieldaten
 |---|---|---|---|
 | `titel` | title and closing slide | `eyebrow`, `titel`, `untertitel`, `chips` (comma list), `fuss` | — |
 | `kapitel` | chapter divider | `teil`, `titel`, `text` | — |
-| `funktion` | feature with screenshot | `weg`, `titel`, `absicht`, `rollen`, `rollen-text`, `rollen-zusatz`, `bild`, `bild-ganz`, `alt`, `hinweis` | at most three |
+| `funktion` | feature with screenshot | `weg`, `titel`, `absicht`, `rollen`, `rollen-text`, `rollen-zusatz`, `bild`, `bild-ganz`, `bild-schild`, `alt`, `hinweis` | at most three |
 | `handy` | like `funktion`, with two phone images | as `funktion`, but `bilder: file1, file2` instead of `bild` | bullets |
 | `vorher-nachher` | before and after | `titel`, `vorher` (one line per item), `nachher` (last line highlighted), `text` | — |
 | `aussagen` | three statements side by side | `titel` | `- heading`, text indented |
@@ -81,6 +81,7 @@ Fields of the feature slide:
 | `rollen-zusatz` | small text after the roles |
 | `bild` | `file \| address`: file in `folien/img/` without `.jpg`, then the text of the address bar |
 | `bild-ganz` | `ja` shows the screenshot with the app's sidebar (otherwise cropped) |
+| `bild-schild` | `<left> <top> \| text \| small line`: a sign over the screenshot, centred at left/top in percent of the visible image (use with `bild-ganz`), e.g. where the app plays the video |
 | `alt` | description for screen readers (default „Screenshot: Titel“) |
 | `hinweis` | small print at the bottom left, default `Erfundene Beispieldaten` |
 

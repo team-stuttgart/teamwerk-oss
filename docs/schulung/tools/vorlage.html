@@ -165,6 +165,17 @@
   .shot .urlbar::before { content: ""; width: .8cqi; height: .8cqi; border-radius: 50%; background: var(--yellow); box-shadow: 0 0 0 .12cqi var(--ink) inset; }
   /* Die Tool-Seitenleiste (≈15,8 % der Bildbreite) wird abgeschnitten — der Weg steht links auf der Folie */
   .shot img { display: block; width: 118.8%; max-width: none; height: auto; margin-left: -18.8%; }
+  .shot .pic { position: relative; overflow: hidden; }
+  /* bild-schild: Hinweis über dem Bild, z. B. wo in der App das Video läuft */
+  .shot .schild {
+    position: absolute; transform: translate(-50%, -50%);
+    display: flex; flex-direction: column; align-items: center; gap: .3cqi;
+    padding: 1cqi 1.8cqi; border-radius: .6cqi; text-align: center;
+    background: var(--yellow); color: var(--ink); border: .2cqi solid var(--ink);
+    box-shadow: 0 .4cqi 1.6cqi rgb(24 19 16 / .35);
+  }
+  .shot .schild b { font: 700 1.7cqi/1.1 var(--sans); white-space: nowrap; }
+  .shot .schild small { font: 400 .95cqi/1.2 var(--mono); }
   .demo { position: absolute; left: 4.4cqi; bottom: 1.6cqi; font: 400 .85cqi/1 var(--mono); color: var(--muted); }
 
   /* ---------- Textfolien ---------- */
