@@ -66,7 +66,7 @@ function failureReasonText(reason: string): string {
   return reason
 }
 
-// AnalysisCard: Hinweis auf die SpielWERK-Analyse des Videos mit Download der
+// AnalysisCard: Hinweis auf die Analyse der TeamWERK-VideoAnalyse des Videos mit Download der
 // App. Die Links sind signiert und laufen nach 2 h ab; geholt wird beim Anzeigen.
 function AnalysisCard({ at }: { at: string }) {
   const [list, setList] = useState<SpielwerkDownloadList | null>(null)
@@ -86,7 +86,7 @@ function AnalysisCard({ at }: { at: string }) {
         <div className="flex-1 min-w-0">
           <div className="text-sm font-medium text-brand-text">Spielanalyse vorhanden</div>
           <div className="text-sm text-brand-text-muted mt-0.5">
-            Stand {fmtAnalysisDate(at)}. Szenen, Statistik und Laufwege öffnest du in SpielWERK: „Spiel aus TeamWERK“ wählen und „Analyse laden“.
+            Stand {fmtAnalysisDate(at)}. Szenen, Statistik und Laufwege öffnest du in der TeamWERK-VideoAnalyse: „Spiel aus TeamWERK“ wählen und „Analyse laden“.
           </div>
           {offers.length > 0 ? (
             <div className="mt-3 flex flex-wrap gap-2">
@@ -98,7 +98,7 @@ function AnalysisCard({ at }: { at: string }) {
               ))}
             </div>
           ) : list && !failed ? (
-            <div className="text-xs text-brand-text-muted mt-3">SpielWERK ist derzeit nicht zum Download verfügbar.</div>
+            <div className="text-xs text-brand-text-muted mt-3">Die TeamWERK-VideoAnalyse ist derzeit nicht zum Download verfügbar.</div>
           ) : null}
         </div>
       </div>

@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Upload, Video, ArrowUp, ChevronDown, Download, Play, Activity } from 'lucide-react'
+import { Video, ArrowUp, ChevronDown, Download, Play, Activity, LayoutGrid } from 'lucide-react'
 import { api } from '../lib/api'
 import { useAuth } from '../contexts/AuthContext'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import { useMediaQuery } from '../lib/useMediaQuery'
 import { useEscapeKey } from '../lib/useEscapeKey'
-import { VIDEO_ENCODER_PLATFORMS, appDownloadFor, type EncoderDownloadList } from '../lib/videoEncoderDownloads'
-import { SPIELWERK_LABEL, spielwerkDownloads, type SpielwerkDownloadList } from '../lib/spielwerkDownloads'
+import type { EncoderDownloadList } from '../lib/videoEncoderDownloads'
+import type { SpielwerkDownloadList } from '../lib/spielwerkDownloads'
+import { detectMacArch, detectOS, encoderOffer, videoAnalyseOffer, type MacArch } from '../lib/appDownloads'
+import AppDownloadSection from '../components/AppDownloadSection'
 import AnalysisBadge from '../components/AnalysisBadge'
 import MobileCard from '../components/MobileCard'
 import VideoStatusPill from '../components/VideoStatusPill'
@@ -15,7 +17,7 @@ import { fmtBytes, fmtDuration, fmtVideoDate } from '../lib/videoFormat'
 import { buildTeamShortNames } from '../lib/teamName'
 import { BTN_PRIMARY, CARD, HEADER_CTRL, HEADER_FIELD, HEADER_PRIMARY, PAGE_HEADER, TABLE_FRAME } from '../lib/buttonStyles'
 import { DataTable, Th, TBODY, Td, Tr } from '../components/ui'
-import { MENU_ITEM, PAGE_TITLE } from '../lib/typography'
+import { PAGE_TITLE } from '../lib/typography'
 import { useUiVariant } from '../lib/uiVariant'
 
 interface VideoItem {
@@ -91,7 +93,8 @@ export default function VideosPage() {
   // Anzahl neuer, noch nicht geladener Videos (via video-queued) → „N neue"-Chip.
   const [newCount, setNewCount] = useState(0)
 
-  // „Video hochladen"-Dropdown mit den Tool-Downloads (kein Browser-Upload mehr).
+  // Menü „Apps“ mit den Downloads von TeamWERK-VideoEncoder (Hochladen, kein Browser-Upload
+  // mehr) und TeamWERK-VideoAnalyse, je App passend zum Rechner (Variante C).
   const [showUploadMenu, setShowUploadMenu] = useState(false)
   const uploadMenuRef = useRef<HTMLDivElement>(null)
   useEscapeKey(showUploadMenu && (() => setShowUploadMenu(false)))
@@ -120,8 +123,16 @@ export default function VideosPage() {
       .catch(() => { if (!cancelled) setSpielwerkError(true) })
     return () => { cancelled = true }
   }, [showUploadMenu])
-  const spielwerkOffers = spielwerkDownloads(spielwerk)
-  const spielwerkOnPC = spielwerkOffers.some(o => o.file.platform === 'windows-x64')
+  const clientOS = useMemo(() => detectOS(), [])
+  const [macArch, setMacArch] = useState<MacArch>('unknown')
+  useEffect(() => {
+    if (clientOS !== 'macos') return
+    let cancelled = false
+    detectMacArch().then(a => { if (!cancelled) setMacArch(a) })
+    return () => { cancelled = true }
+  }, [clientOS])
+  const encoderApp = encoderOffer(encoderDownloads, clientOS)
+  const videoAnalyseApp = videoAnalyseOffer(spielwerk, clientOS, macArch)
   useEffect(() => {
     if (!showUploadMenu) return
     const handler = (e: MouseEvent) => {
@@ -261,92 +272,30 @@ export default function VideosPage() {
               <div ref={uploadMenuRef} className="relative w-full sm:w-auto">
                 <button
                   onClick={() => setShowUploadMenu(v => !v)}
-                  aria-haspopup="menu"
+                  aria-haspopup="dialog"
                   aria-expanded={showUploadMenu}
                   className={`${HEADER_CTRL} ${HEADER_PRIMARY} w-full sm:w-auto`}
                 >
-                  <Upload className="w-3.5 h-3.5" />
-                  Video hochladen
+                  <LayoutGrid className="w-3.5 h-3.5" />
+                  Apps
                   <ChevronDown className="w-3.5 h-3.5" />
                 </button>
                 {showUploadMenu && (
-                  <div role="menu" className="absolute right-0 mt-1 w-64 bg-white border border-brand-border rounded-md shadow-lg z-20">
-                    <p className="px-4 pt-2.5 pb-1.5 text-xs text-brand-text-muted">
-                      Videos werden mit dem TeamWERK-Video-Encoder auf deinem Rechner umgewandelt und hochgeladen. Ältere Versionen encodieren nur H.264/720p — für H.265/1080p die aktuelle Version laden.
-                    </p>
-                    {encoderDownloadsError && (
-                      <p role="alert" className="px-4 pb-1.5 text-xs text-brand-danger">
-                        Download-Links konnten nicht geladen werden.
-                      </p>
-                    )}
-                    {VIDEO_ENCODER_PLATFORMS.map(({ platform, label }) => {
-                      const file = appDownloadFor(encoderDownloads, platform)
-                      if (file) {
-                        return (
-                          <a
-                            key={platform}
-                            role="menuitem"
-                            href={file.url}
-                            onClick={() => setShowUploadMenu(false)}
-                            className={MENU_ITEM}
-                          >
-                            <Download className="w-4 h-4 shrink-0 text-brand-text-muted" />
-                            <span className="flex-1">{label}</span>
-                            <span className="text-xs text-brand-text-muted">{fmtBytes(file.size)}</span>
-                          </a>
-                        )
-                      }
-                      return (
-                        <span
-                          key={platform}
-                          role="menuitem"
-                          aria-disabled="true"
-                          className={`${MENU_ITEM} opacity-50 cursor-not-allowed`}
-                        >
-                          <Download className="w-4 h-4 shrink-0 text-brand-text-muted" />
-                          <span className="flex-1">
-                            {label}
-                            {encoderDownloads && !encoderDownloadsError && (
-                              <span className="block text-xs text-brand-text-muted">derzeit nicht verfügbar</span>
-                            )}
-                          </span>
-                        </span>
-                      )
-                    })}
-                    <div className="border-t border-brand-border mt-1">
-                      <p className="px-4 pt-2.5 pb-1.5 text-xs text-brand-text-muted">
-                        Spielanalysen (Szenen, Statistik, Laufwege) rechnet und zeigt SpielWERK {spielwerkOnPC ? 'auf Mac oder PC' : 'auf dem Mac'}.
-                      </p>
-                      {spielwerkOffers.length > 0 ? (
-                        spielwerkOffers.map(({ file, label }) => (
-                          <a
-                            key={file.name}
-                            role="menuitem"
-                            href={file.url}
-                            onClick={() => setShowUploadMenu(false)}
-                            className={MENU_ITEM}
-                          >
-                            <Activity className="w-4 h-4 shrink-0 text-brand-text-muted" />
-                            <span className="flex-1">{label}</span>
-                            <span className="text-xs text-brand-text-muted">{fmtBytes(file.size)}</span>
-                          </a>
-                        ))
-                      ) : (
-                        <span
-                          role="menuitem"
-                          aria-disabled="true"
-                          className={`${MENU_ITEM} opacity-50 cursor-not-allowed`}
-                        >
-                          <Activity className="w-4 h-4 shrink-0 text-brand-text-muted" />
-                          <span className="flex-1">
-                            {SPIELWERK_LABEL}
-                            {spielwerk && !spielwerkError && (
-                              <span className="block text-xs text-brand-text-muted">derzeit nicht verfügbar</span>
-                            )}
-                          </span>
-                        </span>
-                      )}
-                    </div>
+                  <div role="dialog" aria-label="Apps" className="absolute right-0 mt-1 w-80 bg-white border border-brand-border rounded-md shadow-lg z-20 divide-y divide-brand-border">
+                    <AppDownloadSection
+                      offer={encoderApp}
+                      icon={<Download className="w-4 h-4 shrink-0" />}
+                      error={encoderDownloadsError}
+                      loaded={encoderDownloads !== null}
+                      onPick={() => setShowUploadMenu(false)}
+                    />
+                    <AppDownloadSection
+                      offer={videoAnalyseApp}
+                      icon={<Activity className="w-4 h-4 shrink-0" />}
+                      error={spielwerkError}
+                      loaded={spielwerk !== null}
+                      onPick={() => setShowUploadMenu(false)}
+                    />
                   </div>
                 )}
               </div>
