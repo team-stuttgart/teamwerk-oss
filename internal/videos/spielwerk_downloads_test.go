@@ -152,3 +152,31 @@ func TestSpielwerkDownloadFile_Token(t *testing.T) {
 		}
 	}
 }
+
+// Ab 0.3.0 heißt die App TeamWERK-VideoAnalyse; die alten Namen bleiben für den Übergang erlaubt.
+func TestSpielwerkDownloads_NeuerName(t *testing.T) {
+	r := setupSpielwerkDownloads(t, true, map[string]string{
+		"teamwerk-videoanalyse-0.3.0-macos-arm64.zip": "a",
+		"teamwerk-videoanalyse-0.3.0-macos-x64.zip":   "b",
+		"teamwerk-videoanalyse-0.3.0-windows-x64.zip": "c",
+		"teamwerk-videoanalyse-0.3.0-windows-x64.dmg": "d",
+		"teamwerk-videoencoder-1.91.0-macos.dmg":      "e",
+	})
+	got := map[string]string{}
+	for _, f := range getSpielwerkList(t, r).Files {
+		got[f.Name] = f.Platform
+	}
+	want := map[string]string{
+		"teamwerk-videoanalyse-0.3.0-macos-arm64.zip": "macos-arm64",
+		"teamwerk-videoanalyse-0.3.0-macos-x64.zip":   "macos-x64",
+		"teamwerk-videoanalyse-0.3.0-windows-x64.zip": "windows-x64",
+	}
+	if len(got) != len(want) {
+		t.Fatalf("Liste = %v, erwartet %v", got, want)
+	}
+	for n, p := range want {
+		if got[n] != p {
+			t.Errorf("%s: Plattform %q, erwartet %q", n, got[n], p)
+		}
+	}
+}
