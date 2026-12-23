@@ -175,6 +175,13 @@ With `KEEP=1`, sign in at `http://127.0.0.1:18090` as one of the personas with t
 3. Set `bild: <file> | <address>` on the slide in `folien.txt` and run `make folien`. It tells you if
    an image is missing from `shots.txt`.
 
+## Ready-made slides in the repository
+
+`docs/schulung/ausgabe/` holds the current slides in the Team Stuttgart design, made only from
+invented data: `TeamWERK-Schulung.html` (one file, images embedded; fonts from Google Fonts) and
+`TeamWERK-Schulung.pdf` (one 16:9 page per slide). After a new `make schulung`, run
+`make folien-export` and commit both files.
+
 ## Presenting and saving as PDF
 
 - **Open:** `open docs/schulung/folien/index.html`

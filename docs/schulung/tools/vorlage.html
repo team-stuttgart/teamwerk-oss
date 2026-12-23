@@ -326,6 +326,8 @@
     .deck { padding: 0; gap: 0; }
     .slide-wrap { max-width: none; break-after: page; }
     .slide { border-radius: 0; box-shadow: none; }
+    /* weiche Schatten zeichnen manche PDF-Betrachter als harte graue Flächen */
+    .slide *, .slide *::before, .slide *::after { box-shadow: none !important; text-shadow: none !important; }
   }
 </style>
 

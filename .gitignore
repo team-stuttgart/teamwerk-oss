@@ -106,6 +106,8 @@ docs/ui-matchday/.build/
 # Teil des Repos. Ein Verein hält seine Fassung in overlay/<verein>/schulung/.
 docs/schulung/folien/
 docs/schulung/folien.zip
+# Fertige Fassung zum Weitergeben liegt dagegen versioniert in docs/schulung/ausgabe/
+# (make folien-export, nur erfundene Daten).
 #docs/schulung/folien/img/
 .doc-screenshots/
 
