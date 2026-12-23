@@ -29,7 +29,7 @@ Ohne Variante haben die Marker keine Regel; das klassische Aussehen bleibt bitgl
 
 ## 3. Aussehen in der Variante (aus dem abgestimmten Entwurf)
 
-- **Farben:** nur Tokens. `brand-accent` = Gelb, `brand-ink` = Schrift/Hauptaktion; je Instanz per `theme.css` (Team Stuttgart: `#FDE400`/`#181310`). Grün nur Zusage, Rot nur Absage und Fehler. Text auf Gelb ist immer `brand-ink`.
+- **Farben:** nur Tokens. `brand-accent` = Gelb, `brand-ink` = Schrift/Hauptaktion; je Instanz per `theme.css` (z. B. `#FDE400`/`#181310`). Grün nur Zusage, Rot nur Absage und Fehler. Text auf Gelb ist immer `brand-ink`.
 - **Schrift:** Titel, Zahlen, Buttons, Tabs, Chips in Barlow Condensed Italic 800–900, Versalien; Fließtext Barlow 400/600, mindestens 16 px.
 - **Form:** keine Rundungen außer Avataren, keine Schatten. Buttons, Chips und Stempel um −8° geschert (Inhalt zurückgeschert). Hauptaktion Ink, Nebenaktion weiß mit 2-px-Ink-Rahmen.
 - **Seitenkopf:** `ui-page-header` bekommt `brand-accent` als Fläche, darauf die Spielfeldlinien als `::before` mit `mask-image` (inline-SVG) in `brand-ink` 28 %, Unterkante schräg (`clip-path`). Weil `PAGE_HEADER` sticky ist, ist er bereits positioniert; das Pseudo-Element braucht keine Markup-Änderung.

@@ -5,7 +5,7 @@
 #    deploy/rendered/nginx-teamwerk.conf, siehe deploy/render-config.sh)
 #
 # Idempotent — kann mehrfach laufen, überschreibt nichts Bestehendes.
-# Vor dem Lauf: docs/SELF_HOSTING.md lesen (manuelle Vorbedingungen).
+# Vor dem Lauf: docs/operations/self-hosting.md lesen (manuelle Vorbedingungen).
 
 set -euo pipefail
 
@@ -73,7 +73,7 @@ BEITRAGSLAUF_DIR=/var/lib/teamwerk/beitragslauf-protokolle
 # für www-data nicht anlegbar — der Prozess käme nicht hoch.
 TRAINING_DIARY_DIR=/var/lib/teamwerk/training-diary
 BWHV_REPORT_DIR=/var/lib/teamwerk/bwhv-reports
-# Binaries des Video-Encoder-Tools (make publish-encoder / Release-Job). Kein Backup nötig.
+# Dateien des TeamWERK-VideoEncoders (make publish-encoder). Kein Backup nötig.
 VIDEO_ENCODER_DIR=/var/lib/teamwerk/video-encoder
 # Aktivitätsprotokoll, eigene Datei — nicht im Backup (Speicherdauer 90 Tage).
 AUDIT_DB_PATH=/var/lib/teamwerk/audit.db

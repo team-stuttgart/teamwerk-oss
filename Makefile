@@ -98,7 +98,7 @@ MATCH_REPORT_IMAGE_DIR_REMOTE     := $(REMOTE_DATA)/match-report-images
 TRAINING_DIARY_DIR_REMOTE         := $(REMOTE_DATA)/training-diary
 BWHV_REPORT_DIR_REMOTE            := $(REMOTE_DATA)/bwhv-reports
 VIDEO_ENCODER_DIR_REMOTE          := $(REMOTE_DATA)/video-encoder
-# SpielWERK-App (make publish-spielwerk), wie der Encoder ohne Backup.
+# TeamWERK-VideoAnalyse (make publish-videoanalyse), wie der Encoder ohne Backup.
 SPIELWERK_DIR_REMOTE              := $(REMOTE_DATA)/spielwerk
 # Aktivitätsprotokoll: eigene SQLite-Datei, bewusst NICHT in backup/mirror.
 AUDIT_DB_PATH_REMOTE              := $(REMOTE_DATA)/audit.db
@@ -117,7 +117,7 @@ NAME       ?= $(shell grep '^NAME=' .env 2>/dev/null | cut -d= -f2-)
 TS         := $(shell date +%Y-%m-%dT%H-%M-%S)
 BACKUP_DIR := $(BACKUP_ROOT)/$(TS)
 
-.PHONY: _check-base-url-new _check-branch _check-env _check-new-remote _check-prebuilt _check-prod-only _check-remote _smoke backup backup-files backup-videos beispiel-run beispiel-setup build clean coverage create-admin create-admin-remote deploy deploy-beta deploy-new deploy-rollback dev dev-remote env folien geo geo-test hallen-koordinaten hallen-pruefen help hooks init lint local-admin local-build local-demo local-run local-setup measure metrics metrics-gate migrate-down migrate-remote-up migrate-up mirror-beta pii-denylist publish-encoder publish-spielwerk pull-db pull-files pull-videos push-test-remote release release-status restore-local restore-local-files restore-local-videos schulung seed-beta ui-vergleich server-bootstrap server-cutover server-sync-data setup-beta setup-vps test test-e2e test-race vulncheck harden-host
+.PHONY: _check-base-url-new _check-branch _check-env _check-new-remote _check-prebuilt _check-prod-only _check-remote _smoke backup backup-files backup-videos beispiel-run beispiel-setup build clean coverage create-admin create-admin-remote deploy deploy-beta deploy-new deploy-rollback dev dev-remote env folien geo geo-test hallen-koordinaten hallen-pruefen help hooks init lint local-admin local-build local-demo local-run local-setup measure metrics metrics-gate migrate-down migrate-remote-up migrate-up mirror-beta pii-denylist publish-encoder publish-spielwerk publish-videoanalyse pull-db pull-files pull-videos push-test-remote release release-status restore-local restore-local-files restore-local-videos schulung seed-beta ui-vergleich server-bootstrap server-cutover server-sync-data setup-beta setup-vps test test-e2e test-race vulncheck harden-host
 
 .DEFAULT_GOAL := help
 
@@ -172,21 +172,22 @@ release-status: ## Letzte Release-Läufe und Releases anzeigen
 	@echo
 	@gh release list --limit 3
 
-publish-encoder: ## Video-Encoder eines Releases auf den Server (TAG=)
-	@# Das Repo ist privat: /videos verlinkt die Binaries vom eigenen Server
-	@# (Change video-encoder-download-server). Der Release-Job publish-encoder
-	@# macht dasselbe automatisch; dieses Target ist für Übergang und Notfall.
-	@REMOTE=$(REMOTE) TAG=$(TAG) ENV_FILE=$(or $(REMOTE_ENV_FILE),/etc/teamwerk/env) \
+# Die Apps entstehen in eigenen Repositories (kein Release-Job hier); /videos verlinkt sie vom
+# eigenen Server. Quelle: ENCODER_REPO bzw. VIDEOANALYSE_REPO=<owner>/<repo> aus .env oder der
+# Kommandozeile (VIDEOANALYSE_REPO hieß früher SPIELWERK_REPO).
+ENCODER_REPO ?= $(call envval,ENCODER_REPO)
+publish-encoder: ## TeamWERK-VideoEncoder eines Releases auf den Server (TAG=, ENV=beta)
+	@# Change video-encoder-download-server; Releases in ENCODER_REPO (teamwerk-oss-videoencoder).
+	@REMOTE=$(REMOTE) TAG=$(TAG) REPO=$(ENCODER_REPO) ENV_FILE=$(or $(REMOTE_ENV_FILE),/etc/teamwerk/env) \
 		DEFAULT_DIR=$(VIDEO_ENCODER_DIR_REMOTE) deploy/publish-encoder.sh
 
-# Quelle der SpielWERK-App: Releases eines öffentlichen Repositorys (kein Token
-# nötig), SPIELWERK_REPO=<owner>/<repo> aus .env oder der Kommandozeile.
-SPIELWERK_REPO ?= $(call envval,SPIELWERK_REPO)
-publish-spielwerk: ## SpielWERK-App eines Releases auf den Server (TAG=, ENV=beta)
-	@# Change spielwerk-analyse: /videos verlinkt die App vom eigenen Server.
-	@# Kein Release-Job: die Releases entstehen in einem anderen Repository.
-	@REMOTE=$(REMOTE) TAG=$(TAG) REPO=$(SPIELWERK_REPO) ENV_FILE=$(or $(REMOTE_ENV_FILE),/etc/teamwerk/env) \
+VIDEOANALYSE_REPO ?= $(or $(call envval,VIDEOANALYSE_REPO),$(call envval,SPIELWERK_REPO))
+publish-videoanalyse: ## TeamWERK-VideoAnalyse eines Releases auf den Server (TAG=, ENV=beta)
+	@# Change spielwerk-analyse; Releases in VIDEOANALYSE_REPO (teamwerk-oss-videoanalyse).
+	@REMOTE=$(REMOTE) TAG=$(TAG) REPO=$(VIDEOANALYSE_REPO) ENV_FILE=$(or $(REMOTE_ENV_FILE),/etc/teamwerk/env) \
 		DEFAULT_DIR=$(SPIELWERK_DIR_REMOTE) deploy/publish-spielwerk.sh
+
+publish-spielwerk: publish-videoanalyse ## alter Name von publish-videoanalyse
 
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -433,7 +434,7 @@ pii-denylist: ## Namensliste für den pii-scan-Hook erzeugen
 
 # ════════════════════════════════════════════════════════════════════════════
 ##@ Lokal betreiben
-##| Instanz auf diesem Rechner, Daten unter ./local/ (docs/LOKAL.md):
+##| Instanz auf diesem Rechner, Daten unter ./local/ (docs/operations/local.md):
 ##|   make local-setup  →  make local-run  →  http://localhost:8080
 ##| Beispielvereine (examples/instanzen/): beispiel-setup → beispiel-run
 # ════════════════════════════════════════════════════════════════════════════
@@ -697,7 +698,7 @@ pull-videos: backup-videos restore-local-videos ## Videos holen: backup-videos +
 # ════════════════════════════════════════════════════════════════════════════
 
 # Ablauf: server-bootstrap (einmalig) → server-sync-data (beliebig oft) →
-# server-cutover (finaler Umschalter). Siehe deploy/server-migration-runbook.md.
+# server-cutover (finaler Umschalter). Siehe docs/operations/server-migration.md.
 
 deploy-new: _check-prod-only _check-new-remote ## Bauen + ausrollen auf den Zielhost (NEW_REMOTE=)
 	$(MAKE) deploy REMOTE=$(NEW_REMOTE_RESOLVED) REMOTE_DIR=$(NEW_REMOTE_DIR_RESOLVED)
@@ -778,7 +779,7 @@ server-bootstrap: _check-prod-only _check-remote _check-new-remote _check-base-u
 	@echo "Bootstrap fertig. Nächste Schritte:"
 	@echo "  1. Testphase: /etc/hosts-Zeile lokal setzen: $$'\t'$(patsubst https://%,%,$(BASE_URL_NEW)) → Ziel-IP"
 	@echo "  2. Bei Bedarf: make server-sync-data NEW_REMOTE=$(NEW_REMOTE_RESOLVED)"
-	@echo "  3. DNS + Certbot: siehe deploy/server-migration-runbook.md Abschnitt 3"
+	@echo "  3. DNS + Certbot: siehe docs/operations/server-migration.md Abschnitt 3"
 	@echo "  4. Cutover: make server-cutover NEW_REMOTE=$(NEW_REMOTE_RESOLVED)"
 
 # Überschreibt Testdaten auf dem Zielhost.

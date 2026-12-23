@@ -1,68 +1,68 @@
-# Mitmachen bei TeamWERK
+# Contributing to TeamWERK
 
-Danke für dein Interesse! Fehlerberichte, Verbesserungsvorschläge und Pull
-Requests sind willkommen. Für Sicherheitslücken gilt [`SECURITY.md`](SECURITY.md),
-für den Umgang miteinander der [Verhaltenskodex](CODE_OF_CONDUCT.md).
+Bug reports, suggestions and pull requests are welcome, in English or German. For vulnerabilities,
+see [SECURITY.md](SECURITY.md); for how we treat each other, the
+[Code of Conduct](CODE_OF_CONDUCT.md).
 
-## Lokales Setup
+## Set-up
 
-Voraussetzungen: Go ≥ 1.26, Node ≥ 22 mit **pnpm** (nie npm), optional
-`golangci-lint`, `sqlite3`, `xmllint` (SEPA-Schema-Test), `envsubst`.
+You need Go 1.26 or later and Node.js 22 or later with **pnpm** (never npm). Optional:
+`golangci-lint`, `sqlite3`, `xmllint` (SEPA schema test), `envsubst`.
 
 ```bash
-cp .env.example .env     # JWT_SECRET setzen: openssl rand -base64 48
-make init                # go mod tidy, pnpm install, Git-Hooks (.githooks)
-go run ./cmd/teamwerk    # Backend :8080 (braucht cmd/teamwerk/web/dist — einmal `make build` oder `cd web && pnpm build`)
-cd web && pnpm dev       # Frontend :5173, proxyt /api
+make env          # creates .env with a generated JWT_SECRET
+make init         # dependencies and Git hooks
+make build        # once: the backend embeds the built frontend
+make dev          # backend :8080 with reload, frontend :5173
 ```
 
-## Ablauf einer Änderung
+Create an administrator with `make create-admin EMAIL=… PASSWORD=… NAME=…`.
 
-1. **Spezifikation zuerst** ([OpenSpec](https://github.com/Fission-AI/OpenSpec)):
-   größere Änderungen beginnen als Change unter `openspec/changes/<name>/`
-   (Proposal → Design → Specs → Tasks). Kleine Fehlerbehebungen brauchen das nicht.
-   Neue Routen oder geänderte Geschäftslogik brauchen im Proposal einen Abschnitt
-   `## Test-Anforderungen`.
-2. **Branch** von `main`, Pull Request zurück nach `main`. `main` ist jederzeit
-   releasefähig: Halbfertiges bleibt auf dem Branch oder hinter einem Schalter.
-3. **Commits** im Conventional-Commits-Format, ein Commit je Task:
-   `feat(duties): Dienstbörse sortiert offene Dienste nach Datum`
-   (Typen `feat`, `fix`, `refactor`, `chore`, `docs`, `style`, `test`; Scope =
-   Domänen-Package).
-4. **Gate:** Der `pre-push`-Hook führt aus, was auch die CI prüft:
-   `go vet`, `go test ./...` (inkl. Architektur-Tests), `golangci-lint`,
-   `pnpm -C web build/test/lint`, `openspec validate`. Den Race-Detector
-   startest du bei nebenläufigem Code selbst: `make test-race` (in der CI zu langsam).
-   UI-Änderungen an Scroll/Layout/Fokus: `make test-e2e` (Playwright).
+Commits need the local list of names used by the personal-data hook. Without access to a
+production database, see the comments in `scripts/pii-scan.sh`.
 
-## Regeln, die Tests erzwingen
+## Workflow
 
-Die vollständigen Konventionen stehen in `docs/agent/` (für Menschen und
-KI-Assistenten gleichermaßen). Die wichtigsten:
+1. **Specify first.** Larger changes start as an OpenSpec change in `openspec/changes/<name>/`
+   (proposal, design, specs, tasks). Small fixes do not need one. Proposals with new routes or
+   changed business logic need a section `## Test-Anforderungen` (test requirements).
+2. **Branch** from `main` and open a pull request against `main`. `main` can be released at any
+   time: unfinished work stays on the branch or behind a switch.
+3. **Commit** using Conventional Commits, one commit per task, for example
+   `feat(duties): sort open duties by date`. Types: `feat`, `fix`, `refactor`, `chore`, `docs`,
+   `style`, `test`; the scope is the domain package.
+4. **Gate:** the `pre-push` hook runs the CI checks: `go vet`, `go test ./...`, `golangci-lint`,
+   `pnpm -C web build/test/lint` and `openspec validate`. Run `make test-race` for concurrent code
+   and `make test-e2e` for changes to scrolling, layout or focus.
 
-- **Kein ORM** — direktes `database/sql`; neue Migration mit der nächsten freien Nummer
-  (`internal/db/migrations/NNN_*.up.sql` + `.down.sql`).
-- **Jede neue Route bekommt Tests:** Erfolg und mindestens ein Fehlerfall
-  (401/403/400/404/409). Detail- und Mutationsrouten prüfen das Recht **am Objekt**
-  (Objektrechte-Matrix in `internal/permissions`).
-- **Jede Mutation broadcastet** (`h.hub.Broadcast(...)`), die Seite abonniert mit
+## Rules enforced by tests
+
+The full conventions are in the [developer documentation](docs/development/README.md).
+
+- **No ORM.** Use `database/sql`. A migration takes the next free number.
+- **Every new route has tests** for success and at least one failure. Routes with an ID check the
+  right **to that object**.
+- **Every change broadcasts** (`h.hub.Broadcast(...)`) and the page subscribes with
   `useLiveUpdates`.
-- **Frontend:** nur `brand-*`-Farbtokens, keine Hex-Farben, Icons aus `lucide-react`,
-  Klassen-Strings aus `lib/buttonStyles.ts` und `lib/typography.ts`.
-- **Keine personenbezogenen Daten und keine Secrets** im Repo — auch nicht in
-  Tests, Specs, Doku oder Commit-Messages. Pseudonyme wie „Max Mustermann“,
-  Domains wie `example.org`. Der Hook `scripts/pii-scan.sh` prüft das mit; das
-  Gate `scripts/public-scan.sh` meldet Host- und Vereinswerte einer konkreten Instanz.
-- **Keine Vereinswerte im Code:** Name, Logo, Farben, Texte kommen aus der
-  Konfiguration oder werden in der App gepflegt.
+- **Check rights by block,** never by the name of a club function.
+- **Frontend:** only `brand-*` colours, icons from `lucide-react`, class names from
+  `lib/buttonStyles.ts` and `lib/typography.ts`.
+- **No personal data or secrets,** including in tests, docs and commit messages. Use invented
+  people such as "Max Mustermann" and domains such as `example.org`.
+- **No club values in the code.** They come from configuration or are maintained in the app.
 
-## Empfohlene Repository-Einstellungen
+## Documentation
 
-Für Maintainer: Branch-Protection auf `main` mit den CI-Jobs als Pflicht-Checks
-(`gate`, `public-scan`, `visibility`), Pull Request vor dem Merge, keine Force-Pushes.
-Private Vulnerability Reporting aktivieren (Settings → Security).
+Write in English. Keep *usage*, *operations* and *development* apart, and update the guides in the
+same pull request as the feature. Details of a real instance belong in the operator's private
+repository. The [in-app handbook](web/public/benutzerhandbuch.html) is German.
 
-## Lizenz der Beiträge
+## For maintainers
 
-Mit einem Pull Request stellst du deinen Beitrag unter die Lizenz des Projekts,
-die [AGPL-3.0](LICENSE).
+Protect `main` with the CI jobs `gate`, `public-scan` and `visibility`, require pull requests and
+forbid force pushes. Enable private vulnerability reporting.
+
+## Licence
+
+By opening a pull request, you license your contribution under the project's licence, the
+[AGPL-3.0](LICENSE).

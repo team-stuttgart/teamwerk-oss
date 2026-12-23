@@ -16,7 +16,7 @@ const (
 )
 
 // EncodingProfile beschreibt, in welchem Format das Desktop-Tool encodiert
-// (tools/video-encoder). Der SERVER entscheidet — das Tool fragt es per
+// (TeamWERK-VideoEncoder, Repository teamwerk-oss-videoencoder). Der SERVER entscheidet — das Tool fragt es per
 // GET /api/videos/encoding-profile ab —, damit ein Wechsel (z. B. zurück auf
 // H.264, weil ein Gerät HEVC nicht abspielt) reine Konfiguration ist
 // (VIDEO_ENCODE_PROFILE) und kein neues Tool-Release braucht.

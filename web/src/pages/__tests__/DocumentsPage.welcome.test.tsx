@@ -20,7 +20,7 @@ function ctx(caps: string[]): AuthCtx {
   return {
     user, loading: false, impersonating: null, mapsProvider: 'auto', setMapsProvider: () => {},
     capabilities: caps, hasCapability: (c: string) => caps.includes(c), navRoutes: ['/dokumente'],
-    passwordChangeRecommended: false, dismissPasswordChangeHint: () => {}, keepAlive: () => {},
+    passwordChangeRecommended: false, dismissPasswordChangeHint: () => {},
     login: async () => {}, logout: async () => {}, startImpersonation: async () => {}, stopImpersonation: async () => {},
   }
 }
