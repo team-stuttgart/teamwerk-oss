@@ -5,15 +5,15 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
+	"github.com/team-stuttgart/teamwerk-oss/internal/rights"
 	"net/http"
 	"os"
 	"sort"
 	"strconv"
 	"strings"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
-	"github.com/UlrichFrank/teamwerk-oss/internal/hub"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
+	"github.com/team-stuttgart/teamwerk-oss/internal/hub"
 )
 
 type Handler struct {

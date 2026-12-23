@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
-	"github.com/UlrichFrank/teamwerk-oss/internal/httpx"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
+	"github.com/team-stuttgart/teamwerk-oss/internal/httpx"
 )
 
 // captureLogs lenkt den Default-Logger für die Dauer des Tests in einen Buffer

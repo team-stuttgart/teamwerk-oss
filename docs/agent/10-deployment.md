@@ -1,126 +1,34 @@
-# Deployment & Betrieb
+# Deployment: what a code change must consider
 
-TeamWERK läuft als **eine Binary + systemd** hinter nginx (TLS per Certbot) mit
-einer SQLite-Datei. Jeder Verein betreibt seine eigene Instanz; der Betrieb eines
-konkreten Vereins (Hosts, Provider, Monitoring, Backup-Ziele) steht **nicht** in
-diesem Repo, sondern in dessen eigenem Repo bzw. seiner `.env`.
+How to set up, configure and run an instance is described in [`docs/operations/`](../operations/README.md). This chapter lists only what developers must keep in mind. Values of a real instance (hosts, providers, backup targets, monitoring) are **never** in this repo but in the operator's own.
 
-## Konfiguration
+**Runtime:** one binary + systemd behind nginx (TLS via Certbot) with one SQLite file. The service runs as `www-data` with `ProtectSystem=strict`; it writes only to `/var/lib/teamwerk`, `/storage/videos` and `/storage/video-analyses`.
 
-**Lokal (`.env`, gitignored):** Secrets und — ohne eigenes Vereins-Repo — alle
-Instanz-Werte. Optional führt ein Verein seine Werte ohne Secrets committet in
-`overlay/<verein>/instance.env`; das Makefile liest sie zusätzlich
-(`INSTANCE_ENV`), bei doppelten Schlüsseln gewinnt die Instanz-Datei.
+**New environment key:** add it to `internal/config`, `.env.example` and `docs/operations/configuration.md`. The env file on a server is written only once; a key that existing servers need must be added by the loop in the `deploy` target.
 
-| Schlüssel | Zweck |
-|---|---|
-| `REMOTE`, `REMOTE_DIR` | SSH-Ziel und Binary-Verzeichnis für `make deploy` |
-| `BASE_URL` | öffentliche Adresse der Instanz (nginx `server_name`, CORS, Links) |
-| `ANALYTICS_URL` | optional, Matomo; landet nur als Origin in der CSP |
-| `BETA_BASE_URL`, `BETA_PORT`, `BETA_UI_VARIANT` | optionale zweite Instanz auf demselben Server |
+**New storage path:** must be configurable, absolute on servers (relative defaults resolve to `/usr/local/bin`, where `www-data` cannot write; the process then does not start), and must be added to
+- the loop in the `deploy` target, `deploy/setup-vps.sh` and `deploy/setup-beta.sh`,
+- `.env.example` and `docs/operations/configuration.md`,
+- the backup: `deploy/backup-cron.sh`, `make backup-files` (or `backup-videos`) and the restore targets,
+- the server move: `deploy/bootstrap-new-server.sh` and `server-sync-data`,
+- `ReadWritePaths` in the systemd units, if outside `/var/lib/teamwerk`.
 
-**Auf dem Server (`/etc/teamwerk/env`):** `PORT`, `DB_PATH`, `JWT_SECRET`
-(≥ 32 Byte, sonst Startabbruch), `BASE_URL`, `SMTP_*`, `VAPID_*`, `CLUB_NAME`,
-`CLUB_SHORT`, `CLUB_HOMEPAGE_URL`, `SUPPORT_EMAIL`, `ANALYTICS_URL`/`_SITE_ID`,
-`INSTANCE_ASSETS_DIR`, `LOG_FORMAT`, `METRICS_TOKEN`, `HSTS_ENABLED`, Storage-Pfade,
-`AUDIT_DB_PATH` (Aktivitätsprotokoll, absolut; `AUDIT_RETENTION_DAYS`, Default 90).
-Vollständige Liste mit Erklärung: `.env.example`. **Storage-Pfade müssen absolut
-stehen** (`/var/lib/teamwerk/…`); die relativen Defaults lösen gegen
-`WorkingDirectory=/usr/local/bin` auf, wo `www-data` nicht schreiben darf.
-`make deploy` legt die Verzeichnisse idempotent an und ergänzt fehlende Schlüssel.
-**Ein neuer Storage-Pfad** muss in diese Schleife im `deploy`-Target, in
-`setup-vps.sh`, `.env.example` und in die Backup-/Umzugs-Targets.
+**nginx and CSP:** `deploy/nginx-teamwerk.conf.example` (and `-beta.conf.example`) contain only `${DOMAIN}`, `${PORT}`, `${ANALYTICS_SRC}`; `deploy/render-config.sh` renders them to `deploy/rendered/*` (gitignored). The CSP of the template must equal the Go middleware (`TestSecurityHeaders_NginxCSPDeckungsgleich`). Large uploads need their own `location` with `client_max_body_size`.
 
-**SpielWERK (spielwerk-analyse):** `VIDEO_ANALYSIS_DIR` (Prod `/storage/video-analyses`,
-neben den Videos auf dem eigenen Datenträger) hält die Analysen und wird wie die Videos
-mit `make backup-videos` gesichert, nicht im täglichen Server-Backup. `SPIELWERK_DIR`
-hält die App, befüllt mit `make publish-spielwerk [TAG=] [ENV=beta]` aus den Releases von
-`SPIELWERK_REPO` (`.env`); kein Backup. Die nginx-Vorlagen haben eigene Blöcke für die
-Analyse-Route (`client_max_body_size 110m`) und die App-Downloads.
+**Migrations** run automatically on deployment and must be additive: `make deploy-rollback` restores only the binary, and the previous version must work with the new schema.
 
-**nginx aus Vorlagen:** `deploy/nginx-teamwerk.conf.example` (und
-`-beta.conf.example`) tragen nur `${DOMAIN}`, `${PORT}`, `${ANALYTICS_SRC}`.
-`deploy/render-config.sh` erzeugt daraus `deploy/rendered/*` (gitignored);
-`make setup-vps` rendert selbst. Die CSP der Vorlage muss der Go-Middleware
-entsprechen (`TestSecurityHeaders_NginxCSPDeckungsgleich`).
+**Smoke test:** after the restart, `make deploy` polls `/api/healthz` for up to 30 s. Anything slow at startup belongs in the background.
 
-## Erstaufbau und Deploy
+**Scheduler:** cron starts `scheduler:run` every minute as `www-data` (`/usr/local/bin/teamwerk-scheduler.sh`), a separate short-lived process without access to the server's hub.
 
-```bash
-make setup-vps                   # einmalig + idempotent: Pakete, Env-Vorlage, Unit, nginx, Cron, Backup
-make deploy                      # bauen, Binary + Migrationen + Neustart + Smoke-Test
-make deploy-rollback             # vorheriges Binary zurück (teamwerk.prev)
-make migrate-remote-up           # Migrationen auf dem Server
-make create-admin-remote EMAIL=… PASSWORD=… NAME=…
-```
+**Activity log:** `AUDIT_DB_PATH` is deliberately not in any backup, so that `AUDIT_RETENTION_DAYS` applies to archives as well.
 
-Erstaufbau Schritt für Schritt (DNS, Certbot, Env füllen): `docs/SELF_HOSTING.md`.
+**Personal data in backups:** pseudonymising or anonymising an account and deleting safeguarding data affect only the live database and media directory. Backups keep the data until they rotate out.
 
-**Smoke-Test und Rollback:** Nach `systemctl restart` pollt `make deploy` bis zu
-30 s `http://127.0.0.1:$PORT/api/healthz`; scheitert das, bricht es mit Hinweis auf
-`make deploy-rollback` ab. **Keine Migration rückwärts:** Migrationen sind additiv,
-die DB bleibt mit dem Vorgänger-Binary kompatibel.
+**Maintenance mode:** `system_settings.maintenance_mode`. `internal/settings.MaintenanceMiddleware` rejects all POST/PUT/PATCH/DELETE with `503` + `X-Maintenance-Mode: 1` when `on` (except `/api/auth/*` and the active system role `admin`).
 
-**Scheduler:** `* * * * * /usr/local/bin/teamwerk-scheduler.sh` in der
-root-Crontab (von `setup-vps.sh`). Der Wrapper lädt die Env und startet
-`scheduler:run` **als `www-data`** (sonst entstehen root-eigene Dateien, die
-Server und Backup nicht lesen können). Optional pingt er nach Erfolg eine
-Heartbeat-URL (`/etc/teamwerk/heartbeat-url`).
+**Password rotation:** due date and warning period are in `system_settings` (UI `/system/wartung`), only `PASSWORD_HISTORY` in the env. When a password is due, changing it at sign-in is mandatory; nobody is locked. Only the manual rotation "Sofort" locks all accounts; the way back is the reset email.
 
-**Backup:** Täglich `deploy/backup-cron.sh` (DB per `sqlite3 .backup`, Storage
-ohne Videos, 14 Tage) nach `/var/backups/teamwerk/<datum>/`. **Kein Ersatz** für
-ein externes Backup (`make backup`/`make backup-files` oder ein eigenes Offsite-
-Skript): ein kompromittierter Server nähme sein eigenes Backup mit.
-Restore: Dienst stoppen → DB zurück (`-wal`/`-shm` löschen) → Storage entpacken
-→ `chown -R www-data:www-data /var/lib/teamwerk` → Dienst starten.
+**Beta** (`ENV=beta`): separate instance on the same server without external effects (`MAILER_DISABLED`, no push, no scheduler or backup cron). `_check-env` aborts if a path of a beta operation does not contain `teamwerk-beta`.
 
-**Geschlossene Konten und Backups:** Das Pseudonymisieren/Anonymisieren eines Kontos (Nutzerverwaltung → Konto schließen) entfernt die Daten nur aus der laufenden Datenbank und dem Medienverzeichnis. Server-Backups (14 Tage) und externe Archive enthalten sie bis zur Rotation weiter; für eine Löschanfrage nach Art. 17 DSGVO gilt die Frist erst mit dem Ablauf der letzten Sicherung. Dasselbe gilt für die Führungszeugnis-Angaben der Kinderschutz-Nachweise, die der Scheduler drei Monate nach der letzten Pflicht löscht.
-
-**Aktivitätsprotokoll nicht im Backup:** `AUDIT_DB_PATH` (`/var/lib/teamwerk/audit.db`,
-Beta `/var/lib/teamwerk-beta/audit.db`; `make deploy` ergänzt den Schlüssel) liegt
-unter `/var/lib/teamwerk`, ist aber bewusst ausgenommen: das Server-Backup sichert
-nur die benannten Storage-Pfade, `mirror-beta` kopiert nur benannte Verzeichnisse.
-Ein externes Backup muss `audit.db*` ebenfalls ausschließen, damit die
-Speicherdauer (`AUDIT_RETENTION_DAYS`) auch in den Archiven gilt.
-
-**Monitoring (optional):** `/api/healthz`, `/api/metrics` (mit `METRICS_TOKEN`),
-JSON-Logs. Log-/Metrik-Versand und Uptime-Monitore richtet der Betreiber selbst ein
-(`setup-vps.sh` ruft ein eigenes `setup-monitoring.sh` auf, wenn es danebenliegt).
-
-## Wartungsmodus
-
-`system_settings.maintenance_mode`. `internal/settings.MaintenanceMiddleware` weist
-bei `on` alle POST/PUT/PATCH/DELETE mit `503` + `X-Maintenance-Mode: 1` ab
-(ausgenommen `/api/auth/*` und System-Rolle `admin`). UI: System → Wartungsmodus (`/system/wartung`);
-Notfall-CLI: `teamwerk maintenance on|off --db <DB_PATH>` (wirkt binnen 10 s).
-
-**Admin-Rolle auf Zeit** (Env `ADMIN_ELEVATION`, Default `12h`, erlaubt `15m`–`12h`, Werte außerhalb werden mit Warnung gekappt): Jede Anmeldung, auch die eines Admin-Kontos, beginnt als Standard-Nutzer; die Admin-Rolle nimmt man mit dem Passwort an, sie gilt ab dann höchstens diese Dauer und nur in dieser Anmeldung. Ein Admin ohne angenommene Rolle ist im Wartungsmodus wie jeder andere gesperrt.
-
-**Passwort-Rotation** (ebenfalls `/system/wartung`, dort auch Fälligkeit und Vorwarnzeit, Default 365/7 Tage; Env nur `PASSWORD_HISTORY`): Ab Fälligkeit ist der Passwortwechsel bei der Anmeldung Pflicht, gesperrt wird dabei niemand. Nur die manuelle Rotation „Sofort“ sperrt alle Konten, der Weg zurück führt dann ausschließlich über die Reset-Mail; sie setzt also funktionierenden Mailversand voraus. Notausgang: `teamwerk password-rotation cancel --db /var/lib/teamwerk/teamwerk.db` entfernt die jüngste manuelle Rotation.
-
-## Zweite Instanz (Beta)
-
-`make setup-vps ENV=beta` richtet auf demselben Server eine getrennte Instanz ein
-(Binary `teamwerk-beta`, Env `/etc/teamwerk-beta/env`, Daten unter
-`/var/lib/teamwerk-beta`, Port `BETA_PORT`, eigene nginx-Site, eigenes Zertifikat).
-Alle Server-Targets nehmen `ENV=beta`; `_check-env` bricht ab, wenn ein Pfad einer
-Beta-Operation nicht `teamwerk-beta` enthält. Die Beta hat keine Außenwirkung
-(`MAILER_DISABLED`, kein Push, kein Scheduler-/Backup-Cron) und ist per
-`MemoryMax`/`CPUQuota` begrenzt. `BETA_UI_VARIANT` schaltet dort eine
-Oberflächen-Variante ein. Daten: `make seed-beta` (anonymisierte lokale Kopie)
-oder `make mirror-beta FORCE=1` (Prod-Stand, ohne Medien).
-
-## Releases
-
-Push auf `main` → `ci.yml` → `release.yml`: Tag, GitHub-Release und Assets
-(Server-Binary mit Prüfsumme, Video-Encoder). **Das Basis-Repo rollt nichts aus.**
-Wer eine Instanz betreibt, hängt sich mit einem eigenen Workflow (in seinem
-privaten Ops-Repository) an den Release-Lauf und deployt per
-`make deploy PREBUILT=<asset>`. Ein Release ohne release-relevanten Commit
-(`docs:`, `chore:`) erzeugt kein Tag.
-
-## Server-Umzug
-
-`make server-bootstrap NEW_REMOTE=<alias>`, `make server-sync-data NEW_REMOTE=<alias>`
-(wiederholbar), `make server-cutover NEW_REMOTE=<alias>` (Alt-Host → 301). Ablauf
-und manuelle Schritte: `deploy/server-migration-runbook.md`.
+**Releases:** push to `main` → `ci.yml` → `release.yml`: tag, GitHub release and server binary with checksum. This repo deploys nothing. Commits of type `docs:` or `chore:` alone create no release. The desktop apps are released in their own repositories and published with `make publish-encoder`/`publish-videoanalyse`.

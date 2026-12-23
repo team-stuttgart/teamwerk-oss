@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // seedGameWithKader creates an active season, team, kader and game and returns IDs.

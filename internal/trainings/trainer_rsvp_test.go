@@ -7,10 +7,10 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/hub"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
-	"github.com/UlrichFrank/teamwerk-oss/internal/trainings"
 	"github.com/go-chi/chi/v5"
+	"github.com/team-stuttgart/teamwerk-oss/internal/hub"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/trainings"
 )
 
 // setupTrainerSession baut eine Session mit einem Trainer und liefert die IDs.

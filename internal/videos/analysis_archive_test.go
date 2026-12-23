@@ -3,6 +3,7 @@ package videos
 import (
 	"archive/zip"
 	"bytes"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -139,5 +140,58 @@ func TestAnalysisArchive_ZuGross(t *testing.T) {
 	ae, ok := asArchiveError(err)
 	if !ok || ae.status != 413 {
 		t.Fatalf("err = %v, erwartet 413", err)
+	}
+}
+
+// Change spielwerk-analyse-teile: Teileliste und Kamera-Abschnitte.
+
+func partsManifest(parts string, frames int) []byte {
+	return []byte(`{"format_version":1,"spielwerk_version":"0.9.0","created_at":"2026-12-17T20:00:00Z","video_frames":` +
+		strconv.Itoa(frames) + `,"fps":25,"parts":` + parts + `}`)
+}
+
+func TestAnalysisArchive_TeileUndAbschnitte(t *testing.T) {
+	b := buildZip(t,
+		zipEntry{"manifest.json", partsManifest(`[{"video_id":1,"video_frames":60000},{"video_id":2,"video_frames":30000}]`, 90000)},
+		zipEntry{"segments.json", []byte(`{"segments":[]}`)},
+		zipEntry{"cam1/calibration.json", []byte(`{}`)},
+		zipEntry{"cam1/scoreboard.json", []byte(`{}`)},
+	)
+	// die Länge zählt für das erste Video: 60000 Bilder bei 25 fps = 2400 s
+	info, err := check(t, b, 2400)
+	if err != nil {
+		t.Fatalf("gültiges Archiv aus zwei Videos abgelehnt: %v", err)
+	}
+	if len(info.Manifest.Parts) != 2 || info.Manifest.Parts[1].VideoID != 2 {
+		t.Errorf("parts = %+v", info.Manifest.Parts)
+	}
+	_, err = check(t, b, 3600)
+	wantCode(t, err, "video_mismatch")
+}
+
+func TestAnalysisArchive_TeileFehlerhaft(t *testing.T) {
+	for _, tc := range []struct{ name, parts string }{
+		{"ein Teil", `[{"video_id":1,"video_frames":90000}]`},
+		{"Summe", `[{"video_id":1,"video_frames":60000},{"video_id":2,"video_frames":20000}]`},
+		{"doppelt", `[{"video_id":1,"video_frames":60000},{"video_id":1,"video_frames":30000}]`},
+		{"ohne Video", `[{"video_id":0,"video_frames":60000},{"video_id":2,"video_frames":30000}]`},
+	} {
+		_, err := check(t, buildZip(t, zipEntry{"manifest.json", partsManifest(tc.parts, 90000)}), 0)
+		if ae, ok := asArchiveError(err); !ok || ae.code != "parts_mismatch" {
+			t.Errorf("%s: err = %v", tc.name, err)
+		}
+	}
+}
+
+func TestAnalysisArchive_AbschnittNamen(t *testing.T) {
+	for _, ok := range []string{"cam1/calibration.json", "cam12/keyframes.json", "cam3/annotations.json", "segments.json"} {
+		if !allowedAnalysisFile(ok) {
+			t.Errorf("%s abgelehnt", ok)
+		}
+	}
+	for _, bad := range []string{"cam0/calibration.json", "cam01/calibration.json", "cam100/calibration.json", "cam1/poses.csv", "cam/calibration.json", "cam1/x/calibration.json"} {
+		if allowedAnalysisFile(bad) {
+			t.Errorf("%s erlaubt", bad)
+		}
 	}
 }

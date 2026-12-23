@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // sseObserver reads one client's /api/events stream, signalling readiness on

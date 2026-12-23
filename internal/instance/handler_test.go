@@ -12,12 +12,12 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
-	"github.com/UlrichFrank/teamwerk-oss/internal/config"
-	"github.com/UlrichFrank/teamwerk-oss/internal/hub"
-	"github.com/UlrichFrank/teamwerk-oss/internal/instance"
-	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
+	"github.com/team-stuttgart/teamwerk-oss/internal/config"
+	"github.com/team-stuttgart/teamwerk-oss/internal/hub"
+	"github.com/team-stuttgart/teamwerk-oss/internal/instance"
+	"github.com/team-stuttgart/teamwerk-oss/internal/rights"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // server mountet die Routen wie internal/app/router.go: GET /api/instance und

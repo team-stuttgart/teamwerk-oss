@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/bwhv"
-	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
-	"github.com/UlrichFrank/teamwerk-oss/internal/timez"
+	"github.com/team-stuttgart/teamwerk-oss/internal/bwhv"
+	appdb "github.com/team-stuttgart/teamwerk-oss/internal/db"
+	"github.com/team-stuttgart/teamwerk-oss/internal/timez"
 )
 
 // SaveSchedule schreibt Begegnungen und Tabellenstand einer Staffel.

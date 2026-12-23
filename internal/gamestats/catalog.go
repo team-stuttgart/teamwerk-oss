@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/bwhv"
+	"github.com/team-stuttgart/teamwerk-oss/internal/bwhv"
 )
 
 // catalogEntry ist eine im Katalog gefundene Staffel.

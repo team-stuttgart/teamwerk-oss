@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
+	"github.com/team-stuttgart/teamwerk-oss/internal/rights"
 )
 
 // TestCheckEdit: die Pflegeregeln E6 als reine Funktion.

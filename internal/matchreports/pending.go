@@ -4,7 +4,7 @@ import (
 	"database/sql"
 	"net/http"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
 )
 
 // PendingItem beschreibt einen Bericht in der Freigabe-Warteschlange.

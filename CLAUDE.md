@@ -2,31 +2,29 @@
 
 Guidance for Claude Code working in this repository.
 
-## Hard Rules
+## Hard rules
 
-- **`pnpm`, nie `npm`** für alle Frontend-/npm-Operationen.
-- **Go 1.26+** für alle Go-Befehle (go.mod: `go 1.26.0`). `/usr/local/go/bin/go` (1.25 als Bootstrap) zieht via `GOTOOLCHAIN` automatisch die 1.26-Toolchain; ein global exportiertes `GOROOT=/usr/local/go` muss dafür ungesetzt sein (sonst „version does not match"-Fehler).
-- **Nur `brand-*`-Tokens**, keine Raw-Tailwind-Farben (`bg-gray-50`, `text-red-600`, …).
-- **Keine Unicode-Icons/Emojis in JSX** — `lucide-react`.
-- **Jede Mutations-Route ruft `h.hub.Broadcast(...)`**, das Frontend abonniert mit `useLiveUpdates` (siehe Gotcha SSE).
-- **Jede neue Route bekommt Tests** (Happy-Path + Fehlerfall).
-- **Kein ORM** — direktes `database/sql`.
-- **Nie personenbezogene Daten oder Secrets ins Repo** — weder in Code, Tests, Specs, Doku noch in Commit-Messages/PR-Texten. Keine echten Namen, Geburtsdaten, Kontaktdaten oder Mitgliedsnummern, auch nicht als „Realfall“ oder „Prod: …“; stattdessen Pseudonyme (Max Mustermann). Die Hooks `pre-commit`/`commit-msg`/`pre-push` prüfen das über `scripts/pii-scan.sh` gegen eine Namensliste außerhalb des Repos (`make pii-denylist`).
+- **`pnpm`, never `npm`** for all frontend and npm operations.
+- **Go 1.26+** for all Go commands (go.mod: `go 1.26.0`). `/usr/local/go/bin/go` (1.25 as bootstrap) fetches the 1.26 toolchain automatically via `GOTOOLCHAIN`; a globally exported `GOROOT=/usr/local/go` must be unset for this (otherwise "version does not match").
+- **Only `brand-*` tokens**, no raw Tailwind colours (`bg-gray-50`, `text-red-600`, …).
+- **No Unicode icons or emojis in JSX** — use `lucide-react`.
+- **Every mutating route calls `h.hub.Broadcast(...)`**, and the frontend subscribes with `useLiveUpdates` (see gotcha SSE).
+- **Every new route gets tests** (happy path and failure case).
+- **No ORM** — plain `database/sql`.
+- **Never put personal data or secrets into the repo** — not in code, tests, specs, docs, commit messages or PR texts. No real names, dates of birth, contact details or member numbers, not even as a "real case" or "prod: …"; use pseudonyms (Max Mustermann). The hooks `pre-commit`/`commit-msg`/`pre-push` check this with `scripts/pii-scan.sh` against a list of names kept outside the repo (`make pii-denylist`).
+- **Documentation is English and generic.** Keep usage, operations and development apart (`docs/README.md`). Details of a real instance belong in the operator's private repository. The user interface and the in-app handbook are German.
 
-**Empfehlung (keine Pflicht):** Für Live-Analyse von Browser-Verhalten (Scroll/Layout/Decode/Focus) ist **Chrome DevTools MCP** der schnellste Weg — jsdom/Vitest sehen diese Klasse strukturell nicht (Beispiel: der `chat-open-at-unread`-Scroll-Bug war JS-korrekt + alle Vitest grün, aber live in Chrome sichtbar). Für Regressionsschutz solcher Fälle → Playwright-E2E (`make test-e2e`, siehe `docs/agent/07-testing.md`).
+**Recommendation (not mandatory):** For live analysis of browser behaviour (scroll, layout, decode, focus), **Chrome DevTools MCP** is the fastest way — jsdom/Vitest structurally cannot see this class of bug (example: the `chat-open-at-unread` scroll bug was correct in JS and all Vitest tests were green, yet visible live in Chrome). To protect such cases against regressions → Playwright E2E (`make test-e2e`, see `docs/agent/07-testing.md`).
 
 ---
 
-## Kapitel
+## Chapters
 
-Die folgenden Themen sind je in einer eigenen Datei unter `docs/agent/` abgelegt und
-werden hier per `@`-Import vollständig in den Kontext geladen (eine Datei = ein Thema).
+Each topic has its own file under `docs/agent/` and is loaded in full via `@` import (one file = one topic).
 
-**Domänen-Gotchas** liegen unter `docs/agent/domains/` und werden **nicht** importiert.
-Bevor du Code in einem Bereich änderst, lies die zugehörige Datei — welche, sagt der
-Index in `06-gotchas.md`.
+**Domain gotchas** are in `docs/agent/domains/` and are **not** imported. Before you change code in an area, read the matching file — the index in `06-gotchas.md` says which one.
 
-**Context — Was & Wie**
+**Context — what and how**
 
 @docs/agent/01-overview.md
 @docs/agent/02-workflow.md
@@ -35,12 +33,12 @@ Index in `06-gotchas.md`.
 @docs/agent/05-frontend.md
 @docs/agent/06-gotchas.md
 
-**Constraints — mechanisch erzwungen**
+**Constraints — mechanically enforced**
 
 @docs/agent/07-testing.md
 @docs/agent/08-verification.md
 
-**Process — Spezifikation & Betrieb**
+**Process — specification and operations**
 
 @docs/agent/09-openspec.md
 @docs/agent/10-deployment.md

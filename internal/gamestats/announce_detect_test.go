@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/bwhv"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/bwhv"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // fixClock stellt die Uhr der Ergebnis-Meldung auf einen festen Zeitpunkt.

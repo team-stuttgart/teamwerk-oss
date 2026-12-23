@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
-	"github.com/UlrichFrank/teamwerk-oss/internal/timez"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/timez"
 )
 
 // at19 liefert einen Berliner Zeitpunkt, der das 19:00-Gate passiert (heute 20 Uhr).

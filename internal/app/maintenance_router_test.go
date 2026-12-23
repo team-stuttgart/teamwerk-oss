@@ -7,13 +7,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/app"
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
-	"github.com/UlrichFrank/teamwerk-oss/internal/games"
-	"github.com/UlrichFrank/teamwerk-oss/internal/health"
-	"github.com/UlrichFrank/teamwerk-oss/internal/hub"
-	"github.com/UlrichFrank/teamwerk-oss/internal/settings"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/app"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
+	"github.com/team-stuttgart/teamwerk-oss/internal/games"
+	"github.com/team-stuttgart/teamwerk-oss/internal/health"
+	"github.com/team-stuttgart/teamwerk-oss/internal/hub"
+	"github.com/team-stuttgart/teamwerk-oss/internal/settings"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // E2E-Test: bei aktivem Wartungsmodus liefert POST /api/games als Nicht-Admin

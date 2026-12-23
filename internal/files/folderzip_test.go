@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
 	"github.com/go-chi/chi/v5"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 func zipRequest(t *testing.T, h *Handler, userID int, folderID string) (int, []byte) {

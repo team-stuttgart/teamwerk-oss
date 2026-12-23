@@ -2,13 +2,13 @@ package notify
 
 import (
 	"database/sql"
-	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
-	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
+	appdb "github.com/team-stuttgart/teamwerk-oss/internal/db"
+	"github.com/team-stuttgart/teamwerk-oss/internal/rights"
 	"log/slog"
 	"strings"
 	"time"
 
-	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
+	appconfig "github.com/team-stuttgart/teamwerk-oss/internal/config"
 )
 
 // RSVPChangeWindow ist das Fenster vor Terminbeginn, in dem eine Umentscheidung

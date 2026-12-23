@@ -6,9 +6,9 @@ import (
 	"log/slog"
 	"time"
 
-	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
-	"github.com/UlrichFrank/teamwerk-oss/internal/notify"
-	"github.com/UlrichFrank/teamwerk-oss/internal/timez"
+	appdb "github.com/team-stuttgart/teamwerk-oss/internal/db"
+	"github.com/team-stuttgart/teamwerk-oss/internal/notify"
+	"github.com/team-stuttgart/teamwerk-oss/internal/timez"
 )
 
 // sendGameMeetingPushes ist der Minuten-Tick für die gebündelte Meldung einer

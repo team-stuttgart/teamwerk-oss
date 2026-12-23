@@ -25,7 +25,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/background"
+	"github.com/team-stuttgart/teamwerk-oss/internal/background"
 )
 
 // startTime wird bei Package-Init (Prozessstart) gesetzt und speist die Uptime-Metrik.

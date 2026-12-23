@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/timez"
+	"github.com/team-stuttgart/teamwerk-oss/internal/timez"
 )
 
 // walCheckpointSettingKey ist der system_settings-Key, unter dem das Datum

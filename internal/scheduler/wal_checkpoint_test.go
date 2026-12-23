@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
-	"github.com/UlrichFrank/teamwerk-oss/internal/timez"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/timez"
 )
 
 // sundayFourAM liegt im Wartungsfenster (Sonntag 04:00 Uhr Europe/Berlin).

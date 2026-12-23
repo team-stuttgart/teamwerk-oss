@@ -10,8 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
 	"github.com/google/uuid"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
 )
 
 // maxImageBytes ist das Upload-Limit pro Bild — 8 MB matcht typische

@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // TestList_LimitClamp verifies the pagination clamp: a non-positive limit

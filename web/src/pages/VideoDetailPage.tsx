@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Activity, AlertTriangle, Clock, Download, Pencil, Trash2, X } from 'lucide-react'
 import { api } from '../lib/api'
-import { useAuth } from '../contexts/AuthContext'
 import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import VideoStatusPill from '../components/VideoStatusPill'
 import CastButton from '../components/CastButton'
@@ -11,7 +10,7 @@ import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, BTN_SMALL, CARD, HEADER_CTRL, H
 import { MODAL_TITLE } from '../lib/typography'
 import { PageHeader } from '../components/ui'
 import AnalysisBadge from '../components/AnalysisBadge'
-import { SPIELWERK_LABEL, fmtAnalysisDate, spielwerkDownload, type SpielwerkDownloadList } from '../lib/spielwerkDownloads'
+import { fmtAnalysisDate, spielwerkDownloads, type SpielwerkDownloadList } from '../lib/spielwerkDownloads'
 
 interface VideoDetail {
   id: number
@@ -66,7 +65,7 @@ function failureReasonText(reason: string): string {
   return reason
 }
 
-// AnalysisCard: Hinweis auf die SpielWERK-Analyse des Videos mit Download der
+// AnalysisCard: Hinweis auf die Analyse der TeamWERK-VideoAnalyse des Videos mit Download der
 // App. Die Links sind signiert und laufen nach 2 h ab; geholt wird beim Anzeigen.
 function AnalysisCard({ at }: { at: string }) {
   const [list, setList] = useState<SpielwerkDownloadList | null>(null)
@@ -78,7 +77,7 @@ function AnalysisCard({ at }: { at: string }) {
       .catch(() => { if (!cancelled) setFailed(true) })
     return () => { cancelled = true }
   }, [])
-  const file = spielwerkDownload(list)
+  const offers = spielwerkDownloads(list)
   return (
     <div className={`${CARD} p-6 mb-6`}>
       <div className="flex items-start gap-3">
@@ -86,15 +85,19 @@ function AnalysisCard({ at }: { at: string }) {
         <div className="flex-1 min-w-0">
           <div className="text-sm font-medium text-brand-text">Spielanalyse vorhanden</div>
           <div className="text-sm text-brand-text-muted mt-0.5">
-            Stand {fmtAnalysisDate(at)}. Szenen, Statistik und Laufwege öffnest du in SpielWERK: „Spiel aus TeamWERK“ wählen und „Analyse laden“.
+            Stand {fmtAnalysisDate(at)}. Szenen, Statistik und Laufwege öffnest du in der TeamWERK-VideoAnalyse: „Spiel aus TeamWERK“ wählen und „Analyse laden“.
           </div>
-          {file ? (
-            <a href={file.url} className={`${BTN_SECONDARY} ${BTN_SMALL} mt-3 inline-flex items-center gap-1.5`}>
-              <Download className="w-4 h-4" />
-              {SPIELWERK_LABEL}
-            </a>
+          {offers.length > 0 ? (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {offers.map(({ file, label }) => (
+                <a key={file.name} href={file.url} className={`${BTN_SECONDARY} ${BTN_SMALL} inline-flex items-center gap-1.5`}>
+                  <Download className="w-4 h-4" />
+                  {label}
+                </a>
+              ))}
+            </div>
           ) : list && !failed ? (
-            <div className="text-xs text-brand-text-muted mt-3">SpielWERK ist derzeit nicht zum Download verfügbar.</div>
+            <div className="text-xs text-brand-text-muted mt-3">Die TeamWERK-VideoAnalyse ist derzeit nicht zum Download verfügbar.</div>
           ) : null}
         </div>
       </div>
@@ -112,7 +115,6 @@ function VideoPlayer({ id, title }: { id: number; title: string }) {
   // 'building' vor dem ersten empfangenen Byte (Server remuxt per ffmpeg on-demand,
   // siehe Gotcha „Video-Download"), 'downloading' sobald der Blob tatsächlich fließt.
   const [downloadPhase, setDownloadPhase] = useState<'idle' | 'building' | 'downloading'>('idle')
-  const { keepAlive } = useAuth()
 
   const handleDownload = async () => {
     setDownloadPhase('building')
@@ -143,20 +145,6 @@ function VideoPlayer({ id, title }: { id: number; title: string }) {
     // kommt — und nur dort, wo der Browser kein natives HLS kann.
     let destroy: (() => void) | undefined
 
-    // Laufende Wiedergabe zählt sonst nirgends als Aktivität (keine Maus-/
-    // Tastatur-Events) — der Idle-Timer (AuthContext) würde nach 30 min mitten
-    // im Video abmelden. `timeupdate` feuert nur, solange tatsächlich
-    // abgespielt wird (nicht im `pause`), daher genügt ein simples Throttle.
-    let lastKeepAlive = 0
-    const onTimeUpdate = () => {
-      const now = Date.now()
-      if (now - lastKeepAlive < 60_000) return
-      lastKeepAlive = now
-      keepAlive()
-    }
-    // Für die Cleanup-Funktion — videoRef.current kann sich bis dahin ändern.
-    let attachedVideo: HTMLVideoElement | null = null
-
     async function setup() {
       let play: PlayResponse
       try {
@@ -168,10 +156,6 @@ function VideoPlayer({ id, title }: { id: number; title: string }) {
       }
       const video = videoRef.current
       if (!video || cancelled) return
-      attachedVideo = video
-
-      video.addEventListener('play', keepAlive)
-      video.addEventListener('timeupdate', onTimeUpdate)
 
       // StreamTokenMiddleware verlangt ?st=<token> auf der Master-Playlist und
       // jeder Rendition-Anfrage. master_url kommt vom Backend ohne Query —
@@ -254,13 +238,9 @@ function VideoPlayer({ id, title }: { id: number; title: string }) {
     setup()
     return () => {
       cancelled = true
-      if (attachedVideo) {
-        attachedVideo.removeEventListener('play', keepAlive)
-        attachedVideo.removeEventListener('timeupdate', onTimeUpdate)
-      }
       if (destroy) destroy()
     }
-  }, [id, keepAlive])
+  }, [id])
 
   if (unsupported) {
     return (

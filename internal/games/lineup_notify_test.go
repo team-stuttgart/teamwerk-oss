@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/eventlog"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/eventlog"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // TestSaveLineup_NotifiesAddedAndRemovedPlayers: Aufstellungs-Änderungen lösen

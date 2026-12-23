@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/bwhv"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/bwhv"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // Die Kerninvariante dieses Changes: ein Staffel-Spielplan mit 90 Begegnungen

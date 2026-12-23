@@ -27,6 +27,9 @@ const (
 	// analysisMaxLengthDiff: so weit (Sekunden) darf die Videolänge aus dem
 	// Manifest von videos.duration_sec abweichen.
 	analysisMaxLengthDiff = 2.0
+	// analysisMaxParts begrenzt die Videos eines Spiels aus mehreren Teilen
+	// (Change spielwerk-analyse-teile).
+	analysisMaxParts = 20
 )
 
 // analysisFiles sind die Einträge, die ein Archiv enthalten darf. Keine
@@ -53,16 +56,21 @@ var analysisFiles = map[string]bool{
 	"scenes.json":       true,
 	"scene_edits.json":  true,
 	"number_edits.json": true,
+	"segments.json":     true,
 }
 
 var analysisStatsRe = regexp.MustCompile(`^stats/[a-z_]+\.csv$`)
+
+// analysisSegmentRe: Kamera-Abschnitte eines Spiels aus mehreren Teilen, deren
+// Kamera umgestellt wurde (cam1/ … cam99/), je mit eigener Vermessung und Tafel.
+var analysisSegmentRe = regexp.MustCompile(`^cam[1-9][0-9]?/(calibration|keyframes|annotations|scoreboard)\.json$`)
 
 // nameKeys dürfen in match.json nirgends vorkommen: die Aufstellung geht nur
 // mit Seite, Rückennummer und Torwart-Kennzeichen hinaus.
 var nameKeys = map[string]bool{"name": true, "first_name": true, "last_name": true, "member_id": true, "user_id": true}
 
 func allowedAnalysisFile(name string) bool {
-	return analysisFiles[name] || analysisStatsRe.MatchString(name)
+	return analysisFiles[name] || analysisStatsRe.MatchString(name) || analysisSegmentRe.MatchString(name)
 }
 
 // analysisManifest ist manifest.json im Archiv.
@@ -72,6 +80,15 @@ type analysisManifest struct {
 	CreatedAt        string  `json:"created_at"`
 	VideoFrames      int64   `json:"video_frames"`
 	FPS              float64 `json:"fps"`
+	// Parts: ein Spiel aus mehreren Videos (Change spielwerk-analyse-teile),
+	// die Videos in Reihenfolge; die Analyse liegt am ersten. Leer bei einem Video.
+	Parts []analysisPart `json:"parts,omitempty"`
+}
+
+// analysisPart ist ein Video eines Spiels aus mehreren Teilen.
+type analysisPart struct {
+	VideoID     int   `json:"video_id"`
+	VideoFrames int64 `json:"video_frames"`
 }
 
 // analysisInfo ist das Ergebnis einer erfolgreichen Prüfung.
@@ -172,13 +189,48 @@ func checkAnalysisArchive(r io.ReaderAt, size int64, durationSec int64) (analysi
 	if m.VideoFrames <= 0 || m.FPS <= 0 || m.FPS > 1000 {
 		return info, badArchive("invalid_manifest", "video_frames/fps fehlen")
 	}
+	frames := m.VideoFrames
+	if len(m.Parts) > 0 {
+		if err := checkParts(m); err != nil {
+			return info, err
+		}
+		// die übrigen Teile prüft der Handler gegen ihre Videos
+		frames = m.Parts[0].VideoFrames
+	}
 	if durationSec > 0 {
-		length := float64(m.VideoFrames) / m.FPS
+		length := float64(frames) / m.FPS
 		if math.Abs(length-float64(durationSec)) > analysisMaxLengthDiff {
 			return info, badArchive("video_mismatch", "Videolänge passt nicht zum Video")
 		}
 	}
 	return info, nil
+}
+
+// checkParts prüft die Teileliste für sich: mindestens zwei, verschiedene
+// Videos, jedes mit Bildern, zusammen so viele Bilder wie die Analyse.
+func checkParts(m analysisManifest) error {
+	if len(m.Parts) < 2 || len(m.Parts) > analysisMaxParts {
+		return badArchive("parts_mismatch", "zwei bis 20 Teile")
+	}
+	seen := map[int]bool{}
+	var sum int64
+	for _, p := range m.Parts {
+		if p.VideoID <= 0 || p.VideoFrames <= 0 || seen[p.VideoID] {
+			return badArchive("parts_mismatch", "Teile ohne Video, ohne Bilder oder doppelt")
+		}
+		seen[p.VideoID] = true
+		sum += p.VideoFrames
+	}
+	if sum != m.VideoFrames {
+		return badArchive("parts_mismatch", "Bilder der Teile ergeben nicht die Analyse")
+	}
+	return nil
+}
+
+// partLengthOK: passt die Länge eines Teils (Bilder, Bildrate) zur Videolänge?
+// Ohne bekannte Länge (0) gilt sie als passend.
+func partLengthOK(frames int64, fps float64, durationSec int64) bool {
+	return durationSec <= 0 || math.Abs(float64(frames)/fps-float64(durationSec)) <= analysisMaxLengthDiff
 }
 
 // readEntry liest einen Eintrag höchstens bis budget Bytes; mit keep wird der

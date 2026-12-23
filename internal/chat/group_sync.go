@@ -10,9 +10,9 @@ import (
 	"net/http"
 	"sort"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
-	"github.com/UlrichFrank/teamwerk-oss/internal/db"
-	"github.com/UlrichFrank/teamwerk-oss/internal/httpx"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
+	"github.com/team-stuttgart/teamwerk-oss/internal/db"
+	"github.com/team-stuttgart/teamwerk-oss/internal/httpx"
 )
 
 // Abgleich einer Chat-Gruppe gegen ihre Standard-Gruppen-Herkunft

@@ -2,7 +2,7 @@ package notify
 
 import (
 	"database/sql"
-	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
+	appdb "github.com/team-stuttgart/teamwerk-oss/internal/db"
 	"log/slog"
 	"strings"
 )

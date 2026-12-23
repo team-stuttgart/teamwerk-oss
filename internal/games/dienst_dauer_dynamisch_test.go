@@ -12,7 +12,7 @@ import (
 	"database/sql"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // setItemDuration stellt Modus, End-Anker und End-Versatz der (einzigen) Zeile ein.

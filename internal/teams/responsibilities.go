@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
 	"github.com/go-chi/chi/v5"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
 )
 
 // Mannschafts-Aufgaben (Responsibilities). Alles kader-scoped auf die aktive

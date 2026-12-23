@@ -7,7 +7,7 @@
   Erkennung getrennt (`result_announcements`, `SendAnnouncements`, Change
   `ergebnis-meldung`).
 - Heute löst nur der Spielbericht (`sGID`) die Meldung aus (`schedule.go`). Die
-  Homepage `team-stuttgart.org` nutzt dieselbe Handball4All-Schnittstelle bereits für
+  Homepage des Vereins nutzt dieselbe Handball4All-Schnittstelle bereits für
   einen Live-Ticker (`if_ticker_data.php`, Befehle `getGameInfo`,
   `getAllTickerMessages`, `getAllGameInfo`, POST mit `token` und `cmd`).
 - **Befunde der Homepage (Oktober 2026):** `gToken` steht nur während des Spiels und
@@ -95,8 +95,8 @@ ob sie berücksichtigt werden. Je Begegnung und Tick eine slog-Zeile
 bei Token-Erhalt, -Wechsel oder -Ausbleiben im Spielplan eine Zeile `source="ps"`. Dazu
 eine Roh-Aufzeichnung der letzten Meldungen als JSON-Zeilen unter dem vorhandenen
 `BWHV_REPORT_DIR` (kein neuer Storage-Pfad), nur bei Änderung, 30 Tage. Der Cron-Prozess
-loggt nach `/var/log/teamwerk-scheduler.log`, nicht ins journald; Better Stack erreicht
-die Zeilen über eine Vector-Datei-Quelle in `teamwerk-ops` (Filter auf `ticker_diag`).
+loggt nach `/var/log/teamwerk-scheduler.log`, nicht ins journald; der Log-Dienst erreicht
+die Zeilen über eine Vector-Datei-Quelle im Betriebs-Repository der Instanz (Filter auf `ticker_diag`).
 *Alternative:* Zeilen an `scheduler:run` vorbei ins journald schicken (Wrapper-Änderung auf
 dem Server). Verworfen: Eingriff in alle Instanzen statt einer Betriebsregel.
 

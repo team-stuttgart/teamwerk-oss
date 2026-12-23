@@ -38,7 +38,18 @@ overrides:
   # eine der beiden Linien in die falsche Richtung zieht.
   minimatch@5>brace-expansion: '>=2.1.7 <3'
   minimatch@10>brace-expansion: '>=5.0.12'
+  # `pnpm audit` moderate 12/2026, nur Bau- und Lint-Werkzeuge. Die neuesten Eltern verlangen
+  # noch die alten Linien (workbox-build 7.4.1: glob ^11, Babel 7: semver ^6), deshalb hier:
+  # glob über workbox-build: ReDoS (GHSA-3g3m-2fjr-6pw4) und ignore ohne braceExpandMax
+  # (GHSA-qxr8-q827-836c), behoben in 14.0.6; glob 14 bringt minimatch 11 mit, das die
+  # ReDoS-Korrekturen von minimatch hat (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4, nicht in 10).
+  # workbox-build nutzt nur globSync, das in glob 14 gleich geblieben ist.
+  workbox-build>glob: '>=14.0.6 <15'
+  # semver ReDoS (GHSA-rfgr-cjwv-66j6) in beiden Linien, je in der Major-Linie gehalten.
+  semver@^6: '>=6.3.2 <7'
+  semver@^7: '>=7.8.6 <8'
   # `pnpm audit`: nanoid custom-generator infinite loop bei size=0 (GHSA-2v37-7h3g-55p8).
   nanoid: '>=3.3.18 <4'
   source-map-js: '>=1.2.2 <2'      # Dependabot high: source-map-js (event-loop DoS über indizierte Section-Offsets)
   cross-spawn: '>=7.1.0 <8'         # pnpm audit critical 12/2026: Command-Injection unter Windows (GHSA-ghv9-86vm-4v8m, 7.1.0)
+  parse5: '>=8.1.1 <9'              # pnpm audit high 12/2026: DoS durch falsche Low-Surrogate-Paarung (GHSA-wp8c-jm64-5g84, 8.1.1)

@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // audienceWorld ist eine Fixture, in der sich die vier Zielgruppen sichtbar

@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
 )
 
 // authPathPrefix darf trotz aktivem Wartungsmodus mutieren, damit sich

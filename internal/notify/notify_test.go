@@ -12,12 +12,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/background"
-	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
-	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
-	"github.com/UlrichFrank/teamwerk-oss/internal/eventlog"
-	"github.com/UlrichFrank/teamwerk-oss/internal/mailer"
-	"github.com/UlrichFrank/teamwerk-oss/internal/push"
+	"github.com/team-stuttgart/teamwerk-oss/internal/background"
+	appconfig "github.com/team-stuttgart/teamwerk-oss/internal/config"
+	appdb "github.com/team-stuttgart/teamwerk-oss/internal/db"
+	"github.com/team-stuttgart/teamwerk-oss/internal/eventlog"
+	"github.com/team-stuttgart/teamwerk-oss/internal/mailer"
+	"github.com/team-stuttgart/teamwerk-oss/internal/push"
 	_ "modernc.org/sqlite"
 )
 

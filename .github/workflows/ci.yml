@@ -3,9 +3,7 @@
 # Wird u.a. von Dependabot-PRs zur Validierung benutzt. Ein grüner Push-Lauf auf
 # main startet release.yml (workflow_run): Tag, Release-Asset, Beta-Deploy.
 #
-# Der Video-Encoder (tools/video-encoder, eigenes Go-Modul) hat einen eigenen
-# Workflow (video-encoder.yml, mit Pfadfilter): release.yml wartet auf den
-# GESAMTEN ci-Lauf, ein langsamer Encoder-Job hielt so jedes Release auf.
+# Der Video-Encoder liegt seit 1.91 im eigenen Repository teamwerk-oss-videoencoder.
 #
 # Race-Detector läuft hier bewusst NICHT (siehe docs/agent/08-verification.md):
 # konsistent mit pre-push, separater make-Target `test-race` für gezielte
@@ -191,7 +189,7 @@ jobs:
           TEAMWERK_REQUIRE_XSD: '1'
 
   # Sichtbarkeits-Wächter (opensource-1-pii-cleanup): rot, wenn das Repo
-  # öffentlich ist, ohne dass docs/RELEASE_CHECKLIST.md das Gate bestanden hat.
+  # öffentlich ist, ohne dass docs/development/publication-checklist.md das Gate bestanden hat.
   visibility:
     runs-on: ubuntu-latest
     permissions:

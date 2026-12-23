@@ -14,8 +14,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
-	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
+	appconfig "github.com/team-stuttgart/teamwerk-oss/internal/config"
 )
 
 const (
@@ -226,5 +226,35 @@ func TestEncoderDownloadFile_PathTraversal404(t *testing.T) {
 	tok := signDownloadToken(testStreamSecret, encMacDmg, 42, time.Now().Add(time.Hour).Unix())
 	if rec := fetch(r, "/api/videos/encoder-downloads/file/"+encMacDmg+"?dt="+url.QueryEscape(tok), nil); rec.Code != http.StatusNotFound {
 		t.Errorf("fehlende Datei: Status %d, erwartet 404", rec.Code)
+	}
+}
+
+// Ab 1.91 kommt der TeamWERK-VideoEncoder aus einem eigenen Repository, mit Version im Namen;
+// die alten Namen bleiben für den Übergang erlaubt.
+func TestEncoderDownloads_NeueNamenMitVersion(t *testing.T) {
+	r, _ := setupEncoderDownloads(t, true, map[string]string{
+		"teamwerk-videoencoder-1.91.0-macos.dmg":                   "MAC",
+		"teamwerk-videoencoder-1.91.0-windows-x64.exe":             "WIN",
+		"teamwerk-videoencoder-1.91.0-ffmpeg-licenses-windows.zip": "LIC",
+		"teamwerk-videoencoder-macos.dmg":                          "ohne Version",
+		"teamwerk-videoencoder-1.91.0-macos.dmg.part":              "",
+		"teamwerk-videoanalyse-0.3.0-macos-arm64.zip":              "andere App",
+	})
+	got := map[string]string{}
+	for _, f := range getEncoderList(t, r).Files {
+		got[f.Name] = f.Platform + "/" + f.Kind
+	}
+	want := map[string]string{
+		"teamwerk-videoencoder-1.91.0-macos.dmg":                   "macos/app",
+		"teamwerk-videoencoder-1.91.0-windows-x64.exe":             "windows/app",
+		"teamwerk-videoencoder-1.91.0-ffmpeg-licenses-windows.zip": "windows/licenses",
+	}
+	if len(got) != len(want) {
+		t.Fatalf("Liste = %v, erwartet %v", got, want)
+	}
+	for n, w := range want {
+		if got[n] != w {
+			t.Errorf("%s: %q, erwartet %q", n, got[n], w)
+		}
 	}
 }

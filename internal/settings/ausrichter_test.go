@@ -6,8 +6,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/settings"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/settings"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // defaultAusrichterID liefert die von Migration 048 geseedete Default-Zeile.

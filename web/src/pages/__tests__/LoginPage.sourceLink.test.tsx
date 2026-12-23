@@ -14,7 +14,7 @@ import { __resetInstanceForTests } from '../../lib/instance'
 const anonymousCtx = {
   user: null, loading: false, impersonating: null, mapsProvider: 'auto', setMapsProvider: () => {},
   capabilities: [], hasCapability: () => false, navRoutes: [], passwordChangeRecommended: false,
-  dismissPasswordChangeHint: () => {}, keepAlive: () => {}, login: async () => {}, logout: async () => {},
+  dismissPasswordChangeHint: () => {}, login: async () => {}, logout: async () => {},
   startImpersonation: async () => {}, stopImpersonation: async () => {},
 } as AuthCtx
 

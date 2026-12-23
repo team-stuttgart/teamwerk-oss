@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
-	"github.com/UlrichFrank/teamwerk-oss/internal/matchreports"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
+	"github.com/team-stuttgart/teamwerk-oss/internal/matchreports"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // Pflichtfelder (Abstract, Berichtstext) werden vor dem Zustandswechsel

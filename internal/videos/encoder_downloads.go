@@ -14,9 +14,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
-	"github.com/UlrichFrank/teamwerk-oss/internal/httpx"
 	"github.com/go-chi/chi/v5"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
+	"github.com/team-stuttgart/teamwerk-oss/internal/httpx"
 )
 
 // Download des Video-Encoder-Tools vom eigenen Server (Change
@@ -36,9 +36,10 @@ import (
 // dieselbe URL) muss bei 70 MB über eine langsame Leitung noch gültig sein.
 const encoderDownloadTTL = 2 * time.Hour
 
-// encoderFileRe ist die Whitelist für {name}: nur die Asset-Namen des
-// Release-Jobs `video-encoder`, kein Pfadanteil.
-var encoderFileRe = regexp.MustCompile(`^teamwerk-video-encoder-[a-z0-9-]+\.(exe|dmg|zip)$`)
+// encoderFileRe ist die Whitelist für {name}: nur die Release-Dateien des
+// TeamWERK-VideoEncoders, kein Pfadanteil: teamwerk-videoencoder-<v>-… ab 1.91
+// (eigenes Repository), teamwerk-video-encoder-… davor.
+var encoderFileRe = regexp.MustCompile(`^(?:teamwerk-video-encoder-[a-z0-9-]+|teamwerk-videoencoder-[0-9][a-z0-9.-]*)\.(exe|dmg|zip)$`)
 
 const downloadTokenPurpose = "dl"
 

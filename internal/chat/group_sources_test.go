@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/chat"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
 	"github.com/go-chi/chi/v5"
+	"github.com/team-stuttgart/teamwerk-oss/internal/chat"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // Ausgetretene gehören zu keiner Standard-Gruppe (chat-gruppe-aktualisieren):

@@ -1,14 +1,16 @@
-// SpielWERK: Analyse-App für Spielvideos (eigenes Open-Source-Projekt). Die
+// TeamWERK-VideoAnalyse (früher SpielWERK): Analyse-App für Spielvideos (eigenes Projekt). Die
 // App liefert der TeamWERK-Server selbst aus (Change spielwerk-analyse), wie
 // den Video-Encoder: GET /api/spielwerk/downloads liefert je vorhandener Datei
-// einen kurzlebigen Link mit ?dt=-Token. Analysen, die SpielWERK am Video
+// einen kurzlebigen Link mit ?dt=-Token. Analysen, die die App am Video
 // ablegt, zeigt TeamWERK nur als Hinweis; angesehen werden sie in der App.
 
 import { parseServerTime } from './relativeTime'
 
+export type SpielwerkPlatform = 'macos-arm64' | 'macos-x64' | 'windows-x64'
+
 export interface SpielwerkDownloadFile {
   name: string
-  platform: 'macos-arm64'
+  platform: SpielwerkPlatform
   size: number
   url: string
 }
@@ -18,13 +20,28 @@ export interface SpielwerkDownloadList {
   files: SpielwerkDownloadFile[]
 }
 
-export const SPIELWERK_LABEL = 'SpielWERK für macOS (Apple Silicon)'
+/** Plattformen in Anzeigereihenfolge, je mit Beschriftung. */
+export const SPIELWERK_PLATFORMS: { platform: SpielwerkPlatform; label: string }[] = [
+  { platform: 'macos-arm64', label: 'TeamWERK-VideoAnalyse für macOS (Apple Silicon)' },
+  { platform: 'macos-x64', label: 'TeamWERK-VideoAnalyse für macOS (Intel)' },
+  { platform: 'windows-x64', label: 'TeamWERK-VideoAnalyse für Windows' },
+]
 
-/** Die App-Datei für Apple Silicon, falls vorhanden (ZIP vor DMG). */
-export function spielwerkDownload(list: SpielwerkDownloadList | null): SpielwerkDownloadFile | undefined {
-  if (!list || !Array.isArray(list.files)) return undefined
-  const mac = list.files.filter(f => f.platform === 'macos-arm64')
-  return mac.find(f => f.name.endsWith('.zip')) ?? mac[0]
+export interface SpielwerkOffer {
+  file: SpielwerkDownloadFile
+  label: string
+}
+
+/** Je vorhandener Plattform eine App-Datei (ZIP vor DMG), in fester Reihenfolge. */
+export function spielwerkDownloads(list: SpielwerkDownloadList | null): SpielwerkOffer[] {
+  if (!list || !Array.isArray(list.files)) return []
+  const out: SpielwerkOffer[] = []
+  for (const { platform, label } of SPIELWERK_PLATFORMS) {
+    const files = list.files.filter(f => f.platform === platform)
+    const file = files.find(f => f.name.endsWith('.zip')) ?? files[0]
+    if (file) out.push({ file, label })
+  }
+  return out
 }
 
 /** Datum einer Analyse (roh gescannter Server-Zeitstempel, UTC) als TT.MM.JJJJ. */

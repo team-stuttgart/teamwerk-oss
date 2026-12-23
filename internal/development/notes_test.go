@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/development"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/development"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 func notesPath(member int) string { return fmt.Sprintf("/api/members/%d/development-notes", member) }

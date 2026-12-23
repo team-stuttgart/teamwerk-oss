@@ -22,7 +22,7 @@ import (
 	"database/sql"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // defaultAusrichterI liefert die von Migration 048 geseedete Default-Zeile. Auf sie

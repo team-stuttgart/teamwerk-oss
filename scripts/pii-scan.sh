@@ -33,7 +33,7 @@ FORBIDDEN_FILE_RE='(\.db|\.sqlite3?|\.db-wal|\.db-shm|\.db\..*|\.pem|\.key|\.p12
 # Fotos nur in Ordnern mit Marken-, Icon- und Schulungsbildern; ein Mitgliederfoto
 # (storage/uploads/…) unter anderem Pfad fällt sonst durch keinen Namensfilter.
 IMAGE_RE='\.(png|jpe?g|gif|webp|heic|heif|bmp|tiff?)$'
-IMAGE_ALLOWED_RE='^(web/public/|web/icon-src/|docs/schulung/folien/img/|overlay/[^/]+/schulung/folien/img/|overlay/[^/]+/assets/|examples/instanzen/[^/]+/assets/|tools/video-encoder/|internal/mailer/assets/|testdata/)'
+IMAGE_ALLOWED_RE='^(web/public/|web/icon-src/|docs/schulung/folien/img/|overlay/[^/]+/schulung/folien/img/|overlay/[^/]+/assets/|examples/instanzen/[^/]+/assets/|internal/mailer/assets/|testdata/)'
 # SQL-Dump einer Personentabelle (Format von sqlite3 .dump: ohne Spaltenliste).
 DUMP_RE='INSERT INTO "?(members|users|member_sensitive)"? VALUES'
 # Dokumentierte Beispiel-IBANs (Lehrbuch-/Bankbeispiele), in Tests erlaubt.
