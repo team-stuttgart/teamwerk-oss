@@ -59,7 +59,7 @@ jobs:
       version: ${{ steps.next.outputs.version }}
       created: ${{ steps.next.outputs.created }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0
@@ -173,7 +173,7 @@ jobs:
     if: needs.tag.outputs.created == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.tag.outputs.version }}
           fetch-depth: 0  # make build/gen-changelog.py liest die Git-Historie
