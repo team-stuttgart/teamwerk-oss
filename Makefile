@@ -434,7 +434,7 @@ pii-denylist: ## Namensliste für den pii-scan-Hook erzeugen
 
 # ════════════════════════════════════════════════════════════════════════════
 ##@ Lokal betreiben
-##| Instanz auf diesem Rechner, Daten unter ./local/ (docs/LOKAL.md):
+##| Instanz auf diesem Rechner, Daten unter ./local/ (docs/operations/local.md):
 ##|   make local-setup  →  make local-run  →  http://localhost:8080
 ##| Beispielvereine (examples/instanzen/): beispiel-setup → beispiel-run
 # ════════════════════════════════════════════════════════════════════════════
@@ -698,7 +698,7 @@ pull-videos: backup-videos restore-local-videos ## Videos holen: backup-videos +
 # ════════════════════════════════════════════════════════════════════════════
 
 # Ablauf: server-bootstrap (einmalig) → server-sync-data (beliebig oft) →
-# server-cutover (finaler Umschalter). Siehe deploy/server-migration-runbook.md.
+# server-cutover (finaler Umschalter). Siehe docs/operations/server-migration.md.
 
 deploy-new: _check-prod-only _check-new-remote ## Bauen + ausrollen auf den Zielhost (NEW_REMOTE=)
 	$(MAKE) deploy REMOTE=$(NEW_REMOTE_RESOLVED) REMOTE_DIR=$(NEW_REMOTE_DIR_RESOLVED)
@@ -779,7 +779,7 @@ server-bootstrap: _check-prod-only _check-remote _check-new-remote _check-base-u
 	@echo "Bootstrap fertig. Nächste Schritte:"
 	@echo "  1. Testphase: /etc/hosts-Zeile lokal setzen: $$'\t'$(patsubst https://%,%,$(BASE_URL_NEW)) → Ziel-IP"
 	@echo "  2. Bei Bedarf: make server-sync-data NEW_REMOTE=$(NEW_REMOTE_RESOLVED)"
-	@echo "  3. DNS + Certbot: siehe deploy/server-migration-runbook.md Abschnitt 3"
+	@echo "  3. DNS + Certbot: siehe docs/operations/server-migration.md Abschnitt 3"
 	@echo "  4. Cutover: make server-cutover NEW_REMOTE=$(NEW_REMOTE_RESOLVED)"
 
 # Überschreibt Testdaten auf dem Zielhost.

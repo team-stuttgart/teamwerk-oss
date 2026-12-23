@@ -1,23 +1,24 @@
 ---
-name: Fehler melden
-about: Etwas funktioniert nicht wie erwartet
+name: Report a bug
+about: Something does not work as expected
 labels: bug
 ---
 
-<!-- Sicherheitslücken bitte NICHT hier melden, sondern wie in SECURITY.md beschrieben.
-     Keine echten Namen, Mailadressen oder sonstigen Mitgliederdaten einfügen. -->
+<!-- Do NOT report vulnerabilities here; see SECURITY.md.
+     Do not include real names, email addresses or other member data.
+     German is welcome too. -->
 
-**Was ist passiert?**
+**What happened?**
 
-**Was hast du erwartet?**
+**What did you expect?**
 
-**Schritte zum Nachvollziehen**
+**Steps to reproduce**
 1.
 2.
 
-**Umgebung**
-- TeamWERK-Version (Tag oder Commit):
-- Browser / App (PWA) und Gerät:
-- Rolle des Nutzers (z. B. Trainer, Vorstand, Elternteil):
+**Environment**
+- TeamWERK version (tag or commit):
+- Browser or installed app, and device:
+- Role of the user (such as coach, board, parent):
 
-**Screenshots oder Log-Auszüge** (anonymisiert)
+**Screenshots or log excerpts** (anonymised)

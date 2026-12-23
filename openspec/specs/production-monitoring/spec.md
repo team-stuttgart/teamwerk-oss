@@ -55,7 +55,7 @@ Das System SHALL die Anzahl aktuell laufender HTTP-Requests als Gauge `teamwerk_
 
 ### Requirement: Host-Telemetrie via Vector-Pipeline (außerhalb des App-Codes)
 
-Das System SHALL keine Host-Metriken (CPU, Memory, Network, Disk, Swap) selbst sammeln oder exponieren — diese Verantwortung liegt bei einer austauschbaren Telemetrie-Pipeline auf dem Server (z. B. Vector), die der Betreiber der Instanz selbst einrichtet (`setup-vps.sh` ruft dafür ein eigenes `setup-monitoring.sh` auf). `docs/monitoring.md` SHALL eine vendor-neutrale Pipeline beschreiben, die (a) Host-Telemetrie über eine `host_metrics`-Source einliest, (b) `/api/metrics` über eine `prometheus_scrape`-Source einliest, und (c) beide Datenströme in einen austauschbaren Metrics-Sink schreibt. Ein Wechsel des Sink-Anbieters SHALL ohne Anwendungscode-Änderung möglich sein.
+Das System SHALL keine Host-Metriken (CPU, Memory, Network, Disk, Swap) selbst sammeln oder exponieren — diese Verantwortung liegt bei einer austauschbaren Telemetrie-Pipeline auf dem Server (z. B. Vector), die der Betreiber der Instanz selbst einrichtet (`setup-vps.sh` ruft dafür ein eigenes `setup-monitoring.sh` auf). `docs/operations/monitoring.md` SHALL eine vendor-neutrale Pipeline beschreiben, die (a) Host-Telemetrie über eine `host_metrics`-Source einliest, (b) `/api/metrics` über eine `prometheus_scrape`-Source einliest, und (c) beide Datenströme in einen austauschbaren Metrics-Sink schreibt. Ein Wechsel des Sink-Anbieters SHALL ohne Anwendungscode-Änderung möglich sein.
 
 #### Scenario: Host-Charts gespeist ohne App-Eingriff
 
@@ -177,7 +177,7 @@ Das System SHALL seine Logs strukturiert (JSON über `slog`) nach stdout schreib
 
 ### Requirement: Austauschbarer externer Monitor
 
-Das System SHALL so beschaffen sein, dass die Überwachung von einem externen, außerhalb des VPS laufenden Monitor übernommen wird, der ausschließlich die Standard-Schnittstellen `/api/healthz` und/oder `/api/metrics` konsumiert. Die App SHALL keinen konkreten Monitoring-Anbieter im Code referenzieren; ein Wechsel des Monitors SHALL ohne Änderung am Anwendungscode möglich sein. Als Referenz-Implementierung dient ein Cron auf einem externen Webhosting (`docs/monitoring.md`).
+Das System SHALL so beschaffen sein, dass die Überwachung von einem externen, außerhalb des VPS laufenden Monitor übernommen wird, der ausschließlich die Standard-Schnittstellen `/api/healthz` und/oder `/api/metrics` konsumiert. Die App SHALL keinen konkreten Monitoring-Anbieter im Code referenzieren; ein Wechsel des Monitors SHALL ohne Änderung am Anwendungscode möglich sein. Als Referenz-Implementierung dient ein Cron auf einem externen Webhosting (`docs/operations/monitoring.md`).
 
 #### Scenario: Erreichbarkeitsausfall extern erkannt
 

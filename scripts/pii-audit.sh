@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # TeamWERK — Prüfweg vor jeder Veröffentlichung eines Repos (Change
-# opensource-1-pii-cleanup, docs/pii-audit-checklist.md).
+# opensource-1-pii-cleanup, docs/development/pii-audit.md).
 #
 # Prüft die GESAMTE Historie (alle Refs, nicht nur den Tree) auf
 #   1. Pfade: Datenbanken, Dumps, storage/

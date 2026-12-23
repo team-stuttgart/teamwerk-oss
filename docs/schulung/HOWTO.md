@@ -1,205 +1,166 @@
-# Schulungsfolien für Funktionäre — Howto
+# Training slides for club officials
 
-Die Präsentation für Vorstand, Trainer und Kassierer: Motivation, der Kern
-(Saison → Kader → Team, Nutzer vs. Mitglied, Vereinsfunktionen) und je eine Folie
-pro Funktion mit Absicht, Weg im Tool und echtem Screenshot.
+A presentation for board, coaches and treasurer: why TeamWERK, the core concepts (season → squad →
+team, user and member, club functions), and one slide per feature with its purpose, its place in the
+app and a real screenshot. The slides are in German, like the app.
 
 ```
 docs/schulung/
-├── HOWTO.md            diese Anleitung
-├── folien.txt          die Texte aller Folien — HIER wird editiert
-├── shots.txt           Liste der Screenshots (eine Zeile = ein Bild)
-├── folien/
-│   ├── index.html      fertige Präsentation, von `make folien` erzeugt (nicht eingecheckt)
-│   ├── logo.svg        Vereinslogo (Kopie aus web/public, ohne DOCTYPE; nicht eingecheckt)
-│   └── img/            Screenshots, von `make schulung` erzeugt (nicht eingecheckt)
+├── HOWTO.md            this guide
+├── folien.txt          the text of all slides: EDIT HERE
+├── shots.txt           list of screenshots (one line = one image)
+├── folien/             generated, not committed
+│   ├── index.html      finished presentation (make folien)
+│   ├── logo.svg        logo, copied from web/public
+│   └── img/            screenshots (make schulung)
 ├── tools/
-│   ├── folien.py       Generator: folien.txt + vorlage.html → folien/index.html
-│   ├── vorlage.html    Aussehen: CSS, Präsentations-JS, Rahmen (nur für Design-Änderungen)
-│   ├── build.sh        Ablauf hinter `make schulung`
-│   ├── anon.py         anonymisiert die DB-Kopie
-│   └── shots.mjs       nimmt die Screenshots per Playwright auf
-└── .build/             Demo-DB, Binary, Server-Log (Wegwerf, nicht eingecheckt)
+│   ├── folien.py       generator: folien.txt + vorlage.html → folien/index.html
+│   ├── vorlage.html    look: CSS, presentation script, frame
+│   ├── build.sh        steps behind make schulung
+│   ├── anon.py         anonymises the copy of the database
+│   └── shots.mjs       takes the screenshots with Playwright
+└── .build/             demo database, binary, server log (not committed)
 ```
 
-## Texte ändern: `folien.txt`
+## Changing the text
 
-Alle Texte stehen in **`folien.txt`**, einer schlichten Textdatei ohne HTML. Nach
-dem Ändern:
+Edit **`folien.txt`**, a plain text file without HTML. Then run `make folien` (under a second) and
+reload `folien/index.html`. Do not edit the HTML file: it is overwritten.
 
-```bash
-make folien            # dauert unter einer Sekunde
-```
-
-und `folien/index.html` im Browser neu laden. Die HTML-Datei ist generiert; Änderungen
-dort gehen beim nächsten `make folien` verloren.
-
-### Die Schreibweise
+### Notation
 
 ```text
----                                   ← neue Folie
-typ: funktion                         ← Folientyp (siehe Tabelle)
-weg: Spielbetrieb › Termine           ← Feld: name: wert
+---                                   ← new slide
+typ: funktion                         ← type of slide (see table)
+weg: Spielbetrieb › Termine           ← field: name: value
 titel: Termine
 absicht: Wer kommt?
-- Zusagen und Absagen auf einen Blick ← Punkt
+- Zusagen und Absagen auf einen Blick ← bullet
 - Eltern sagen für ihr Kind zu
 rollen: Alle
-bild: vs-termine | /termine           ← Bilddatei | Text in der Adressleiste
+bild: vs-termine | /termine           ← image file | text in the address bar
 hinweis: Beispieldaten
 ```
 
-- `---` allein auf einer Zeile beginnt eine Folie. Reihenfolge in der Datei = Reihenfolge
-  der Folien; die Nummern zählt die Präsentation selbst.
-- `name: wert` setzt ein Feld. **Eingerückte Zeilen darunter** gehören zum Feld
-  (für mehrzeilige Felder wie `vorher:` oder `fuss:`).
-- `- text` ist ein Punkt. **Eingerückte Zeilen darunter** gehören zum Punkt: je nach
-  Folientyp als Beschreibung, als Tabellenzeile (`Name = Detail`) oder als Zusatzangabe
-  (`weg: …`, `warn: …`).
-- `**fett**` hebt hervor, `&shy;` markiert eine erlaubte Silbentrennung in langen
-  Wörtern (`Nutzer&shy;verwaltung`).
-- `#` am Zeilenanfang ist ein Kommentar und erscheint nicht auf den Folien.
+- `---` alone on a line starts a slide. The order in the file is the order of the slides.
+- `name: value` sets a field. **Indented lines below** belong to it (for fields with several lines,
+  such as `vorher:` or `fuss:`).
+- `- text` is a bullet. **Indented lines below** belong to it: depending on the type, as a
+  description, as a table row (`Name = Detail`) or as an extra (`weg: …`, `warn: …`).
+- `**bold**` highlights; `&shy;` marks a permitted hyphenation.
+- `#` at the start of a line is a comment.
 
-Tippfehler meldet `make folien` mit Zeilennummer, etwa
-`folien.txt:118: Feld(er) titl passen nicht zu typ „funktion“ — erlaubt: …`.
+`make folien` reports mistakes with the line number.
 
-### Folientypen
+### Types of slide
 
-| `typ:`            | Wofür                                   | Felder                                                              | Punkte (`-`)                                                         |
-|-------------------|-----------------------------------------|---------------------------------------------------------------------|----------------------------------------------------------------------|
-| `titel`           | Titel- und Schlussfolie (gelb)          | `eyebrow`, `titel`, `untertitel`, `chips` (Komma-Liste), `fuss`     | —                                                                    |
-| `kapitel`         | Kapiteltrenner (schwarz)                | `teil`, `titel`, `text`                                             | —                                                                    |
-| `funktion`        | Funktion mit Screenshot                 | `weg`, `titel`, `absicht`, `rollen`, `rollen-text`, `rollen-zusatz`, `bild`, `bild-ganz`, `alt`, `hinweis` | Stichpunkte (höchstens drei)                 |
-| `handy`           | wie `funktion`, mit zwei Handybildern   | wie `funktion`, aber `bilder: datei1, datei2` statt `bild`          | Stichpunkte                                                          |
-| `vorher-nachher`  | Bisher/Jetzt                            | `titel`, `vorher` (eine Zeile je Punkt), `nachher` (letzte Zeile gelb), `text` | —                                                         |
-| `aussagen`        | drei Aussagen nebeneinander             | `titel`                                                             | `- Überschrift`, eingerückt der Text                                 |
-| `modell`          | Schaubild mit Pfeilen                   | `titel`, `notiz`                                                    | `- Kategorie: Name`, eingerückt Text oder `Name = Detail`-Zeilen; der erste Kasten ist gelb |
-| `vergleich`       | zwei Kästen und Beispiele               | `titel`, `verbindung`                                               | die ersten zwei = Kästen (`- Kategorie: Name` + Text), alle weiteren = Beispiele |
-| `raster`          | Kachelraster mit Rollen                 | `titel`, `fuss` (eine Zeile je Hinweis)                             | `- Rolle`, eingerückt der Text                                       |
-| `liste`           | Kurzliste ohne Bilder                   | `titel`                                                             | `- Name`, eingerückt `weg: …` und der Text                           |
-| `schritte`        | nummerierte Schrittfolge                | `titel`                                                             | `- Schritt`, eingerückt `weg: …` und/oder `warn: …` (gelb)           |
+| `typ:` | For | Fields | Bullets (`-`) |
+|---|---|---|---|
+| `titel` | title and closing slide | `eyebrow`, `titel`, `untertitel`, `chips` (comma list), `fuss` | — |
+| `kapitel` | chapter divider | `teil`, `titel`, `text` | — |
+| `funktion` | feature with screenshot | `weg`, `titel`, `absicht`, `rollen`, `rollen-text`, `rollen-zusatz`, `bild`, `bild-ganz`, `alt`, `hinweis` | at most three |
+| `handy` | like `funktion`, with two phone images | as `funktion`, but `bilder: file1, file2` instead of `bild` | bullets |
+| `vorher-nachher` | before and after | `titel`, `vorher` (one line per item), `nachher` (last line highlighted), `text` | — |
+| `aussagen` | three statements side by side | `titel` | `- heading`, text indented |
+| `modell` | diagram with arrows | `titel`, `notiz` | `- category: name`, indented text or `Name = Detail`; the first box is highlighted |
+| `vergleich` | two boxes and examples | `titel`, `verbindung` | the first two are boxes (`- category: name` + text), all others examples |
+| `raster` | grid of tiles with roles | `titel`, `fuss` (one line per note) | `- role`, text indented |
+| `liste` | short list without images | `titel` | `- name`, indented `weg: …` and text |
+| `schritte` | numbered steps | `titel` | `- step`, indented `weg: …` and/or `warn: …` |
 
-Felder der Funktionsfolie im Einzelnen:
+Fields of the feature slide:
 
-| Feld            | Bedeutung                                                                          |
-|-----------------|------------------------------------------------------------------------------------|
-| `weg`           | Navigation im Tool, Teile mit `›` getrennt; der letzte Teil wird fett              |
-| `absicht`       | ein Satz: wozu gibt es die Funktion (gelb markiert)                                |
-| `rollen`        | getrennt durch Komma oder `/`: `Alle`, `Spieler`, `Trainer`, `Sportliche Leitung`/`Sportl. Leitung`, `Vorstand`, `Kassierer`, `Medien` |
-| `rollen-text`   | Wort vor den Rollen, Standard `für` (z. B. `anlegen`, `verwalten`)                 |
-| `rollen-zusatz` | kleiner Text nach den Rollen (z. B. `je nach Ordnerrecht`)                         |
-| `bild`          | `datei | adresse` — Datei aus `folien/img/` ohne `.jpg`, dahinter der Text der Adressleiste |
-| `bild-ganz`     | `ja` zeigt den Screenshot mit Tool-Seitenleiste (sonst wird sie abgeschnitten)     |
-| `alt`           | Beschreibung des Bilds für Screenreader (Standard: „Screenshot: Titel“)            |
-| `hinweis`       | Kleingedrucktes unten links, Standard `Beispieldaten · Namen anonymisiert`         |
+| Field | Meaning |
+|---|---|
+| `weg` | path in the app, parts separated by `›`; the last part is bold |
+| `absicht` | one sentence: what the feature is for |
+| `rollen` | separated by commas or `/`: `Alle`, `Spieler`, `Trainer`, `Sportliche Leitung`/`Sportl. Leitung`, `Vorstand`, `Kassierer`, `Medien` |
+| `rollen-text` | word before the roles, default `für` |
+| `rollen-zusatz` | small text after the roles |
+| `bild` | `file \| address`: file in `folien/img/` without `.jpg`, then the text of the address bar |
+| `bild-ganz` | `ja` shows the screenshot with the app's sidebar (otherwise cropped) |
+| `alt` | description for screen readers (default „Screenshot: Titel“) |
+| `hinweis` | small print at the bottom left, default `Beispieldaten · Namen anonymisiert` |
 
-Faustregel für den Stil: ein Satz Absicht, höchstens drei kurze Punkte, lieber das
-Bild sprechen lassen. Eine neue Folie legst du am einfachsten an, indem du eine
-vorhandene gleichen Typs kopierst.
+Style: one sentence of purpose, at most three short bullets, and let the image speak. The easiest way
+to add a slide is to copy one of the same type.
 
-### Aussehen ändern
+### Changing the look
 
-Farben, Schriften und Layout stehen in `tools/vorlage.html` (CSS + das kleine
-Präsentations-Skript). Der Platzhalter `<!-- FOLIEN -->` markiert, wo `folien.py` die
-Folien einsetzt. Einen neuen Folientyp legst du in `tools/folien.py` an: Eintrag in
-`TYPES` (erlaubte Felder), eine `r_…`-Funktion, die das HTML baut, und ein Eintrag in
-`RENDER`.
+Colours, fonts and layout are in `tools/vorlage.html`; `<!-- FOLIEN -->` marks where the slides are
+inserted. Add a new type of slide in `tools/folien.py`: an entry in `TYPES` (allowed fields), a
+function `r_…` that builds the HTML, and an entry in `RENDER`.
 
-## Screenshots neu erzeugen: `make schulung`
+## Taking new screenshots
 
-```bash
-make schulung
-```
+`make schulung` recreates all images in `folien/img/` from the current state of the app, in 3 to 4
+minutes:
 
-Das Target erzeugt alle Bilder in `folien/img/` neu, immer aus dem aktuellen Stand
-des Tools. Ablauf (`tools/build.sh`):
+1. It copies the **local** `teamwerk.db` to `.build/demo.db`. It refuses paths below
+   `/var/lib/teamwerk`.
+2. It **anonymises** the copy (`anon.py`). If a real full name remains in a free text, it aborts.
+3. It builds frontend and binary and starts a demo server on the copy, with empty media folders, no
+   email and no push.
+4. It takes the screenshots listed in `shots.txt` (desktop 1600 px, phone 600 px wide, JPEG).
 
-1. Konsistente Kopie der **lokalen** `teamwerk.db` nach `.build/demo.db`
-   (die Prod-DB auf dem VPS wird nie angefasst; ein Pfad unter `/var/lib/teamwerk` wird verweigert).
-2. **Anonymisieren** (`anon.py`): Namen, E-Mails, Telefonnummern, Adressen, Geburtstage
-   (Jahr bleibt), Chat-Texte, Kommentare und Gründe werden ersetzt, Übungsgruppen
-   umbenannt. Steht danach noch ein echter Voll-Name in einem Freitext, bricht das Skript ab.
-3. Frontend und Binary bauen, Demo-Server auf der Kopie starten — leere Medienordner
-   (keine echten Fotos), kein Mailversand, kein Push.
-4. Screenshots laut `shots.txt` aufnehmen (Desktop 1600 px, Handy 600 px breit, JPEG).
+The server then stops; demo database and log stay in `.build/` until the next run.
 
-Dauer: etwa 3–4 Minuten (mit `SKIP_WEB_BUILD=1` etwas weniger). Der Server wird
-danach beendet; Demo-DB und Server-Log bleiben bis zum nächsten Lauf in `.build/`.
+**Requirements:** a local `teamwerk.db`, `pnpm -C web install`, Chromium for Playwright
+(`pnpm -C web exec playwright install chromium`), `sqlite3` and `python3`.
 
-**Voraussetzungen** (einmalig): eine lokale `teamwerk.db` (z. B. `make pull-db`),
-`pnpm -C web install`, Playwright-Chromium (`pnpm -C web exec playwright install chromium`),
-`sqlite3`, `python3`.
+| Variable | Effect |
+|---|---|
+| `SRC_DB=path/to.db` | another source database than `./teamwerk.db` |
+| `SKIP_WEB_BUILD=1` | use the existing frontend build |
+| `KEEP=1` | keep the demo server running so that you can click through it |
+| `SCHULUNG_VORSTAND=10` | user ID that becomes the persona `vorstand@beispiel.de` |
+| `SCHULUNG_TRAINER=11` | user ID that becomes the persona `trainer@beispiel.de` |
+| `SCHULUNG_PORT=18090` | port of the demo server |
 
-**Optionen:**
+With `KEEP=1`, sign in at `http://127.0.0.1:18090` as one of the personas with the password
+`Schulung2026!`. The personas need matching club functions (board, or coach of a team in the active
+season); `anon.py` warns if one is missing.
 
-| Variable                | Wirkung                                                       |
-|-------------------------|---------------------------------------------------------------|
-| `SRC_DB=pfad/zur.db`    | andere Quell-DB als `./teamwerk.db`                           |
-| `SKIP_WEB_BUILD=1`      | vorhandenes Frontend-Build nutzen (schneller)                 |
-| `KEEP=1`                | Demo-Server danach laufen lassen, um selbst durchzuklicken    |
-| `SCHULUNG_VORSTAND=10`  | Nutzer-ID, die zur Persona `vorstand@beispiel.de` wird        |
-| `SCHULUNG_TRAINER=11`   | Nutzer-ID, die zur Persona `trainer@beispiel.de` wird         |
-| `SCHULUNG_PORT=18090`   | Port des Demo-Servers                                         |
+### Adding or changing a screenshot
 
-Beispiel: `make schulung KEEP=1 SKIP_WEB_BUILD=1` — danach unter
-`http://127.0.0.1:18090` mit `vorstand@beispiel.de` oder `trainer@beispiel.de`,
-Passwort `Schulung2026!`, anmelden.
-
-Die Personas müssen passende Vereinsfunktionen haben (Vorstand bzw. Trainer eines
-Teams in der aktiven Saison). `anon.py` meldet sie beim Lauf und warnt, wenn eine
-Funktion fehlt.
-
-### Einen Screenshot hinzufügen oder ändern
-
-1. Zeile in `shots.txt` ergänzen:
+1. Add a line to `shots.txt`:
 
    ```
-   persona | route | datei | klick | scrollen
+   persona | route | file | click | scroll
    trainer | /termine/spiel/{trainer_game} | tr-termin_detail
    vorstand | /mitglieder/{vorstand_member} | vs-mitglied_stammdaten | Stammdaten | Vereinsfunktion
    ```
 
    - `persona`: `vorstand`, `trainer`, `vorstand-mobil`, `trainer-mobil`
-   - `route`: Pfad im Tool; Platzhalter `{vorstand_member}`, `{trainer_team}`,
-     `{trainer_game}` füllt `anon.py` passend zur DB (IDs ändern sich mit jeder neuen DB-Kopie)
-   - `klick` (optional): Beschriftung eines Tabs/Buttons, der vorher geklickt wird
-   - `scrollen` (optional): Text, der an den oberen Bildrand gescrollt wird
-2. `make schulung SKIP_WEB_BUILD=1`
-3. In `folien.txt` an der Folie `bild: <datei> | <adresse>` setzen, dann `make folien`.
-   Steht ein Bild in `folien.txt`, aber nicht in `shots.txt`, weist `make folien` darauf hin.
+   - `route`: path in the app; `anon.py` fills the placeholders `{vorstand_member}`,
+     `{trainer_team}` and `{trainer_game}`
+   - `click` (optional): label of a tab or button to click first
+   - `scroll` (optional): text to scroll to the top
+2. Run `make schulung SKIP_WEB_BUILD=1`.
+3. Set `bild: <file> | <address>` on the slide in `folien.txt` and run `make folien`. It tells you if
+   an image is missing from `shots.txt`.
 
-Die Tool-Seitenleiste wird auf den Funktionsfolien abgeschnitten (der Weg steht ja
-links auf der Folie). Soll ein Bild ganz sichtbar sein: `bild-ganz: ja`.
+## Presenting and saving as PDF
 
-## Präsentieren und als PDF speichern
+- **Open:** `open docs/schulung/folien/index.html`
+- **Present:** button *Präsentieren* or key `P`. Turn pages with the arrow keys, the space bar or a
+  click (right half forward, left half back); `Esc` ends.
+- **PDF:** print in the browser and save as PDF; every slide becomes a 16:9 page. In Chrome, enable
+  **background graphics** and set the margins to none.
 
-- **Öffnen:** `open docs/schulung/folien/index.html` (oder per Doppelklick).
-- **Präsentieren:** Button „Präsentieren“ oder Taste `P` → Vollbild. Blättern mit
-  Pfeiltasten, Leertaste oder Klick (rechte Hälfte vor, linke zurück), `Esc` beendet.
-- **PDF:** Im Browser drucken (`Cmd+P`) → „Als PDF sichern“. Jede Folie wird eine
-  Seite im 16:9-Format. In Chrome unter „Weitere Einstellungen“ **Hintergrundgrafiken**
-  aktivieren und Ränder auf „Keine“ stellen, sonst fehlen gelbe und schwarze Flächen.
-- **Handy/Tablet:** Auf schmalen Bildschirmen stapeln sich Text und Bild untereinander.
+## Sharing: check for personal data first
 
-## Online teilen
+The slides are the result of one instance and are not committed. To share them, zip
+`docs/schulung/folien/` or publish it as a web page.
 
-Die erzeugten Folien (`folien/index.html`, `folien/logo.svg`, `folien/img/`) sind
-das Ergebnis einer Instanz und werden nicht eingecheckt. Zum Teilen genügt der
-Ordner `docs/schulung/folien/` als ZIP oder eine Veröffentlichung als Webseite.
-Das Logo darf keine `<!DOCTYPE>`-Zeile enthalten, sonst lehnen manche
-Veröffentlichungswege es ab; `folien.py` legt deshalb eine bereinigte Kopie ab.
+The screenshots show the **real app with a real structure** but **replaced people**:
 
-## Datenschutz — vor dem Teilen
+- **Replaced:** names (also in messages and event texts), email addresses, logins, phone numbers,
+  addresses, day and month of birth, chat and announcement texts, comments, reasons for absence,
+  names of practice groups
+- **Not replaced:** names of teams, halls and opponents, name and address of the club, notes on
+  events, names of chat groups, numbers. The script does not recognise nicknames or personal details
+  there.
 
-Die Screenshots zeigen das **echte Tool mit echter Struktur**, aber **ersetzten Personen**.
-
-- **Ersetzt:** Namen (auch in Meldungs- und Termintexten), E-Mails, Logins,
-  Telefonnummern, Adressen, Geburtstag und -monat, Chat- und Mitteilungstexte,
-  Kommentare, Absage- und Abwesenheitsgründe, Namen von Übungsgruppen.
-- **Nicht ersetzt:** Team-, Hallen- und Gegnernamen, Vereinsname und -adresse,
-  Hinweistexte an Terminen, Namen von Chat-Gruppen, Zahlen (Zusagen, Dienste, Beiträge).
-  Stehen dort Spitznamen oder persönliche Angaben, erkennt das Skript sie nicht.
-- **Deshalb:** Jeden neuen Screenshot vor dem Teilen einmal ansehen. Taucht etwas
-  Persönliches auf, `anon.py` erweitern (Liste `TEXT` für Namen in Freitexten oder
-  eine eigene `UPDATE`-Zeile) und neu erzeugen.
-- `folien/img/` und `.build/` sind in `.gitignore` — Demo-DB und Bilder landen nicht im Repo.
+**Look at every new screenshot before sharing it.** If something personal appears, extend `anon.py`
+(the list `TEXT`, or an `UPDATE` of its own) and create the images again.

@@ -1,47 +1,37 @@
-# SEPA-XSD-Schemas
+# SEPA XSD schemas
 
-DK-TVS (Technical Validation Subset) für pain.008.001.08 (SEPA-Basislastschrift).
-Wird von `sepaXml.xsd.test.ts` genutzt, um jede Änderung an `sepaXml.ts` gegen
-das echte Bank-Schema zu prüfen (via `xmllint`).
+DK-TVS (Technical Validation Subset) for pain.008.001.08 (SEPA direct debit).
+`sepaXml.xsd.test.ts` checks every change to `sepaXml.ts` against this real bank schema with
+`xmllint`.
 
-## Datei
+## File
 
-- **`pain.008.001.08_GBIC_5.xsd`** — DK-TVS für SEPA-Basislastschriften (CORE)
-  auf Basis pain.008.001.08.
-  - **Quelle:** ebics.de → Datenformate → Ergänzende Dokumente,
-    `DK-TVS_SEPA_GBIC_5zzglISO_Originale.zip`.
-  - **Herausgeber:** Die Deutsche Kreditwirtschaft (DK), 01.04.2025.
-  - **Gültig ab:** 05.10.2025 (Anlage 3 V3.9).
-  - **Verifiziert:** validiert das offizielle DK-Beispiel `pain.008.001.08.xml`
-    aus `XML-Beispiele_SEPA.zip`.
+**`pain.008.001.08_GBIC_5.xsd`**: DK-TVS for SEPA core direct debits, based on pain.008.001.08.
 
-## Aktualisierung bei neuer DK-TVS-Version (GBIC_6+)
+- **Source:** ebics.de → *Datenformate* → *Ergänzende Dokumente*,
+  `DK-TVS_SEPA_GBIC_5zzglISO_Originale.zip`
+- **Publisher:** Die Deutsche Kreditwirtschaft (DK), 1 April 2025
+- **Valid from:** 5 October 2025 (*Anlage 3* V3.9)
+- **Verified:** validates the official DK example `pain.008.001.08.xml` from
+  `XML-Beispiele_SEPA.zip`
 
-1. Neue Anlage-3-Version auf https://www.ebics.de/de/datenformate prüfen; das
-   passende Schemas-Bundle (üblicherweise
-   `DK-TVS_SEPA_GBIC_<n>zzglISO_Originale.zip` in „Ergänzende Dokumente")
-   herunterladen.
-2. `pain.008.001.XX_GBIC_<n>.xsd` aus dem ZIP extrahieren und diese Datei hier
-   überschreiben (Dateiname mit ändern, falls Version wechselt).
-3. Als Sanity-Check die offizielle DK-Beispieldatei
-   (`XML-Beispiele_SEPA.zip → pain.008.001.XX.xml`) gegen das neue XSD
-   validieren:
-   ```
+## Updating to a new DK-TVS version (GBIC_6 or later)
+
+1. Look for the new version of *Anlage 3* at https://www.ebics.de/de/datenformate and download the
+   matching schema bundle, usually `DK-TVS_SEPA_GBIC_<n>zzglISO_Originale.zip`.
+2. Extract `pain.008.001.XX_GBIC_<n>.xsd` and replace the file here, including its name.
+3. Validate the official example file against the new XSD. It must report `validates`:
+
+   ```bash
    xmllint --noout --schema pain.008.001.XX_GBIC_<n>.xsd pain.008.001.XX.xml
    ```
-   Muss „validates" zurückgeben.
-4. Dateipfad in `web/src/lib/sepaXml.xsd.test.ts` (`const XSD = …`) anpassen.
-5. Falls ISO-Version wechselt (z. B. auf `pain.008.001.10`): auch den
-   `PAIN_NS`-Konstanten-String in `web/src/lib/sepaXml.ts` mit ändern und die
-   ADDED-Requirement `Unterstützte SEPA-XML-Schema-Version` in
-   `openspec/specs/sepa-beitragslauf/spec.md` fortschreiben.
-6. `pnpm -C web exec vitest run src/lib/sepaXml` — alle Tests grün.
+4. Adapt the path in `web/src/lib/sepaXml.xsd.test.ts` (`const XSD = …`).
+5. If the ISO version changes (such as to `pain.008.001.10`), also change the constant `PAIN_NS` in
+   `web/src/lib/sepaXml.ts` and the requirement *Unterstützte SEPA-XML-Schema-Version* in
+   `openspec/specs/sepa-beitragslauf/spec.md`.
+6. Run `pnpm -C web exec vitest run src/lib/sepaXml`. All tests must pass.
 
-Nicht vergessen: Reine Datei-Ersetzung ohne Test-Lauf bringt kein Signal —
-das Gate greift erst, wenn `sepaXml.xsd.test.ts` gegen das neue XSD grün ist.
+## Requirement
 
-## Voraussetzung
-
-`xmllint` (Teil von libxml2). Auf macOS vorinstalliert; auf CI/Linux via
-`apt-get install libxml2-utils`. Fehlt es, wird der Test übersprungen (mit
-sichtbarem Skip-Hinweis).
+`xmllint` (part of libxml2). Preinstalled on macOS; on Linux, install `libxml2-utils`. If it is
+missing, the test is skipped with a visible notice; in CI it fails.

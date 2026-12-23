@@ -1,61 +1,75 @@
 # TeamWERK
 
-Interne Verwaltungsplattform für Handballvereine: Mitglieder, Mannschaften und
-Kader, Spiele und Trainings, Dienste (Kuchen, Kasse, Zeitnehmer …),
-Mitfahrgelegenheiten, Chat, Dokumente, Spielberichte, Videos und der jährliche
-SEPA-Beitragslauf. Läuft im Browser und als installierbare App (PWA) mit
-Push-Benachrichtigungen.
+Internal management platform for handball clubs: members, teams and squads, matches and
+training, volunteer duties, shared rides, chat, documents, match reports, videos and the annual
+collection of membership fees by SEPA direct debit. It runs in the browser and as an installable
+app with push notifications.
 
-Jeder Verein betreibt **seine eigene Instanz**: eine Go-Binary mit eingebettetem
-Frontend und einer SQLite-Datei, ausgelegt für einen kleinen VPS (1 GB RAM).
-Vereinsname, Logo, Farben, Datenschutzerklärung und Begrüßungsmail kommen aus der
-Konfiguration bzw. werden in der App gepflegt — nichts davon steht im Code.
+Every club runs **its own instance**: one Go binary with the frontend embedded and one SQLite
+database, designed for a small server with 1 GB RAM. Name, logo, colours, privacy policy and
+welcome email come from configuration or are maintained in the app, not in the code.
 
-## Funktionen (Auswahl)
+The user interface is German.
 
-- **Mitglieder & Rollen:** System-Rolle (admin/standard) plus Vereinsfunktionen
-  (Trainer, Vorstand, Kassierer, Medien …), Eltern-Kind-Verknüpfungen
-- **Termine:** Spiele, Trainings, Rückmeldungen, Anwesenheiten, iCal-Feed,
-  Spielplan-Import aus Handball4All
-- **Dienste:** Dienstbörse, Vorlagen je Spieltag, faire Verteilung, Erinnerungen
-- **Kommunikation:** Chat mit Gruppen und Umfragen, Push und E-Mail
-- **Finanzen:** SEPA-Beitragslauf; Bankdaten **Ende-zu-Ende verschlüsselt** —
-  der Server sieht nie Klartext
-- **Verband:** Tabellen, Spielpläne und Statistiken aus den öffentlichen
-  BWHV-/Handball4All-Daten
-- **Videos:** Spielvideos per Desktop-Encoder hochladen, HLS-Wiedergabe,
-  AirPlay/Chromecast
+## Features
 
-## Technik
+- **Members and rights:** freely definable club functions with rights per area, links between
+  parents and children, safeguarding records
+- **Events:** matches, training, responses, attendance, line-ups, iCal feed, fixture import from
+  Handball4All
+- **Duties:** a board to sign up, templates per match day, fair distribution, reminders
+- **Communication:** chat with groups and polls, announcements, push and email
+- **Finance:** SEPA fee run; bank details are **encrypted in the browser** and the server never
+  sees them in plain text
+- **Association data:** tables, fixtures and statistics from public BWHV and Handball4All data
+- **Videos:** playback with AirPlay and Chromecast, upload and match analysis with desktop apps
 
-Go 1.26 (Chi, `database/sql`, SQLite ohne CGo) · React 19 + Tailwind v4 (Vite) ·
-JWT-Auth · Spezifikationsgetrieben mit [OpenSpec](https://github.com/Fission-AI/OpenSpec)
-(`openspec/specs`).
+## Documentation
 
-## Loslegen
+| | |
+|---|---|
+| [Using TeamWERK](docs/usage/README.md) | guides for members, parents, coaches, board and administrators |
+| [Operating an instance](docs/operations/README.md) | set-up, configuration, backup, monitoring |
+| [Developing](docs/development/README.md) | architecture, conventions, testing |
+
+## Desktop apps
+
+| App | Purpose | Repository |
+|---|---|---|
+| TeamWERK-VideoEncoder | compress and upload match videos | `teamwerk-oss-videoencoder` |
+| TeamWERK-VideoAnalyse | analyse match videos | `teamwerk-oss-videoanalyse` |
+
+## Quick start
+
+To try it out on your own computer (Go 1.26+, Node.js 22+ and pnpm required):
 
 ```bash
-cp .env.example .env            # JWT_SECRET setzen (openssl rand -base64 48)
-make init                       # Abhängigkeiten, Git-Hooks
-go run ./cmd/teamwerk           # Backend auf :8080
-cd web && pnpm dev              # Frontend auf :5173 (proxyt /api)
-make test                       # Go- und Frontend-Tests
+make local-setup && make local-run      # http://localhost:8080
 ```
 
-Lokal auf einem Rechner betreiben (`make local-setup && make local-run`):
-[`docs/LOKAL.md`](docs/LOKAL.md). Eigene Instanz betreiben: [`docs/SELF_HOSTING.md`](docs/SELF_HOSTING.md).
-Mitmachen: [`CONTRIBUTING.md`](CONTRIBUTING.md). Sicherheitslücken bitte
-**nicht** als Issue, sondern wie in [`SECURITY.md`](SECURITY.md) beschrieben melden.
+To develop:
 
-## Lizenz
+```bash
+make env && make init                   # configuration, dependencies, Git hooks
+make build                              # once, creates the embedded frontend
+make dev                                # backend :8080, frontend :5173
+make test
+```
 
-TeamWERK steht unter der [GNU Affero General Public License v3.0](LICENSE)
-(AGPL-3.0-only). Wer TeamWERK verändert und anderen über ein Netzwerk zur
-Nutzung anbietet, muss ihnen den Quellcode der geänderten Fassung zugänglich
-machen; die App verlinkt dafür in der Fußzeile auf `SOURCE_URL`.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities as described in
+[SECURITY.md](SECURITY.md), **not** as an issue.
 
-Die mitgelieferte Schrift Hanken Grotesk steht unter der SIL Open Font License
+**Built with** Go (Chi, `database/sql`, SQLite without CGo), React 19, Tailwind v4 and Vite;
+specified with [OpenSpec](https://github.com/Fission-AI/OpenSpec).
+
+## Licence
+
+[GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). If you modify TeamWERK and let
+others use it over a network, you must offer them the source code of your version. The app links to
+`SOURCE_URL` for this purpose.
+
+The font Hanken Grotesk is licensed under the SIL Open Font License
 ([`web/public/fonts/OFL.txt`](web/public/fonts/OFL.txt)).
 
-**Name:** „TeamWERK“ bezeichnet dieses Projekt. Wer auf Basis des Codes eine
-eigene, öffentlich angebotene Anwendung baut, gibt ihr bitte einen eigenen Namen.
+"TeamWERK" is the name of this project. If you offer your own public application based on this
+code, please give it a different name.
