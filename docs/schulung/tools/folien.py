@@ -10,6 +10,7 @@ Nur Standardbibliothek. Fehler nennen die Zeile in folien.txt.
 """
 import html
 import math
+import os
 import re
 import sys
 from pathlib import Path
@@ -21,6 +22,23 @@ OUT = HERE / "folien" / "index.html"
 IMG = HERE / "folien" / "img"
 SHOTS = HERE / "shots.txt"
 LOGO_SRC = HERE.parent.parent / "web" / "public" / "logo.svg"
+# SCHULUNG_INSTANCE=<ordner>: Logo und Vereinsfarben aus <ordner>/assets (logo.svg, theme.css mit
+# --color-brand-ink / --color-brand-accent), wie INSTANCE_ASSETS_DIR des Servers. Ohne: neutral.
+INSTANCE = os.environ.get("SCHULUNG_INSTANCE", "")
+
+
+def instance_theme():
+    """(Logo-Pfad, CSS-Zusatz) der Instanz; ohne Instanz das Repo-Logo und kein Zusatz."""
+    if not INSTANCE:
+        return LOGO_SRC, ""
+    assets = Path(INSTANCE).expanduser().resolve() / "assets"
+    if not assets.is_dir():
+        sys.exit(f"folien.py: SCHULUNG_INSTANCE hat keinen Ordner assets/: {assets}")
+    logo = assets / "logo.svg" if (assets / "logo.svg").exists() else LOGO_SRC
+    css = (assets / "theme.css").read_text(encoding="utf-8") if (assets / "theme.css").exists() else ""
+    var = lambda name: (re.search(rf"--color-brand-{name}\s*:\s*(#[0-9a-fA-F]{{3,8}})", css) or [None, None])[1]
+    extra = "".join(f"--{k}: {v}; " for k, v in (("ink", var("ink")), ("yellow", var("accent"))) if v)
+    return logo, (f"<style>:root {{ {extra}}}</style>\n" if extra else "")
 
 COPY_FIELDS = {"weg", "titel", "absicht", "rollen", "rollen-text", "rollen-zusatz", "hinweis"}
 TYPES = {
@@ -334,11 +352,15 @@ def main():
     if template.count("<!-- FOLIEN -->") != 1:
         sys.exit("folien.py: vorlage.html braucht genau einen Platzhalter <!-- FOLIEN -->")
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(template.replace("<!-- FOLIEN -->", "\n".join(parts)), encoding="utf-8")
+    logo_src, theme = instance_theme()
+    page = template.replace("<!-- FOLIEN -->", "\n".join(parts))
+    if theme:  # Vereinsfarben nach dem Stylesheet der Vorlage
+        page = page.replace("</style>", "</style>\n" + theme.rstrip("\n"), 1)
+    OUT.write_text(page, encoding="utf-8")
     # Logo der Instanz neben die Folien legen, ohne <!DOCTYPE>/<?xml>-Kopf
     # (manche Veröffentlichungswege lehnen ihn ab).
     logo = re.sub(r"^\s*(<\?xml[^>]*>\s*)?(<!DOCTYPE[^>]*>\s*)?", "",
-                  LOGO_SRC.read_text(encoding="utf-8"))
+                  logo_src.read_text(encoding="utf-8"))
     (OUT.parent / "logo.svg").write_text(logo, encoding="utf-8")
 
     # Bilder: vorhanden? in shots.txt aufgeführt?

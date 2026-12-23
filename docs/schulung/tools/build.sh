@@ -6,11 +6,15 @@
 #   1. Frontend + Binary bauen
 #   2. frische DB migrieren und füllen:  docs/ui-matchday/seed.py (Verein, Kader, Termine, Dienste, Chat)
 #                                        + tools/seed_schulung.py (Videos, Analysen, App-Downloads)
-#   3. Server als „SV Musterstadt“ starten (examples/instanzen/musterstadt; kein Mail, kein Push,
-#      kein Verbandsabruf)
+#   3. Demo-Server starten, gestaltet wie die Instanz (Standard: examples/instanzen/musterstadt;
+#      kein Mail, kein Push, kein Verbandsabruf)
 #   4. Screenshots laut shots.txt        → docs/schulung/folien/img/*.jpg
 #
 # Optionen (Umgebung):
+#   SCHULUNG_INSTANCE=<ordner>  Gestaltung einer Instanz: <ordner>/assets (Logo, Farben, Icons),
+#                          <ordner>/instance.env und ggf. <ordner>/seed.sql. Die Daten bleiben erfunden.
+#   SCHULUNG_ENV=<datei>   Env-Datei für Vereinsname und Oberfläche (Default <ordner>/instance.env);
+#                          gelesen werden nur CLUB_NAME, CLUB_SHORT, CLUB_HOMEPAGE_URL, SUPPORT_EMAIL, UI_VARIANT
 #   SCHULUNG_PORT=18090    Port des Demo-Servers
 #   SKIP_WEB_BUILD=1       vorhandenes Frontend-Build nutzen
 #   KEEP=1                 Server nach den Screenshots laufen lassen (zum Durchklicken, Strg+C beendet)
@@ -20,7 +24,17 @@ ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 HERE="$ROOT/docs/schulung"
 BUILD="$HERE/.build"
 STORE="$BUILD/store"
-INSTANCE="$ROOT/examples/instanzen/musterstadt"
+INSTANCE="$(cd "${SCHULUNG_INSTANCE:-$ROOT/examples/instanzen/musterstadt}" && pwd)"
+ENV_FILE="${SCHULUNG_ENV:-$INSTANCE/instance.env}"
+[ -d "$INSTANCE/assets" ] || { echo "schulung: $INSTANCE/assets fehlt" >&2; exit 1; }
+# Nur Gestaltungswerte übernehmen, nie Zugangsdaten oder Hosts der Instanz.
+envval() { [ -f "$ENV_FILE" ] || return 0; sed -nE "s/^$1=\"?([^\"]*)\"?[[:space:]]*$/\1/p" "$ENV_FILE" | tail -1; }
+CLUB_NAME="$(envval CLUB_NAME)"; CLUB_NAME="${CLUB_NAME:-SV Musterstadt}"
+CLUB_SHORT="$(envval CLUB_SHORT)"; CLUB_SHORT="${CLUB_SHORT:-$CLUB_NAME}"
+CLUB_HOMEPAGE_URL="$(envval CLUB_HOMEPAGE_URL)"
+SUPPORT_EMAIL="$(envval SUPPORT_EMAIL)"
+UI_VARIANT="$(envval UI_VARIANT)"
+echo "schulung: Gestaltung $INSTANCE · $CLUB_NAME${UI_VARIANT:+ · UI_VARIANT=$UI_VARIANT}"
 PORT="${SCHULUNG_PORT:-18090}"
 GO="${GO:-go}"
 
@@ -38,9 +52,9 @@ fi
 
 echo "==> 2/4 erfundene Demo-DB anlegen"
 (cd "$BUILD" && env -u GOROOT DB_PATH="$BUILD/demo.db" LOG_FORMAT=text ./teamwerk migrate up >/dev/null)
-sqlite3 "$BUILD/demo.db" < "$INSTANCE/seed.sql"
+[ ! -f "$INSTANCE/seed.sql" ] || sqlite3 "$BUILD/demo.db" < "$INSTANCE/seed.sql"
 # Termine relativ zu heute, damit Übersicht und Terminliste gefüllt sind
-SEED_TODAY="$(date +%F)" SEED_CLUB="SV Musterstadt" \
+SEED_TODAY="$(date +%F)" SEED_CLUB="$CLUB_SHORT" \
   python3 -I "$ROOT/docs/ui-matchday/seed.py" "$BUILD/demo.db" "$BUILD/ids.json" "$BUILD/assets"
 [ -d "$BUILD/assets/files" ] && cp -R "$BUILD/assets/files/." "$STORE/files/"
 [ -d "$BUILD/assets/videos" ] && cp -R "$BUILD/assets/videos/." "$STORE/videos/"
@@ -55,9 +69,9 @@ echo "==> 3/4 Demo-Server starten (http://127.0.0.1:$PORT)"
   exec env LISTEN_HOST=127.0.0.1 PORT="$PORT" DB_PATH="$BUILD/demo.db" BASE_URL="http://127.0.0.1:$PORT" \
     JWT_SECRET="schulung-demo-secret-mindestens-32-bytes" LOG_FORMAT=text MAILER_DISABLED=true \
     AUTH_RATE_LIMIT_PER_MIN=0 AUDIT_DB_PATH="$BUILD/audit.db" \
-    VAPID_PUBLIC_KEY= VAPID_PRIVATE_KEY= TYPO3_IMPORT_URL= BWHV_ORG_ID= UI_VARIANT= \
-    CLUB_NAME="SV Musterstadt 1890 e. V." CLUB_SHORT="SV Musterstadt" INSTANCE_ASSETS_DIR="$INSTANCE/assets" \
-    CLUB_HOMEPAGE_URL=https://www.sv-musterstadt.example SUPPORT_EMAIL=vorstand@sv-musterstadt.example \
+    VAPID_PUBLIC_KEY= VAPID_PRIVATE_KEY= TYPO3_IMPORT_URL= BWHV_ORG_ID= ANALYTICS_URL= UI_VARIANT="$UI_VARIANT" \
+    CLUB_NAME="$CLUB_NAME" CLUB_SHORT="$CLUB_SHORT" INSTANCE_ASSETS_DIR="$INSTANCE/assets" \
+    CLUB_HOMEPAGE_URL="$CLUB_HOMEPAGE_URL" SUPPORT_EMAIL="$SUPPORT_EMAIL" \
     UPLOAD_DIR="$STORE/uploads" FILES_DIR="$STORE/files" MEDIA_DIR="$STORE/media" \
     BEITRAGSLAUF_DIR="$STORE/beitrag" TRAINING_DIARY_DIR="$STORE/diary" \
     VIDEO_STORAGE_DIR="$STORE/videos" MATCH_REPORT_IMAGE_DIR="$STORE/mri" \

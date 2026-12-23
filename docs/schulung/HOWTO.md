@@ -119,6 +119,20 @@ the real size, and the analyses are placeholders. The video worker of the demo s
 | `SKIP_WEB_BUILD=1` | use the existing frontend build |
 | `KEEP=1` | keep the demo server running so that you can click through it |
 | `SCHULUNG_PORT=18090` | port of the demo server |
+| `SCHULUNG_INSTANCE=<folder>` | look of a club: logo and colours from `<folder>/assets` for slides and screenshots, `seed.sql` if present (default `examples/instanzen/musterstadt`) |
+| `SCHULUNG_ENV=<file>` | club name, homepage, support address and interface (`UI_VARIANT`) for the screenshots (default `<folder>/instance.env`); no other key is read |
+
+### In your club's design
+
+The data stays invented; only logo, colours, club name and interface follow the club. Point the
+variables at the instance folder of your operations repository, for example:
+
+```bash
+make schulung SCHULUNG_INSTANCE=../ops/myclub SCHULUNG_ENV=../ops/myclub/server-env/prod.env
+```
+
+`make folien` alone takes `SCHULUNG_INSTANCE` as well. The slides use `--color-brand-ink` and
+`--color-brand-accent` from `theme.css`.
 
 With `KEEP=1`, sign in at `http://127.0.0.1:18090` as one of the personas with the password
 `Schulung2026!`: `vorstand@beispiel.de` (Erika Musterfrau, board and admin) or
