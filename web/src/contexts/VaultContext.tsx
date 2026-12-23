@@ -85,6 +85,9 @@ export function VaultProvider({ children }: { children: React.ReactNode }) {
   const [privateKey, setPrivateKey] = useState<CryptoKey | null>(null)
   const [publicKeyMismatch, setPublicKeyMismatch] = useState(false)
   const inactivityTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // Exakte Ablaufzeit (Uhrzeit). Der Timer allein genügt nicht: im Ruhezustand und in
+  // eingefrorenen Hintergrund-Tabs steht er still.
+  const deadlineRef = useRef<number | null>(null)
   // Spiegel des Schlüssel-Zustands für Event-Handler: der Klick auf „Sperren" läuft
   // nach lock() weiter zum window-Listener (resetInactivityTimer, Bubbling) — der darf
   // die gerade gelöschte Frist nicht neu setzen. React-State wäre in diesem Tick noch
@@ -93,22 +96,33 @@ export function VaultProvider({ children }: { children: React.ReactNode }) {
 
   const lock = useCallback(() => {
     hasKeyRef.current = false
+    deadlineRef.current = null
     sessionStorage.removeItem(DEADLINE_KEY)
     void vaultKeyStore.clear()
     setPrivateKey(null)
     if (inactivityTimer.current) clearTimeout(inactivityTimer.current)
   }, [])
 
+  // Sperrt, wenn die Frist nach Uhrzeit schon vorbei ist; true = gesperrt.
+  const lockIfExpired = useCallback((): boolean => {
+    if (deadlineRef.current === null || Date.now() < deadlineRef.current) return false
+    lock()
+    return true
+  }, [lock])
+
   const resetInactivityTimer = useCallback(() => {
     if (!hasKeyRef.current) return
+    // Erste Interaktion nach dem Aufwachen: sperren, nicht die Frist verlängern.
+    if (lockIfExpired()) return
     if (inactivityTimer.current) clearTimeout(inactivityTimer.current)
     const deadline = Date.now() + INACTIVITY_MS
+    deadlineRef.current = deadline
     const stored = readDeadline()
     if (stored === null || deadline - stored > DEADLINE_SLACK_MS) {
       sessionStorage.setItem(DEADLINE_KEY, String(deadline))
     }
     inactivityTimer.current = setTimeout(lock, INACTIVITY_MS)
-  }, [lock])
+  }, [lock, lockIfExpired])
 
   // Abmelden oder Identitätswechsel (anderer Login, Impersonation) sperrt den
   // Tresor. Der Provider bleibt über Logout und Login hinweg gemountet; ohne
@@ -158,8 +172,17 @@ export function VaultProvider({ children }: { children: React.ReactNode }) {
     if (!privateKey) return
     const events = ['mousemove', 'keydown', 'click', 'touchstart']
     events.forEach(e => window.addEventListener(e, resetInactivityTimer, { passive: true }))
-    return () => events.forEach(e => window.removeEventListener(e, resetInactivityTimer))
-  }, [privateKey, resetInactivityTimer])
+    // Aufwachen/Zurückkehren sperrt sofort, ohne auf eine Interaktion zu warten.
+    document.addEventListener('visibilitychange', lockIfExpired)
+    window.addEventListener('focus', lockIfExpired)
+    window.addEventListener('pageshow', lockIfExpired)
+    return () => {
+      events.forEach(e => window.removeEventListener(e, resetInactivityTimer))
+      document.removeEventListener('visibilitychange', lockIfExpired)
+      window.removeEventListener('focus', lockIfExpired)
+      window.removeEventListener('pageshow', lockIfExpired)
+    }
+  }, [privateKey, resetInactivityTimer, lockIfExpired])
 
   const unlock = useCallback(
     async (passphrase: string): Promise<boolean> => {
@@ -176,6 +199,7 @@ export function VaultProvider({ children }: { children: React.ReactNode }) {
         // React-State, ein Reload sperrt den Tresor. Kein Sicherheitsverlust.
         await vaultKeyStore.put(priv)
         hasKeyRef.current = true
+        deadlineRef.current = null // neue Frist, auch wenn die alte schon abgelaufen ist
         setPrivateKey(priv)
         resetInactivityTimer()
         return true

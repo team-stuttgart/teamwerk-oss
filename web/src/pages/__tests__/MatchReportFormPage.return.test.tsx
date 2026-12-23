@@ -31,7 +31,7 @@ function ctx(userId: number, capabilities: string[]): AuthCtx {
     loading: false, impersonating: null, mapsProvider: 'auto', setMapsProvider: () => {},
     capabilities, hasCapability: (c: string) => capabilities.includes(c), navRoutes: [],
     passwordChangeRecommended: false, dismissPasswordChangeHint: () => {},
-    keepAlive: () => {}, login: async () => {}, logout: async () => {},
+    login: async () => {}, logout: async () => {},
     startImpersonation: async () => {}, stopImpersonation: async () => {},
   }
 }

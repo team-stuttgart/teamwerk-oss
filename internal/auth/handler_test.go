@@ -1598,3 +1598,58 @@ func TestRefresh_ExpiredCookie(t *testing.T) {
 		t.Errorf("expired refresh cookie: expected 401, got %d", res.StatusCode)
 	}
 }
+
+// Die Sitzung läuft ab dem letzten Refresh: jeder Refresh setzt Cookie und
+// DB-Zeile auf volle 7 Tage, das alte Token verschwindet.
+func TestRefresh_VerlaengertSitzung(t *testing.T) {
+	db := testutil.NewDB(t)
+	userID := testutil.CreateUser(t, db, "standard")
+	plain, hash, err := auth.GenerateOpaqueToken()
+	if err != nil {
+		t.Fatalf("GenerateOpaqueToken: %v", err)
+	}
+	if _, err := db.Exec(
+		`INSERT INTO refresh_tokens (user_id, token_hash, expires_at) VALUES (?,?,?)`,
+		userID, hash, time.Now().Add(time.Hour)); err != nil {
+		t.Fatalf("insert refresh_token: %v", err)
+	}
+	srv := newAuthServer(t, db)
+
+	req, _ := http.NewRequest(http.MethodPost, srv.URL+"/api/auth/refresh", nil)
+	req.AddCookie(&http.Cookie{Name: "refresh_token", Value: plain})
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("refresh: %v", err)
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("refresh: expected 200, got %d", res.StatusCode)
+	}
+
+	want := time.Now().Add(7 * 24 * time.Hour)
+	near := func(got time.Time) bool { return got.Sub(want).Abs() < time.Minute }
+
+	var n int
+	var expiresAt time.Time
+	if err := db.QueryRow(`SELECT COUNT(*) FROM refresh_tokens WHERE user_id = ?`, userID).Scan(&n); err != nil || n != 1 {
+		t.Fatalf("refresh_tokens: want 1 row, got %d (%v)", n, err)
+	}
+	if err := db.QueryRow(`SELECT expires_at FROM refresh_tokens WHERE user_id = ?`, userID).Scan(&expiresAt); err != nil {
+		t.Fatalf("read expires_at: %v", err)
+	}
+	if !near(expiresAt) {
+		t.Errorf("DB expires_at = %v, want ~%v", expiresAt, want)
+	}
+	found := false
+	for _, c := range res.Cookies() {
+		if c.Name == "refresh_token" && c.Value != "" {
+			found = true
+			if !near(c.Expires) {
+				t.Errorf("cookie Expires = %v, want ~%v", c.Expires, want)
+			}
+		}
+	}
+	if !found {
+		t.Error("kein neues refresh_token-Cookie")
+	}
+}
