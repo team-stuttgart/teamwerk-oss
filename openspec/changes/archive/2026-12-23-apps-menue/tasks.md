@@ -16,5 +16,5 @@
 
 ## 4. Ausrollen
 
-- [ ] 4.1 Deploy des Servers (vor den App-Releases)
-- [ ] 4.2 VideoEncoder 1.91.0 und VideoAnalyse 0.3.0 veröffentlichen (`make publish-encoder`, `make publish-videoanalyse`)
+- [x] 4.1 Deploy des Servers (vor den App-Releases)
+- [x] 4.2 VideoEncoder 1.91.0 und VideoAnalyse 0.3.0 veröffentlichen (`make publish-encoder`, `make publish-videoanalyse`)
