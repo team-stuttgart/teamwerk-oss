@@ -1,75 +1,76 @@
-# geo — Navigationslinks mit Koordinaten statt Adresse
+# geo: coordinates for navigation links
 
-Apple Maps weicht auf eine gleichnamige Straße im Nachbarort aus, wenn es eine
-Hausnummer nicht kennt – auch wenn die PLZ angegeben ist
-(`Lindenstr. 7, 54321 Musterbach` → Drittbach, 3,6 km daneben).
-`geo` bestimmt die Koordinaten aus mehreren Quellen, prüft PLZ/Ort jedes Treffers
-und gibt Apple- und Google-Maps-Links mit Koordinaten aus.
+If Apple Maps does not know a house number, it may navigate to a street of the same name in a
+neighbouring village, even if the postcode is given. `geo` determines coordinates from several
+sources, checks postcode and town of every result, and prints Apple Maps and Google Maps links with
+coordinates.
+
+**macOS only:** the Apple geocoder uses MapKit (`apple_geocode.swift`).
 
 ```sh
-make build                     # bin/geo + bin/apple_geocode (Swift, braucht macOS)
+make build                     # bin/geo + bin/apple_geocode
 bin/geo "Stadion Bachtal, Lindenstr. 7, 54321 Musterbach"
-bin/geo < adressen.txt         # eine Adresse pro Zeile, # = Kommentar
-bin/geo -open "…"              # Apple-Maps-Link direkt öffnen (?daddr=, ohne q=)
-bin/geo -compare < adressen.txt   # Nominatim-Ansätze (TeamWERK) gegen geo-Ziel
-GOOGLE_MAPS_API_KEY=… bin/geo "…"   # Google Geocoding als zusätzliche Quelle
+bin/geo < addresses.txt        # one address per line, # = comment
+bin/geo -open "…"              # open the Apple Maps link
+bin/geo -compare < addresses.txt    # compare Nominatim approaches with the result of geo
+GOOGLE_MAPS_API_KEY=… bin/geo "…"   # Google Geocoding as an additional source
 ```
 
-Google-Ergebnisse nur zum Vergleich: Googles Nutzungsbedingungen verbieten, sie dauerhaft zu
-speichern oder außerhalb einer Google-Karte zu verwenden – also nicht in TeamWERK importieren.
-Nur macOS: der Apple-Geocoder läuft über MapKit (`apple_geocode.swift`).
+Input format: `[Name,] Street No, [Postcode] Town`
 
-Eingabeformat: `[Name,] Straße Nr, [PLZ] Ort`
+**Use Google results for comparison only.** Google's terms forbid storing them permanently or using
+them outside a Google map, so do not import them into TeamWERK.
 
-## Quellen
+## Sources
 
-| Quelle         | Abfrage                                  |
-|----------------|------------------------------------------|
-| Apple Adresse  | CLGeocoder mit der vollen Adresse – so verhält sich Apple Maps bei Adresseingabe |
-| Apple Suche    | MKLocalSearch „Straße Nr, Ort“ ohne PLZ  |
-| Apple Name     | MKLocalSearch „Name Ort“ (nur mit Name)  |
-| OpenStreetMap  | Nominatim, strukturierte Suche           |
-| Google         | Geocoding API (nur mit API-Key)          |
+| Source (as printed) | Query |
+|---|---|
+| Apple Adresse | CLGeocoder with the full address, as Apple Maps does when you enter it |
+| Apple Suche | MKLocalSearch "street no, town" without the postcode |
+| Apple Name | MKLocalSearch "name town" (only with a name) |
+| OpenStreetMap | Nominatim, structured search |
+| Google | Geocoding API (only with an API key) |
 
-Treffer in anderer PLZ oder anderem Ort werden verworfen. Ziel ist der genaueste
-verbleibende Treffer: Ort/POI per Name > Hausnummer > nur Straße; bei Gleichstand
-Google > Apple > OSM.
+Results with a different postcode or town are discarded. The target is the most accurate remaining
+result: place by name > house number > street only; if equal, Google > Apple > OSM.
 
-## Hallenliste für TeamWERK
+## Hall list for TeamWERK
 
-Aus dem Repo-Root:
+From the root of the repository:
 
 ```sh
-make hallen-koordinaten HALLEN="Hallenliste_Gesamt_….csv"     # BWHV-Liste (TeamWERK-Format) → tools/geo/hallen-koordinaten.csv
-make hallen-koordinaten HALLEN=… LIMIT=20                       # Probelauf
-make hallen-pruefen                                             # Zeilen mit pruefen=ja auflisten
+make hallen-koordinaten HALLEN="hall-list.csv"   # BWHV list → tools/geo/hallen-koordinaten.csv
+make hallen-koordinaten HALLEN=… LIMIT=20        # trial run
+make hallen-pruefen                              # list rows with pruefen=ja
 ```
 
-Direkt: `bin/geo -hallen <datei> -out <csv> [-bezirk "Baden-Württemberg"] [-limit n]`, `bin/geo -pruefen <csv>`.
-Gelesen werden die BWHV-Liste (UTF-8, „,“, Kopfzeile `Name,Nummer,…`) und der Gesamtexport
-`hallenliste.csv` (ISO-8859-1, „;“) – das Format wird erkannt.
+Directly: `bin/geo -hallen <file> -out <csv> [-bezirk "Baden-Württemberg"] [-limit n]` and
+`bin/geo -pruefen <csv>`. Both the BWHV list (UTF-8, comma, header `Name,Nummer,…`) and the full
+export `hallenliste.csv` (ISO-8859-1, semicolon) are recognised.
 
-Der Lauf **setzt immer fort**: er hängt an `-out` an und überspringt dort schon
-enthaltene Hallennummern – nach einem Abbruch (auch Strg+C) einfach erneut starten.
-Eine beim Abbruch abgeschnittene letzte Zeile wird verworfen, Hallen mit
-„Apple-Fehler“ (Drosselung bis zuletzt) werden beim nächsten Lauf neu ermittelt.
-Von vorn nur ausdrücklich: `make hallen-koordinaten HALLEN=… NEU=1` bzw. `-neu`;
-die bisherige Datei bleibt als `<datei>.<zeit>.bak` erhalten. Drosselt Apple, wartet er (30 s, verdoppelnd).
-Dauer: einige Sekunden je Halle (Nominatim 1 Anfrage/s, mehrere Apple-Abfragen).
+**A run always continues where it stopped:** it appends to `-out` and skips halls already there. After
+an interruption, simply start it again. An incomplete last line is discarded, and halls with
+`Apple-Fehler` (throttled) are tried again. To start over, use `NEU=1` or `-neu`; the old file is kept
+as `<file>.<time>.bak`. If Apple throttles, the tool waits (30 s, doubling). A hall takes a few
+seconds.
 
-Ausgabe (CSV): `nummer,name,plz,ort,strasse,lat,lon,quelle,genauigkeit,streuung_m,apple_adresse_abstand_m,pruefen,grund`
+Output columns:
+`nummer,name,plz,ort,strasse,lat,lon,quelle,genauigkeit,streuung_m,apple_adresse_abstand_m,pruefen,grund`
 
-- `pruefen=ja` mit Grund in `grund`:
-  - `nur Straße`: die Hausnummer ist keiner Quelle bekannt,
-  - `Quellen weichen ab`: keine zweite Abfrage im richtigen Ort liegt höchstens
-    100 m vom Ziel entfernt (ein einzelner Ausreißer allein markiert nicht mehr;
-    `streuung_m` zeigt weiterhin den größten Abstand),
-  - `Apple-Adresse weicht ab`: Apple Maps landet mit der Adresse über 300 m daneben,
-  - `kein Treffer im Ort`, `Apple-Fehler`.
+- `pruefen=ja` means: check by hand before importing (correct the coordinates or delete the row).
+  The reason is in `grund`:
 
-  Vor dem Import von Hand ansehen (Koordinaten in der Datei korrigieren oder Zeile löschen).
-- `apple_adresse_abstand_m`: wohin Apple Maps bei Adresseingabe führen würde.
+  | `grund` | Meaning |
+  |---|---|
+  | `nur Straße` | no source knows the house number |
+  | `Quellen weichen ab` | no second result in the right town within 100 m of the target |
+  | `Apple-Adresse weicht ab` | entering the address in Apple Maps leads more than 300 m away |
+  | `kein Treffer im Ort` | no result in the right town |
+  | `Apple-Fehler` | Apple did not answer |
 
-Import in TeamWERK: Veranstaltungsorte → Menü → **Koordinaten importieren**
-(`POST /api/venues/coordinates/import`). Zuordnung über Hallennummer + PLZ + Straße;
-von Hand gepflegte Koordinaten bleiben unverändert.
+- `streuung_m` is the greatest distance between the sources.
+- `apple_adresse_abstand_m` is how far off Apple Maps would be if you entered the address.
+
+**Import:** in TeamWERK, open *Veranstaltungsorte* → menu → *Koordinaten importieren*
+(`POST /api/venues/coordinates/import`). Halls are matched by number, postcode and street;
+coordinates maintained by hand stay unchanged.

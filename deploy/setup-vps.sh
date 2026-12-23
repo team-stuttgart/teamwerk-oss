@@ -5,7 +5,7 @@
 #    deploy/rendered/nginx-teamwerk.conf, siehe deploy/render-config.sh)
 #
 # Idempotent — kann mehrfach laufen, überschreibt nichts Bestehendes.
-# Vor dem Lauf: docs/SELF_HOSTING.md lesen (manuelle Vorbedingungen).
+# Vor dem Lauf: docs/operations/self-hosting.md lesen (manuelle Vorbedingungen).
 
 set -euo pipefail
 

@@ -26,7 +26,7 @@ Es MUST einen CI-Workflow geben, der bei Push/PR `go vet`, `go test ./...` (inkl
 - **THEN** durchläuft sie alle Gates erfolgreich
 
 ### Requirement: Self-Hosting-Anleitung
-Es MUST eine `docs/SELF_HOSTING.md` geben, mit der ein fremder Verein eine eigene Instanz aufsetzen kann: VPS-Setup, vollständige ENV-Referenz, Migrationen, Backup (inkl. Beitragslauf-Protokoll-Verzeichnis) und Web-Push/VAPID-Einrichtung.
+Es MUST eine `docs/operations/self-hosting.md` geben, mit der ein fremder Verein eine eigene Instanz aufsetzen kann: VPS-Setup, vollständige ENV-Referenz, Migrationen, Backup (inkl. Beitragslauf-Protokoll-Verzeichnis) und Web-Push/VAPID-Einrichtung.
 
 #### Scenario: Fremder Verein kann deployen
 - **WHEN** ein technisch versierter Vereinsadmin der Anleitung folgt

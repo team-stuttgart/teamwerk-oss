@@ -189,7 +189,7 @@ jobs:
           TEAMWERK_REQUIRE_XSD: '1'
 
   # Sichtbarkeits-Wächter (opensource-1-pii-cleanup): rot, wenn das Repo
-  # öffentlich ist, ohne dass docs/RELEASE_CHECKLIST.md das Gate bestanden hat.
+  # öffentlich ist, ohne dass docs/development/publication-checklist.md das Gate bestanden hat.
   visibility:
     runs-on: ubuntu-latest
     permissions:

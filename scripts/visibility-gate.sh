@@ -1,6 +1,6 @@
 #!/bin/sh
 # Sichtbarkeits-Wächter (Change opensource-1-pii-cleanup, Abschnitt 6): rot,
-# wenn das Repository öffentlich ist, ohne dass docs/RELEASE_CHECKLIST.md das
+# wenn das Repository öffentlich ist, ohne dass docs/development/publication-checklist.md das
 # Gate „Veröffentlichung“ als bestanden ausweist. Verhindert nichts, macht den
 # Zustand aber bei jedem CI-Lauf sichtbar — am 11.10.2026 war das Repo fünf
 # Monate unbemerkt öffentlich.
@@ -10,7 +10,7 @@
 # Tests: internal/arch/visibility_gate_test.go.
 set -eu
 
-CHECKLIST="${CHECKLIST:-docs/RELEASE_CHECKLIST.md}"
+CHECKLIST="${CHECKLIST:-docs/development/publication-checklist.md}"
 if [ -z "${VISIBILITY:-}" ]; then
 	VISIBILITY=$(gh api "repos/$GITHUB_REPOSITORY" --jq .visibility)
 fi
@@ -25,7 +25,7 @@ public)
 		echo "Öffentlich mit bestandenem Gate ($CHECKLIST)."
 		exit 0
 	fi
-	echo "::error::Repository ist ÖFFENTLICH, aber $CHECKLIST weist das Gate „Veröffentlichung“ nicht als bestanden aus. Sofort privat stellen und den Prüfweg (docs/pii-audit-checklist.md) durchlaufen."
+	echo "::error::Repository ist ÖFFENTLICH, aber $CHECKLIST weist das Gate „Veröffentlichung“ nicht als bestanden aus. Sofort privat stellen und den Prüfweg (docs/development/pii-audit.md) durchlaufen."
 	exit 1
 	;;
 *)

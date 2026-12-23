@@ -32,5 +32,5 @@ Unter matchday MUST der Tab-Eintrag, der zur Terminliste führt, „Termine“ h
 - **THEN** heißt der zweite Eintrag „Termine“ und ist auf `/kalender` hervorgehoben
 
 #### Scenario: Instanzname in der Seitenleiste
-- **WHEN** eine Instanz mit Kurzname „Team Stuttgart“ unter matchday am Desktop geöffnet wird
-- **THEN** zeigt die Seitenleiste „Team Stuttgart“ neben dem Logo
+- **WHEN** eine Instanz mit Kurzname „SV Musterstadt“ unter matchday am Desktop geöffnet wird
+- **THEN** zeigt die Seitenleiste „SV Musterstadt“ neben dem Logo

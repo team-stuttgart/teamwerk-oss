@@ -1,31 +1,30 @@
-# Entwicklungsworkflow
+# Development workflow
 
 ```bash
-# Lokaler Start (zwei Prozesse)
-go run ./cmd/teamwerk        # Backend :8080  (braucht cmd/teamwerk/web/dist/ wegen //go:embed — sonst cmd/teamwerk/web/dist/.gitkeep anlegen)
-cd web && pnpm dev           # Vite :5173, proxyt /api → :8080
+# Local start (two processes; `make dev` starts both)
+go run ./cmd/teamwerk        # backend :8080 (needs cmd/teamwerk/web/dist/ because of //go:embed — otherwise create cmd/teamwerk/web/dist/.gitkeep)
+cd web && pnpm dev           # Vite :5173, proxies /api → :8080
 
 make build                   # pnpm build + go build → bin/teamwerk
-make deploy                  # build + rsync auf VPS + systemctl restart (führt automatisch migrate up aus) — nur vom Branch prod/vX.Y.Z-Tag (Notausgang ALLOW_BRANCH=1)
-make deploy ENV=beta         # dasselbe für die Beta-Instanz (beta.teamwerk…) — von main/vX.Y.Z-Tag; ENV=beta gilt für alle Server-Targets; PREBUILT=<pfad> rollt ein Release-Asset statt eines Builds aus
+make deploy                  # build + rsync to the VPS + systemctl restart (runs migrate up automatically) — only from branch prod/tag vX.Y.Z (escape hatch ALLOW_BRANCH=1)
+make deploy ENV=beta         # the same for the beta instance — from main/tag vX.Y.Z; ENV=beta works for all server targets; PREBUILT=<path> deploys a release asset instead of building
 make migrate-up / migrate-down
 make test / lint / coverage
-make test-e2e                # Playwright (echter Chromium gegen Prod-Binary + Seed-DB) — ~2–4 min, NICHT Teil von make test/pre-push; für UI-riskante Änderungen (Scroll/Layout/Focus)
-make metrics                 # Code-Metriken (Größe/Komplexität/Coverage/Lint-Dichte/Duplikation) → stdout + metrics/REPORT.md (Exit 0)
-make metrics-gate            # Wie metrics + Schwellwert-Prüfung gegen metrics/thresholds.yml (Exit 1 bei Regression)
-make folien                  # Schulungsfolien aus docs/schulung/folien.txt (Text-DSL) → docs/schulung/folien/index.html
-make schulung                # wie folien + Screenshots aus anonymisierter Kopie der lokalen DB — Howto: docs/schulung/HOWTO.md
+make test-e2e                # Playwright (real Chromium against the prod binary + seed DB) — ~2–4 min, NOT part of make test/pre-push; for risky UI changes (scroll/layout/focus)
+make metrics                 # code metrics (size/complexity/coverage/lint density/duplication) → stdout + metrics/REPORT.md (exit 0)
+make metrics-gate            # like metrics, plus thresholds from metrics/thresholds.yml (exit 1 on regression)
+make folien                  # training slides from docs/schulung/folien.txt (text DSL) → docs/schulung/folien/index.html
+make schulung                # like folien + screenshots from an anonymised copy of the local DB — how-to: docs/schulung/HOWTO.md
 
-# Video-Encoder (Desktop-Tool, eigenes Go-Modul — NICHT Teil von make test/pre-push)
-# Der Video-Encoder (TeamWERK-VideoEncoder) liegt seit 1.91 im eigenen Repository
-# teamwerk-oss-videoencoder (make test / make run / make release dort).
+# Desktop apps: own repositories (teamwerk-oss-videoencoder, teamwerk-oss-videoanalyse).
+make publish-encoder / publish-videoanalyse        # put a release on the server (ENCODER_REPO / VIDEOANALYSE_REPO)
 
-# Hallen-Koordinaten (eigenes Go-Modul + Swift-Helfer, nur macOS — NICHT Teil von make test/pre-push)
-make geo / make geo-test                           # tools/geo/bin/geo + bin/apple_geocode (Apple-Geocoder über MapKit)
-make hallen-koordinaten HALLEN=<BWHV-Hallenliste.csv> [LIMIT=n]   # → tools/geo/hallen-koordinaten.csv, setzt nach Abbruch fort
-make hallen-pruefen                                # Zeilen mit pruefen=ja; danach Veranstaltungsorte → Koordinaten importieren
+# Hall coordinates (own Go module + Swift helper, macOS only — NOT part of make test/pre-push)
+make geo / make geo-test                           # tools/geo/bin/geo + bin/apple_geocode (Apple geocoder via MapKit)
+make hallen-koordinaten HALLEN=<BWHV hall list.csv> [LIMIT=n]   # → tools/geo/hallen-koordinaten.csv, resumes after an abort
+make hallen-pruefen                                # rows with pruefen=ja; then Veranstaltungsorte → Koordinaten importieren
 ```
 
-**Branches und Releases:** Feature-Branch → PR nach `main`. Jeder grüne Push auf `main` mit release-relevantem Commit wird getaggt und einmal als Release-Asset gebaut (`ci.yml` → `release.yml`). Ausgerollt wird nicht aus diesem Repo, sondern vom Betreiber einer Instanz. **`main` ist jederzeit releasefähig:** Halbfertiges bleibt auf dem Feature-Branch oder hinter einem Schalter (Vorbild `UI_VARIANT`), Hotfixes gehen ebenfalls durch `main`.
+**Branches and releases:** feature branch → PR to `main`. Every green push to `main` with a release-relevant commit is tagged and built once as a release asset (`ci.yml` → `release.yml`). This repo deploys nothing; the operator of an instance does. **`main` can be released at any time:** unfinished work stays on the feature branch or behind a switch (example `UI_VARIANT`); hotfixes go through `main` too.
 
-**Neue Migration:** `internal/db/migrations/00N_beschreibung.up.sql` + `.down.sql` mit der **nächsten freien Nummer**. Nie eine Nummer ≤ aktueller DB-Version — golang-migrate überspringt sie lautlos.
+**New migration:** `internal/db/migrations/00N_description.up.sql` + `.down.sql` with the **next free number**. Never a number ≤ the current DB version — golang-migrate skips it silently.
