@@ -73,7 +73,7 @@ BEITRAGSLAUF_DIR=/var/lib/teamwerk/beitragslauf-protokolle
 # für www-data nicht anlegbar — der Prozess käme nicht hoch.
 TRAINING_DIARY_DIR=/var/lib/teamwerk/training-diary
 BWHV_REPORT_DIR=/var/lib/teamwerk/bwhv-reports
-# Binaries des Video-Encoder-Tools (make publish-encoder / Release-Job). Kein Backup nötig.
+# Dateien des TeamWERK-VideoEncoders (make publish-encoder). Kein Backup nötig.
 VIDEO_ENCODER_DIR=/var/lib/teamwerk/video-encoder
 # Aktivitätsprotokoll, eigene Datei — nicht im Backup (Speicherdauer 90 Tage).
 AUDIT_DB_PATH=/var/lib/teamwerk/audit.db

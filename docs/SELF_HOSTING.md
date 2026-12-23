@@ -124,7 +124,7 @@ zeigen ins Arbeitsverzeichnis `/usr/local/bin`, wo der Dienst nicht schreiben da
 | `MATCH_REPORT_IMAGE_DIR` | `./storage/match-report-images` | Bilder in Spielbericht-Entwürfen |
 | `BWHV_REPORT_DIR` | `./storage/bwhv-reports` | Spielbericht-PDFs des Verbands |
 | `VIDEO_STORAGE_DIR` | `/storage/videos` | Spielvideos (groß, eigenes Backup) |
-| `VIDEO_ENCODER_DIR` | `./storage/video-encoder` | Downloads des Desktop-Encoders (`make publish-encoder`) |
+| `VIDEO_ENCODER_DIR` | `./storage/video-encoder` | Downloads des TeamWERK-VideoEncoders (`make publish-encoder`, Quelle `ENCODER_REPO`) |
 | `VIDEO_RESERVED_BYTES` | 1 GiB | freizuhaltender Plattenplatz bei Uploads |
 
 **Mail, Push, Sicherheit**
