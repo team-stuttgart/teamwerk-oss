@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/dutyfairness"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/dutyfairness"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // Zählung je (Kind, Stammkader) — Change dienst-bilanz-je-kader. Ein Kind in

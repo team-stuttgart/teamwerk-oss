@@ -5,18 +5,18 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
-	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
+	appdb "github.com/team-stuttgart/teamwerk-oss/internal/db"
+	"github.com/team-stuttgart/teamwerk-oss/internal/rights"
 	"io"
 	"net/http"
 	"os"
 	"sort"
 	"strings"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
-	"github.com/UlrichFrank/teamwerk-oss/internal/h4aimport"
-	"github.com/UlrichFrank/teamwerk-oss/internal/httpx"
-	"github.com/UlrichFrank/teamwerk-oss/internal/settings"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
+	"github.com/team-stuttgart/teamwerk-oss/internal/h4aimport"
+	"github.com/team-stuttgart/teamwerk-oss/internal/httpx"
+	"github.com/team-stuttgart/teamwerk-oss/internal/settings"
 )
 
 // h4aFetcher ist die testbare Teilmenge von *h4aimport.Client. In Tests wird eine

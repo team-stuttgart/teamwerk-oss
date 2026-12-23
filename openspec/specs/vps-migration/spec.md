@@ -127,7 +127,7 @@ Der Migrations-Vorgang MUST/MUSS die verschlüsselten Bankdaten-Felder byte-gena
 ---
 
 ### Requirement: Runbook dokumentiert manuelle Schritte und Rollback
-`deploy/server-migration-runbook.md` MUST/MUSS existieren und mindestens folgende Punkte behandeln: (1) Vorbereitung (`.env`-Erweiterung, SSH-Alias, Ziel-VPS provisioniert), (2) `server-bootstrap`, (3) Test-Phase mit `/etc/hosts`-Ansteuerung, (4) DNS-A-Record-Wechsel und Certbot auf Ziel, (5) `server-cutover`, (6) Nachpflege (externe Monitore, User-Kommunikation, PWA-Neuinstallation), (7) Rollback-Anleitung („Wenn was schiefgeht"-Sektion).
+`docs/operations/server-migration.md` MUST/MUSS existieren und mindestens folgende Punkte behandeln: (1) Vorbereitung (`.env`-Erweiterung, SSH-Alias, Ziel-VPS provisioniert), (2) `server-bootstrap`, (3) Test-Phase mit `/etc/hosts`-Ansteuerung, (4) DNS-A-Record-Wechsel und Certbot auf Ziel, (5) `server-cutover`, (6) Nachpflege (externe Monitore, User-Kommunikation, PWA-Neuinstallation), (7) Rollback-Anleitung („Wenn was schiefgeht"-Sektion).
 
 #### Scenario: Runbook enthält Rollback
 - **WHEN** ein Betreuer nach fehlgeschlagenem Cutover den Rollback-Abschnitt liest

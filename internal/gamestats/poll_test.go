@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/timez"
+	"github.com/team-stuttgart/teamwerk-oss/internal/timez"
 )
 
 // at baut einen Zeitpunkt in Berliner Zeit.

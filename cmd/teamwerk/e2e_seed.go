@@ -16,7 +16,7 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/db"
+	"github.com/team-stuttgart/teamwerk-oss/internal/db"
 )
 
 // runE2ESeed legt eine deterministische Test-Datenbank für die Playwright-E2E-Suite an.

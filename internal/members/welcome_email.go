@@ -9,11 +9,11 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/config"
-	"github.com/UlrichFrank/teamwerk-oss/internal/files"
-	"github.com/UlrichFrank/teamwerk-oss/internal/httpx"
-	"github.com/UlrichFrank/teamwerk-oss/internal/mailer"
-	"github.com/UlrichFrank/teamwerk-oss/internal/settings"
+	"github.com/team-stuttgart/teamwerk-oss/internal/config"
+	"github.com/team-stuttgart/teamwerk-oss/internal/files"
+	"github.com/team-stuttgart/teamwerk-oss/internal/httpx"
+	"github.com/team-stuttgart/teamwerk-oss/internal/mailer"
+	"github.com/team-stuttgart/teamwerk-oss/internal/settings"
 )
 
 // WelcomeEmailHandler versendet die Begrüßungsmail. Betreff und Text pflegt der

@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/httpx"
+	"github.com/team-stuttgart/teamwerk-oss/internal/httpx"
 )
 
 // Coordinates ist ein WGS84-Punkt.

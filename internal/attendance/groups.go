@@ -4,13 +4,13 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
-	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
+	appdb "github.com/team-stuttgart/teamwerk-oss/internal/db"
+	"github.com/team-stuttgart/teamwerk-oss/internal/rights"
 	"net/http"
 	"strconv"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
-	"github.com/UlrichFrank/teamwerk-oss/internal/httpx"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
+	"github.com/team-stuttgart/teamwerk-oss/internal/httpx"
 )
 
 // Anwesenheitsauswertung für Übungsgruppen (kader.kind='practice').

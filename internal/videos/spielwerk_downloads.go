@@ -12,8 +12,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
-	"github.com/UlrichFrank/teamwerk-oss/internal/httpx"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
+	"github.com/team-stuttgart/teamwerk-oss/internal/httpx"
 )
 
 // Download der SpielWERK-App vom eigenen Server (Change spielwerk-analyse),
@@ -25,13 +25,27 @@ import (
 
 const spielwerkTokenPurpose = "sw"
 
-// spielwerkFileRe: nur die Release-Assets von spielwerk-oss, kein Pfadanteil.
-var spielwerkFileRe = regexp.MustCompile(`^spielwerk-[a-z0-9][a-z0-9.-]*-macos-arm64\.(dmg|zip)$`)
+// spielwerkFileRe: nur die Release-Assets der TeamWERK-VideoAnalyse, kein Pfadanteil:
+// teamwerk-videoanalyse-<v>-… ab 0.3.0, spielwerk-<v>-… davor (alter Name).
+// Gruppe 1 ist die Plattform: Apple Silicon, Intel-Mac, Windows (nur ZIP).
+var spielwerkFileRe = regexp.MustCompile(`^(?:spielwerk|teamwerk-videoanalyse)-[a-z0-9][a-z0-9.-]*-(macos-arm64|macos-x64)\.(dmg|zip)$|^(?:spielwerk|teamwerk-videoanalyse)-[a-z0-9][a-z0-9.-]*-(windows-x64)\.zip$`)
+
+// spielwerkPlatform: die Plattform eines erlaubten Dateinamens, sonst "".
+func spielwerkPlatform(name string) string {
+	m := spielwerkFileRe.FindStringSubmatch(name)
+	if m == nil {
+		return ""
+	}
+	if m[1] != "" {
+		return m[1]
+	}
+	return m[3]
+}
 
 // SpielwerkDownload ist ein Eintrag der Download-Liste.
 type SpielwerkDownload struct {
 	Name     string `json:"name"`
-	Platform string `json:"platform"` // macos-arm64
+	Platform string `json:"platform"` // macos-arm64, macos-x64, windows-x64
 	Size     int64  `json:"size"`
 	URL      string `json:"url"`
 }
@@ -57,7 +71,8 @@ func (h *Handler) SpielwerkDownloads(w http.ResponseWriter, r *http.Request) {
 	files := []SpielwerkDownload{}
 	for _, e := range entries {
 		name := e.Name()
-		if e.IsDir() || !spielwerkFileRe.MatchString(name) {
+		platform := spielwerkPlatform(name)
+		if e.IsDir() || platform == "" {
 			continue
 		}
 		info, err := e.Info()
@@ -67,7 +82,7 @@ func (h *Handler) SpielwerkDownloads(w http.ResponseWriter, r *http.Request) {
 		token := signPurposeToken(spielwerkTokenPurpose, h.cfg.VideoStreamSecret, name, claims.UserID, exp)
 		files = append(files, SpielwerkDownload{
 			Name:     name,
-			Platform: "macos-arm64",
+			Platform: platform,
 			Size:     info.Size(),
 			URL:      "/api/spielwerk/downloads/file/" + url.PathEscape(name) + "?dt=" + url.QueryEscape(token),
 		})

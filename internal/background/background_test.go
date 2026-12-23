@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/background"
+	"github.com/team-stuttgart/teamwerk-oss/internal/background"
 )
 
 func waitFor(t *testing.T, cond func() bool) {

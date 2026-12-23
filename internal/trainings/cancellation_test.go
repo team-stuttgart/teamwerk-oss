@@ -2,17 +2,17 @@ package trainings_test
 
 import (
 	"database/sql"
-	"github.com/UlrichFrank/teamwerk-oss/internal/background"
+	"github.com/team-stuttgart/teamwerk-oss/internal/background"
 	"net/http"
 	"strconv"
 	"strings"
 	"testing"
 
-	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
-	"github.com/UlrichFrank/teamwerk-oss/internal/hub"
-	"github.com/UlrichFrank/teamwerk-oss/internal/notify"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
-	"github.com/UlrichFrank/teamwerk-oss/internal/trainings"
+	appconfig "github.com/team-stuttgart/teamwerk-oss/internal/config"
+	"github.com/team-stuttgart/teamwerk-oss/internal/hub"
+	"github.com/team-stuttgart/teamwerk-oss/internal/notify"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/trainings"
 )
 
 // ── Absage-Benachrichtigungen mit Inhalt (openspec absage-benachrichtigung, Abschnitte 4+5) ──

@@ -3,7 +3,7 @@ package auth
 import (
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
+	"github.com/team-stuttgart/teamwerk-oss/internal/rights"
 )
 
 func TestClaims_CanOverrideRSVPCutoff(t *testing.T) {

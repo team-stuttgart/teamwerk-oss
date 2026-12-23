@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/config"
+	"github.com/team-stuttgart/teamwerk-oss/internal/config"
 )
 
 // resetTheme stellt Farben und Variante nach dem Test wieder her.

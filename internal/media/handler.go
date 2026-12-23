@@ -17,9 +17,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
 )
 
 // maxImageBytes ist die harte Obergrenze pro Bild (Backstop; das Frontend

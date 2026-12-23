@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
+	appdb "github.com/team-stuttgart/teamwerk-oss/internal/db"
 	"io"
 	"math"
 	"net/http"
@@ -16,14 +16,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
-	"github.com/UlrichFrank/teamwerk-oss/internal/httpx"
-	"github.com/UlrichFrank/teamwerk-oss/internal/hub"
-	"github.com/UlrichFrank/teamwerk-oss/internal/mailer"
-	"github.com/UlrichFrank/teamwerk-oss/internal/policy"
-	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
+	"github.com/team-stuttgart/teamwerk-oss/internal/httpx"
+	"github.com/team-stuttgart/teamwerk-oss/internal/hub"
+	"github.com/team-stuttgart/teamwerk-oss/internal/mailer"
+	"github.com/team-stuttgart/teamwerk-oss/internal/policy"
+	"github.com/team-stuttgart/teamwerk-oss/internal/rights"
 )
 
 type Handler struct {

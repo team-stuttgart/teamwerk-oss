@@ -6,8 +6,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil/prodserver"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil/prodserver"
 )
 
 type exportResp struct {

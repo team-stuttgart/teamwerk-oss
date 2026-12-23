@@ -23,11 +23,11 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
-	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
-	"github.com/UlrichFrank/teamwerk-oss/internal/httpx"
-	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
-	"github.com/UlrichFrank/teamwerk-oss/internal/settings"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
+	appdb "github.com/team-stuttgart/teamwerk-oss/internal/db"
+	"github.com/team-stuttgart/teamwerk-oss/internal/httpx"
+	"github.com/team-stuttgart/teamwerk-oss/internal/rights"
+	"github.com/team-stuttgart/teamwerk-oss/internal/settings"
 )
 
 // --- Request/Response ---------------------------------------------------------------

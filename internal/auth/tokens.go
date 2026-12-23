@@ -9,13 +9,13 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/policy"
-	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
+	"github.com/team-stuttgart/teamwerk-oss/internal/policy"
+	"github.com/team-stuttgart/teamwerk-oss/internal/rights"
 )
 
 const (
 	accessTokenDuration  = 15 * time.Minute
-	refreshTokenDuration = 2 * 24 * time.Hour
+	refreshTokenDuration = 7 * 24 * time.Hour
 )
 
 type Claims struct {

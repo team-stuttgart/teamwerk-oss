@@ -8,7 +8,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/dutyfairness"
+	"github.com/team-stuttgart/teamwerk-oss/internal/dutyfairness"
 )
 
 // target ist ein Konto, das eingeladen werden darf, mit den Teams, in denen

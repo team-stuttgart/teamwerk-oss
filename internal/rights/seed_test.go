@@ -5,8 +5,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/rights"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // TestSeed_EntsprichtMigrationen: rights.Seed (für Tokens ohne DB) und die nach

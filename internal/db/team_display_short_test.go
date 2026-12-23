@@ -4,8 +4,8 @@ import (
 	"database/sql"
 	"testing"
 
-	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	appdb "github.com/team-stuttgart/teamwerk-oss/internal/db"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // helper: insert a team with custom age_class+gender (testutil.CreateTeam is fixed to "Erwachsene"/"mixed")

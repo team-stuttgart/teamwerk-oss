@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/httpcache"
-	"github.com/UlrichFrank/teamwerk-oss/internal/hub"
+	"github.com/team-stuttgart/teamwerk-oss/internal/httpcache"
+	"github.com/team-stuttgart/teamwerk-oss/internal/hub"
 )
 
 type AgeClassRule struct {

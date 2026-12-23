@@ -6,8 +6,8 @@ import (
 	"slices"
 	"testing"
 
-	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	appdb "github.com/team-stuttgart/teamwerk-oss/internal/db"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 func teamIDsInOrder(t *testing.T, url string, res *http.Response) ([]int, []int) {

@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
+	"github.com/team-stuttgart/teamwerk-oss/internal/rights"
 )
 
 // reservedKeys dürfen keine Vereinsfunktion werden: elternteil (Elternstatus

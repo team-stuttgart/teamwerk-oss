@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/db"
+	"github.com/team-stuttgart/teamwerk-oss/internal/db"
 )
 
 // runDevSeed legt eine wegwerfbare Entwickler-Datenbank an, mit der man die Chat-

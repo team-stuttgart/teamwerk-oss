@@ -1,9 +1,9 @@
-# OpenSpec-Workflow
+# OpenSpec workflow
 
-Spezifikationsgetrieben über `openspec/` (Proposal → Design → Specs → Tasks → Apply → Archive).
+Specification-driven via `openspec/` (proposal → design → specs → tasks → apply → archive). Specs and changes are written in German so far.
 
-**Conventional Commits** verpflichtend — Format `<type>(<scope>): <beschreibung>`.
-Typen: `feat`, `fix`, `refactor`, `chore`, `docs`, `style`, `test`. Scope = Domänen-Package (`duties`, `members`, `auth`, `db`, `pwa`, …).
-Beispiel: `feat(duties): Dienstbörse zeigt offene Slots nach Datum sortiert`.
+**Conventional Commits** are mandatory — format `<type>(<scope>): <description>`.
+Types: `feat`, `fix`, `refactor`, `chore`, `docs`, `style`, `test`. Scope = domain package (`duties`, `members`, `auth`, `db`, `pwa`, …).
+Example: `feat(duties): Dienstbörse zeigt offene Slots nach Datum sortiert`.
 
-**Ein Commit pro OpenSpec-Task** (nicht alle Tasks zusammenfassen); abschließender Commit archiviert ggf. das Proposal.
+**One commit per OpenSpec task** (do not combine all tasks); a final commit archives the proposal where applicable.

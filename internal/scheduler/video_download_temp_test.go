@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	appconfig "github.com/team-stuttgart/teamwerk-oss/internal/config"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // writeTempFileWithAge writes a file under dir and sets its mtime to

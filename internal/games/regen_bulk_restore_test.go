@@ -7,7 +7,7 @@ import (
 	"database/sql"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 func assignI(t *testing.T, db *sql.DB, slotID, userID int, status string, cashAmount any, fulfilledAt any) int {

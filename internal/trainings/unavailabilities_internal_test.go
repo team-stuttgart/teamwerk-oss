@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // Testet die Ableitung „greift eine Serien-Abmeldung für Session×Member?" als

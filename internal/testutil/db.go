@@ -3,7 +3,7 @@ package testutil
 import (
 	"database/sql"
 	"fmt"
-	"github.com/UlrichFrank/teamwerk-oss/internal/background"
+	"github.com/team-stuttgart/teamwerk-oss/internal/background"
 	"os"
 	"path/filepath"
 	"sync"
@@ -14,7 +14,7 @@ import (
 	// Importiert das db-Package, damit init() den Wrapping-Driver
 	// "sqlite-busy-counting" registriert. Tests gehen so durch denselben Pfad
 	// wie Produktion, inklusive teamwerk_sqlite_busy_total-Counter.
-	"github.com/UlrichFrank/teamwerk-oss/internal/db"
+	"github.com/team-stuttgart/teamwerk-oss/internal/db"
 )
 
 var dbCounter atomic.Uint64

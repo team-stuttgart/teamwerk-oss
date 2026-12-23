@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"testing"
 
-	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	appdb "github.com/team-stuttgart/teamwerk-oss/internal/db"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // Spielspalten tragen den Aufstellungsstatus, Trainingsspalten nicht. Eine

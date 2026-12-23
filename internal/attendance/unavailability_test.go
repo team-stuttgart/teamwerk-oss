@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // Eine serien-abgemeldete Session fällt aus allen drei Säulen; der Ausschluss

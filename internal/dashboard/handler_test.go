@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/dashboard"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
 	"github.com/go-chi/chi/v5"
+	"github.com/team-stuttgart/teamwerk-oss/internal/dashboard"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 func testServer(t *testing.T, h *dashboard.Handler) *httptest.Server {

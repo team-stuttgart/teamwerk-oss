@@ -10,11 +10,11 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
 	"github.com/go-chi/chi/v5"
+	appconfig "github.com/team-stuttgart/teamwerk-oss/internal/config"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/auth"
-	"github.com/UlrichFrank/teamwerk-oss/internal/rights"
+	"github.com/team-stuttgart/teamwerk-oss/internal/auth"
+	"github.com/team-stuttgart/teamwerk-oss/internal/rights"
 )
 
 const TestJWTSecret = "test-secret-not-for-production"

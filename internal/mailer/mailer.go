@@ -18,7 +18,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/config"
+	"github.com/team-stuttgart/teamwerk-oss/internal/config"
 )
 
 //go:embed assets/icon-192.png

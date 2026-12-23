@@ -19,7 +19,7 @@ const (
 	DefaultMailFrom  = "TeamWERK <teamwerk@example.org>"
 	DefaultVAPIDMail = "teamwerk@example.org"
 	// DefaultSourceURL ist das öffentliche Repository von TeamWERK.
-	DefaultSourceURL = "https://github.com/UlrichFrank/teamwerk-oss"
+	DefaultSourceURL = "https://github.com/team-stuttgart/teamwerk-oss"
 )
 
 type Config struct {

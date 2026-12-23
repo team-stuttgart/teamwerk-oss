@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // captureLogs lenkt den Default-Logger für die Dauer des Tests in einen Buffer

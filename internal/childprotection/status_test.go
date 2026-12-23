@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	cp "github.com/UlrichFrank/teamwerk-oss/internal/childprotection"
+	cp "github.com/team-stuttgart/teamwerk-oss/internal/childprotection"
 )
 
 func day(s string) time.Time {

@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/notify"
+	"github.com/team-stuttgart/teamwerk-oss/internal/notify"
 )
 
 // sendEventNoteReminders ist der Minuten-Tick für die debounced Termin-Hinweise.

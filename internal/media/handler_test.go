@@ -13,9 +13,9 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/media"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
 	"github.com/go-chi/chi/v5"
+	"github.com/team-stuttgart/teamwerk-oss/internal/media"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // realPNG erzeugt ein echtes, decodierbares PNG mit den gewünschten

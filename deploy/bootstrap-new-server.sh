@@ -57,7 +57,7 @@ missing=()
 [ -n "$REMOTE_NEW" ]   || missing+=("REMOTE_NEW")
 [ -n "$BASE_URL_NEW" ] || missing+=("BASE_URL_NEW")
 if [ ${#missing[@]} -gt 0 ]; then
-	die "Fehlende .env-Werte: ${missing[*]}. Siehe deploy/server-migration-runbook.md Abschnitt 0."
+	die "Fehlende .env-Werte: ${missing[*]}. Siehe docs/operations/server-migration.md Abschnitt 0."
 fi
 case "$BASE_URL_NEW" in
 	https://*) ;;
@@ -262,6 +262,6 @@ cat <<EOF
        - Certbot auf Ziel:
            ssh $REMOTE_NEW "certbot --nginx -d $NEW_DOMAIN --non-interactive --agree-tos --register-unsafely-without-email"
        - Cutover: make server-cutover NEW_REMOTE=$REMOTE_NEW
-       - Runbook: deploy/server-migration-runbook.md
+       - Runbook: docs/operations/server-migration.md
 
 EOF

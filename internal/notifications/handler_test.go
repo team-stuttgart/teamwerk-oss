@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
-	"github.com/UlrichFrank/teamwerk-oss/internal/notifications"
-	"github.com/UlrichFrank/teamwerk-oss/internal/testutil"
 	"github.com/go-chi/chi/v5"
+	appconfig "github.com/team-stuttgart/teamwerk-oss/internal/config"
+	"github.com/team-stuttgart/teamwerk-oss/internal/notifications"
+	"github.com/team-stuttgart/teamwerk-oss/internal/testutil"
 )
 
 // TestVapidKey_CacheControlImmutable — GET /api/push/vapid-public-key trägt

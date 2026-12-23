@@ -26,8 +26,8 @@ import (
 	"log/slog"
 	"net/http"
 
-	appconfig "github.com/UlrichFrank/teamwerk-oss/internal/config"
-	"github.com/UlrichFrank/teamwerk-oss/internal/hub"
+	appconfig "github.com/team-stuttgart/teamwerk-oss/internal/config"
+	"github.com/team-stuttgart/teamwerk-oss/internal/hub"
 )
 
 // State-Konstanten der match_reports.state-Spalte. CHECK-Constraint in

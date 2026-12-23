@@ -1,85 +1,87 @@
-# Frontend-Konventionen
+# Frontend conventions
 
-**Auth:** `const { user, login, logout, loading } = useAuth()` — `user` hat `email`, `role` (aus JWT).
-**API:** `import { api } from '../lib/api'` → `api.get('/members')` (Bearer + Auto-Refresh bei 401).
-**Neue Seite:** Datei in `web/src/pages/`, Route in `App.tsx` unter dem `AppShell`-Outlet **per `lazy(() => import(...))`** (eigener Chunk; das `Suspense` sitzt in `AppShell`, sofort geladen werden nur Einstiegsseiten und Dashboard), ggf. Nav-Eintrag in `AppShell.tsx` (`roles`-Array). Schwere Bibliotheken nur in nachgeladenen Komponenten importieren und nicht in den Precache aufnehmen (`globIgnores` in `vite.config.ts`, Vorbild hls.js/pdf.js).
+**Auth:** `const { user, login, logout, loading } = useAuth()` — `user` has `email`, `role` (from the JWT).
+**API:** `import { api } from '../lib/api'` → `api.get('/members')` (bearer + auto refresh on 401).
+**New page:** file in `web/src/pages/`, route in `App.tsx` under the `AppShell` outlet **via `lazy(() => import(...))`** (own chunk; the `Suspense` is in `AppShell`; only entry pages and the dashboard load eagerly), and a nav entry if needed: `policy.NavFor` decides who sees it. Import heavy libraries only in lazily loaded components and keep them out of the precache (`globIgnores` in `vite.config.ts`, examples hls.js/pdf.js).
 
 ## Styling (Tailwind v4)
 
-Keine eigene CSS-Datei außer `index.css` (CSS-first-Konfiguration: `@import 'tailwindcss'`, `@theme` mit den Tokens, wenige v3-Kompatibilitätsregeln — `hover:` ohne `@media (hover: hover)`, graue Default-Rahmenfarbe, Placeholder-Farbe, `cursor: pointer` auf Buttons). Eine `tailwind.config.js` gibt es nicht mehr. Schrift: Hanken Grotesk.
-Marke (Standard, je Instanz über `theme.css` ersetzbar): Grundton `brand-ink` `#0F172A`, Akzent `brand-accent` `#2DD4BF`, Weiß `#FFFFFF`; sekundär Blau `#3E4A98`, Grün `#6EB42E`.
-**Instanz-Branding ohne Neubau:** Name und Logo kommen aus `GET /api/instance` (`useInstance()` in `lib/instance.ts`), nie aus dem Code. Eine Instanz ersetzt Logo, Icons und Farben über `INSTANCE_ASSETS_DIR` (`logo.svg`, `icons/*.png`, `theme.css` mit `:root { --color-brand-*: … }`); der Server bindet `theme.css` nach dem gebauten Stylesheet ein. Deshalb **keine Hex-Farben in Komponenten** — auch SVG-Diagramme nutzen `var(--color-brand-*)` (Gate `designTokens.gate.test.ts`). Den neutralen Standard-Satz erzeugt `scripts/gen-icons.py`. **Mails** folgen demselben Branding: `mailer.UseInstanceLogo`/`UseInstanceTheme` lesen Icon und die sechsstelligen `--color-brand-*`-Werte aus `theme.css`, `mailer.UseUIVariant` schaltet bei `UI_VARIANT=matchday` auf den Matchday-Rahmen (`internal/mailer/theme.go`, Farben vorab gemischt, weil Mail-Clients kein `color-mix` kennen).
-**Keine raw Tailwind-Farben** — immer `brand-*`-Tokens (`@theme` in `web/src/index.css`):
+No CSS files of our own except `index.css` (CSS-first configuration: `@import 'tailwindcss'`, `@theme` with the tokens, a few v3 compatibility rules — `hover:` without `@media (hover: hover)`, grey default border colour, placeholder colour, `cursor: pointer` on buttons) and `matchday.css` (variant, see below). There is no `tailwind.config.js` any more. Font: Hanken Grotesk.
+Brand (default, replaceable per instance via `theme.css`): base `brand-ink` `#0F172A`, accent `brand-accent` `#2DD4BF`, white `#FFFFFF`; secondary blue `#3E4A98`, green `#6EB42E`.
 
-| Token | Wert | Ersetzt |
+**Instance branding without a rebuild:** name and logo come from `GET /api/instance` (`useInstance()` in `lib/instance.ts`), never from code. An instance replaces logo, icons and colours via `INSTANCE_ASSETS_DIR` (`logo.svg`, `icons/*.png`, `theme.css` with `:root { --color-brand-*: … }`); the server includes `theme.css` after the built stylesheet. Therefore **no hex colours in components** — SVG charts use `var(--color-brand-*)` too (gate `designTokens.gate.test.ts`). `scripts/gen-icons.py` generates the neutral default set. **Emails** follow the same branding: `mailer.UseInstanceLogo`/`UseInstanceTheme` read the icon and the six-digit `--color-brand-*` values from `theme.css`; `mailer.UseUIVariant` switches to the matchday frame for `UI_VARIANT=matchday` (`internal/mailer/theme.go`, colours pre-mixed because mail clients do not know `color-mix`).
+
+**No raw Tailwind colours** — always `brand-*` tokens (`@theme` in `web/src/index.css`):
+
+| Token | Value | Replaces |
 |---|---|---|
 | `brand-surface-card` | `#F9FAFB` | `bg-gray-50` |
 | `brand-text` | `#111827` | `text-gray-900`, `text-black` |
 | `brand-text-muted` | `#6B7280` | `text-gray-500` |
-| `brand-text-subtle` | `#9CA3AF` | `text-gray-400`, Placeholder |
+| `brand-text-subtle` | `#9CA3AF` | `text-gray-400`, placeholder |
 | `brand-border` | `#D1D5DB` | `border-gray-300` |
-| `brand-border-subtle` | `#E5E7EB` | `border-gray-200`, Divider |
-| `brand-danger` | `#C0253A` | `text-red-600`, destruktiv |
-| `brand-danger-light` | `#FCEEF1` | `bg-red-50/100` in Alerts |
-| `brand-info` | `#3B82F6` | Info-Alert |
-| `brand-table-select` | `#E5E7EB` | Row-Hover |
+| `brand-border-subtle` | `#E5E7EB` | `border-gray-200`, divider |
+| `brand-danger` | `#C0253A` | `text-red-600`, destructive |
+| `brand-danger-light` | `#FCEEF1` | `bg-red-50/100` in alerts |
+| `brand-info` | `#3B82F6` | info alert |
+| `brand-table-select` | `#E5E7EB` | row hover |
 
-**Verbindliche Klassen-Strings:** Maßgeblich ist `web/src/lib/buttonStyles.ts`. Die Konstanten werden **importiert, nicht abgetippt** (`buttonStyles.gate.test.ts` prüft das):
+**Binding class strings:** `web/src/lib/buttonStyles.ts` is authoritative. **Import the constants, do not retype them** (`buttonStyles.gate.test.ts` checks this):
 
-| Konstante | Einsatz |
+| Constant | Use |
 |---|---|
-| `HEADER_CTRL` (+ `HEADER_PRIMARY`/`_NEUTRAL`/`_DANGER`/`_GHOST`), `HEADER_CTRL_ICON`, `HEADER_SPLIT_MAIN`/`_CARET` | Aktion, Filter-Chip, Split-Button in der Zeile der `<h1>` |
-| `PAGE_HEADER` (mit Tab-Leiste als letzter Zeile: `PAGE_HEADER_TABS`) | Kopfzeile jeder App-Seite: `<h1>` samt Filtern, Suche und Aktionen bleibt beim Scrollen von `<main>` oben stehen. Direktes Kind des Seiten-Wrappers, nie in `max-w-*`/`overflow`/`transform` — eine schmale Seite trägt `max-w-*` innen im Header und im Inhalt darunter |
-| `HEADER_FIELD` | Input/Select in der Kopfzeile |
-| `HEADER_GROUP` | Filter-/Suchgruppe in umbrechender Kopfzeile (`min-w-48`, sonst quetscht sie sich auf Mobile unter die Buttons) |
-| `BTN_PRIMARY`, `BTN_SECONDARY`, `BTN_DANGER` | Bestätigung, Abbrechen bzw. destruktive Aktion eines Formulars/Modals (gleiche Höhe, auch auf Mobile) |
-| `BTN_PRIMARY_SPLIT_MAIN`/`_CARET` | Karten-Aktion mit Zusatzmenü in Primary-Größe |
-| `BTN_SMALL`, `BTN_SMALL_DANGER` | Zeilen-Aktion in Tabellen |
-| `INPUT`, `LABEL` | Formularfeld und Beschriftung |
-| `TAB_BAR`, `TAB`, `TAB_ACTIVE`, `TAB_INACTIVE` | Tab-Leisten (scrollen auf Mobile horizontal, brechen nie um) |
-| `CARD`, `MODAL`, `CARD_FRAME` | Kachel (`${CARD} p-6`, Tabellen-Container `${CARD} overflow-hidden`), Modal-Fläche (`${MODAL} p-6 w-full max-w-md`), Form allein für Status- oder Sonderkarten (`${CARD_FRAME} shadow-sm ${colors.card.bg} ${colors.card.border}`) |
+| `HEADER_CTRL` (+ `HEADER_PRIMARY`/`_NEUTRAL`/`_DANGER`/`_GHOST`), `HEADER_CTRL_ICON`, `HEADER_SPLIT_MAIN`/`_CARET` | action, filter chip, split button in the row of the `<h1>` |
+| `PAGE_HEADER` (with a tab bar as last row: `PAGE_HEADER_TABS`) | header row of every app page: the `<h1>` with filters, search and actions stays at the top when `<main>` scrolls. Direct child of the page wrapper, never inside `max-w-*`/`overflow`/`transform` — a narrow page puts `max-w-*` inside the header and in the content below |
+| `HEADER_FIELD` | input/select in the header row |
+| `HEADER_GROUP` | filter/search group in a wrapping header row (`min-w-48`, otherwise it is squeezed below the buttons on mobile) |
+| `BTN_PRIMARY`, `BTN_SECONDARY`, `BTN_DANGER` | confirm, cancel or destructive action of a form/modal (same height, also on mobile) |
+| `BTN_PRIMARY_SPLIT_MAIN`/`_CARET` | card action with extra menu in primary size |
+| `BTN_SMALL`, `BTN_SMALL_DANGER` | row action in tables |
+| `INPUT`, `LABEL` | form field and label |
+| `TAB_BAR`, `TAB`, `TAB_ACTIVE`, `TAB_INACTIVE` | tab bars (scroll horizontally on mobile, never wrap) |
+| `CARD`, `MODAL`, `CARD_FRAME` | tile (`${CARD} p-6`, table container `${CARD} overflow-hidden`), modal surface (`${MODAL} p-6 w-full max-w-md`), shape alone for status or special cards (`${CARD_FRAME} shadow-sm ${colors.card.bg} ${colors.card.border}`) |
 
-**Oberflächen-Variante pro Instanz:** `UI_VARIANT=eckfahne` in der Env (nur Beta) lässt den Server `<html data-ui="eckfahne">` ausliefern; `index.css` zeichnet dann an jedem Element mit dem Marker `kachel` (aus `CARD_FRAME`) die Eckfahne, Prod bleibt klassisch. Statuskarten setzen die Fahnenfarbe mit `fahne-*` neben der Rahmenfarbe (`eventColors.ts`). Eine Kachel darf nicht `sticky`/`fixed`/`absolute` sein. `eckfahne.gate.test.ts` prüft beides und meldet jedes abgetippte `border-t-4`.
+**UI variant per instance:** `UI_VARIANT=eckfahne` in the env (beta only) makes the server deliver `<html data-ui="eckfahne">`; `index.css` then draws the corner flag on every element with the marker `kachel` (from `CARD_FRAME`); prod stays classic. Status cards set the flag colour with `fahne-*` next to the border colour (`eventColors.ts`). A tile must not be `sticky`/`fixed`/`absolute`. `eckfahne.gate.test.ts` checks both and reports every retyped `border-t-4`.
 
-**Variante `matchday` (neues Design, Change `ui-matchday`):** `UI_VARIANT=matchday` liefert `<html data-ui="matchday">`. Das Aussehen steht ausschließlich in `web/src/matchday.css` unter `[data-ui='matchday']` und hängt an den `ui-*`-Markern der Konstanten (`buttonStyles.ts`, `typography.ts`; `matchday.gate.test.ts` verlangt an jeder Konstante einen Marker) und an seitenspezifischen Markern. Ohne Variante greift keine Regel — Prod bleibt pixelgleich. Wo die Struktur abweicht (Tab-Leiste unten, Start-Kopf, Datumsblöcke), entscheidet `useUiVariant()` aus `lib/uiVariant.ts`. **Zentrale Bedienelemente** liegen in `web/src/components/ui/` (`Button`, `HeaderButton`, `Chip`/`ChipGroup`, `Tabs`, `Field`/`Input`/`Select`/`Textarea`, `Card`, `Stamp`, `ListRow`, `Sheet`, `PageHeader`, `BottomNav`); sie beziehen ihre Klassen nur aus den Konstanten. Neue Seiten verwenden diese Komponenten; eine Seite für die Variante umbauen: `docs/ui-matchday/LEITFADEN.md`.
+**Variant `matchday` (new design, change `ui-matchday`):** `UI_VARIANT=matchday` delivers `<html data-ui="matchday">`. The look lives exclusively in `web/src/matchday.css` under `[data-ui='matchday']` and hangs on the `ui-*` markers of the constants (`buttonStyles.ts`, `typography.ts`; `matchday.gate.test.ts` requires a marker on every constant) and on page-specific markers. Without the variant no rule applies — prod stays pixel-identical. Where the structure differs (bottom tab bar, start header, date blocks), `useUiVariant()` from `lib/uiVariant.ts` decides. **Central controls** are in `web/src/components/ui/` (`Button`, `HeaderButton`, `Chip`/`ChipGroup`, `Tabs`, `Field`/`Input`/`Select`/`Textarea`, `Card`, `Stamp`, `ListRow`, `Sheet`, `PageHeader`, `BottomNav`); they take their classes only from the constants. New pages use these components. Converting a page: `docs/development/matchday-ui.md`.
 
-**Gestaltungsregeln der Variante** (Change `ui-matchday-regeln`, Spec `matchday-gestaltungsregeln`): Grün trägt immer `brand-ink` (Training wie Zusage). Rückmeldung immer über `RsvpMark` (`components/ui`): Zusage Ink-Haken auf Grün, Absage weißes Kreuz auf Rot, vielleicht `QuestionMark`, keine Rückmeldung leere Box; klassisch rendert sie das übergebene Symbol. Was man drückt, wählt oder ausfüllt, ist geschert (Felder eingeschlossen), Flächen und Datumsblöcke bleiben gerade; Rundungen nur an Avataren (`.ui-avatar`, `.ui-avatar-slot`, Fotos). Fokus in Feldern: `--md-ring` (Akzent 3 px innen). Typstreifen nur über `data-type` (`eventTypeAttr` in `lib/eventColors.ts`) an Termin-, Dienst- und Mitfahrt-Karten; Datumsblock überall `TerminDayBlock` bzw. `DayBlock`. Keine Schrift unter 12 px. **Touch-Shell:** Touch-Geräte unter 1024 px bekommen App-Leiste und Tab-Leiste wie das Handy (`AppShell`, `data-shell="touch"`).
+**Design rules of the variant** (change `ui-matchday-regeln`, spec `matchday-gestaltungsregeln`): green always carries `brand-ink` (training as well as "yes"). Responses always via `RsvpMark` (`components/ui`): yes = ink tick on green, no = white cross on red, maybe = `QuestionMark`, no response = empty box; in classic it renders the symbol passed in. What you press, select or fill in is sheared (fields included); surfaces and date blocks stay straight; roundings only on avatars (`.ui-avatar`, `.ui-avatar-slot`, photos). Focus in fields: `--md-ring` (accent, 3 px inside). Type stripes only via `data-type` (`eventTypeAttr` in `lib/eventColors.ts`) on event, duty and ride cards; date block everywhere `TerminDayBlock` or `DayBlock`. No text below 12 px. **Touch shell:** touch devices below 1024 px get the app bar and tab bar like a phone (`AppShell`, `data-shell="touch"`).
 
-**Zwei Button-Rollen, nicht austauschbar:** *Header-Control* steht in der Zeile der `<h1>` (Aktion, Filter-Chip, Suchfeld, Auswahlfeld) und ist **30 px hoch (Mobile 32 px)**; *Primary* ist die Bestätigungs-Aktion eines Formulars oder Modals und bleibt größer (`text-sm`). Header-Controls setzen ihre Höhe **fix** (`h-8 sm:h-[30px]`), nie über `py-*` — `index.css` zwingt unter 640 px nur `input`/`select`/`textarea` auf 16 px, nicht `button`, sodass dieselbe Padding-Klasse dort ein 41-px-Feld neben einem 38-px-Button ergibt.
+**Two button roles, not interchangeable:** a *header control* sits in the row of the `<h1>` (action, filter chip, search field, select) and is **30 px high (mobile 32 px)**; a *primary* is the confirming action of a form or modal and stays larger (`text-sm`). Header controls set their height **explicitly** (`h-8 sm:h-[30px]`), never via `py-*` — below 640 px `index.css` forces only `input`/`select`/`textarea` to 16 px, not `button`, so the same padding class would give a 41 px field next to a 38 px button.
 
-Ohne Konstante, deshalb hier wörtlich:
+Without a constant, therefore literal here:
 
-- **Modal-Backdrop:** `bg-brand-ink/40` (Bild-Vollansichten `bg-brand-ink/80`); Modal-Kopf wie `EditModal` (Titel `MODAL_TITLE`, Schließen als `<X>` mit `aria-label`).
-- **Seitentitel:** `PAGE_TITLE` — auch auf Detailseiten. `<main>` setzt `text-brand-text` als Grundfarbe.
-- **Alert Info:** `p-3 bg-brand-info/10 border border-brand-info/30 rounded-lg text-sm text-brand-text`
-- **Alert Fehler:** `p-3 bg-brand-danger-light border border-brand-danger/30 rounded-lg text-sm text-brand-danger`
-- **Tabellen-Header (th):** `bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left`
-- **Tabellen-Row:** `hover:bg-brand-table-select transition-colors` / Zelle `px-4 py-3 text-sm text-brand-text`
+- **Modal backdrop:** `bg-brand-ink/40` (full-screen images `bg-brand-ink/80`); modal head like `EditModal` (title `MODAL_TITLE`, close as `<X>` with `aria-label`).
+- **Page title:** `PAGE_TITLE` — also on detail pages. `<main>` sets `text-brand-text` as base colour.
+- **Info alert:** `p-3 bg-brand-info/10 border border-brand-info/30 rounded-lg text-sm text-brand-text`
+- **Error alert:** `p-3 bg-brand-danger-light border border-brand-danger/30 rounded-lg text-sm text-brand-danger`
+- **Table header (th):** `bg-brand-surface-card text-brand-text-muted text-xs uppercase px-4 py-3 text-left`
+- **Table row:** `hover:bg-brand-table-select transition-colors` / cell `px-4 py-3 text-sm text-brand-text`
 
-## Typografie-Rollen
+## Typography roles
 
-Überschriften und Menüeinträge haben je **Rolle** genau ein Aussehen. Das heißt nicht, dass alle gleich aussehen: Die Rollen bilden eine absteigende Treppe, und keine tiefere Ebene ist größer oder kräftiger als ihre übergeordnete. Die Klassen-Strings stehen in `web/src/lib/typography.ts` und werden importiert, nicht abgetippt. Der Aufrufer hängt nur Layout-Klassen (`mb-*`, `truncate`, `flex …`) oder Zustandsfarben an, **nie** eine Größen- oder Schnittklasse.
+Headings and menu entries have exactly one look per **role**. That does not mean they all look the same: the roles form a descending staircase, and no lower level is larger or bolder than the one above. The class strings are in `web/src/lib/typography.ts` and are imported, not retyped. The caller appends only layout classes (`mb-*`, `truncate`, `flex …`) or state colours, **never** a size or weight class.
 
-| Konstante | Rolle |
+| Constant | Role |
 |---|---|
-| `PAGE_TITLE` | `<h1>` einer App-Seite, auch Detailseiten |
-| `ENTRY_TITLE` | Kartentitel auf Einstiegsseiten (Anmelden, Registrieren, Passwort) — eine Stufe kleiner, weil darüber die Marke steht |
-| `MODAL_TITLE` | Kopf eines Modals/Dialogs |
-| `SECTION_TITLE` | Abschnitt einer Seite, Kartenkopf |
-| `SUBSECTION_TITLE` | Gliederung innerhalb eines Abschnitts oder Modals |
-| `OVERLINE` | kleine Versal-Zwischenzeile (wie der Tabellenkopf) |
-| `MENU_ITEM` / `MENU_ITEM_DANGER` | Eintrag in Dropdown-/Aktionsmenüs, immer mit `role="menuitem"` |
+| `PAGE_TITLE` | `<h1>` of an app page, also detail pages |
+| `ENTRY_TITLE` | card title on entry pages (sign in, register, password) — one step smaller because the brand stands above it |
+| `MODAL_TITLE` | head of a modal/dialog |
+| `SECTION_TITLE` | section of a page, card head |
+| `SUBSECTION_TITLE` | subdivision within a section or modal |
+| `OVERLINE` | small caps line (like the table header) |
+| `MENU_ITEM` / `MENU_ITEM_DANGER` | entry in dropdown/action menus, always with `role="menuitem"` |
 
-Der Tag (`h1`/`h2`/`h3`) folgt der Dokumentgliederung, die Rolle dem Aussehen. Eine Karte auf einer Seite ist `SECTION_TITLE`, egal ob sie im Profil oder im Admin-Bereich steht. `typography.gate.test.ts` meldet jede `<h1>`–`<h3>` ohne Rollen-Konstante oder mit handgesetzter Größen- bzw. Schnittklasse sowie jedes `role="menuitem"` ohne `MENU_ITEM*`. Ausnahmen (Markdown-Renderer, Viewer-Kopfleiste) stehen begründet in der Allowlist.
+The tag (`h1`/`h2`/`h3`) follows the document outline, the role follows the look. A card on a page is `SECTION_TITLE`, whether in the profile or the admin area. `typography.gate.test.ts` reports every `<h1>`–`<h3>` without a role constant or with a hand-set size or weight class, and every `role="menuitem"` without `MENU_ITEM*`. Exceptions (Markdown renderer, viewer header bar) are justified in the allowlist.
 
-**Icons (lucide-react):** Keine Unicode/Emojis in JSX. `☰`→`<Menu>`, `✕`→`<X>`, `⋮`→`<MoreVertical>`, `▸/▾`→`<ChevronRight>/<ChevronDown>`, `✓`→`<Check>`, `⚠`→`<AlertTriangle>`, `🗑`→`<Trash2>`, `«/»`→`<ChevronsLeft>/<ChevronsRight>`, Heim→`<Home>`, Auswärts→`<MapPin>`. Größen `w-4 h-4` (inline) · `w-5 h-5` (Buttons/Nav) · `w-6 h-6` (standalone). Icon-only-Buttons brauchen `aria-label`.
+**Icons (lucide-react):** no Unicode/emoji in JSX. `☰`→`<Menu>`, `✕`→`<X>`, `⋮`→`<MoreVertical>`, `▸/▾`→`<ChevronRight>/<ChevronDown>`, `✓`→`<Check>`, `⚠`→`<AlertTriangle>`, `🗑`→`<Trash2>`, `«/»`→`<ChevronsLeft>/<ChevronsRight>`, home→`<Home>`, away→`<MapPin>`. Sizes `w-4 h-4` (inline) · `w-5 h-5` (buttons/nav) · `w-6 h-6` (standalone). Icon-only buttons need an `aria-label`.
 
-**Button-Position:** Listen → Primär oben rechts neben `<h1>`; Formulare → unten; Inline-Form in Karte → unten in der Karte. Die Position bestimmt die Größe: oben neben `<h1>` = Header-Control, unten im Formular/in der Karte = Primary.
+**Button position:** lists → primary at the top right next to the `<h1>`; forms → bottom; inline form in a card → bottom of the card. The position determines the size: at the top next to the `<h1>` = header control, at the bottom of the form/card = primary.
 
-## Mobile & PWA
+## Mobile and PWA
 
-- **Breakpoint:** `sm:` (640px) ist die einzige Mobile/Desktop-Grenze. Keine `md:`-Logik für Mobile.
-- **Navigation:** Hamburger (`<Menu>`) öffnet die Sidebar als Fixed-Overlay (`z-50`) mit Backdrop. Desktop-Sidebar immer sichtbar. Main-Padding Mobile `px-4 py-4` statt `p-8`; Deko-Klassen (`rounded-tl-3xl …`) nur `sm:`.
-- **Tabellen auf Mobile:** Card-Layout statt `<table>`; Actions hinter `<MoreVertical>`-Dropdown; Multi-Feld-Inline-Edit als Modal. Shared: `MobileCard`, `ActionMenu`, `EditModal` in `web/src/components/`.
-- **Touch-Targets:** min. 44px Höhe → `py-2.5` auf Mobile (`sm:py-1.5`). **Header-Controls sind davon ausgenommen** (`h-8 sm:h-[30px]` = 32/30px): die Kopfzeile ist eine dichte Leiste, ein Sprung auf 44px macht sie auf kleinen Geräten unverhältnismäßig hoch.
-- **PWA** (`vite-plugin-pwa`): Service Worker network-first für `/api/*`, cache-first für Assets. Manifest `web/public/manifest.json`, Icons `web/public/icons/`. Offline-Shell mit Hinweis.
+- **Breakpoint:** `sm:` (640px) is the only mobile/desktop boundary. No `md:` logic for mobile.
+- **Navigation:** the hamburger (`<Menu>`) opens the sidebar as a fixed overlay (`z-50`) with a backdrop. The desktop sidebar is always visible. Main padding on mobile `px-4 py-4` instead of `p-8`; decorative classes (`rounded-tl-3xl …`) only `sm:`.
+- **Tables on mobile:** card layout instead of `<table>`; actions behind a `<MoreVertical>` dropdown; multi-field inline edit as a modal. Shared: `MobileCard`, `ActionMenu`, `EditModal` in `web/src/components/`.
+- **Touch targets:** min. 44px height → `py-2.5` on mobile (`sm:py-1.5`). **Header controls are exempt** (`h-8 sm:h-[30px]` = 32/30px): the header row is a dense bar, and a jump to 44px makes it disproportionately tall on small devices.
+- **PWA** (`vite-plugin-pwa`): service worker network-first for `/api/*`, cache-first for assets. Manifest `web/public/manifest.json`, icons `web/public/icons/`. Offline shell with a notice.

@@ -6,14 +6,14 @@ import (
 	"encoding/csv"
 	"errors"
 	"fmt"
-	appdb "github.com/UlrichFrank/teamwerk-oss/internal/db"
+	appdb "github.com/team-stuttgart/teamwerk-oss/internal/db"
 	"math"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/settings"
+	"github.com/team-stuttgart/teamwerk-oss/internal/settings"
 )
 
 // Dienst-CSV-Export (GET /api/duty-slots/export).

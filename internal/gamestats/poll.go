@@ -4,7 +4,7 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/UlrichFrank/teamwerk-oss/internal/bwhv"
+	"github.com/team-stuttgart/teamwerk-oss/internal/bwhv"
 )
 
 // PollResult fasst einen Lauf zusammen.
