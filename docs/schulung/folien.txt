@@ -493,6 +493,103 @@ titel: Spiel analysieren
   weg: nichts muss neu gerechnet werden
 
 ---
+typ: funktion
+weg: TeamWERK-VideoAnalyse › Spiele
+titel: Die Spieleliste
+absicht: Alle Spiele des Teams, aus TeamWERK und vom eigenen Rechner.
+- „Laden“ holt Spielbericht und Kader, „Aus TeamWERK laden“ das Video
+- „Analyse“ heißt: jemand hat das Spiel schon ausgewertet
+- „aus TeamWERK“: fertig, nichts muss gerechnet werden
+rollen: Trainer
+rollen-zusatz: angemeldet mit dem TeamWERK-Zugang
+bild: va-spiele | TeamWERK-VideoAnalyse
+bild-ganz: ja
+
+---
+typ: funktion
+weg: Spiel öffnen › Video › Szenen
+titel: Szenen
+absicht: Jeder Angriff, jedes Tor, jede Strafe als Szene.
+- Klick auf eine Szene springt im Video hin, J/K blättert
+- Filter: Heim oder Gast, Ergebnis, Art des Angriffs
+- Die Zeitleiste unten zeigt alle Szenen des Spiels
+rollen: Trainer
+bild: va-szenen | TeamWERK-VideoAnalyse › Video
+bild-ganz: ja
+
+---
+typ: funktion
+weg: Spiel öffnen › Video › Wurfbild
+titel: Wurfbild
+absicht: Wo geworfen wurde und wo der Ball einschlug.
+- Zonen: Tore je Würfe, grün ab 60 %, gelb ab 40 %
+- Ecken des Tors wie ein Ziffernblock, 1–9
+- Zone anklicken zeigt die Würfe daraus
+rollen: Trainer
+bild: va-wurfbild | TeamWERK-VideoAnalyse › Video › Wurfbild
+bild-ganz: ja
+
+---
+typ: funktion
+weg: Spiel öffnen › Auswertung › Kurzbericht
+titel: Kurzbericht
+absicht: Das Spiel auf einer Seite.
+- Effizienz, Wurfquote, Ballverluste, Torhüter, 7m, Überzahl
+- **Auffälligkeiten** schlägt die Themen für die Besprechung vor
+- Jede Zahl öffnet die Szenen dahinter
+rollen: Trainer
+bild: va-kurzbericht | TeamWERK-VideoAnalyse › Auswertung
+bild-ganz: ja
+
+---
+typ: funktion
+weg: Auswertung › Würfe
+titel: Würfe
+absicht: Quote je Position, eigene und gegnerische.
+- Würfe und Tore je Zone, daneben die Quote des Gegners
+- Gegentore des Torhüters nach Ecke
+- Umschalten zwischen Heim und Gast
+rollen: Trainer
+bild: va-wuerfe | TeamWERK-VideoAnalyse › Auswertung › Würfe
+bild-ganz: ja
+
+---
+typ: funktion
+weg: Auswertung › Spieler
+titel: Spieler
+absicht: Tore, Würfe und Laufweg je Rückennummer.
+- Nur Rückennummern, keine Namen
+- Tore und 7m aus dem Spielbericht, Kilometer aus den Laufwegen
+- „Szenen ansehen“ zeigt alle Szenen eines Spielers
+rollen: Trainer
+bild: va-spieler | TeamWERK-VideoAnalyse › Auswertung › Spieler
+bild-ganz: ja
+
+---
+typ: funktion
+weg: Auswertung › Matrix
+titel: Angriffe nach Art
+absicht: Positionsangriff, Konter, 2. Welle, Über- und Unterzahl.
+- Wie viele Angriffe kamen zum Abschluss, wie viele zum Tor
+- Was aus den übrigen wurde: Fehlwurf, 7m oder 2 min herausgeholt, Ballverlust
+- Vergleich mit dem Gegner in jeder Spalte
+rollen: Trainer
+bild: va-matrix | TeamWERK-VideoAnalyse › Auswertung › Matrix
+bild-ganz: ja
+
+---
+typ: funktion
+weg: Spiel öffnen › Video › Playlists
+titel: Playlists für die Besprechung
+absicht: Szenen sammeln, ordnen, kommentieren.
+- Rechtsklick auf eine Szene oder Taste L: „Zur Playlist“
+- Notiz je Szene, Reihenfolge mit „auf“ und „ab“
+- „Abspielen“ in der Besprechung oder „Als Video exportieren“
+rollen: Trainer
+bild: va-playlists | TeamWERK-VideoAnalyse › Video › Playlists
+bild-ganz: ja
+
+---
 typ: liste
 titel: Datenschutz bei Videos
 - Nur fürs Team

@@ -9,6 +9,8 @@
 #   3. Demo-Server starten, gestaltet wie die Instanz (Standard: examples/instanzen/musterstadt;
 #      kein Mail, kein Push, kein Verbandsabruf)
 #   4. Screenshots laut shots.txt        → docs/schulung/folien/img/*.jpg
+#   5. nur mit SCHULUNG_VIDEOANALYSE: Bilder der Desktop-App (va-*.jpg) aus einem erfundenen,
+#      fertig analysierten Spiel, angemeldet als Trainer am Demo-Server
 #
 # Optionen (Umgebung):
 #   SCHULUNG_INSTANCE=<ordner>  Gestaltung einer Instanz: <ordner>/assets (Logo, Farben, Icons),
@@ -17,6 +19,9 @@
 #                          gelesen werden nur CLUB_NAME, CLUB_SHORT, CLUB_HOMEPAGE_URL, SUPPORT_EMAIL, UI_VARIANT
 #   SCHULUNG_PORT=18090    Port des Demo-Servers
 #   SKIP_WEB_BUILD=1       vorhandenes Frontend-Build nutzen
+#   SCHULUNG_VIDEOANALYSE=<ordner>  Checkout von teamwerk-oss-videoanalyse mit gebautem
+#                          target/release (teamwerk-videoanalyse, hb); braucht ffmpeg.
+#                          Ohne: die Folien zur VideoAnalyse entfallen.
 #   KEEP=1                 Server nach den Screenshots laufen lassen (zum Durchklicken, Strg+C beendet)
 set -euo pipefail
 
@@ -92,6 +97,18 @@ sqlite3 "$BUILD/demo.db" < "$BUILD/after-start.sql"
 
 echo "==> 4/4 Screenshots laut shots.txt"
 node "$HERE/tools/shots.mjs" "$BUILD/ids.json" "$HERE/shots.txt" "$HERE/folien/img" "http://127.0.0.1:$PORT"
+
+if [ -n "${SCHULUNG_VIDEOANALYSE:-}" ]; then
+  echo "==> zusätzlich: Bilder der VideoAnalyse"
+  VA="$(cd "$SCHULUNG_VIDEOANALYSE" && pwd)"
+  [ -x "$VA/scripts/schulung-bilder.sh" ] || { echo "schulung: $VA/scripts/schulung-bilder.sh fehlt" >&2; exit 1; }
+  VIDEO_ID="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["video"])' "$BUILD/ids.json")"
+  IFS='|' read -r GAME_ID GAST DATUM < <(sqlite3 "$BUILD/demo.db" \
+    "SELECT g.id, g.opponent, g.date FROM videos v JOIN games g ON g.id = v.game_id WHERE v.id = $VIDEO_ID")
+  "$VA/scripts/schulung-bilder.sh" "$HERE/folien/img" "http://127.0.0.1:$PORT" \
+    "$GAME_ID" "$VIDEO_ID" "$CLUB_SHORT" "$GAST" "$DATUM"
+  python3 -I "$HERE/tools/folien.py"
+fi
 
 echo "Fertig: $HERE/folien/index.html im Browser öffnen."
 if [ "${KEEP:-}" = "1" ]; then

@@ -40,6 +40,10 @@ def instance_theme():
     extra = "".join(f"--{k}: {v}; " for k, v in (("ink", var("ink")), ("yellow", var("accent"))) if v)
     return logo, (f"<style>:root {{ {extra}}}</style>\n" if extra else "")
 
+# Bilder der Desktop-App: erzeugt make schulung nur mit SCHULUNG_VIDEOANALYSE (nicht shots.txt);
+# fehlen sie, entfällt die Folie.
+APP_SHOT = "va-"
+
 COPY_FIELDS = {"weg", "titel", "absicht", "rollen", "rollen-text", "rollen-zusatz", "hinweis"}
 TYPES = {
     "titel": {"eyebrow", "titel", "untertitel", "chips", "fuss"},
@@ -338,6 +342,13 @@ RENDER = {"titel": r_titel, "kapitel": r_kapitel, "funktion": r_funktion, "handy
 def main():
     try:
         slides = parse(SRC.read_text(encoding="utf-8"))
+        missing_app = [s for s in slides if s.fields["typ"] == "funktion"
+                       and s.f("bild").startswith(APP_SHOT)
+                       and not (IMG / f"{s.f('bild').partition('|')[0].strip()}.jpg").exists()]
+        if missing_app:
+            print(f"folien.py: Hinweis — {len(missing_app)} Folien zur VideoAnalyse ausgelassen, ihre Bilder fehlen "
+                  "(make schulung SCHULUNG_VIDEOANALYSE=<checkout von teamwerk-oss-videoanalyse>)")
+            slides = [s for s in slides if s not in missing_app]
         parts = []
         for n, s in enumerate(slides, 1):
             s.images = []
@@ -371,6 +382,8 @@ def main():
             listed.add(cols[2])
     used = [img for s in slides for img in s.images]
     for img in dict.fromkeys(used):
+        if img.startswith(APP_SHOT):
+            continue
         if img not in listed:
             print(f"folien.py: Hinweis — Bild „{img}“ steht nicht in shots.txt (make schulung erzeugt es nicht)")
         elif not (IMG / f"{img}.jpg").exists():

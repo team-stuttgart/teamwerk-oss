@@ -121,6 +121,20 @@ the real size, and the analyses are placeholders. The video worker of the demo s
 | `SCHULUNG_PORT=18090` | port of the demo server |
 | `SCHULUNG_INSTANCE=<folder>` | look of a club: logo and colours from `<folder>/assets` for slides and screenshots, `seed.sql` if present (default `examples/instanzen/musterstadt`) |
 | `SCHULUNG_ENV=<file>` | club name, homepage, support address and interface (`UI_VARIANT`) for the screenshots (default `<folder>/instance.env`); no other key is read |
+| `SCHULUNG_VIDEOANALYSE=<folder>` | checkout of `teamwerk-oss-videoanalyse` with a release build; adds the screenshots of the desktop app (see below) |
+
+### Screenshots of the VideoAnalyse
+
+The slides on the TeamWERK-VideoAnalyse (game list, scenes, shot chart, reports, playlists) show the
+desktop app, not the web app. `make schulung SCHULUNG_VIDEOANALYSE=../teamwerk-oss-videoanalyse`
+takes them after the browser screenshots: `scripts/schulung-bilder.sh` of that repository invents a
+fully analysed game (`scripts/demo-spiel.py`: match report, scoreboard, scenes, shots, playlists and a
+drawn video), links it to the demo game with the analysed video, and photographs the app signed in as
+`trainer@beispiel.de` at the demo server. The app runs with an empty home folder of its own, so it
+sees neither your settings, nor your games, nor your keychain. `VIDEOANALYSE_BIN` and `HB_BIN` point
+to other builds of the app and of `hb`.
+
+Without the variable, `make folien` leaves the slides out whose `va-*` image is missing.
 
 ### In your club's design
 
