@@ -135,6 +135,11 @@ type Config struct {
 	// als data-ui ins <html> von index.html; unbekannte Werte ignoriert
 	// app.WithUIVariant mit Warnung.
 	UIVariant string
+
+	// ChatE2EE (CHAT_E2EE) steuert die Ende-zu-Ende-Verschlüsselung der Chats:
+	// "" = aus, "prepare" = Clients legen nur Schlüssel an, "on" = neue
+	// Nachrichten nur noch verschlüsselt. Unbekannte Werte gelten als aus.
+	ChatE2EE string
 	// VideoStorageDir ist das Wurzelverzeichnis der selbst gehosteten Spielvideos
 	// (raw/, processed/, uploads/). Default /storage/videos.
 	VideoStorageDir string
@@ -225,6 +230,7 @@ func Load() (*Config, error) {
 		PasswordHistory:           getEnvInt("PASSWORD_HISTORY", 3),
 		HSTSEnabled:               os.Getenv("HSTS_ENABLED") == "true",
 		UIVariant:                 os.Getenv("UI_VARIANT"),
+		ChatE2EE:                  chatE2EE(os.Getenv("CHAT_E2EE")),
 
 		VideoStorageDir:    getEnv("VIDEO_STORAGE_DIR", "/storage/videos"),
 		VideoReservedBytes: getEnvUint64("VIDEO_RESERVED_BYTES", 1073741824), // 1 GiB
@@ -350,10 +356,23 @@ func getEnvUint64(key string, fallback uint64) uint64 {
 	return fallback
 }
 
+// chatE2EE normalisiert CHAT_E2EE; alles außer "prepare" und "on" ist aus.
+func chatE2EE(v string) string {
+	switch v = strings.ToLower(strings.TrimSpace(v)); v {
+	case "prepare", "on":
+		return v
+	}
+	return ""
+}
+
 // AnalyticsOrigin liefert Schema und Host der konfigurierten Analytics-Instanz
 // (z. B. "https://matomo.example.org") für die CSP. Leer, wenn Analytics nicht
 // vollständig konfiguriert ist oder die URL kein absolutes http(s) ist.
 func (c *Config) AnalyticsOrigin() string {
+	// Fremdskripte könnten entschlüsselte Chats mitlesen.
+	if c.ChatE2EE == "on" {
+		return ""
+	}
 	if c.AnalyticsURL == "" || c.AnalyticsSiteID <= 0 {
 		return ""
 	}

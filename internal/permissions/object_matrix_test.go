@@ -299,6 +299,14 @@ func objectFixtures() map[string]objFixture {
 	// Herkunft, erreicht die Ersteller-Prüfung vor jeder Body-Validierung.
 	add("POST /api/chat/conversations/{id}/sync/preview", objFixture{params: convFixture})
 	add("POST /api/chat/conversations/{id}/sync/apply", objFixture{params: convFixture})
+	add("GET /api/chat/conversations/{id}/keys", objFixture{params: convFixture})
+	add("POST /api/chat/conversations/{id}/epochs", objFixture{params: convFixture, body: map[string]any{"epoch": 1}, noOwnerProbe: true})
+	add("POST /api/chat/conversations/{id}/epochs/{epoch}/shares", objFixture{
+		params: func(w *objWorld) map[string]string {
+			return map[string]string{"id": strconv.Itoa(w.newConversation()), "epoch": "1"}
+		},
+		body: map[string]any{"userId": 1}, noOwnerProbe: true,
+	})
 	add("POST /api/chat/conversations/{id}/transfer-ownership", objFixture{
 		params: func(w *objWorld) map[string]string { return p("id", w.newConversation()) },
 		// Feldname ist newOwnerId (nicht userId) und muss ≠ 0 sein.
@@ -324,6 +332,17 @@ func objectFixtures() map[string]objFixture {
 		return p("id", msgID)
 	}
 	add("GET /api/chat/messages/{id}", objFixture{params: msgFixture})
+	// B ist selbst Absender und kann die eigene Nachricht nicht melden.
+	add("GET /api/chat/messages/{id}/report-recipients", objFixture{params: msgFixture, noOwnerProbe: true})
+	add("POST /api/chat/messages/{id}/report", objFixture{params: msgFixture, body: map[string]any{"sealed": "x"}, noOwnerProbe: true})
+	add("POST /api/chat/reports/{id}/close", objFixture{
+		params: func(w *objWorld) map[string]string {
+			_, msgID := w.newMessage()
+			return p("id", w.ins(`INSERT INTO chat_reports (message_id, reported_user_id, reporter_id, sealed) VALUES (?, ?, ?, 'x')`,
+				msgID, w.bUserID, w.bUserID))
+		},
+		noOwnerProbe: true,
+	})
 	add("GET /api/chat/messages/{id}/reads", objFixture{params: msgFixture, noOwnerProbe: true})
 	add("PUT /api/chat/messages/{id}", objFixture{params: msgFixture, body: map[string]any{"body": "Geändert"}})
 	add("DELETE /api/chat/messages/{id}", objFixture{params: msgFixture})

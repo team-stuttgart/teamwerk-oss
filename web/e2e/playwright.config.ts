@@ -14,6 +14,8 @@ const BASE = `http://localhost:${PORT}`
 
 export default defineConfig({
   testDir: '.',
+  // Läuft mit eigener Konfiguration gegen einen Server mit CHAT_E2EE=on.
+  testIgnore: 'e2ee/**',
   // Artefakte deterministisch unter web/e2e/ ablegen (Default wäre cwd=web/) — der CI-Job
   // (.github/workflows/ci.yml) lädt genau diese Pfade als upload-artifact bei Fehlschlag hoch.
   outputDir: path.join(__dirname, 'test-results'),

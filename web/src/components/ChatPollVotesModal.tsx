@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { api } from '../lib/api'
+import { labelPoll } from '../lib/chatE2ee/session'
 import { useEscapeKey } from '../lib/useEscapeKey'
 import { useDialogA11y } from '../lib/useDialogA11y'
 import { errorMessage } from '../lib/errors'
@@ -32,7 +33,7 @@ export default function ChatPollVotesModal({ messageId, onClose }: Props) {
     ;(async () => {
       try {
         const r = await api.get(`/chat/messages/${messageId}/poll`)
-        if (alive) setPoll(r.data)
+        if (alive) setPoll(labelPoll(messageId, r.data))
       } catch (e) {
         if (alive) setError(errorMessage(e, 'Fehler beim Laden'))
       } finally {

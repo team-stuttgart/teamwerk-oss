@@ -369,7 +369,8 @@ test-race: ## Go-Tests mit Race-Detector (~10× langsamer)
 test-e2e: ## Playwright-E2E gegen Prod-Build + Seed-DB (2–4 min)
 	cd web && CI=true pnpm build
 	cd web && CI=true ./node_modules/.bin/playwright test --config e2e/playwright.config.ts
-	@rm -f e2e.db e2e.db-wal e2e.db-shm
+	cd web && CI=true ./node_modules/.bin/playwright test --config e2e/playwright.e2ee.config.ts
+	@rm -rf e2e.db e2e.db-wal e2e.db-shm e2e.db-e2ee*
 
 lint: ## Statische Analyse mit golangci-lint
 	@if ! command -v golangci-lint > /dev/null 2>&1; then \

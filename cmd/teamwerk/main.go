@@ -354,6 +354,8 @@ func serve() {
 	}
 
 	configHandler := appconfig.NewHandler(database, hubInstance)
+	mediaHandler := media.NewHandler(database, cfg.MediaDir)
+	mediaHandler.AllowEncrypted(cfg.ChatE2EE == "on")
 	configHandler.SetVaultHooks(
 		func(r *http.Request) bool {
 			c := auth.ClaimsFromCtx(r.Context())
@@ -380,7 +382,7 @@ func serve() {
 		PracticeGroups:  practicegroups.NewHandler(database, hubInstance),
 		Upload:          upload.NewHandler(database, cfg.UploadDir, cfg.JWTSecret, hubInstance),
 		Files:           files.NewHandler(database, cfg.FilesDir, cfg.JWTSecret).WithHub(hubInstance).WithQuota(int64(cfg.FilesUserQuotaMB) << 20),
-		Media:           media.NewHandler(database, cfg.MediaDir),
+		Media:           mediaHandler,
 		Carpool:         carpooling.NewHandler(database, cfg, hubInstance),
 		Chat:            chat.NewHandler(database, chatHub, cfg),
 		Notif:           notifications.NewHandler(database, cfg),
@@ -418,6 +420,7 @@ func serve() {
 		HSTSEnabled:         cfg.HSTSEnabled,
 		UIVariant:           cfg.UIVariant,
 		AnalyticsOrigin:     cfg.AnalyticsOrigin(),
+		OwnScriptsOnly:      cfg.ChatE2EE == "on",
 		SPAInstance:         app.InstanceOptions{ClubName: cfg.ClubName, AssetsDir: cfg.InstanceAssetsDir},
 		Audit:               auditLog,
 	}

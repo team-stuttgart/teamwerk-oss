@@ -7,6 +7,7 @@ import { SECTION_TITLE } from '../lib/typography'
 import { Button, Card, CellLink, Chip, DataTable, Field, Input, PageHeader, TBODY, Td, Th, Tr } from '../components/ui'
 import MobileCard from '../components/MobileCard'
 import ChildProtectionStatus from '../components/ChildProtectionStatus'
+import ChatReports from '../components/ChatReports'
 import ChildProtectionModal from '../components/ChildProtectionModal'
 import {
   KINDS, KIND_LABEL, itemFor,
@@ -144,6 +145,8 @@ export default function KinderschutzPage() {
           </DataTable>
         </>
       )}
+
+      <ChatReports />
 
       {canWrite && <ValiditySettings />}
 

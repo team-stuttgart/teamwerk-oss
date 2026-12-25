@@ -53,3 +53,18 @@
 - Badge and push run together in **one** background job after the response (`Handler.pushWithBadges`): the badges come from **one** grouped query (`chat.ComputeUnreadForUsers`), and at most `chatPushParallel` recipients are served at once (`background.Each`). Previously, a club-wide announcement cost one query per recipient before the 201 and one goroutine with a push request per recipient.
 - The service worker (`web/src/sw.ts`) calls `navigator.setAppBadge`/`clearAppBadge`; in the open frontend, `AppShell` also sets the badge live (`useEffect([chatUnread])`).
 - Other pushes (games, training, duties) have no `badge` field; the service worker then leaves the badge alone.
+
+**End-to-end encryption (Ende-zu-Ende-Verschlüsselung, `CHAT_E2EE`, migration `105`, change `chat-ende-zu-ende`):** the server stores envelopes and public keys only. Operation and limits: `docs/operations/chat-encryption.md`.
+- **Files:** `web/src/lib/chatE2ee/crypto.ts` (pure primitives), `session.ts` (state, sending, reading, search, reports), `store.ts` (IndexedDB), `internal/chat/e2ee.go`, `internal/chat/reports.go`.
+- **Keys:** one account secret per person → X-Wing (X25519 + ML-KEM-768) and Ed25519 keys. One AES-256 chat key per *epoch*, wrapped per member (`chat_epoch_members`). Each message uses a key derived from the chat key and its IV, so that a report can hand over exactly one message.
+- **Whether an epoch is stale is computed** from the current members and their keys (`epochState`), not set where members change. A new way to add or remove members therefore needs no extra step. The server answers `409 epoch_stale`, the client distributes a new key and retries (`sendEncrypted`).
+- **Never fall back to plain text.** Every write path asks `await shouldEncrypt()`, which throws while the state is loading or the device is locked. The server rejects plain text, but by then it has seen it. New message content needs an encrypted path too.
+- **The server is not trusted.** `session.ts` compares every key with the pins of this device: a self-signature proves nothing, anyone can issue one for a foreign user ID. Encrypt and share only under an epoch in `cv.trusted`; otherwise distribute a new one. Never display an unsigned field of an encrypted message (media, quote, poll) as genuine. `session.test.ts` plays the malicious server; every new field or route needs a case there.
+- **Reports stay hidden from a reported admin:** the report routes are not in the activity log (`confidential` in `internal/audit`) and refuse impersonation.
+- `messages.body` of an encrypted message is only a placeholder, `enc_body` the envelope. New queries that show or search `body` must handle `enc_body IS NOT NULL`.
+- **`conversation_members.history_after_id`** hides older messages from new members. Every read path checks it, like `left_at` (`messageSelect`, `canSeeMessage`, search, `media.canSee`).
+- **Members without a key** have a row with `wrapped IS NULL`; another member's device delivers the key later (`sharePending`, event `chat:keys-changed`). A **replaced** key never gets old epochs.
+- **Images** carry their key inside the message; `AuthImage` decrypts via `chatE2ee/media.ts`. The upload accepts them only with `encrypted=1` and the prefix `TWE1`.
+- **Impersonation** cannot create keys, send or fetch the backup.
+- Changing a label or format in `crypto.ts` makes existing messages unreadable: raise the version instead.
+- Tests: `web/e2e/e2ee/` with its own configuration (`playwright.e2ee.config.ts`, part of `make test-e2e`) checks direct and group chats with one browser context per person and searches the database file for plain text.

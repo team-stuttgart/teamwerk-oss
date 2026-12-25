@@ -28,6 +28,9 @@ import {
   BarChart3,
   Pin,
   GripVertical,
+  Lock,
+  AlertTriangle,
+  Flag,
 } from "lucide-react";
 import {
   DndContext,
@@ -47,6 +50,25 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { api } from "../lib/api";
+import {
+  type MediaRef,
+  changedNames,
+  decryptConversations,
+  decryptMessages,
+  encryptImage,
+  invalidate,
+  labelPoll,
+  newMemberNames,
+  newPayload,
+  payloadOf,
+  sendEncrypted,
+  shouldEncrypt,
+} from "../lib/chatE2ee/session";
+import { useChatE2ee } from "../hooks/useChatE2ee";
+import {
+  ChatEncryptionBanner,
+  ChatSecurityModal,
+} from "../components/ChatEncryption";
 import { compressImage } from "../lib/imageCompress";
 import ChatImageGrid from "../components/ChatImageGrid";
 import AlbumLightbox from "../components/AlbumLightbox";
@@ -76,6 +98,7 @@ import { useChatEvents } from "../hooks/useChatEvents";
 import ConversationParticipantsModal from "../components/ConversationParticipantsModal";
 import MessageReadsModal, { type ReadsTarget } from "../components/MessageReadsModal";
 import CreatorExitChoiceModal from "../components/CreatorExitChoiceModal";
+import ChatReportModal from "../components/ChatReportModal";
 import ChatPollCreateModal from "../components/ChatPollCreateModal";
 import ChatPollCard from "../components/ChatPollCard";
 import ChatPollVotesModal from "../components/ChatPollVotesModal";
@@ -167,6 +190,13 @@ interface Message {
   readCount?: number;
   readTotal?: number;
   read?: boolean;
+  // Gesetzt bei verschlüsselten Nachrichten; "failed" = hier nicht lesbar.
+  encState?: "ok" | "failed";
+  // Schlüssel des Absenders oder des Chats ist diesem Gerät nicht bekannt.
+  unconfirmed?: boolean;
+  // Klartext, obwohl der Chat schon verschlüsselt war.
+  plain?: boolean;
+  enc?: string;
   // Umfrage-Nachricht, wenn gesetzt — die Frage steht weiterhin in `preview`.
   poll: Poll | null;
 }
@@ -450,6 +480,8 @@ export default function ChatPage() {
   // zugestellte.
   const [sendResult, setSendResult] = useState<number | null>(null);
   const [showParticipants, setShowParticipants] = useState(false);
+  const [showSecurity, setShowSecurity] = useState(false);
+  const [reportMsg, setReportMsg] = useState<Message | null>(null);
   const [showCreatorExit, setShowCreatorExit] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [activeBroadcast, setActiveBroadcast] = useState<Broadcast | null>(
@@ -683,16 +715,17 @@ export default function ChatPage() {
   const loadConversations = useCallback(async () => {
     try {
       const r = await api.get("/chat/conversations");
-      setConversations(r.data ?? []);
+      setConversations(await decryptConversations(r.data ?? []));
     } catch {}
   }, []);
 
   const reloadActiveConv = useCallback(async (convId: number) => {
     try {
       const r = await api.get("/chat/conversations");
-      const updated = (r.data ?? []).find((c: Conversation) => c.id === convId);
+      const list: Conversation[] = await decryptConversations(r.data ?? []);
+      const updated = list.find((c) => c.id === convId);
       if (updated) setActiveConv(updated);
-      setConversations(r.data ?? []);
+      setConversations(list);
     } catch {}
   }, []);
 
@@ -714,7 +747,7 @@ export default function ChatPage() {
   const loadMessages = async (convId: number, unreadCount?: number) => {
     try {
       const r = await api.get(`/chat/conversations/${convId}/messages`);
-      const msgs: Message[] = r.data ?? [];
+      const msgs: Message[] = await decryptMessages(convId, r.data ?? []);
       if (unreadCount !== undefined) {
         if (unreadCount <= 0) {
           unreadDividerIndexRef.current = null;
@@ -771,7 +804,7 @@ export default function ChatPage() {
       const r = await api.get(`/chat/conversations/${convId}/messages`, {
         params: { after: lastId },
       });
-      const newMsgs: Message[] = r.data ?? [];
+      const newMsgs: Message[] = await decryptMessages(convId, r.data ?? []);
       if (newMsgs.length === 0) {
         await loadMessages(convId);
         return;
@@ -800,7 +833,10 @@ export default function ChatPage() {
       const r = await api.get(`/chat/conversations/${activeConv.id}/messages`, {
         params: { before: messages[0].id },
       });
-      const older: Message[] = r.data ?? [];
+      const older: Message[] = await decryptMessages(
+        activeConv.id,
+        r.data ?? [],
+      );
       setHasOlder(older.length === MESSAGE_PAGE_SIZE);
       if (older.length > 0) {
         // Scroll-Container ist der interne WindowedRows-Div (Windowing, ⑤):
@@ -926,7 +962,10 @@ export default function ChatPage() {
       const r = await api.get(`/chat/conversations/${convId}/messages`, {
         params: { around: msgId },
       });
-      const items: Message[] = r.data?.items ?? [];
+      const items: Message[] = await decryptMessages(
+        convId,
+        r.data?.items ?? [],
+      );
       searchJumpTargetRef.current = msgId;
       setMessages(items);
       setHasOlder(Boolean(r.data?.hasOlder));
@@ -1005,7 +1044,30 @@ export default function ChatPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, conversations]);
 
+  // Sobald dieses Gerät seinen Schlüssel hat, Platzhalter durch Text ersetzen.
+  const e2ee = useChatE2ee();
+  const prevE2ee = useRef(e2ee.status);
+  useEffect(() => {
+    if (prevE2ee.current === e2ee.status) return;
+    prevE2ee.current = e2ee.status;
+    if (e2ee.status !== "ready") return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Nachladen, sobald der externe Schlüsselzustand bereit ist
+    loadConversations();
+    if (activeConv) loadMessages(activeConv.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [e2ee.status]);
+
   useChatEvents((event) => {
+    if (event.startsWith("chat:epoch:")) {
+      const convId = parseInt(event.split(":")[2]);
+      invalidate(convId);
+      if (
+        activeConv?.id === convId &&
+        messages.some((m) => m.encState === "failed")
+      )
+        loadMessages(convId);
+      loadConversations();
+    }
     if (event.startsWith("chat:new-message")) {
       const parts = event.split(":");
       const convId = parseInt(parts[2]);
@@ -1034,7 +1096,7 @@ export default function ChatPage() {
           .get(`/chat/messages/${msgId}/poll`)
           .then((r) => {
             setMessages((prev) =>
-              prev.map((m) => (m.id === msgId ? { ...m, poll: r.data } : m)),
+              prev.map((m) => (m.id === msgId ? { ...m, poll: labelPoll(msgId, r.data) } : m)),
             );
           })
           .catch(() => {});
@@ -1374,18 +1436,42 @@ export default function ChatPage() {
   }, [activeConv?.id, clearPendingImages]);
 
   // uploadImage verkleinert das Bild clientseitig (≤ 1 MB) und lädt es hoch;
-  // liefert die media-ID oder null bei Fehler.
-  const uploadImage = async (file: File): Promise<number | null> => {
+  // liefert die media-ID oder null bei Fehler. Mit `refs` wird das Bild vorher
+  // verschlüsselt und sein Schlüssel dort abgelegt.
+  const uploadImage = async (
+    file: File,
+    refs?: MediaRef[],
+  ): Promise<number | null> => {
     try {
       const { blob, fileName } = await compressImage(file);
       const form = new FormData();
-      form.append("image", blob, fileName);
+      if (refs) {
+        const { data, ref } = await encryptImage(blob);
+        form.append("image", data, "image.enc");
+        form.append("encrypted", "1");
+        refs.push(ref);
+      } else {
+        form.append("image", blob, fileName);
+      }
       const r = await api.post("/media/upload", form);
       return r.data?.mediaId ?? null;
     } catch {
       setToast("Bild konnte nicht hochgeladen werden");
       return null;
     }
+  };
+
+  // Fehler der Verschlüsselung nennen (ohne sie bleiben Fehler wie bisher
+  // still: der Text steht weiter im Eingabefeld).
+  const showEncryptionError = (e: unknown) => {
+    const fromServer = e instanceof Error && "isAxiosError" in e;
+    if (fromServer && e2ee.mode !== "on") return;
+    setToast(
+      !fromServer && e instanceof Error && e.message
+        ? e.message
+        : errorMessage(e, "Nachricht konnte nicht gesendet werden"),
+    );
+    setTimeout(() => setToast(null), 6000);
   };
 
   const sendMessage = async () => {
@@ -1397,9 +1483,19 @@ export default function ChatPage() {
       if (!hasText) return;
       setSending(true);
       try {
-        await api.put(`/chat/messages/${editingMessage.id}`, {
-          body: msgInput.trim(),
-        });
+        const url = `/chat/messages/${editingMessage.id}`;
+        const text = msgInput.trim();
+        if (await shouldEncrypt()) {
+          // Bild-Schlüssel und Antwort-Bezug der ersten Fassung mitnehmen.
+          const payload = payloadOf(editingMessage.id) ?? {
+            ...newPayload({ t: "text", text, r: editingMessage.replyToId }),
+          };
+          await sendEncrypted(activeConv.id, { ...payload, text }, (enc) =>
+            api.put(url, { enc }),
+          );
+        } else {
+          await api.put(url, { body: text });
+        }
         // Zusätzlich zum editedAt-Schlüssel: edited_at hat in SQLite
         // Sekundenauflösung (CURRENT_TIMESTAMP). Zwei Bearbeitungen in
         // derselben Sekunde ergäben denselben Schlüssel — dann greift dieser
@@ -1415,7 +1511,8 @@ export default function ChatPage() {
         setMsgInput("");
         draftsRef.current.delete(activeConv.id);
         await loadMessages(activeConv.id);
-      } catch {
+      } catch (e) {
+        showEncryptionError(e);
       } finally {
         setSending(false);
       }
@@ -1425,21 +1522,38 @@ export default function ChatPage() {
     if (!hasText && pendingImages.length === 0) return;
     setSending(true);
     try {
+      const refs: MediaRef[] | undefined = (await shouldEncrypt())
+        ? []
+        : undefined;
       // Nacheinander hochladen; scheitert ein Upload, bricht der Versand ab und
       // die Auswahl bleibt für einen neuen Versuch stehen (bereits hochgeladene
       // IDs verfallen als verwaiste media-Zeilen, design.md §6).
       const mediaIds = await uploadSequentially(
         pendingImages,
-        uploadImage,
+        (file) => uploadImage(file, refs),
         (k, n) => setUploadProgress({ k, n }),
       );
       setUploadProgress(null);
       if (mediaIds === null) return;
-      await api.post(`/chat/conversations/${activeConv.id}/messages`, {
-        body: msgInput.trim(),
+      const url = `/chat/conversations/${activeConv.id}/messages`;
+      const text = msgInput.trim();
+      const meta = {
         replyToId: replyTo?.id ?? null,
         ...(mediaIds.length > 0 ? { mediaIds } : {}),
-      });
+      };
+      if (refs) {
+        const payload = newPayload({
+          t: "text",
+          text,
+          r: meta.replyToId,
+          ...(refs.length > 0 ? { m: refs } : {}),
+        });
+        await sendEncrypted(activeConv.id, payload, (enc) =>
+          api.post(url, { enc, ...meta }),
+        );
+      } else {
+        await api.post(url, { body: text, ...meta });
+      }
       setReplyTo(null);
       setMsgInput("");
       clearPendingImages();
@@ -1452,7 +1566,8 @@ export default function ChatPage() {
       anchorRef.current = "bottom";
       isAtBottomRef.current = true;
       await appendNewMessages(activeConv.id);
-    } catch {
+    } catch (e) {
+      showEncryptionError(e);
     } finally {
       setUploadProgress(null);
       setSending(false);
@@ -1487,6 +1602,7 @@ export default function ChatPage() {
   };
 
   const startEdit = async (msg: Message) => {
+    if (msg.encState === "failed") return;
     setEditingMessage(msg);
     setReplyTo(null);
     // Beim Bearbeiten den Volltext ins Eingabefeld — nicht den gekürzten Preview.
@@ -1701,6 +1817,20 @@ export default function ChatPage() {
   // (Nav-Modul, Hamburger, Dashboard-Section).
   const unread = chatUnreadCounts(conversations, broadcasts);
 
+  // Erste verschlüsselte Nachricht nach Klartext (-1 = keine Grenze sichtbar).
+  const firstEnc = messages.findIndex((m) => m.encState !== undefined);
+  const encStartIndex = messages
+    .slice(0, Math.max(firstEnc, 0))
+    .some((m) => !m.isSystem && !m.deletedAt)
+    ? firstEnc
+    : -1;
+
+  const canReport = (msg: Message) =>
+    e2ee.mode === "on" &&
+    e2ee.status === "ready" &&
+    msg.senderId !== user?.id &&
+    msg.encState !== "failed";
+
   const canDelete = (msg: Message) =>
     msg.senderId === user?.id || hasCapability("moderate_chat");
 
@@ -1722,6 +1852,8 @@ export default function ChatPage() {
           <Search className="w-4 h-4" />
         </button>
       </div>
+
+      <ChatEncryptionBanner />
 
       <div className="flex flex-1 min-h-0 gap-4">
         {/* Left panel: list */}
@@ -1900,6 +2032,15 @@ export default function ChatPage() {
                       {activeConv.members.length}
                     </button>
                   )}
+                  {e2ee.mode === "on" && e2ee.status === "ready" && (
+                    <button
+                      onClick={() => setShowSecurity(true)}
+                      className="text-brand-text-subtle hover:text-brand-text shrink-0"
+                      aria-label="Ende-zu-Ende-verschlüsselt: Sicherheitsnummern anzeigen"
+                    >
+                      <Lock className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
                 {activeConv.type === "group" && (
                   <div className="flex items-center gap-2 shrink-0">
@@ -1913,6 +2054,20 @@ export default function ChatPage() {
                   </div>
                 )}
               </div>
+
+              {newMemberNames(activeConv.id).length > 0 && (
+                <p className="px-4 py-2 text-xs text-brand-text-muted border-b border-brand-border-subtle">
+                  Neu dabei und liest ab jetzt mit:{" "}
+                  {newMemberNames(activeConv.id).join(", ")}
+                </p>
+              )}
+              {changedNames(activeConv.id).length > 0 && (
+                <p className="px-4 py-2 text-xs text-brand-text-muted border-b border-brand-border-subtle">
+                  Neuer Schlüssel bei {changedNames(activeConv.id).join(", ")}.
+                  Das passiert nach einem Neustart der Verschlüsselung. Im
+                  Zweifel die Sicherheitsnummer vergleichen.
+                </p>
+              )}
 
               {/* messagesBoxRef umschließt Kopf + gefensterte Liste; die
                   Scroll-Positions-Erhaltung beim Voranstellen (⑥) greift auf den
@@ -2021,6 +2176,18 @@ export default function ChatPage() {
                           <div className="flex-1 h-px bg-brand-border-subtle" />
                         </div>
                       ) : null;
+                    // Grenze zwischen altem Klartextverlauf und Verschlüsselung.
+                    const encStart =
+                      index > 0 && index === encStartIndex ? (
+                        <div className="flex items-center gap-2 my-1">
+                          <div className="flex-1 h-px bg-brand-border-subtle" />
+                          <span className="flex items-center gap-1 text-xs text-brand-text-muted">
+                            <Lock className="w-4 h-4" />
+                            Ab hier verschlüsselt
+                          </span>
+                          <div className="flex-1 h-px bg-brand-border-subtle" />
+                        </div>
+                      ) : null;
                     if (msg.isSystem) {
                       return (
                         <div key={msg.id} className="contents">
@@ -2038,7 +2205,18 @@ export default function ChatPage() {
                     return (
                       <div key={msg.id} className="contents">
                         {sep}
+                        {encStart}
                         {unread}
+                        {(msg.unconfirmed || msg.plain) && (
+                          <p
+                            className={`flex items-center gap-1 text-xs text-brand-danger ${isOwn ? "self-end" : "self-start"}`}
+                          >
+                            <AlertTriangle className="w-4 h-4" />
+                            {msg.unconfirmed
+                              ? "Absender nicht bestätigt"
+                              : "Nicht verschlüsselt"}
+                          </p>
+                        )}
                         <MessageBubble
                           msg={msg}
                           body={bodyOf(msg)}
@@ -2348,6 +2526,18 @@ export default function ChatPage() {
                 Bearbeiten
               </button>
             )}
+          {canReport(contextMenu.message) && (
+            <button
+              onClick={() => {
+                setReportMsg(contextMenu.message);
+                setContextMenu(null);
+              }}
+              className="w-full flex items-center gap-2 px-4 py-2 text-sm text-brand-text hover:bg-brand-table-select transition-colors"
+            >
+              <Flag className="w-4 h-4" />
+              Melden
+            </button>
+          )}
           {contextMenu.message.poll &&
             !contextMenu.message.poll.closedAt &&
             contextMenu.message.senderId === user?.id && (
@@ -2390,6 +2580,14 @@ export default function ChatPage() {
             setMobileOverlay(null);
           }}
           onClosePoll={closePoll}
+          onReport={
+            canReport(mobileOverlay.message)
+              ? (msg) => {
+                  setReportMsg(msg);
+                  setMobileOverlay(null);
+                }
+              : undefined
+          }
           onToggleReaction={(msgId, emoji) => {
             toggleReaction(msgId, emoji);
             setMobileOverlay(null);
@@ -2509,8 +2707,37 @@ export default function ChatPage() {
         />
       )}
 
+      {reportMsg && activeConv && (
+        <ChatReportModal
+          convId={activeConv.id}
+          message={reportMsg}
+          before={messages.filter((m) => m.id < reportMsg.id && !m.isSystem && !m.deletedAt)}
+          onClose={() => setReportMsg(null)}
+          onDone={() => {
+            setReportMsg(null);
+            setToast("Meldung gesendet");
+            setTimeout(() => setToast(null), 4000);
+          }}
+        />
+      )}
+
+      {showSecurity && activeConv && (
+        <ChatSecurityModal
+          convId={activeConv.id}
+          onClose={() => {
+            setShowSecurity(false);
+            // Eine Bestätigung ändert, was als gesichert gilt.
+            loadMessages(activeConv.id);
+          }}
+        />
+      )}
+
       {showSearch && (
         <ChatSearchModal
+          conversationName={(id) => {
+            const c = conversations.find((x) => x.id === id);
+            return c ? convName(c) : "Konversation";
+          }}
           onClose={() => setShowSearch(false)}
           onSelect={handleSearchSelect}
         />
@@ -2830,6 +3057,7 @@ function MobileMessageActionOverlay({
   onDelete,
   onToggleReaction,
   onClosePoll,
+  onReport,
   canDeleteMsg,
   userId,
 }: {
@@ -2842,6 +3070,7 @@ function MobileMessageActionOverlay({
   onDelete: (msg: Message) => void;
   onToggleReaction: (msgId: number, emoji: string) => void;
   onClosePoll: (msg: Message) => void;
+  onReport?: (msg: Message) => void;
   canDeleteMsg: (msg: Message) => boolean;
   userId: number | undefined;
 }) {
@@ -2953,6 +3182,15 @@ function MobileMessageActionOverlay({
             >
               <Pencil className="w-4 h-4 text-brand-text-muted shrink-0" />
               Bearbeiten
+            </button>
+          )}
+          {onReport && (
+            <button
+              onClick={() => onReport(msg)}
+              className="w-full flex items-center gap-3 px-4 py-3.5 text-sm text-brand-text border-b border-brand-border-subtle"
+            >
+              <Flag className="w-4 h-4 text-brand-text-muted shrink-0" />
+              Melden
             </button>
           )}
           {msg.poll && !msg.poll.closedAt && msg.senderId === userId && (

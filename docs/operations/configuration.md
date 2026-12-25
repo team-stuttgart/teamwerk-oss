@@ -24,6 +24,7 @@ contains every key with comments.
 | `SUPPORT_EMAIL` | empty | contact address |
 | `INSTANCE_ASSETS_DIR` | empty | replaces logo, icons and colours without a rebuild |
 | `UI_VARIANT` | empty = classic | `eckfahne` or `matchday` |
+| `CHAT_E2EE` | empty = off | end-to-end encryption of direct and group chats: `prepare` lets members create their keys while messages stay readable for the server, `on` accepts only encrypted messages. See [chat encryption](chat-encryption.md) |
 | `SOURCE_URL` | public repository | source link shown in the app; set your own if you modify the code |
 | `ANALYTICS_URL`, `ANALYTICS_SITE_ID` | empty, `0` | optional Matomo; without both there is no tracking |
 

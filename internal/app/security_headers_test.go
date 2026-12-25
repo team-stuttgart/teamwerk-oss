@@ -16,7 +16,7 @@ func serveThroughSecurityHeaders(t *testing.T, hsts bool) http.Header {
 
 func serveWithAnalytics(t *testing.T, hsts bool, analyticsOrigin string) http.Header {
 	t.Helper()
-	h := securityHeaders(hsts, analyticsOrigin)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	h := securityHeaders(hsts, analyticsOrigin, false)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	rec := httptest.NewRecorder()
@@ -140,5 +140,16 @@ func TestSecurityHeaders_MitAnalyticsHostErlaubt(t *testing.T) {
 		if !found {
 			t.Errorf("%s ohne %s: %q", want, origin, csp)
 		}
+	}
+}
+
+// Mit CHAT_E2EE=on darf kein Fremdskript laufen: es könnte entschlüsselte Chats lesen.
+func TestSecurityHeaders_NurEigeneSkripteBeiE2EE(t *testing.T) {
+	h := securityHeaders(false, "https://analytics.example.org", true)(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+	csp := rec.Header().Get("Content-Security-Policy")
+	if !strings.Contains(csp, "script-src 'self';") || strings.Contains(csp, "https://") {
+		t.Errorf("CSP erlaubt Fremdquellen: %s", csp)
 	}
 }

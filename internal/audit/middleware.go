@@ -18,6 +18,13 @@ import (
 // Route ist das Routen-Muster der Einsicht; ihr Abruf wird immer protokolliert.
 const Route = "/api/admin/audit-log"
 
+// confidential sind Routen, die nie im Protokoll stehen: eine Chat-Meldung darf
+// auch einem gemeldeten Admin nicht verraten, dass und von wem sie kam.
+var confidential = map[string]bool{
+	"/api/chat/messages/{id}/report":            true,
+	"/api/chat/messages/{id}/report-recipients": true,
+}
+
 // Middleware vergibt jedem Request eine Request-ID (Header X-Request-ID,
 // Context für httpx) und protokolliert nach der Antwort, was die Filterregel
 // verlangt. Sie sitzt außen in der Kette, damit sie auch Requests sieht, die
@@ -93,6 +100,9 @@ func (l *Log) record(r *http.Request, jwtSecret, reqID string, status int, start
 // (abgelaufenes Access-Token ist Teil des normalen Refresh-Ablaufs); die
 // Einsicht in das Protokoll immer.
 func shouldRecord(method, route string, status int) bool {
+	if confidential[route] {
+		return false
+	}
 	switch method {
 	case http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete:
 		return true

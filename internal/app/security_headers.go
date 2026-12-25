@@ -1,6 +1,9 @@
 package app
 
-import "net/http"
+import (
+	"net/http"
+	"strings"
+)
 
 // contentSecurityPolicy ist auf den realen Build abgestimmt. analyticsOrigin
 // (Matomo, aus ANALYTICS_URL) steht nur drin, wenn er konfiguriert ist:
@@ -53,8 +56,15 @@ const castScriptSources = "https://www.gstatic.com/cv/js/sender/ https://www.gst
 // werden in der Go-Kette gesetzt, damit sie unabhängig vom Reverse-Proxy wirken.
 // HSTS wird nur bei aktivem TLS gesendet (hstsEnabled), um Aussperrung vor der
 // Zertifikatsaufschaltung zu vermeiden.
-func securityHeaders(hstsEnabled bool, analyticsOrigin string) func(http.Handler) http.Handler {
+//
+// ownScriptsOnly (CHAT_E2EE=on) streicht jedes Fremdskript aus der CSP: es liefe
+// mit vollem Zugriff auf die Seite und könnte entschlüsselte Chats mitlesen.
+// Chromecast steht dann nicht zur Verfügung.
+func securityHeaders(hstsEnabled bool, analyticsOrigin string, ownScriptsOnly bool) func(http.Handler) http.Handler {
 	csp := contentSecurityPolicy(analyticsOrigin)
+	if ownScriptsOnly {
+		csp = strings.Replace(contentSecurityPolicy(""), " "+castScriptSources, "", 1)
+	}
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			h := w.Header()

@@ -368,7 +368,7 @@ func (h *Handler) SyncApply(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for _, uid := range add {
-		if err := addMemberTx(r.Context(), tx, convID, uid); err != nil {
+		if err := addMemberTx(r.Context(), tx, convID, uid, h.e2eeOn()); err != nil {
 			httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
 			return
 		}
@@ -432,7 +432,7 @@ func pickFromDiff(want []int, diff []TeamGroupMember) ([]int, bool) {
 
 // addMemberTx und removeMemberTx schreiben dasselbe wie AddMember/RemoveMember
 // (inklusive Systemnachricht), nur in der Abgleich-Transaktion.
-func addMemberTx(ctx context.Context, tx *sql.Tx, convID, uid int) error {
+func addMemberTx(ctx context.Context, tx *sql.Tx, convID, uid int, limitNew bool) error {
 	res, err := tx.ExecContext(ctx,
 		`UPDATE conversation_members SET left_at = NULL WHERE conversation_id = ? AND user_id = ?`,
 		convID, uid)
@@ -444,6 +444,11 @@ func addMemberTx(ctx context.Context, tx *sql.Tx, convID, uid int) error {
 			`INSERT INTO conversation_members (conversation_id, user_id) VALUES (?, ?)`,
 			convID, uid); err != nil {
 			return err
+		}
+		if limitNew {
+			if err := limitHistory(ctx, tx, convID, uid); err != nil {
+				return err
+			}
 		}
 	}
 	_, err = tx.ExecContext(ctx,

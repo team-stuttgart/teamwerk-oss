@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { MessageSquare, Megaphone, X } from 'lucide-react'
 import { api } from '../lib/api'
+import { searchLocal } from '../lib/chatE2ee/session'
+import { useChatE2ee } from '../hooks/useChatE2ee'
 import { errorMessage } from '../lib/errors'
-import { relativeTime } from '../lib/relativeTime'
+import { parseServerTime, relativeTime } from '../lib/relativeTime'
 import { useEscapeKey } from '../lib/useEscapeKey'
 import { useDialogA11y } from '../lib/useDialogA11y'
 import { highlight } from '../lib/chatSearchHighlight'
@@ -25,6 +27,8 @@ export interface SearchHit {
 interface Props {
   onClose: () => void
   onSelect: (hit: SearchHit) => void
+  /** Anzeigename einer Konversation für Treffer aus der Suche auf dem Gerät. */
+  conversationName?: (convId: number) => string
 }
 
 const MIN_QUERY_LENGTH = 2
@@ -37,7 +41,9 @@ const PAGE_SIZE = 50
  * was ein Klick auf einen Treffer bewirkt — das bleibt beim Aufrufer
  * (`onSelect`, Sprung-Logik lebt in ChatPage/design.md Entscheidung 7).
  */
-export default function ChatSearchModal({ onClose, onSelect }: Props) {
+export default function ChatSearchModal({ onClose, onSelect, conversationName }: Props) {
+  const nameRef = useRef(conversationName)
+  useEffect(() => { nameRef.current = conversationName })
   useEscapeKey(onClose)
   const dialogRef = useRef<HTMLDivElement>(null)
   useDialogA11y(dialogRef, true)
@@ -48,6 +54,11 @@ export default function ChatSearchModal({ onClose, onSelect }: Props) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [searched, setSearched] = useState(false)
+  // Mit Verschlüsselung verrät schon der Suchbegriff dem Server, worum es geht:
+  // seinen Klartextverlauf durchsucht er nur auf ausdrücklichen Wunsch.
+  const encrypted = useChatE2ee().mode === 'on'
+  const [askServer, setAskServer] = useState(false)
+  const withServer = !encrypted || askServer
 
   // Race-Schutz: nur die Antwort auf die zuletzt gestartete Anfrage darf noch
   // State setzen — eine schnell getippte, überholte Anfrage kann sonst nach
@@ -77,12 +88,24 @@ export default function ChatSearchModal({ onClose, onSelect }: Props) {
     const timer = setTimeout(() => {
       setLoading(true)
       setError('')
-      api
-        .get('/chat/search', { params: { q: trimmedQuery, limit: PAGE_SIZE, offset: 0 } })
-        .then((res) => {
+      // Klartext durchsucht der Server, verschlüsselte Nachrichten dieses Gerät.
+      Promise.all([
+        withServer
+          ? api.get('/chat/search', { params: { q: trimmedQuery, limit: PAGE_SIZE, offset: 0 } })
+          : { data: { items: [], total: 0 } },
+        searchLocal(trimmedQuery, (id) => nameRef.current?.(id) ?? 'Konversation'),
+      ])
+        .then(([res, local]) => {
           if (seq !== requestSeq.current) return
-          setItems(res.data.items)
-          setTotal(res.data.total)
+          const remote: SearchHit[] = res.data.items
+          setItems(
+            local.length === 0
+              ? remote
+              : [...local, ...remote].sort(
+                  (a, b) => parseServerTime(b.sentAt).getTime() - parseServerTime(a.sentAt).getTime(),
+                ),
+          )
+          setTotal(res.data.total + local.length)
         })
         .catch((e) => {
           if (seq !== requestSeq.current) return
@@ -98,7 +121,7 @@ export default function ChatSearchModal({ onClose, onSelect }: Props) {
     }, DEBOUNCE_MS)
 
     return () => clearTimeout(timer)
-  }, [trimmedQuery])
+  }, [trimmedQuery, withServer])
 
   return (
     <div
@@ -132,6 +155,13 @@ export default function ChatSearchModal({ onClose, onSelect }: Props) {
             <X className="w-5 h-5" />
           </button>
         </div>
+
+        {encrypted && (
+          <label className="mt-3 flex items-start gap-2 text-sm text-brand-text">
+            <input type="checkbox" className="mt-0.5" checked={askServer} onChange={(e) => setAskServer(e.target.checked)} />
+            Auch Mitteilungen und alte, unverschlüsselte Nachrichten durchsuchen (der Server sieht dann den Suchbegriff)
+          </label>
+        )}
 
         <div className="mt-4 flex-1 overflow-y-auto min-h-0">
           {trimmedQuery.length < MIN_QUERY_LENGTH && (

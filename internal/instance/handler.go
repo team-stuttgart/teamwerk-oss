@@ -53,6 +53,8 @@ type instanceInfo struct {
 	// Analytics ist null, wenn keine Analytics-Instanz konfiguriert ist; das
 	// Frontend lädt dann kein Tracking-Skript.
 	Analytics *analyticsInfo `json:"analytics"`
+	// ChatE2EE ist der Modus der Chat-Verschlüsselung ("", "prepare", "on").
+	ChatE2EE string `json:"chat_e2ee"`
 }
 
 // GetInstance liefert die öffentliche Laufzeit-Konfiguration der Instanz.
@@ -67,6 +69,7 @@ func (h *Handler) GetInstance(w http.ResponseWriter, r *http.Request) {
 		HomepageURL: h.cfg.ClubHomepageURL,
 		LogoURL:     "/logo.svg",
 		SourceURL:   h.cfg.SourceURL,
+		ChatE2EE:    h.cfg.ChatE2EE,
 	}
 	if h.cfg.AnalyticsOrigin() != "" {
 		info.Analytics = &analyticsInfo{URL: h.cfg.AnalyticsURL, SiteID: h.cfg.AnalyticsSiteID}
