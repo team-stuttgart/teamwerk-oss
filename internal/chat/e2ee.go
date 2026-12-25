@@ -2,6 +2,7 @@ package chat
 
 import (
 	"context"
+	"crypto/ed25519"
 	"database/sql"
 	"encoding/base64"
 	"encoding/json"
@@ -326,6 +327,63 @@ func (h *Handler) CreateIdentity(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(map[string]int64{"keyId": id})
+}
+
+// PUT /api/chat/e2ee/backup {backup, sig}
+//
+// Neuer Wiederherstellungscode: dieselbe Identität, neu verschlüsselt. Die
+// Unterschrift mit dem Konto-Schlüssel beweist, dass das Gerät ihn besitzt; eine
+// gestohlene Sitzung allein kann die Sicherung nicht unbrauchbar machen.
+func (h *Handler) UpdateBackup(w http.ResponseWriter, r *http.Request) {
+	claims := auth.ClaimsFromCtx(r.Context())
+	if h.e2eeMode() == "" {
+		httpx.WriteError(w, r, http.StatusConflict, codeEncryptionOff, nil)
+		return
+	}
+	if claims.ImpersonatedBy != nil {
+		httpx.WriteError(w, r, http.StatusForbidden, codeImpersonated, nil)
+		return
+	}
+	var body struct {
+		Backup string `json:"backup"`
+		Sig    string `json:"sig"`
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		httpx.WriteError(w, r, http.StatusBadRequest, httpx.CodeInvalidBody, err)
+		return
+	}
+	if !validB64(body.Backup, maxKeyFieldLen) || !validB64Bytes(body.Sig, ed25519.SignatureSize) {
+		httpx.WriteError(w, r, http.StatusBadRequest, httpx.CodeValidation, nil)
+		return
+	}
+	var keyID int
+	var signPub string
+	err := h.db.QueryRowContext(r.Context(),
+		`SELECT id, sign_pub FROM chat_identity_keys WHERE user_id = ? AND revoked_at IS NULL`, claims.UserID).
+		Scan(&keyID, &signPub)
+	if errors.Is(err, sql.ErrNoRows) {
+		httpx.WriteError(w, r, http.StatusNotFound, httpx.CodeNotFound, nil)
+		return
+	}
+	if err != nil {
+		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
+		return
+	}
+	pub, _ := base64.StdEncoding.DecodeString(signPub)
+	sig, _ := base64.StdEncoding.DecodeString(body.Sig)
+	// Gleiche Form wie signBackup in web/src/lib/chatE2ee/crypto.ts.
+	msg := fmt.Sprintf("teamwerk-chat/v1/backup-update|%d|%d|%s", claims.UserID, keyID, body.Backup)
+	if len(pub) != ed25519.PublicKeySize || !ed25519.Verify(pub, []byte(msg), sig) {
+		httpx.WriteError(w, r, http.StatusForbidden, httpx.CodeForbidden, nil)
+		return
+	}
+	if _, err := h.db.ExecContext(r.Context(),
+		`UPDATE chat_identity_keys SET backup = ? WHERE id = ? AND revoked_at IS NULL`, body.Backup, keyID); err != nil {
+		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // broadcastKeysChanged meldet allen Chat-Kontakten den neuen Konto-Schlüssel:

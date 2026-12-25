@@ -32,6 +32,7 @@ var mutationVerbs = map[string]bool{"Post": true, "Put": true, "Patch": true, "D
 var broadcastAllowlist = map[string]string{
 	// Auth/Session: ändern Token/Session/Credentials des Aufrufers, keine
 	// beobachtbare Domänenliste anderer Clients.
+	"Chat.UpdateBackup":               "eigene Schlüssel-Sicherung, wird erst beim Entsperren frisch geladen",
 	"Auth.Login":                      "Session-Token-Ausgabe, kein geteilter State",
 	"Auth.Logout":                     "beendet eigene Session",
 	"Auth.Refresh":                    "rotiert eigenen Refresh-Token",

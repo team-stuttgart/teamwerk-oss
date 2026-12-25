@@ -1,9 +1,11 @@
 package chat_test
 
 import (
+	"crypto/ed25519"
 	"database/sql"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -27,6 +29,7 @@ func e2eeServer(t *testing.T, db *sql.DB, mode string) *httptest.Server {
 		r.Get("/api/chat/e2ee/me", h.E2EEMe)
 		r.Get("/api/chat/e2ee/pending", h.PendingShares)
 		r.Post("/api/chat/e2ee/identity", h.CreateIdentity)
+		r.Put("/api/chat/e2ee/backup", h.UpdateBackup)
 		r.Get("/api/chat/search", h.Search)
 		r.Get("/api/chat/search/encrypted", h.SearchEncrypted)
 		r.Get("/api/chat/conversations", h.ListConversations)
@@ -376,5 +379,51 @@ func TestE2EE_ListeUndSchluesselVerratenNichtsVonAusserhalb(t *testing.T) {
 	}
 	if n := strings.Count(read(b, keys), `"name"`); n != 0 {
 		t.Errorf("ausgetretenes Mitglied sieht %d heutige Mitglieder", n)
+	}
+}
+
+// Ein neuer Wiederherstellungscode braucht den Konto-Schlüssel, nicht nur die
+// Sitzung, und lässt den Schlüssel selbst unverändert.
+func TestE2EE_NeuerWiederherstellungscode(t *testing.T) {
+	db := testutil.NewDB(t)
+	a := testutil.CreateUser(t, db, "standard")
+	tok := testutil.Token(t, a, "standard", nil)
+	srv := e2eeServer(t, db, "on")
+	const path = "/api/chat/e2ee/backup"
+	pub, priv, _ := ed25519.GenerateKey(nil)
+	sign := func(keyID int, backup string) map[string]any {
+		msg := fmt.Sprintf("teamwerk-chat/v1/backup-update|%d|%d|%s", a, keyID, backup)
+		return map[string]any{"backup": backup, "sig": base64.StdEncoding.EncodeToString(ed25519.Sign(priv, []byte(msg)))}
+	}
+	wantStatus(t, testutil.Put(t, srv, path, tok, sign(1, b64(60))), 404, "not_found")
+
+	id := identityBody(false)
+	id["signPub"] = base64.StdEncoding.EncodeToString(pub)
+	wantStatus(t, testutil.Post(t, srv, "/api/chat/e2ee/identity", tok, id), 201, "")
+	var keyID int
+	var before string
+	db.QueryRow(`SELECT id, backup FROM chat_identity_keys WHERE user_id = ?`, a).Scan(&keyID, &before)
+
+	forged := sign(keyID, b64(60))
+	forged["sig"] = b64(64)
+	wantStatus(t, testutil.Put(t, srv, path, tok, forged), 403, "forbidden")
+	wantStatus(t, testutil.Put(t, srv, path, tok, sign(keyID+1, b64(60))), 403, "forbidden")
+	wantStatus(t, testutil.Put(t, srv, path, tok, map[string]any{"backup": ""}), 400, "validation")
+	raw, err := auth.IssueImpersonationToken(testutil.TestJWTSecret, a, "a@test.local", "standard", rights.Grant{}, false, 99)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantStatus(t, testutil.Put(t, srv, path, "Bearer "+raw, sign(keyID, b64(60))), 403, "impersonated")
+	var backup string
+	db.QueryRow(`SELECT backup FROM chat_identity_keys WHERE id = ?`, keyID).Scan(&backup)
+	if backup != before {
+		t.Fatal("abgelehnte Anfrage hat die Sicherung geändert")
+	}
+
+	wantStatus(t, testutil.Put(t, srv, path, tok, sign(keyID, b64(60))), 204, "")
+	var n int
+	db.QueryRow(`SELECT COUNT(*) FROM chat_identity_keys WHERE user_id = ? AND id = ? AND backup = ? AND revoked_at IS NULL`, a, keyID, b64(60)).Scan(&n)
+	if n != 1 {
+		t.Error("Sicherung nicht ersetzt oder Schlüssel verändert")
 	}
 }

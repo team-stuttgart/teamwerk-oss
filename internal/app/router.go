@@ -267,6 +267,7 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 		r.Get("/api/chat/e2ee/me", h.Chat.E2EEMe)
 		r.Get("/api/chat/e2ee/pending", h.Chat.PendingShares)
 		r.Post("/api/chat/e2ee/identity", h.Chat.CreateIdentity)
+		r.Put("/api/chat/e2ee/backup", h.Chat.UpdateBackup)
 		r.Get("/api/chat/conversations/{id}/keys", h.Chat.ConversationKeys)
 		r.Post("/api/chat/conversations/{id}/epochs", h.Chat.CreateEpoch)
 		r.Post("/api/chat/conversations/{id}/epochs/{epoch}/shares", h.Chat.ShareEpoch)

@@ -272,6 +272,35 @@ test('Neues Gerät: falscher Code öffnet nichts, der richtige den ganzen Verlau
   await expect(uta.page.getByText(/^Willkommen-/).last()).toBeVisible()
 })
 
+test('Neuer Wiederherstellungscode: Verlauf bleibt, nur der neue Code entsperrt', async ({ browser }) => {
+  const uta = await ready(browser, UTA)
+  // Zweites, noch gesperrtes Gerät, das vor dem Wechsel geladen wurde.
+  const other = await device(browser, UTA)
+  await other.page.goto('/chat')
+  await expect(other.page.getByRole('button', { name: 'Code eingeben' })).toBeVisible()
+
+  await uta.page.getByText('E2EE Gruppe', { exact: true }).first().click()
+  await uta.page.getByRole('button', { name: /Sicherheitsnummern anzeigen/ }).click()
+  await uta.page.getByRole('button', { name: 'Neuen Wiederherstellungscode erstellen' }).click()
+  const old = codes.get(UTA)!
+  const fresh = (await uta.page.getByTestId('recovery-code').innerText()).trim()
+  expect(fresh).not.toBe(old)
+  await uta.page.getByLabel('Ich habe den Code gespeichert.').check()
+  await uta.page.getByRole('button', { name: 'Code übernehmen' }).click()
+  await expect(uta.page.getByRole('button', { name: 'Neuen Wiederherstellungscode erstellen' })).toBeVisible()
+  codes.set(UTA, fresh)
+
+  await other.page.getByRole('button', { name: 'Code eingeben' }).click()
+  await other.page.getByLabel('Wiederherstellungscode').fill(old)
+  await other.page.getByRole('button', { name: 'Entsperren' }).click()
+  await expect(other.page.getByRole('alert')).toContainText('Der Code stimmt nicht')
+  await other.page.getByLabel('Wiederherstellungscode').fill(fresh)
+  await other.page.getByRole('button', { name: 'Entsperren' }).click()
+  await other.page.getByText('E2EE Gruppe', { exact: true }).first().click()
+  await sees(other, 'Willkommen-')
+  expect(serverFiles().includes(fresh)).toBe(false)
+})
+
 test('Meldung: nur die zuständige Person liest sie, mit Echtheitsnachweis', async ({ browser }) => {
   // Udo wird Vorstand und damit für Kinderschutz zuständig (Seed-Rechte).
   execFileSync('sqlite3', [

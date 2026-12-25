@@ -184,7 +184,28 @@ export function prepareIdentity(): { code: string; commit: (replace: boolean) =>
   }
 }
 
+// Neuer Wiederherstellungscode für denselben Schlüssel: Verlauf und
+// Sicherheitsnummern bleiben, der alte Code gilt nicht mehr.
+export function prepareNewCode(): { code: string; commit: () => Promise<void> } {
+  const code = c.newRecoveryCode()
+  const id = identity
+  const userId = me
+  const keyId = ownKeyId
+  return {
+    code,
+    commit: async () => {
+      if (!id) throw new NotReadyError('Bitte zuerst die Verschlüsselung auf diesem Gerät einrichten.')
+      const next = await c.makeBackup(id, code, userId)
+      await api.put('/chat/e2ee/backup', { backup: next, sig: c.signBackup(id, userId, keyId, next) })
+      if (me === userId) backup = next
+    },
+  }
+}
+
 export async function unlock(code: string): Promise<void> {
+  // Der Code kann inzwischen auf einem anderen Gerät erneuert worden sein.
+  const { data } = await api.get('/chat/e2ee/me')
+  if (data?.identity?.keyId === ownKeyId && data.backup) backup = data.backup
   const id = await c.openBackup(backup, code, me)
   await store.saveSecret(me, id.secret)
   identity = id

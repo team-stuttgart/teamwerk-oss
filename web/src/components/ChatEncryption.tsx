@@ -4,7 +4,9 @@ import { useChatE2ee } from '../hooks/useChatE2ee'
 import {
   acceptDowngrade,
   memberSecurity,
+  encryptionMessage,
   prepareIdentity,
+  prepareNewCode,
   setVerified,
   unlock,
   type MemberSecurity,
@@ -50,8 +52,20 @@ function ErrorBox({ text }: { text: string }) {
   )
 }
 
-function SetupDialog({ replace, onClose }: { replace: boolean; onClose: () => void }) {
-  const [draft] = useState(prepareIdentity)
+const SETUP_TEXT = {
+  setup: { title: 'Verschlüsselung einrichten', action: 'Einrichten' },
+  replace: { title: 'Neuen Schlüssel anlegen', action: 'Schlüssel ersetzen' },
+  renew: { title: 'Neuer Wiederherstellungscode', action: 'Code übernehmen' },
+}
+
+// Zeigt einen Wiederherstellungscode; erst nach Bestätigung wird er wirksam.
+function SetupDialog({ kind, onClose }: { kind: keyof typeof SETUP_TEXT; onClose: () => void }) {
+  const replace = kind === 'replace'
+  const [draft] = useState(() => {
+    if (kind === 'renew') return prepareNewCode()
+    const d = prepareIdentity()
+    return { code: d.code, commit: () => d.commit(replace) }
+  })
   const [noted, setNoted] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -59,17 +73,22 @@ function SetupDialog({ replace, onClose }: { replace: boolean; onClose: () => vo
     setBusy(true)
     setError('')
     try {
-      await draft.commit(replace)
+      await draft.commit()
       onClose()
     } catch (e) {
-      setError(errorMessage(e, 'Der Schlüssel konnte nicht gespeichert werden'))
+      setError(encryptionMessage(e) ?? errorMessage(e, 'Das Speichern ist fehlgeschlagen'))
       setBusy(false)
     }
   }
   return (
-    <Dialog title={replace ? 'Neuen Schlüssel anlegen' : 'Verschlüsselung einrichten'} onClose={onClose}>
+    <Dialog title={SETUP_TEXT[kind].title} onClose={onClose}>
       {replace && (
         <ErrorBox text="Deine bisherigen verschlüsselten Nachrichten kannst du danach nicht mehr lesen. Deine Kontakte sehen, dass sich dein Schlüssel geändert hat." />
+      )}
+      {kind === 'renew' && (
+        <p className="p-3 bg-brand-info/10 border border-brand-info/30 rounded-lg text-sm text-brand-text">
+          Der neue Code ersetzt den bisherigen. Deine Nachrichten und angemeldeten Geräte bleiben, wie sie sind.
+        </p>
       )}
       <p className="text-sm text-brand-text">
         Das ist dein Wiederherstellungscode. Du brauchst ihn auf jedem neuen Gerät. Bewahre ihn sicher auf,
@@ -89,7 +108,7 @@ function SetupDialog({ replace, onClose }: { replace: boolean; onClose: () => vo
       <div className="flex gap-2 justify-end">
         <button type="button" className={BTN_SECONDARY} onClick={onClose}>Abbrechen</button>
         <button type="button" className={replace ? BTN_DANGER : BTN_PRIMARY} disabled={!noted || busy} onClick={() => void save()}>
-          {replace ? 'Schlüssel ersetzen' : 'Einrichten'}
+          {SETUP_TEXT[kind].action}
         </button>
       </div>
     </Dialog>
@@ -159,7 +178,7 @@ export function ChatEncryptionBanner() {
         </div>
       )}
       {dialog === 'unlock' && <UnlockDialog onClose={close} onLost={() => setDialog('replace')} />}
-      {(dialog === 'setup' || dialog === 'replace') && <SetupDialog replace={dialog === 'replace'} onClose={close} />}
+      {(dialog === 'setup' || dialog === 'replace') && <SetupDialog kind={dialog} onClose={close} />}
     </>
   )
 }
@@ -167,6 +186,7 @@ export function ChatEncryptionBanner() {
 /** Sicherheitsnummern der Mitglieder eines Chats. */
 export function ChatSecurityModal({ convId, onClose }: { convId: number; onClose: () => void }) {
   const [members, setMembers] = useState<MemberSecurity[] | null>(null)
+  const [renew, setRenew] = useState(false)
   const [error, setError] = useState('')
   useEffect(() => {
     let alive = true
@@ -179,6 +199,7 @@ export function ChatSecurityModal({ convId, onClose }: { convId: number; onClose
     await setVerified(m, !m.verified)
     setMembers(await memberSecurity(convId))
   }
+  if (renew) return <SetupDialog kind="renew" onClose={() => setRenew(false)} />
   return (
     <Dialog title="Verschlüsselung" onClose={onClose}>
       <p className="text-sm text-brand-text">
@@ -207,6 +228,12 @@ export function ChatSecurityModal({ convId, onClose }: { convId: number; onClose
           </li>
         ))}
       </ul>
+      <div className="pt-4 border-t border-brand-border-subtle space-y-2">
+        <p className="text-sm text-brand-text">
+          Wiederherstellungscode verlegt? Auf diesem Gerät kannst du einen neuen erstellen, ohne Nachrichten zu verlieren.
+        </p>
+        <button type="button" className={BTN_SMALL} onClick={() => setRenew(true)}>Neuen Wiederherstellungscode erstellen</button>
+      </div>
     </Dialog>
   )
 }

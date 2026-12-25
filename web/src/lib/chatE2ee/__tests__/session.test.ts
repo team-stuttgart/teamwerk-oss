@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const get = vi.fn()
 const post = vi.fn()
-vi.mock('../../api', () => ({ api: { get: (...a: unknown[]) => get(...a), post: (...a: unknown[]) => post(...a) } }))
+const put = vi.fn()
+vi.mock('../../api', () => ({ api: { get: (...a: unknown[]) => get(...a), post: (...a: unknown[]) => post(...a), put: (...a: unknown[]) => put(...a) } }))
 vi.mock('../../instance', () => ({ loadInstance: async () => ({ chat_e2ee: 'on' }) }))
 
 import * as c from '../crypto'
@@ -199,6 +200,18 @@ describe('chatE2ee/session gegen einen bösartigen Server', () => {
     expect(good.replyToBody).toBe('Original')
     expect(swapped.replyToBody).toBeNull()
     expect(plain.replyToBody).toBeNull()
+  })
+
+  it('erneuert den Wiederherstellungscode: derselbe Schlüssel, der alte Code gilt nicht mehr', async () => {
+    const old = c.newRecoveryCode()
+    let backup = await c.makeBackup(max, old, ME)
+    put.mockImplementation(async (_url: string, body: { backup: string }) => { backup = body.backup })
+    const next = s.prepareNewCode()
+    expect(put).not.toHaveBeenCalled() // erst nach Bestätigung
+    await next.commit()
+    expect((await c.openBackup(backup, next.code, ME)).secret).toEqual(max.secret)
+    await expect(c.openBackup(backup, old, ME)).rejects.toThrow()
+    expect(JSON.stringify(put.mock.calls)).not.toContain(next.code)
   })
 
   it('bestätigt genau den angezeigten Schlüssel, nicht einen danach ausgetauschten', async () => {

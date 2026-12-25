@@ -144,6 +144,10 @@ export async function makeBackup(id: Identity, code: string, userId: number): Pr
   const iv = randomBytes(IV_LEN)
   return toB64(concat(iv, await seal(codeKey(code), iv, id.secret, context('backup', userId))))
 }
+// Beweist dem Server, dass die neue Sicherung vom Besitzer des Schlüssels kommt.
+export function signBackup(id: Identity, userId: number, keyId: number, backup: string): string {
+  return toB64(ed25519.sign(concat(context('backup-update', userId, keyId), enc.encode(backup)), id.signSecret))
+}
 export async function openBackup(backup: string, code: string, userId: number): Promise<Identity> {
   const raw = fromB64(backup)
   return identityFromSecret(await open(codeKey(code), raw.subarray(0, IV_LEN), raw.subarray(IV_LEN), context('backup', userId)))

@@ -31,6 +31,9 @@ members' devices, and every app warns before it sends plain text again.
 - New group members see only messages from the time they joined.
 - Search in encrypted chats runs on the device and covers the latest 2000 messages. Searching old
   plain-text messages and announcements is opt-in, because the server then sees the search term.
+- A member who still has a working device can create a new recovery code there (lock icon in a
+  chat). The old code then no longer opens the current backup, but it still opens the one in
+  older database backups. If someone else may know the code, replace the key instead.
 - Losing all devices **and** the recovery code means losing the encrypted history. Neither the
   club nor the operator can restore it.
 - Analytics and Chromecast are off while `CHAT_E2EE=on`, because third-party scripts could read

@@ -32,6 +32,7 @@ Chat-Nachrichten liegen im Klartext in Datenbank und Backups. Wer Zugriff auf de
 | `POST …/epochs`, `…/shares`, `GET …/pending` | `TestE2EE_GruppeWechseltSchluesselBeiMitgliederwechsel` | 201/204, 409 bei veraltetem Stand, 403 für Ausgetretene |
 | `GET …/messages`, `/search` | `TestE2EE_NeuesMitgliedSiehtKeinenAltenVerlauf` | kein Verlauf vor dem Beitritt |
 | `PUT`/`DELETE /api/chat/messages/{id}`, `GET …/keys`, `/search/encrypted` | `TestE2EE_BearbeitenLoeschenUmfrage` | nie zurück zu Klartext, 403 für Fremde |
+| `PUT /api/chat/e2ee/backup` | `TestE2EE_NeuerWiederherstellungscode` | 204; 403 ohne Unterschrift des Schlüssels |
 | `…/report`, `/api/chat/reports` | `TestE2EE_MeldungNurAnZustaendigeNieAnGemeldete` | gemeldete Person sieht nichts |
 
 Invariante: Der Klartext einer Nachricht erreicht den Server nie (`web/e2e/e2ee`).

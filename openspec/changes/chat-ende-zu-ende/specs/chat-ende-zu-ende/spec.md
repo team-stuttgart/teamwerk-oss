@@ -54,6 +54,18 @@ Das System SHALL den Konto-Schlüssel mit einem zufälligen Code verschlüsselt 
 - **WHEN** der Code nicht stimmt
 - **THEN** bleibt der Verlauf verschlossen und das Gerät sendet nichts
 
+### Requirement: Wiederherstellungscode erneuern
+
+Auf einem Gerät mit Schlüssel SHALL die Person einen neuen Code erstellen können, ohne dass sich ihr Konto-Schlüssel ändert. Der Server MUST eine neue Sicherung nur mit gültiger Unterschrift des Konto-Schlüssels annehmen.
+
+#### Scenario: Code verlegt
+- **WHEN** Uta auf ihrem Gerät einen neuen Code erstellt und bestätigt
+- **THEN** bleibt ihr Verlauf lesbar, und neue Geräte öffnet nur noch der neue Code
+
+#### Scenario: Gestohlene Sitzung
+- **WHEN** jemand ohne den Konto-Schlüssel eine neue Sicherung hochlädt
+- **THEN** antwortet der Server mit 403 und behält die alte
+
 ### Requirement: Schlüsselwechsel ist sichtbar
 
 Hat eine Person mit geprüfter Sicherheitsnummer einen neuen Schlüssel, MUST das Gerät das Senden bis zur Bestätigung sperren. Bei anderen Personen SHALL es einen Hinweis zeigen.

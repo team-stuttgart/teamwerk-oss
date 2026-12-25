@@ -329,6 +329,7 @@ var matrix = []endpointCase{
 	{method: "GET", path: "/api/chat/e2ee/me", expected: exAuth},
 	{method: "GET", path: "/api/chat/e2ee/pending", expected: exAuth},
 	{method: "POST", path: "/api/chat/e2ee/identity", expected: exAuth},
+	{method: "PUT", path: "/api/chat/e2ee/backup", expected: exAuth},
 	{method: "GET", path: "/api/chat/conversations/{id}/keys", expected: exPublic},
 	{method: "POST", path: "/api/chat/conversations/{id}/epochs", expected: exPublic},
 	{method: "POST", path: "/api/chat/conversations/{id}/epochs/{epoch}/shares", expected: exPublic},
