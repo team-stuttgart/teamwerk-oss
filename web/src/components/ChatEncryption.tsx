@@ -1,21 +1,30 @@
-import { ReactNode, useEffect, useId, useRef, useState } from 'react'
-import { AlertTriangle, Copy, Lock, ShieldCheck, X } from 'lucide-react'
+import { lazy, ReactNode, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react'
+import { AlertTriangle, ChevronLeft, ChevronRight, Copy, Lock, ScanLine, ShieldCheck, X } from 'lucide-react'
+import { useChatEvents } from '../hooks/useChatEvents'
 import { useChatE2ee } from '../hooks/useChatE2ee'
 import {
   acceptDowngrade,
+  compareScan,
   memberSecurity,
   encryptionMessage,
   prepareIdentity,
   prepareNewCode,
+  qrText,
   setVerified,
   unlock,
+  verifiedCount,
   type MemberSecurity,
+  type ScanResult,
 } from '../lib/chatE2ee/session'
 import { errorMessage } from '../lib/errors'
 import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, BTN_SMALL, INPUT, LABEL, MODAL } from '../lib/buttonStyles'
 import { MODAL_TITLE } from '../lib/typography'
 import { useDialogA11y } from '../lib/useDialogA11y'
 import { useEscapeKey } from '../lib/useEscapeKey'
+
+// Eigene Chunks: die QR-Bibliothek lädt erst, wenn jemand wirklich prüft.
+const ChatQrCode = lazy(() => import('./ChatQrCode'))
+const ChatQrScanner = lazy(() => import('./ChatQrScanner'))
 
 function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const titleId = useId()
@@ -183,9 +192,125 @@ export function ChatEncryptionBanner() {
   )
 }
 
-/** Sicherheitsnummern der Mitglieder eines Chats. */
+/** Schloss im Chat-Kopf: zeigt, ob die Mitglieder geprüft sind, und öffnet die Prüfung. */
+export function ChatSecurityButton({ convId, isGroup, open, onClick }: { convId: number; isGroup: boolean; open: boolean; onClick: () => void }) {
+  const [count, setCount] = useState<{ verified: number; total: number } | null>(null)
+  const latest = useRef(0)
+  const refresh = useCallback((reload: boolean) => {
+    const run = ++latest.current
+    verifiedCount(convId, reload)
+      .then((n) => { if (run === latest.current) setCount(n) })
+      // Unbekannt ist nicht geprüft: lieber keine Aussage als eine veraltete.
+      .catch(() => { if (run === latest.current) setCount(null) })
+  }, [convId])
+  // `open` als Auslöser: nach dem Schließen der Prüfung neu zählen.
+  useEffect(() => refresh(false), [refresh, open])
+  useChatEvents((event) => {
+    if (event === `chat:epoch:${convId}` || event.startsWith('chat:keys-changed')) refresh(true)
+  })
+  const all = count !== null && count.total > 0 && count.verified === count.total
+  const label = count === null
+    ? ''
+    : all ? 'Geprüft' : isGroup && count.verified > 0 ? `${count.verified} von ${count.total} geprüft` : 'Nicht geprüft'
+  const Icon = all ? ShieldCheck : Lock
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="text-xs text-brand-text-muted hover:text-brand-text shrink-0 inline-flex items-center gap-1"
+      aria-label={`${label ? `${label}. ` : ''}Ende-zu-Ende-verschlüsselt: Sicherheitsnummern anzeigen`}
+    >
+      <Icon className="w-3.5 h-3.5" />
+      {label}
+    </button>
+  )
+}
+
+const SCAN_TEXT: Record<Exclude<ScanResult, 'match'>, (name: string) => string> = {
+  mismatch: () =>
+    'Die Codes stimmen nicht überein. Schreibt nichts Vertrauliches in diesen Chat. Öffnet beide den Chat neu und scannt noch einmal. Bleibt es dabei, liest möglicherweise jemand mit: Meldet es dem Verein.',
+  other: (name) => `Dieser Code gehört zu einem anderen Chat-Partner. ${name} muss auf dem eigenen Gerät die Prüfung mit dir öffnen.`,
+  foreign: () => 'Das ist kein Sicherheitscode aus dem Chat.',
+}
+
+// Eine Person prüfen: QR-Code zeigen, den des Gegenübers scannen oder Ziffern vergleichen.
+function VerifyPerson({ member: m, onVerified }: { member: MemberSecurity; onVerified: (v: boolean) => Promise<void> }) {
+  const [scanning, setScanning] = useState(false)
+  const [result, setResult] = useState<ScanResult | null>(null)
+  const [error, setError] = useState('')
+  const mark = async (v: boolean) => {
+    setError('')
+    try {
+      await onVerified(v)
+    } catch (e) {
+      setError(errorMessage(e, 'Prüfung konnte nicht gespeichert werden'))
+    }
+  }
+  const scanned = async (text: string) => {
+    const r = compareScan(m, text)
+    setScanning(false)
+    if (r === 'match') await mark(true)
+    setResult(r)
+  }
+  if (!m.hasKey) {
+    return <p className="text-sm text-brand-text-muted">{m.name} hat noch keinen Schlüssel. Neue Nachrichten werden nachgereicht.</p>
+  }
+  if (scanning) {
+    return (
+      <div className="space-y-3">
+        <p className="text-sm text-brand-text">Halte die Kamera auf den Code, den {m.name} im gemeinsamen Chat unter dem Schloss sieht.</p>
+        <Suspense fallback={<p className="text-sm text-brand-text-muted">Kamera wird geöffnet…</p>}>
+          <ChatQrScanner onResult={(text) => void scanned(text)} />
+        </Suspense>
+        <button type="button" className={BTN_SECONDARY} onClick={() => setScanning(false)}>Abbrechen</button>
+      </div>
+    )
+  }
+  return (
+    <div className="space-y-4">
+      {/* Bei abweichenden Codes steht hier nichts: ein früheres „Geprüft" widerspräche der Warnung. */}
+      {result !== 'mismatch' && (
+        <p className="flex items-center gap-2 text-sm font-medium text-brand-text">
+          {m.verified ? <ShieldCheck className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+          {m.name}: {m.verified ? 'Geprüft' : 'Nicht geprüft'}
+        </p>
+      )}
+      {m.changed && !m.verified && <ErrorBox text="Der Schlüssel dieser Person hat sich geändert. Bitte neu vergleichen." />}
+      {result === 'match' && m.verified && (
+        <p role="status" className="p-3 bg-brand-info/10 border border-brand-info/30 rounded-lg text-sm text-brand-text">
+          Die Codes stimmen überein. {m.name} ist auf diesem Gerät geprüft. Lass {m.name} jetzt auch deinen Code scannen.
+        </p>
+      )}
+      {result && result !== 'match' && <ErrorBox text={SCAN_TEXT[result](m.name)} />}
+      <ErrorBox text={error} />
+      <Suspense fallback={<div className="mx-auto w-full max-w-56 aspect-square" />}>
+        <ChatQrCode text={qrText(m)} />
+      </Suspense>
+      <button
+        type="button"
+        className={`${BTN_PRIMARY} w-full inline-flex items-center justify-center gap-2`}
+        onClick={() => { setResult(null); setScanning(true) }}
+      >
+        <ScanLine className="w-4 h-4" />
+        Code scannen
+      </button>
+      <div className="space-y-2">
+        <p className="text-sm text-brand-text">Nicht am selben Ort? Lest euch die Ziffern am Telefon vor. Sie müssen auf beiden Geräten gleich sein.</p>
+        <p className="grid grid-cols-4 gap-x-3 gap-y-1 text-center font-mono text-sm text-brand-text" data-testid={`safety-${m.userId}`}>
+          {m.safetyNumber.split(' ').map((g, i) => <span key={i}>{g}</span>)}
+        </p>
+        <button type="button" className={BTN_SMALL} onClick={() => { setResult(null); void mark(!m.verified) }}>
+          {m.verified ? 'Prüfung aufheben' : 'Als geprüft markieren'}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/** Prüfung der Mitglieder eines Chats; im Einzelchat direkt, in Gruppen über eine Liste. */
 export function ChatSecurityModal({ convId, onClose }: { convId: number; onClose: () => void }) {
   const [members, setMembers] = useState<MemberSecurity[] | null>(null)
+  const [chosen, setChosen] = useState<number | null>(null)
   const [renew, setRenew] = useState(false)
   const [error, setError] = useState('')
   useEffect(() => {
@@ -195,45 +320,55 @@ export function ChatSecurityModal({ convId, onClose }: { convId: number; onClose
       .catch((e) => { if (alive) setError(errorMessage(e, 'Schlüssel konnten nicht geladen werden')) })
     return () => { alive = false }
   }, [convId])
-  const toggle = async (m: MemberSecurity) => {
-    await setVerified(m, !m.verified)
+  const mark = async (m: MemberSecurity, verified: boolean) => {
+    await setVerified(m, verified)
     setMembers(await memberSecurity(convId))
   }
   if (renew) return <SetupDialog kind="renew" onClose={() => setRenew(false)} />
+  const single = members?.length === 1
+  const person = single ? members[0] : members?.find((m) => m.userId === chosen)
   return (
     <Dialog title="Verschlüsselung" onClose={onClose}>
+      {!single && person && (
+        <button type="button" className="inline-flex items-center gap-1 text-sm text-brand-text-muted hover:text-brand-text" onClick={() => setChosen(null)}>
+          <ChevronLeft className="w-4 h-4" />
+          Alle Mitglieder
+        </button>
+      )}
       <p className="text-sm text-brand-text">
-        Neue Nachrichten in diesem Chat sind Ende-zu-Ende-verschlüsselt. Vergleiche die Sicherheitsnummer persönlich
-        oder am Telefon: Ist sie auf beiden Geräten gleich, liest niemand dazwischen mit.
+        Neue Nachrichten in diesem Chat sind Ende-zu-Ende-verschlüsselt.{' '}
+        {person ? `Scanne den Code von ${person.name}: Stimmt er überein, liest niemand dazwischen mit.` : 'Tippe auf eine Person, um sie zu prüfen.'}
       </p>
       <ErrorBox text={error} />
-      <ul className="space-y-3">
-        {members?.map((m) => (
-          <li key={m.userId} className="p-3 border border-brand-border-subtle rounded-lg space-y-2">
-            <div className="flex items-center gap-2 text-sm font-medium text-brand-text">
-              {m.verified && <ShieldCheck className="w-4 h-4 text-brand-text" aria-label="Geprüft" />}
-              {m.name}
-            </div>
-            {m.changed && <ErrorBox text="Der Schlüssel dieser Person hat sich geändert. Bitte neu vergleichen." />}
-            {m.hasKey ? (
-              <>
-                <p className="font-mono text-sm text-brand-text-muted" data-testid={`safety-${m.userId}`}>{m.safetyNumber}</p>
-                <button type="button" className={BTN_SMALL} onClick={() => void toggle(m)}>
-                  {m.verified ? 'Prüfung aufheben' : 'Als geprüft markieren'}
-                </button>
-              </>
-            ) : (
-              <p className="text-sm text-brand-text-muted">Hat noch keinen Schlüssel. Neue Nachrichten werden nachgereicht.</p>
-            )}
-          </li>
-        ))}
-      </ul>
-      <div className="pt-4 border-t border-brand-border-subtle space-y-2">
-        <p className="text-sm text-brand-text">
-          Wiederherstellungscode verlegt? Auf diesem Gerät kannst du einen neuen erstellen, ohne Nachrichten zu verlieren.
-        </p>
-        <button type="button" className={BTN_SMALL} onClick={() => setRenew(true)}>Neuen Wiederherstellungscode erstellen</button>
-      </div>
+      {person && <VerifyPerson key={person.userId} member={person} onVerified={(v) => mark(person, v)} />}
+      {!person && members && (
+        <ul className="border border-brand-border-subtle rounded-lg divide-y divide-brand-border-subtle">
+          {members.map((m) => (
+            <li key={m.userId}>
+              <button
+                type="button"
+                onClick={() => setChosen(m.userId)}
+                className="w-full flex items-center gap-2 px-3 py-2.5 text-left text-sm text-brand-text hover:bg-brand-table-select"
+              >
+                <span className="flex-1 min-w-0 truncate">{m.name}</span>
+                <span className={`shrink-0 inline-flex items-center gap-1 text-xs ${m.changed && !m.verified ? 'text-brand-danger' : 'text-brand-text-muted'}`}>
+                  {m.verified && <ShieldCheck className="w-4 h-4" />}
+                  {m.verified ? 'Geprüft' : !m.hasKey ? 'Kein Schlüssel' : m.changed ? 'Neuer Schlüssel' : 'Nicht geprüft'}
+                </span>
+                <ChevronRight className="w-4 h-4 shrink-0 text-brand-text-subtle" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {(single || !person) && (
+        <div className="pt-4 border-t border-brand-border-subtle space-y-2">
+          <p className="text-sm text-brand-text">
+            Wiederherstellungscode verlegt? Auf diesem Gerät kannst du einen neuen erstellen, ohne Nachrichten zu verlieren.
+          </p>
+          <button type="button" className={BTN_SMALL} onClick={() => setRenew(true)}>Neuen Wiederherstellungscode erstellen</button>
+        </div>
+      )}
     </Dialog>
   )
 }

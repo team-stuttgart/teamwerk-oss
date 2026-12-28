@@ -697,6 +697,38 @@ export async function setVerified(m: MemberSecurity, verified: boolean): Promise
   convs.clear()
 }
 
+// Inhalt des QR-Codes: beide Nutzer-IDs und die Sicherheitsnummer. Beide Geräte
+// zeigen denselben Code. Er enthält nichts Geheimes.
+const QR_PREFIX = 'TEAMWERK-CHAT:1:'
+export function qrText(m: MemberSecurity): string {
+  const [a, b] = me < m.userId ? [me, m.userId] : [m.userId, me]
+  return `${QR_PREFIX}${a}:${b}:${m.safetyNumber.replace(/ /g, '')}`
+}
+
+// foreign = kein Code aus dem Chat, other = Code eines anderen Paars,
+// mismatch = richtige Personen, aber andere Schlüssel.
+export type ScanResult = 'match' | 'mismatch' | 'other' | 'foreign'
+export function compareScan(m: MemberSecurity, scanned: string): ScanResult {
+  if (!m.hasKey || !scanned.startsWith(QR_PREFIX)) return 'foreign'
+  const own = qrText(m)
+  if (scanned === own) return 'match'
+  const pair = own.slice(0, own.lastIndexOf(':') + 1)
+  return scanned.startsWith(pair) ? 'mismatch' : 'other'
+}
+
+// Wie viele Mitglieder sind mit ihrem aktuellen Schlüssel geprüft? Ohne
+// Nebenwirkung: Hinweise auf Wechsel und neue Mitglieder bleiben stehen.
+export async function verifiedCount(convId: number, reload = false): Promise<{ verified: number; total: number }> {
+  const others = (await conv(convId, reload)).members.filter((m) => m.userId !== me)
+  let verified = 0
+  for (const m of others) {
+    if (!m.key || m.key.userId !== m.userId || !c.verifyIdentity(m.key)) continue
+    const pin = await store.loadPin(me, m.userId)
+    if (pin?.verified && pin.fingerprint === c.fingerprint(m.key)) verified++
+  }
+  return { verified, total: others.length }
+}
+
 export async function encryptImage(blob: Blob): Promise<{ data: Blob; ref: MediaRef }> {
   const { blob: sealed, key } = await c.encryptFile(new Uint8Array(await blob.arrayBuffer()))
   const ref: MediaRef = { k: key, t: blob.type }

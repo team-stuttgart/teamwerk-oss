@@ -4,9 +4,9 @@ Einzelner Server je Verein, PWA, Gruppen bis zu einigen hundert Personen, viele 
 
 ## Decisions
 
-Q1–Q9 hat der Auftraggeber bestätigt. **D1–D6 sind Annahmen nach Empfehlung und noch zu bestätigen.**
+Q1–Q9 hat der Auftraggeber bestätigt. **D2–D6 sind Annahmen nach Empfehlung und noch zu bestätigen.**
 
-- **D1 Protokoll:** Chat-Schlüssel mit Generationen statt MLS. MLS bietet Forward Secrecy, aber die Wiederherstellung per Code hebt sie weitgehend auf, und die Post-Quantum-Suiten sind noch ein Entwurf. Folge: Ein gestohlener Konto-Schlüssel öffnet den Verlauf dieser Person.
+- **D1 Protokoll (bestätigt am 28.12.2026):** Chat-Schlüssel mit Generationen statt MLS oder Signal. MLS bietet Forward Secrecy, aber die Wiederherstellung per Code hebt sie weitgehend auf, und die Post-Quantum-Suiten sind noch ein Entwurf. Folge: Ein gestohlener Konto-Schlüssel öffnet den Verlauf dieser Person.
 - **D2 Verlauf:** Neue Mitglieder sehen Nachrichten ab ihrem Beitritt.
 - **D3 Mitglieder ohne Schlüssel** blockieren die Gruppe nicht; ein anderes Gerät reicht den Chat-Schlüssel nach.
 - **D4 Schlüsselwechsel:** Hinweis im Chat; bei geprüften Personen ist Senden bis zur Bestätigung gesperrt.

@@ -21,7 +21,7 @@ Chat-Nachrichten liegen im Klartext in Datenbank und Backups. Wer Zugriff auf de
 
 - **DB:** Migration `105_chat_e2ee`.
 - **Backend:** `internal/chat`, `internal/media`, `internal/scheduler`, CSP ohne Fremdskripte bei `on` (Matomo und Chromecast entfallen).
-- **Frontend:** `web/src/lib/chatE2ee`, `ChatPage`, `KinderschutzPage`; neue Abhängigkeiten `@noble/curves`, `@noble/hashes`, `@noble/post-quantum`.
+- **Frontend:** `web/src/lib/chatE2ee`, `ChatPage`, `KinderschutzPage`; neue Abhängigkeiten `@noble/curves`, `@noble/hashes`, `@noble/post-quantum`, `qr`.
 
 ## Test-Anforderungen
 

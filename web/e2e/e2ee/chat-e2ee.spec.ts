@@ -333,6 +333,70 @@ test('Meldung: nur die zuständige Person liest sie, mit Echtheitsnachweis', asy
   await expect(udo.page.getByText(/abgeschlossen/)).toBeVisible()
 })
 
+// Ersetzt die Kamera durch ein Video, das den QR-Code des anderen Geräts zeigt.
+// Bildweg und Erkennung sind echt, nur die Quelle nicht.
+async function pointCameraAt(p: Person, svg: string) {
+  await p.page.evaluate(async (markup) => {
+    const img = new Image()
+    img.src = URL.createObjectURL(new Blob([markup], { type: 'image/svg+xml' }))
+    await img.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = 640
+    canvas.height = 480
+    const ctx = canvas.getContext('2d')!
+    const draw = () => {
+      ctx.fillStyle = 'gray'
+      ctx.fillRect(0, 0, 640, 480)
+      ctx.fillStyle = 'white'
+      ctx.fillRect(160, 80, 320, 320)
+      ctx.drawImage(img, 160, 80, 320, 320)
+    }
+    draw()
+    setInterval(draw, 50)
+    const stream = canvas.captureStream(20)
+    Object.assign(window, { testStream: stream })
+    navigator.mediaDevices.getUserMedia = async () => stream
+  }, svg)
+}
+// SVG des angezeigten Codes, eigenständig (Farbe und Größe kommen sonst aus dem CSS).
+const shownCode = (p: Person) =>
+  p.page.getByRole('img', { name: 'QR-Code der Sicherheitsnummer' }).evaluate((el) => {
+    const copy = el.cloneNode(true) as SVGElement
+    copy.setAttribute('width', '320')
+    copy.setAttribute('height', '320')
+    return new XMLSerializer().serializeToString(copy)
+  })
+
+test('QR-Prüfung: Scannen markiert als geprüft, ein fremder Code nicht', async ({ browser }) => {
+  const admin = await ready(browser, ADMIN)
+  const uwe = await ready(browser, UWE)
+  await admin.page.getByText('Uwe Eins', { exact: true }).first().click()
+  await uwe.page.getByText('E2E Admin', { exact: true }).first().click()
+  const lock = admin.page.getByRole('button', { name: /Sicherheitsnummern anzeigen/ })
+  await expect(lock).toHaveText('Nicht geprüft')
+  await lock.click()
+  await uwe.page.getByRole('button', { name: /Sicherheitsnummern anzeigen/ }).click()
+  const code = await shownCode(uwe)
+
+  // Ein anderer Code zählt nicht: hier der, den Uta in der Gruppe für Udo sieht.
+  const uta = await ready(browser, UTA)
+  await uta.page.getByText('E2EE Gruppe', { exact: true }).first().click()
+  await uta.page.getByRole('button', { name: /Sicherheitsnummern anzeigen/ }).click()
+  await uta.page.getByRole('dialog').getByRole('button', { name: /^Udo/ }).click()
+  await pointCameraAt(admin, await shownCode(uta))
+  await admin.page.getByRole('button', { name: 'Code scannen' }).click()
+  await expect(admin.page.getByRole('alert')).toContainText('anderen Chat-Partner')
+  await expect(admin.page.getByRole('dialog')).toContainText('Uwe Eins: Nicht geprüft')
+
+  await pointCameraAt(admin, code)
+  await admin.page.getByRole('button', { name: 'Code scannen' }).click()
+  await expect(admin.page.getByRole('status').filter({ hasText: 'Die Codes stimmen überein' })).toBeVisible()
+  // Die Kamera ist danach aus.
+  expect(await admin.page.evaluate(() => (window as unknown as { testStream: MediaStream }).testStream.active)).toBe(false)
+  await admin.page.getByRole('button', { name: 'Schließen' }).click()
+  await expect(lock).toHaveText('Geprüft')
+})
+
 test('Schlüsselwechsel: bei geprüften Personen sperrt er das Senden bis zur Bestätigung', async ({ browser }) => {
   const admin = await ready(browser, ADMIN)
   const security = () => admin.page.getByRole('button', { name: /Sicherheitsnummern anzeigen/ }).click()

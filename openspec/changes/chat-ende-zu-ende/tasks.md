@@ -6,10 +6,11 @@
 - [x] 1.4 Meldungen und Löschfrist
 - [x] 1.5 Go-, Vitest- und Browser-Tests für Einzel- und Gruppenchat
 - [x] 1.6 Handbuch und Betriebsdoku
+- [x] 1.7 QR-Prüfung der Mitglieder und Prüfstatus im Chat-Kopf
 
 ## 2. Vor dem produktiven Einsatz
 
-- [ ] 2.1 Annahmen D1–D6 bestätigen
+- [ ] 2.1 Annahmen D2–D6 (D1 ist bestätigt) bestätigen
 - [ ] 2.2 Externe Krypto-Prüfung
 - [ ] 2.3 Abstimmung mit der für Kinderschutz zuständigen Person
 - [ ] 2.4 Test auf echten Geräten (iOS-PWA, Android), auch mit großer Gruppe

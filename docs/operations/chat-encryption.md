@@ -43,7 +43,8 @@ members' devices, and every app warns before it sends plain text again.
 
 - The server delivers the app. A compromised server could deliver a manipulated one that leaks
   keys. This is true for every web app and is not changed by post-quantum cryptography.
-- Keys are trusted on first contact. Only comparing safety numbers proves that the server did not
+- Keys are trusted on first contact. Only comparing safety numbers (scan the QR code behind the
+  lock icon, or read out the digits) proves that the server did not
   substitute a key the first time. Afterwards the app reports changed keys and new readers.
 - A malicious server can add a member to a group. The app names everybody who newly receives the
   key, but does not block sending in groups (it does in direct chats).

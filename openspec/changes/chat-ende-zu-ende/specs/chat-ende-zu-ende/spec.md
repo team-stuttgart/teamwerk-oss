@@ -74,6 +74,22 @@ Hat eine Person mit geprüfter Sicherheitsnummer einen neuen Schlüssel, MUST da
 - **WHEN** Uwe nach Verlust des Codes einen neuen Schlüssel anlegt
 - **THEN** kann ein Gerät, das Uwe geprüft hatte, erst nach Bestätigung wieder senden
 
+### Requirement: Personen lassen sich per QR-Code prüfen
+
+Das Gerät SHALL je Mitglied einen QR-Code mit der Sicherheitsnummer zeigen und den Code des Gegenübers mit der Kamera lesen können. Nur bei Übereinstimmung MUST es die Person als geprüft markieren; eine Abweichung MUST eine Warnung zeigen und darf den gemerkten Schlüssel nicht ändern. Der Vergleich der Ziffern SHALL ohne Kamera möglich bleiben. Die Prüfung ist freiwillig. Der Chat-Kopf SHALL zeigen, ob die Mitglieder mit ihrem aktuellen Schlüssel geprüft sind.
+
+#### Scenario: Code stimmt
+- **WHEN** Max den Code auf Erikas Gerät im gemeinsamen Chat scannt und die Schlüssel stimmen
+- **THEN** gilt Erika auf dem Gerät von Max als geprüft, und der Chat-Kopf zeigt „Geprüft"
+
+#### Scenario: Untergeschobener Schlüssel
+- **WHEN** der Server Max einen falschen Schlüssel für Erika geliefert hat und Max ihren Code scannt
+- **THEN** warnt das Gerät und markiert Erika nicht als geprüft
+
+#### Scenario: Code eines anderen Chats
+- **WHEN** Max einen Code scannt, der zu einem anderen Personenpaar gehört
+- **THEN** erklärt das Gerät das und ändert nichts
+
 ### Requirement: Das Gerät vertraut dem Server nicht
 
 Das Gerät MUST nur mit Chat-Schlüsseln verschlüsseln, die ein ihm bekannter Schlüssel eines Mitglieds unterschrieben hat, und Chat-Schlüssel nur an Mitglieder weitergeben. Nachrichten mit unbekanntem Schlüssel und Klartext nach Beginn der Verschlüsselung SHALL es kennzeichnen.

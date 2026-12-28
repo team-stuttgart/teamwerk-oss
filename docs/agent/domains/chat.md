@@ -65,6 +65,7 @@
 - **`conversation_members.history_after_id`** hides older messages from new members. Every read path checks it, like `left_at` (`messageSelect`, `canSeeMessage`, search, `media.canSee`).
 - **Members without a key** have a row with `wrapped IS NULL`; another member's device delivers the key later (`sharePending`, event `chat:keys-changed`). A **replaced** key never gets old epochs.
 - **Images** carry their key inside the message; `AuthImage` decrypts via `chatE2ee/media.ts`. The upload accepts them only with `encrypted=1` and the prefix `TWE1`.
+- **Verification** (`ChatEncryption.tsx`, `qrText`/`compareScan`/`verifiedCount` in `session.ts`): the QR code holds both user IDs and the safety number, identical on both devices. A match pins exactly the key that was displayed (`setVerified`); a mismatch must never touch the pin, because that would accept a swapped key and unlock sending. The header label counts only current, verified keys. `ChatQrCode`/`ChatQrScanner` (package `qr`) load lazily; Safari has no `BarcodeDetector`.
 - **Impersonation** cannot create keys, send or fetch the backup.
 - Changing a label or format in `crypto.ts` makes existing messages unreadable: raise the version instead.
 - Tests: `web/e2e/e2ee/` with its own configuration (`playwright.e2ee.config.ts`, part of `make test-e2e`) checks direct and group chats with one browser context per person and searches the database file for plain text.

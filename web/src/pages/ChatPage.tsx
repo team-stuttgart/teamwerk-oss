@@ -67,6 +67,7 @@ import {
 import { useChatE2ee } from "../hooks/useChatE2ee";
 import {
   ChatEncryptionBanner,
+  ChatSecurityButton,
   ChatSecurityModal,
 } from "../components/ChatEncryption";
 import { compressImage } from "../lib/imageCompress";
@@ -2033,13 +2034,13 @@ export default function ChatPage() {
                     </button>
                   )}
                   {e2ee.mode === "on" && e2ee.status === "ready" && (
-                    <button
+                    <ChatSecurityButton
+                      key={activeConv.id}
+                      open={showSecurity}
+                      convId={activeConv.id}
+                      isGroup={activeConv.type === "group"}
                       onClick={() => setShowSecurity(true)}
-                      className="text-brand-text-subtle hover:text-brand-text shrink-0"
-                      aria-label="Ende-zu-Ende-verschlüsselt: Sicherheitsnummern anzeigen"
-                    >
-                      <Lock className="w-3.5 h-3.5" />
-                    </button>
+                    />
                   )}
                 </div>
                 {activeConv.type === "group" && (

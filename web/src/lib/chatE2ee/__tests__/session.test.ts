@@ -222,4 +222,29 @@ describe('chatE2ee/session gegen einen bösartigen Server', () => {
     await expect(send()).rejects.toThrow('Neuer Schlüssel bei Erika')
     expect(created).toHaveLength(0)
   })
+
+  it('erkennt am QR-Code einen untergeschobenen Schlüssel', async () => {
+    keys = { epoch: 0, stale: true, members: members(), wraps: [], signers: [] }
+    const [real] = await s.memberSecurity(CONV)
+    // Erikas Gerät rechnet mit den echten Schlüsseln beider Seiten.
+    const erikasCode = `TEAMWERK-CHAT:1:${ME}:${ERIKA}:${c.safetyNumber(erikaPub, maxPub).replace(/ /g, '')}`
+    expect(s.qrText(real)).toBe(erikasCode)
+    expect(s.compareScan(real, erikasCode)).toBe('match')
+    const swapped = { ...real, safetyNumber: c.safetyNumber(maxPub, evilPub) }
+    expect(s.compareScan(swapped, erikasCode)).toBe('mismatch')
+    expect(s.compareScan(real, s.qrText({ ...real, userId: ERIKA + 1 }))).toBe('other')
+    expect(s.compareScan(real, 'https://example.org')).toBe('foreign')
+    expect(s.compareScan({ ...real, hasKey: false, safetyNumber: '' }, `TEAMWERK-CHAT:1:${ME}:${ERIKA}:`)).toBe('foreign')
+  })
+
+  it('zählt nur Personen als geprüft, deren aktueller Schlüssel geprüft ist', async () => {
+    keys = { epoch: 0, stale: true, members: members({ userId: ERIKA + 1, name: 'Uwe', key: null }), wraps: [], signers: [] }
+    expect(await s.verifiedCount(CONV)).toEqual({ verified: 0, total: 2 })
+    const shown = (await s.memberSecurity(CONV)).find((m) => m.userId === ERIKA)!
+    await s.setVerified(shown, true)
+    expect(await s.verifiedCount(CONV)).toEqual({ verified: 1, total: 2 })
+    keys = { epoch: 0, stale: true, members: [members()[0], { userId: ERIKA, name: 'Erika', key: evilPub }], wraps: [], signers: [] }
+    expect(await s.verifiedCount(CONV, true)).toEqual({ verified: 0, total: 1 })
+    await expect(send()).rejects.toThrow('Neuer Schlüssel bei Erika') // Zählen bestätigt nichts
+  })
 })
