@@ -22,6 +22,8 @@ import (
 //     und blockt den Player.
 //   - connect-src 'self' + analytics: SSE (/api/events) und API-Calls same-origin,
 //     Matomo-Tracker-Beacons (matomo.php) extern.
+//   - script-src 'wasm-unsafe-eval': die Chat-Verschlüsselung (libsignal) läuft als
+//     WebAssembly. Erlaubt nur das, kein eval() für JavaScript.
 //   - frame-ancestors 'none' + object-src 'none' + base-uri 'self': Clickjacking-
 //     und Injection-Härtung.
 //   - form-action 'self': eine eingeschleuste <form> kann Eingaben (z. B. ein
@@ -36,7 +38,7 @@ func contentSecurityPolicy(analyticsOrigin string) string {
 		extra = " " + analyticsOrigin
 	}
 	return "default-src 'self'; " +
-		"script-src 'self'" + extra + " " + castScriptSources + "; " +
+		"script-src 'self' 'wasm-unsafe-eval'" + extra + " " + castScriptSources + "; " +
 		"style-src 'self' 'unsafe-inline'; " +
 		"font-src 'self'; " +
 		"img-src 'self' data: blob:" + extra + "; " +

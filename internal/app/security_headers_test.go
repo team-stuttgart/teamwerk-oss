@@ -149,7 +149,7 @@ func TestSecurityHeaders_NurEigeneSkripteBeiE2EE(t *testing.T) {
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
 	csp := rec.Header().Get("Content-Security-Policy")
-	if !strings.Contains(csp, "script-src 'self';") || strings.Contains(csp, "https://") {
+	if !strings.Contains(csp, "script-src 'self' 'wasm-unsafe-eval';") || strings.Contains(csp, "https://") {
 		t.Errorf("CSP erlaubt Fremdquellen: %s", csp)
 	}
 }
