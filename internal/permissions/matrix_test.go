@@ -324,6 +324,20 @@ var matrix = []endpointCase{
 	// Suche: Sichtbarkeit pro Treffer im Handler (aktive Mitgliedschaft / broadcast_reads)
 	{method: "GET", path: "/api/chat/search", expected: exAuth},
 	{method: "POST", path: "/api/chat/conversations", expected: exAuth},
+	// Ende-zu-Ende-Verschlüsselung: eigene Schlüssel bzw. Mitgliedschaft im Handler
+	{method: "GET", path: "/api/chat/e2ee/me", expected: exAuth},
+	{method: "POST", path: "/api/chat/e2ee/devices", expected: exAuth},
+	{method: "PUT", path: "/api/chat/e2ee/devices/{id}/keys", expected: exPublic},
+	{method: "DELETE", path: "/api/chat/e2ee/devices/{id}", expected: exPublic},
+	{method: "POST", path: "/api/chat/e2ee/bundles", expected: exAuth},
+	{method: "GET", path: "/api/chat/e2ee/queue", expected: exAuth},
+	{method: "POST", path: "/api/chat/e2ee/queue/ack", expected: exAuth},
+	{method: "GET", path: "/api/chat/e2ee/resends", expected: exAuth},
+	{method: "PUT", path: "/api/chat/e2ee/transfers/{transfer}", expected: exAuth},
+	{method: "GET", path: "/api/chat/e2ee/transfers/{transfer}", expected: exAuth},
+	{method: "GET", path: "/api/chat/conversations/{id}/devices", expected: exPublic},
+	{method: "POST", path: "/api/chat/messages/{id}/resend-request", expected: exPublic},
+	{method: "POST", path: "/api/chat/messages/{id}/envelopes", expected: exPublic},
 	// Reorder wirkt nur auf die eigenen gepinnten Konversationen (kein {id}-Objektbezug).
 	{method: "PUT", path: "/api/chat/conversations/pinned-order", expected: exAuth},
 	{method: "GET", path: "/api/chat/broadcasts", expected: exAuth},
@@ -847,6 +861,10 @@ var matrix = []endpointCase{
 	{method: "POST", path: "/api/users/{id}/anonymize", expected: exVorstand},
 	// Kinderschutz (Block kinderschutz; Seed: vereinsweit mit mitglieder: write).
 	{method: "GET", path: "/api/child-protection", expected: exVorstand},
+	{method: "GET", path: "/api/chat/reports", expected: exVorstand},
+	{method: "POST", path: "/api/chat/reports/{id}/close", expected: exVorstand},
+	{method: "GET", path: "/api/chat/messages/{id}/report-recipients", expected: exPublic},
+	{method: "POST", path: "/api/chat/messages/{id}/report", expected: exPublic},
 	{method: "GET", path: "/api/settings/child-protection", expected: exVorstand},
 	{method: "PUT", path: "/api/settings/child-protection", expected: exVorstand},
 	{method: "POST", path: "/api/members/{id}/child-protection", expected: exVorstand},

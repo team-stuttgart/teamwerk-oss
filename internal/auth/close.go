@@ -210,11 +210,28 @@ func redactChat(ctx context.Context, tx *sql.Tx, userID int, red *reduction) err
 	// Verknüpfungen vor den media-Zeilen (media_id hat kein CASCADE).
 	for _, q := range []string{
 		`DELETE FROM message_media WHERE message_id IN (SELECT id FROM messages WHERE sender_id = ?)`,
-		`UPDATE messages SET body = '-', media_id = NULL, edited_at = NULL,
+		`UPDATE messages SET body = '-', enc_body = NULL, media_id = NULL, edited_at = NULL,
 		        deleted_at = COALESCE(deleted_at, CURRENT_TIMESTAMP)
 		 WHERE sender_id = ?`,
 		`UPDATE chat_poll_options SET label = '-'
 		 WHERE message_id IN (SELECT id FROM messages WHERE sender_id = ?)`,
+	} {
+		if _, err := tx.ExecContext(ctx, q, userID); err != nil {
+			return fmt.Errorf("%s: %w", q, err)
+		}
+	}
+	// Konto-Schlüssel samt Sicherung widerrufen: das Konto liest nichts mehr.
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE chat_identity_keys SET backup = '', revoked_at = COALESCE(revoked_at, CURRENT_TIMESTAMP)
+		 WHERE user_id = ?`, userID); err != nil {
+		return fmt.Errorf("revoke chat identity: %w", err)
+	}
+	// Geräte der Chat-Verschlüsselung samt Vorschlüsseln und Warteschlange, und
+	// alles noch nicht Zugestellte dieses Kontos.
+	for _, q := range []string{
+		`DELETE FROM chat_devices WHERE user_id = ?`,
+		`DELETE FROM chat_queue WHERE sender_user_id = ?`,
+		`DELETE FROM chat_resends WHERE user_id = ?`,
 	} {
 		if _, err := tx.ExecContext(ctx, q, userID); err != nil {
 			return fmt.Errorf("%s: %w", q, err)

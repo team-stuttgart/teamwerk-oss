@@ -42,7 +42,20 @@ var extByMime = map[string]string{
 type Handler struct {
 	db       *sql.DB
 	mediaDir string
+	// allowEncrypted lässt clientseitig verschlüsselte Chat-Bilder zu.
+	allowEncrypted bool
 }
+
+// encryptedMagic leitet jedes clientseitig verschlüsselte Bild ein
+// (web/src/lib/chatE2ee). encryptedMime ist sein gespeicherter Typ: der Server
+// kennt den echten nicht und liefert die Bytes nur als Download aus.
+const (
+	encryptedMagic = "TWE1"
+	encryptedMime  = "application/octet-stream"
+)
+
+// AllowEncrypted schaltet verschlüsselte Uploads frei (CHAT_E2EE=on).
+func (h *Handler) AllowEncrypted(on bool) { h.allowEncrypted = on }
 
 func NewHandler(db *sql.DB, mediaDir string) *Handler {
 	if err := os.MkdirAll(mediaDir, 0755); err != nil {
@@ -79,13 +92,22 @@ func (h *Handler) Upload(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "read error", http.StatusBadRequest)
 		return
 	}
-	if len(data) > maxImageBytes {
+	// Verschlüsselte Bilder sind um Kennung, IV und Prüfsumme größer.
+	limit := maxImageBytes
+	if h.allowEncrypted && r.FormValue("encrypted") == "1" {
+		limit += 64
+	}
+	if len(data) > limit {
 		http.Error(w, "file too large", http.StatusRequestEntityTooLarge)
 		return
 	}
 
 	mimeType := http.DetectContentType(data)
 	ext, allowed := extByMime[mimeType]
+	encrypted := h.allowEncrypted && r.FormValue("encrypted") == "1" && strings.HasPrefix(string(data), encryptedMagic)
+	if encrypted {
+		mimeType, ext, allowed = encryptedMime, ".enc", true
+	}
 	if !allowed {
 		http.Error(w, "unsupported image type", http.StatusBadRequest)
 		return
@@ -95,7 +117,11 @@ func (h *Handler) Upload(w http.ResponseWriter, r *http.Request) {
 	// im Frontend, kein Layout-Shift beim späteren Bild-Load). Scheitert die
 	// Probe, wird der Upload trotzdem akzeptiert; Dims bleiben NULL und der
 	// AuthImage-Client-Probe greift als Fallback.
-	width, height, dimsOK := decodeDimensions(data, mimeType)
+	var width, height int
+	var dimsOK bool
+	if !encrypted {
+		width, height, dimsOK = decodeDimensions(data, mimeType)
+	}
 
 	diskName := uuid.New().String() + ext
 	dst := filepath.Join(h.mediaDir, diskName)
@@ -154,7 +180,8 @@ func (h *Handler) canSee(ctx context.Context, mediaID, userID int) (bool, error)
 		              JOIN messages m ON m.id = mm.message_id
 		              JOIN conversation_members cm ON cm.conversation_id = m.conversation_id
 		              WHERE mm.media_id = ? AND cm.user_id = ?
-		                AND (cm.left_at IS NULL OR m.sent_at <= cm.left_at))
+		                AND (cm.left_at IS NULL OR m.sent_at <= cm.left_at)
+		                AND m.id > cm.history_after_id)
 		    OR EXISTS(SELECT 1 FROM broadcast_media bm
 		              JOIN broadcast_reads br ON br.broadcast_id = bm.broadcast_id
 		              WHERE bm.media_id = ? AND br.user_id = ?)`,
@@ -224,6 +251,9 @@ func (h *Handler) Serve(w http.ResponseWriter, r *http.Request) {
 	defer f.Close()
 
 	w.Header().Set("Content-Type", mimeType)
+	if mimeType == encryptedMime {
+		w.Header().Set("Content-Disposition", "attachment")
+	}
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	http.ServeContent(w, r, diskName, time.Time{}, f)
 }

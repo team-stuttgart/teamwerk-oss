@@ -7,6 +7,8 @@ const ISOLIERT = [
   'src/contexts/__tests__/VaultContext.logout.test.tsx',
   'src/contexts/__tests__/VaultContext.test.tsx',
   'src/lib/bankCrypto.test.ts',
+  'src/lib/chatE2ee/__tests__/crypto.test.ts',
+  'src/lib/chatE2ee/__tests__/session.test.ts',
   'src/lib/crypto.test.ts',
   'src/lib/memberExport.test.ts',
   'src/lib/reload.test.ts',

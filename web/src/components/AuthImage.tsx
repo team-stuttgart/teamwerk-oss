@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
+import { decryptMediaBlob } from "../lib/chatE2ee/media";
 
 // AuthImage lädt ein JWT-geschütztes Bild per axios (Bearer kommt automatisch mit)
 // als Blob und zeigt es über eine Object-URL an. Nötig, weil <img src> keine
@@ -156,9 +157,10 @@ export default function AuthImage({
     if (!active) return;
     api
       .get(url, { responseType: "blob" })
-      .then((res) => {
+      .then((res) => decryptMediaBlob(url, res.data as Blob))
+      .then((blob) => {
         if (cancelled) return;
-        const created = URL.createObjectURL(res.data as Blob);
+        const created = URL.createObjectURL(blob);
         objectUrl = created;
         // Server-Dims vorhanden oder Container-Geometrie → Blob direkt
         // anzeigen, kein Preload nötig.

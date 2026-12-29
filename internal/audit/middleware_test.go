@@ -38,6 +38,8 @@ func newAuditServer(t *testing.T) (*httptest.Server, *audit.Log) {
 	r.Get("/api/expired", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusUnauthorized) })
 	r.Get("/api/members/{id}", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusForbidden) })
 	r.Post("/api/calendar/{token}", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusOK) })
+	r.Post("/api/chat/messages/{id}/report", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusCreated) })
+	r.Get("/api/chat/messages/{id}/report-recipients", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusConflict) })
 	r.Post("/api/boom", func(w http.ResponseWriter, r *http.Request) { panic("boom") })
 	r.Post("/api/fail", func(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, errors.New("db kaputt"))
@@ -216,5 +218,16 @@ func TestMetrics_AuditDropZaehlerAngemeldet(t *testing.T) {
 	buf.ReadFrom(res.Body) //nolint:errcheck
 	if !strings.Contains(buf.String(), "teamwerk_audit_dropped_total") {
 		t.Errorf("Metrik fehlt:\n%s", buf.String())
+	}
+}
+
+// Ein gemeldeter Admin liest das Protokoll: Chat-Meldungen stehen nicht darin.
+func TestMiddleware_ChatMeldungNieProtokolliert(t *testing.T) {
+	srv, l := newAuditServer(t)
+	tok := testutil.Token(t, 7, "standard", nil)
+	send(t, srv, http.MethodPost, "/api/chat/messages/5/report", tok, "")
+	send(t, srv, http.MethodGet, "/api/chat/messages/5/report-recipients", tok, "")
+	if got := entries(t, l); len(got) != 0 {
+		t.Errorf("protokolliert: %+v", got)
 	}
 }

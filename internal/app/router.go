@@ -126,6 +126,8 @@ type Handlers struct {
 	// UIVariant ist die Oberflächen-Variante dieser Instanz (UI_VARIANT, z. B.
 	// "eckfahne" auf der Beta); leer = klassisches Design.
 	UIVariant string
+	// OwnScriptsOnly entfernt Fremdskripte aus der CSP (CHAT_E2EE=on).
+	OwnScriptsOnly bool
 	// SPAInstance passt die eingebettete SPA an die Instanz an (Titel,
 	// Manifest, Logo/Icons/theme.css aus INSTANCE_ASSETS_DIR).
 	SPAInstance InstanceOptions
@@ -157,7 +159,7 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 	}
 	r.Use(middleware.CleanPath)
 	// Browser-Härtungsheader auf allen Antworten (Clickjacking/CSP/Referrer/Sniffing).
-	r.Use(securityHeaders(h.HSTSEnabled, h.AnalyticsOrigin))
+	r.Use(securityHeaders(h.HSTSEnabled, h.AnalyticsOrigin, h.OwnScriptsOnly))
 	if h.BaseURL != "" {
 		r.Use(corsMiddleware(h.BaseURL))
 	}
@@ -260,6 +262,27 @@ func BuildRouter(h *Handlers, spaFS fs.FS) http.Handler {
 		r.Get("/api/chat/users", h.Chat.Users)
 		r.Get("/api/chat/conversations", h.Chat.ListConversations)
 		r.Get("/api/chat/search", h.Chat.Search)
+		// Ende-zu-Ende-Verschlüsselung (CHAT_E2EE)
+		r.Get("/api/chat/e2ee/me", h.Chat.E2EEMe)
+		r.Post("/api/chat/e2ee/devices", h.Chat.RegisterDevice)
+		r.Put("/api/chat/e2ee/devices/{id}/keys", h.Chat.UpdateDeviceKeys)
+		r.Delete("/api/chat/e2ee/devices/{id}", h.Chat.RemoveDevice)
+		r.Post("/api/chat/e2ee/bundles", h.Chat.DeviceBundles)
+		r.Get("/api/chat/e2ee/queue", h.Chat.DeviceQueue)
+		r.Post("/api/chat/e2ee/queue/ack", h.Chat.AckQueue)
+		r.Get("/api/chat/e2ee/resends", h.Chat.PendingResends)
+		r.Put("/api/chat/e2ee/transfers/{transfer}", h.Chat.PutTransfer)
+		r.Get("/api/chat/e2ee/transfers/{transfer}", h.Chat.GetTransfer)
+		r.Get("/api/chat/conversations/{id}/devices", h.Chat.ConversationDevices)
+		r.Post("/api/chat/messages/{id}/resend-request", h.Chat.RequestResend)
+		r.Post("/api/chat/messages/{id}/envelopes", h.Chat.ResendMessage)
+		r.Get("/api/chat/messages/{id}/report-recipients", h.Chat.ReportRecipients)
+		r.Post("/api/chat/messages/{id}/report", h.Chat.ReportMessage)
+		r.Group(func(r chi.Router) {
+			r.Use(auth.RequireClubPermission(rights.Kinderschutz, rights.Read))
+			r.Get("/api/chat/reports", h.Chat.ListReports)
+			r.Post("/api/chat/reports/{id}/close", h.Chat.CloseReport)
+		})
 		r.Post("/api/chat/conversations", h.Chat.CreateConversation)
 		r.Get("/api/chat/conversations/{id}/messages", h.Chat.ListMessages)
 		r.Post("/api/chat/conversations/{id}/messages", h.Chat.SendMessage)

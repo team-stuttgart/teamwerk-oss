@@ -299,6 +299,19 @@ func objectFixtures() map[string]objFixture {
 	// Herkunft, erreicht die Ersteller-Prüfung vor jeder Body-Validierung.
 	add("POST /api/chat/conversations/{id}/sync/preview", objFixture{params: convFixture})
 	add("POST /api/chat/conversations/{id}/sync/apply", objFixture{params: convFixture})
+	add("GET /api/chat/conversations/{id}/devices", objFixture{params: convFixture})
+	deviceFixture := func(w *objWorld) map[string]string {
+		return p("id", w.ins(`INSERT INTO chat_devices (user_id, label, registration, identity, signed_id, signed_key, signed_sig, kyber_id, kyber_key, kyber_sig)
+			VALUES (?, 'Gerät', 1, 'x', 1, 'x', 'x', 1, 'x', 'x')`, w.bUserID))
+	}
+	add("PUT /api/chat/e2ee/devices/{id}/keys", objFixture{params: deviceFixture, noOwnerProbe: true})
+	add("DELETE /api/chat/e2ee/devices/{id}", objFixture{params: deviceFixture, noOwnerProbe: true})
+	// Das Objekt ist das Gerät in ?device; es gehört B.
+	transferFixture := func(w *objWorld) map[string]string {
+		return map[string]string{"transfer": strings.Repeat("ab", 32) + "?device=" + deviceFixture(w)["id"]}
+	}
+	add("PUT /api/chat/e2ee/transfers/{transfer}", objFixture{params: transferFixture, noOwnerProbe: true})
+	add("GET /api/chat/e2ee/transfers/{transfer}", objFixture{params: transferFixture, noOwnerProbe: true})
 	add("POST /api/chat/conversations/{id}/transfer-ownership", objFixture{
 		params: func(w *objWorld) map[string]string { return p("id", w.newConversation()) },
 		// Feldname ist newOwnerId (nicht userId) und muss ≠ 0 sein.
@@ -324,6 +337,19 @@ func objectFixtures() map[string]objFixture {
 		return p("id", msgID)
 	}
 	add("GET /api/chat/messages/{id}", objFixture{params: msgFixture})
+	// B ist selbst Absender und kann die eigene Nachricht nicht melden.
+	add("GET /api/chat/messages/{id}/report-recipients", objFixture{params: msgFixture, noOwnerProbe: true})
+	add("POST /api/chat/messages/{id}/report", objFixture{params: msgFixture, body: map[string]any{"sealed": "x"}, noOwnerProbe: true})
+	add("POST /api/chat/messages/{id}/resend-request", objFixture{params: msgFixture, body: map[string]any{"device": 1}, noOwnerProbe: true})
+	add("POST /api/chat/messages/{id}/envelopes", objFixture{params: msgFixture, body: map[string]any{"device": 1}, noOwnerProbe: true})
+	add("POST /api/chat/reports/{id}/close", objFixture{
+		params: func(w *objWorld) map[string]string {
+			_, msgID := w.newMessage()
+			return p("id", w.ins(`INSERT INTO chat_reports (message_id, reported_user_id, reporter_id, sealed) VALUES (?, ?, ?, 'x')`,
+				msgID, w.bUserID, w.bUserID))
+		},
+		noOwnerProbe: true,
+	})
 	add("GET /api/chat/messages/{id}/reads", objFixture{params: msgFixture, noOwnerProbe: true})
 	add("PUT /api/chat/messages/{id}", objFixture{params: msgFixture, body: map[string]any{"body": "Geändert"}})
 	add("DELETE /api/chat/messages/{id}", objFixture{params: msgFixture})

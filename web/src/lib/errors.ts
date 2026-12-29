@@ -24,6 +24,15 @@ const CODE_MESSAGES: Record<string, string> = {
   too_many_attempts: 'Zu viele Fehlversuche. Bitte später erneut versuchen.',
   admin_role_required: 'Dafür die Admin-Rolle annehmen',
 
+  // Chat-Verschlüsselung
+  devices_stale: 'Der Chat hat sich gerade geändert. Bitte erneut senden.',
+  encryption_required: 'Dieser Chat ist verschlüsselt. Bitte die App neu laden.',
+  encryption_off: 'Die Verschlüsselung ist auf diesem Server nicht eingeschaltet.',
+  identity_exists: 'Für dieses Konto gibt es schon einen Schlüssel. Bitte neu laden.',
+  impersonated: 'In der Ansicht einer anderen Person nicht möglich',
+  no_report_recipient: 'Noch keine zuständige Person hat die Verschlüsselung eingerichtet. Bitte wende dich direkt an den Verein.',
+  already_reported: 'Du hast diese Nachricht schon gemeldet.',
+
   // Fachlich (games / trainings / kader)
   no_active_season: 'Keine aktive Saison eingestellt',
   no_member_record: 'Dieser Account ist keinem Mitglied zugeordnet',

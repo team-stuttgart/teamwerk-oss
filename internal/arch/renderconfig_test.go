@@ -43,7 +43,7 @@ func TestRenderConfig_OhnePlatzhalter(t *testing.T) {
 				t.Errorf("%s: Platzhalter %s übrig", name, ph)
 			}
 		}
-		if !strings.Contains(conf, "script-src 'self' https://analytics.example.org https://www.gstatic.com") {
+		if !strings.Contains(conf, "script-src 'self' 'wasm-unsafe-eval' https://analytics.example.org https://www.gstatic.com") {
 			t.Errorf("%s: Analytics-Origin fehlt in der CSP", name)
 		}
 		if !strings.Contains(conf, "$host") {
@@ -71,7 +71,7 @@ func TestRenderConfig_OhneAnalyticsKeinFremdhost(t *testing.T) {
 		t.Fatalf("render-config: %v\n%s", err, msg)
 	}
 	conf, _ := os.ReadFile(filepath.Join(out, "nginx-teamwerk.conf"))
-	if !strings.Contains(string(conf), "script-src 'self' https://www.gstatic.com") {
+	if !strings.Contains(string(conf), "script-src 'self' 'wasm-unsafe-eval' https://www.gstatic.com") {
 		t.Error("CSP ohne Analytics enthält einen Fremd-Host")
 	}
 	if _, err := os.Stat(filepath.Join(out, "nginx-teamwerk-beta.conf")); err == nil {

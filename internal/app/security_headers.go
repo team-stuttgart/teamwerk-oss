@@ -1,6 +1,9 @@
 package app
 
-import "net/http"
+import (
+	"net/http"
+	"strings"
+)
 
 // contentSecurityPolicy ist auf den realen Build abgestimmt. analyticsOrigin
 // (Matomo, aus ANALYTICS_URL) steht nur drin, wenn er konfiguriert ist:
@@ -19,6 +22,8 @@ import "net/http"
 //     und blockt den Player.
 //   - connect-src 'self' + analytics: SSE (/api/events) und API-Calls same-origin,
 //     Matomo-Tracker-Beacons (matomo.php) extern.
+//   - script-src 'wasm-unsafe-eval': die Chat-Verschlüsselung (libsignal) läuft als
+//     WebAssembly. Erlaubt nur das, kein eval() für JavaScript.
 //   - frame-ancestors 'none' + object-src 'none' + base-uri 'self': Clickjacking-
 //     und Injection-Härtung.
 //   - form-action 'self': eine eingeschleuste <form> kann Eingaben (z. B. ein
@@ -33,7 +38,7 @@ func contentSecurityPolicy(analyticsOrigin string) string {
 		extra = " " + analyticsOrigin
 	}
 	return "default-src 'self'; " +
-		"script-src 'self'" + extra + " " + castScriptSources + "; " +
+		"script-src 'self' 'wasm-unsafe-eval'" + extra + " " + castScriptSources + "; " +
 		"style-src 'self' 'unsafe-inline'; " +
 		"font-src 'self'; " +
 		"img-src 'self' data: blob:" + extra + "; " +
@@ -53,8 +58,15 @@ const castScriptSources = "https://www.gstatic.com/cv/js/sender/ https://www.gst
 // werden in der Go-Kette gesetzt, damit sie unabhängig vom Reverse-Proxy wirken.
 // HSTS wird nur bei aktivem TLS gesendet (hstsEnabled), um Aussperrung vor der
 // Zertifikatsaufschaltung zu vermeiden.
-func securityHeaders(hstsEnabled bool, analyticsOrigin string) func(http.Handler) http.Handler {
+//
+// ownScriptsOnly (CHAT_E2EE=on) streicht jedes Fremdskript aus der CSP: es liefe
+// mit vollem Zugriff auf die Seite und könnte entschlüsselte Chats mitlesen.
+// Chromecast steht dann nicht zur Verfügung.
+func securityHeaders(hstsEnabled bool, analyticsOrigin string, ownScriptsOnly bool) func(http.Handler) http.Handler {
 	csp := contentSecurityPolicy(analyticsOrigin)
+	if ownScriptsOnly {
+		csp = strings.Replace(contentSecurityPolicy(""), " "+castScriptSources, "", 1)
+	}
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			h := w.Header()

@@ -28,6 +28,6 @@ For UI changes to scroll/layout/animation/focus → consider an E2E test (no har
 **Setup** (`web/e2e/`): single origin — the prod binary serves the embedded SPA + API on one port. `playwright.config.ts` starts the test binary via `webServer` (`go build` → `e2e-seed` → serve on :18080). Deterministic seed DB via the Go subcommand `teamwerk e2e-seed --db=<path>` (1 admin `e2e@test.local`/`E2ETestPassword!`, 3 standard users, 1 chat conversation). No Vite proxy, no shared dev DB.
 
 **Commands:**
-- `make test-e2e` — build the frontend + Playwright (real Chromium). ~2–4 min, **not** part of `make test`/pre-push.
+- `make test-e2e` — build the frontend + Playwright (real Chromium), then `web/e2e/e2ee/` against a second server with `CHAT_E2EE=on`. ~2–4 min, **not** part of `make test`/pre-push.
 - `pnpm -C web exec playwright test --config e2e/playwright.config.ts --debug` — local debugging (headed + trace viewer).
 - `make init` installs Chromium for Playwright; to repeat it: `pnpm -C web exec playwright install chromium`.

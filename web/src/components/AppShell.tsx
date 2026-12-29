@@ -27,6 +27,7 @@ import { useVersion } from '../contexts/VersionContext'
 import { reloadWithSwActivation } from '../lib/reload'
 import { api, setMaintenanceHandler } from '../lib/api'
 import { useInstance } from '../lib/instance'
+import { seenMode } from '../lib/chatE2ee/seen'
 import { chatUnreadCounts } from '../lib/chatUnread'
 import {
   setChannelDimension,
@@ -253,7 +254,18 @@ export default function AppShell() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, loadChatUnread])
 
+  // Chat-Verschlüsselung: läuft app-weit. Das Gerät meldet sich so ohne Zutun an,
+  // holt Nachrichten ab und reicht anderen Ausstehendes nach, auch bei
+  // geschlossenem Chat.
+  const e2eeUser = user && (instance.chat_e2ee || seenMode(user.id)) ? user.id : null
+  useEffect(() => {
+    if (e2eeUser === null) return
+    void import('../lib/chatE2ee/session').then(s => s.start(e2eeUser))
+    return () => { void import('../lib/chatE2ee/session').then(s => s.stop()) }
+  }, [e2eeUser])
+
   useChatEvents((event) => {
+    if (e2eeUser !== null) void import('../lib/chatE2ee/session').then(s => s.onChatEvent(event))
     if (event.startsWith('chat:new-message') || event === 'chat:new-broadcast' || event === 'chat:conversation-read') {
       loadChatUnread()
     }

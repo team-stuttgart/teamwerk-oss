@@ -159,7 +159,8 @@ func (h *Handler) Search(w http.ResponseWriter, r *http.Request) {
 		JOIN conversations c ON c.id = m.conversation_id
 		JOIN conversation_members cm ON cm.conversation_id = c.id AND cm.user_id = ? AND cm.left_at IS NULL
 		JOIN users u ON u.id = m.sender_id
-		WHERE m.deleted_at IS NULL AND m.is_system = 0 AND m.body LIKE ? ESCAPE '\'`,
+		WHERE m.deleted_at IS NULL AND m.is_system = 0 AND m.enc_body IS NULL
+		  AND m.id > cm.history_after_id AND m.body LIKE ? ESCAPE '\'`,
 		claims.UserID, claims.UserID, pattern)
 	if err != nil {
 		http.Error(w, "internal error", http.StatusInternalServerError)

@@ -196,6 +196,9 @@ type LastMessage struct {
 	Body   string `json:"body"`
 	SentAt string `json:"sentAt"`
 	IsPoll bool   `json:"isPoll"`
+	// Enc ist der Umschlag einer verschlüsselten Nachricht; Body trägt dann nur
+	// den Platzhalter.
+	Enc string `json:"enc,omitempty"`
 }
 
 type Conversation struct {
@@ -221,13 +224,14 @@ func (h *Handler) ListConversations(w http.ResponseWriter, r *http.Request) {
 		     AND m.id > cm.last_read_message_id
 		     AND m.sender_id != ?
 		  ) AS unread_count,
-		  (SELECT m.body FROM messages m WHERE m.conversation_id = c.id ORDER BY m.sent_at DESC LIMIT 1) AS last_body,
-		  (SELECT m.sent_at FROM messages m WHERE m.conversation_id = c.id ORDER BY m.sent_at DESC LIMIT 1) AS last_at,
+		  (SELECT m.body FROM messages m WHERE m.conversation_id = c.id AND m.id > cm.history_after_id ORDER BY m.sent_at DESC LIMIT 1) AS last_body,
+		  (SELECT m.sent_at FROM messages m WHERE m.conversation_id = c.id AND m.id > cm.history_after_id ORDER BY m.sent_at DESC LIMIT 1) AS last_at,
 		  (SELECT EXISTS (
 		     SELECT 1 FROM chat_polls cp WHERE cp.message_id = (
-		       SELECT m.id FROM messages m WHERE m.conversation_id = c.id ORDER BY m.sent_at DESC LIMIT 1
+		       SELECT m.id FROM messages m WHERE m.conversation_id = c.id AND m.id > cm.history_after_id ORDER BY m.sent_at DESC LIMIT 1
 		     )
 		   )) AS last_is_poll,
+		  (SELECT m.enc_body FROM messages m WHERE m.conversation_id = c.id AND m.id > cm.history_after_id ORDER BY m.sent_at DESC LIMIT 1) AS last_enc,
 		  cm.pinned_at, cm.pin_order
 		FROM conversations c
 		JOIN conversation_members cm ON cm.conversation_id = c.id
@@ -250,18 +254,18 @@ func (h *Handler) ListConversations(w http.ResponseWriter, r *http.Request) {
 	for rows.Next() {
 		var c Conversation
 		var name sql.NullString
-		var lastBody, lastAt sql.NullString
+		var lastBody, lastAt, lastEnc sql.NullString
 		var lastIsPoll int
 		var pinnedAt sql.NullString
 		var pinOrder sql.NullInt64
-		if err := rows.Scan(&c.ID, &c.Type, &name, &c.CreatedBy, &c.UnreadCount, &lastBody, &lastAt, &lastIsPoll, &pinnedAt, &pinOrder); err != nil {
+		if err := rows.Scan(&c.ID, &c.Type, &name, &c.CreatedBy, &c.UnreadCount, &lastBody, &lastAt, &lastIsPoll, &lastEnc, &pinnedAt, &pinOrder); err != nil {
 			continue
 		}
 		if name.Valid {
 			c.Name = &name.String
 		}
 		if lastBody.Valid && lastAt.Valid {
-			c.LastMessage = &LastMessage{Body: lastBody.String, SentAt: lastAt.String, IsPoll: lastIsPoll == 1}
+			c.LastMessage = &LastMessage{Body: lastBody.String, SentAt: lastAt.String, IsPoll: lastIsPoll == 1, Enc: lastEnc.String}
 		}
 		c.Pinned = pinnedAt.Valid
 		if pinOrder.Valid {
@@ -520,7 +524,7 @@ func (h *Handler) createGroup(w http.ResponseWriter, r *http.Request, claims *au
 func (h *Handler) getConversation(r *http.Request, convID, userID int) (*Conversation, error) {
 	var c Conversation
 	var name sql.NullString
-	var lastBody, lastAt sql.NullString
+	var lastBody, lastAt, lastEnc sql.NullString
 	var lastIsPoll int
 	err := h.db.QueryRowContext(r.Context(), `
 		SELECT c.id, c.type, c.name, c.created_by,
@@ -536,10 +540,11 @@ func (h *Handler) getConversation(r *http.Request, convID, userID int) (*Convers
 		     SELECT 1 FROM chat_polls cp WHERE cp.message_id = (
 		       SELECT m.id FROM messages m WHERE m.conversation_id = c.id ORDER BY m.sent_at DESC LIMIT 1
 		     )
-		   ))
+		   )),
+		  (SELECT m.enc_body FROM messages m WHERE m.conversation_id = c.id ORDER BY m.sent_at DESC LIMIT 1)
 		FROM conversations c WHERE c.id = ?`,
 		userID, userID, convID).Scan(
-		&c.ID, &c.Type, &name, &c.CreatedBy, &c.UnreadCount, &lastBody, &lastAt, &lastIsPoll)
+		&c.ID, &c.Type, &name, &c.CreatedBy, &c.UnreadCount, &lastBody, &lastAt, &lastIsPoll, &lastEnc)
 	if err != nil {
 		return nil, err
 	}
@@ -547,7 +552,7 @@ func (h *Handler) getConversation(r *http.Request, convID, userID int) (*Convers
 		c.Name = &name.String
 	}
 	if lastBody.Valid && lastAt.Valid {
-		c.LastMessage = &LastMessage{Body: lastBody.String, SentAt: lastAt.String, IsPoll: lastIsPoll == 1}
+		c.LastMessage = &LastMessage{Body: lastBody.String, SentAt: lastAt.String, IsPoll: lastIsPoll == 1, Enc: lastEnc.String}
 	}
 	members, _ := h.loadMembers(r, convID)
 	c.Members = members
@@ -596,6 +601,8 @@ const messageSelect = `
 	       m.media_id,
 	       med.width,
 	       med.height,
+	       CASE WHEN m.deleted_at IS NULL THEN m.enc_body END,
+	       CASE WHEN rm.deleted_at IS NULL THEN rm.enc_body END,
 	       (SELECT COUNT(*) FROM conversation_members cmr
 	          WHERE cmr.conversation_id = m.conversation_id
 	            AND cmr.last_read_message_id >= m.id AND cmr.user_id != m.sender_id
@@ -612,7 +619,8 @@ const messageSelect = `
 	WHERE m.conversation_id = ?
 	  AND NOT EXISTS (SELECT 1 FROM conversation_members cmx
 	                  WHERE cmx.conversation_id = m.conversation_id AND cmx.user_id = ?
-	                    AND cmx.left_at IS NOT NULL AND m.sent_at > cmx.left_at)`
+	                    AND ((cmx.left_at IS NOT NULL AND m.sent_at > cmx.left_at)
+	                         OR m.id <= cmx.history_after_id))`
 
 // messagePageSize begrenzt jede ListMessages-Antwort (voll, after, before).
 const messagePageSize = 100
@@ -705,6 +713,10 @@ func (h *Handler) ListMessages(w http.ResponseWriter, r *http.Request) {
 		ReadCount int  `json:"readCount"`
 		ReadTotal int  `json:"readTotal"`
 		Read      bool `json:"read"`
+		// Umschläge verschlüsselter Nachrichten (Preview/ReplyToBody tragen dann
+		// nur den Platzhalter); der Client entschlüsselt.
+		Enc        *string `json:"enc,omitempty"`
+		ReplyToEnc *string `json:"replyToEnc,omitempty"`
 	}
 
 	// scanMessages liest eine Row-Menge in []Message ein (gemeinsamer
@@ -718,9 +730,9 @@ func (h *Handler) ListMessages(w http.ResponseWriter, r *http.Request) {
 			msg := Message{Media: []mediaItem{}}
 			var body string
 			var replyToID, mediaID, mediaWidth, mediaHeight sql.NullInt64
-			var replyToBody, replyToSenderName, editedAt, deletedAt sql.NullString
+			var replyToBody, replyToSenderName, editedAt, deletedAt, enc, replyToEnc sql.NullString
 			rows.Scan(&msg.ID, &msg.SenderID, &msg.SenderName, &body, &msg.SentAt,
-				&replyToID, &replyToBody, &replyToSenderName, &editedAt, &deletedAt, &msg.IsSystem, &mediaID, &mediaWidth, &mediaHeight,
+				&replyToID, &replyToBody, &replyToSenderName, &editedAt, &deletedAt, &msg.IsSystem, &mediaID, &mediaWidth, &mediaHeight, &enc, &replyToEnc,
 				&msg.ReadCount, &msg.ReadTotal)
 			msg.Read = msg.ReadCount > 0
 			if mediaID.Valid {
@@ -744,6 +756,12 @@ func (h *Handler) ListMessages(w http.ResponseWriter, r *http.Request) {
 			}
 			if replyToBody.Valid {
 				msg.ReplyToBody = &replyToBody.String
+			}
+			if enc.Valid {
+				msg.Enc = &enc.String
+			}
+			if replyToEnc.Valid {
+				msg.ReplyToEnc = &replyToEnc.String
 			}
 			if replyToSenderName.Valid {
 				msg.ReplyToSenderName = &replyToSenderName.String
@@ -982,10 +1000,10 @@ func (h *Handler) GetMessage(w http.ResponseWriter, r *http.Request) {
 
 	var convID int
 	var body string
-	var deletedAt sql.NullString
+	var deletedAt, enc sql.NullString
 	if err := h.db.QueryRowContext(r.Context(),
-		`SELECT conversation_id, body, deleted_at FROM messages WHERE id = ?`, msgID).
-		Scan(&convID, &body, &deletedAt); err != nil {
+		`SELECT conversation_id, body, deleted_at, enc_body FROM messages WHERE id = ?`, msgID).
+		Scan(&convID, &body, &deletedAt, &enc); err != nil {
 		http.Error(w, "not found", http.StatusNotFound)
 		return
 	}
@@ -1017,6 +1035,9 @@ func (h *Handler) GetMessage(w http.ResponseWriter, r *http.Request) {
 		"media":    media,
 		"mediaId":  nil,
 		"mediaUrl": nil,
+	}
+	if enc.Valid && !deletedAt.Valid {
+		resp["enc"] = enc.String
 	}
 	// Altfelder = erstes Albumbild, wie in der Liste.
 	if len(media) > 0 {
@@ -1052,13 +1073,21 @@ func (h *Handler) SendMessage(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Body      string `json:"body"`
 		ReplyToID *int   `json:"replyToId"`
+		Enc       string `json:"enc"`
 		albumFields
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxSendBody)
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		http.Error(w, "bad request", http.StatusBadRequest)
 		return
 	}
 	body.Body = strings.TrimSpace(body.Body)
+	if !h.checkEncMode(w, r, body.Enc) {
+		return
+	}
+	if body.Enc != "" {
+		body.Body = encPlaceholder
+	}
 
 	var replyToID sql.NullInt64
 	if body.ReplyToID != nil {
@@ -1098,9 +1127,22 @@ func (h *Handler) SendMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	var encBody sql.NullString
+	var out *outgoing
+	if body.Enc != "" {
+		if out, err = parseOutgoing(r.Context(), tx, convID, claims.UserID, body.Enc); err != nil {
+			writeOutgoingError(w, r, err)
+			return
+		}
+		if err := requireEncryptedMedia(r.Context(), tx, mediaIDs); err != nil {
+			httpx.WriteError(w, r, http.StatusBadRequest, codeInvalidMedia, err)
+			return
+		}
+		encBody = sql.NullString{String: out.marker(), Valid: true}
+	}
 	res, err := tx.ExecContext(r.Context(),
-		`INSERT INTO messages (conversation_id, sender_id, body, reply_to_id, media_id) VALUES (?, ?, ?, ?, ?)`,
-		convID, claims.UserID, body.Body, replyToID, firstMedia(mediaIDs))
+		`INSERT INTO messages (conversation_id, sender_id, body, reply_to_id, media_id, enc_body) VALUES (?, ?, ?, ?, ?, ?)`,
+		convID, claims.UserID, body.Body, replyToID, firstMedia(mediaIDs), encBody)
 	if err != nil {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
@@ -1109,6 +1151,12 @@ func (h *Handler) SendMessage(w http.ResponseWriter, r *http.Request) {
 	if err := insertAlbum(r.Context(), tx, "message_media", "message_id", msgID, mediaIDs); err != nil {
 		writeAlbumInsertError(w, r, err)
 		return
+	}
+	if out != nil {
+		if err := enqueue(r.Context(), tx, msgID, claims.UserID, out); err != nil {
+			internalError(w, r, err)
+			return
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
@@ -1196,14 +1244,39 @@ func (h *Handler) EditMessage(w http.ResponseWriter, r *http.Request) {
 
 	var body struct {
 		Body string `json:"body"`
+		Enc  string `json:"enc"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || strings.TrimSpace(body.Body) == "" {
+	r.Body = http.MaxBytesReader(w, r.Body, maxSendBody)
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || (strings.TrimSpace(body.Body) == "" && body.Enc == "") {
 		http.Error(w, "body required", http.StatusBadRequest)
 		return
 	}
 
-	var convID int
-	h.db.QueryRowContext(r.Context(), `SELECT conversation_id FROM messages WHERE id = ?`, msgID).Scan(&convID)
+	var convID, senderID int
+	var oldEnc sql.NullString
+	h.db.QueryRowContext(r.Context(), `SELECT conversation_id, sender_id, enc_body FROM messages WHERE id = ?`, msgID).
+		Scan(&convID, &senderID, &oldEnc)
+	if senderID != claims.UserID {
+		http.Error(w, "not found", http.StatusNotFound)
+		return
+	}
+	if !h.checkEncMode(w, r, body.Enc) {
+		return
+	}
+	// Eine verschlüsselte Nachricht wird nie im Klartext überschrieben, auch
+	// nicht, wenn die Instanz die Verschlüsselung wieder abgeschaltet hat.
+	if oldEnc.Valid && body.Enc == "" {
+		httpx.WriteError(w, r, http.StatusBadRequest, codeEncryptionRequired, nil)
+		return
+	}
+	var encBody sql.NullString
+	if body.Enc != "" {
+		if !h.isActiveMember(r, convID, claims.UserID) {
+			httpx.WriteError(w, r, http.StatusForbidden, httpx.CodeForbidden, nil)
+			return
+		}
+		body.Body = encPlaceholder
+	}
 
 	// Umfrage-Nachrichten sind nicht bearbeitbar (design.md §7): Frage und
 	// Optionen einer versendeten Umfrage bleiben unveränderlich, damit
@@ -1215,10 +1288,24 @@ func (h *Handler) EditMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	res, err := h.db.ExecContext(r.Context(),
-		`UPDATE messages SET body = ?, edited_at = CURRENT_TIMESTAMP
+	tx, err := h.db.BeginTx(r.Context(), nil)
+	if err != nil {
+		internalError(w, r, err)
+		return
+	}
+	defer tx.Rollback()
+	var out *outgoing
+	if body.Enc != "" {
+		if out, err = parseOutgoing(r.Context(), tx, convID, claims.UserID, body.Enc); err != nil {
+			writeOutgoingError(w, r, err)
+			return
+		}
+		encBody = sql.NullString{String: out.marker(), Valid: true}
+	}
+	res, err := tx.ExecContext(r.Context(),
+		`UPDATE messages SET body = ?, enc_body = ?, edited_at = CURRENT_TIMESTAMP
 		 WHERE id = ? AND sender_id = ? AND deleted_at IS NULL`,
-		body.Body, msgID, claims.UserID)
+		body.Body, encBody, msgID, claims.UserID)
 	if err != nil {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
@@ -1226,6 +1313,16 @@ func (h *Handler) EditMessage(w http.ResponseWriter, r *http.Request) {
 	n, _ := res.RowsAffected()
 	if n == 0 {
 		http.Error(w, "not found", http.StatusNotFound)
+		return
+	}
+	if out != nil {
+		if err := enqueue(r.Context(), tx, int64(msgID), claims.UserID, out); err != nil {
+			internalError(w, r, err)
+			return
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		internalError(w, r, err)
 		return
 	}
 
@@ -1260,8 +1357,18 @@ func (h *Handler) DeleteMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.db.ExecContext(r.Context(),
-		`UPDATE messages SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL`, msgID)
+	res, err := h.db.ExecContext(r.Context(),
+		`UPDATE messages SET deleted_at = CURRENT_TIMESTAMP, enc_body = NULL WHERE id = ? AND deleted_at IS NULL`, msgID)
+	if err != nil {
+		internalError(w, r, err)
+		return
+	}
+	if n, _ := res.RowsAffected(); n > 0 && h.e2eeMode() != "" {
+		if err := enqueueGone(r.Context(), h.db, convID, msgID, claims.UserID); err != nil {
+			internalError(w, r, err)
+			return
+		}
+	}
 
 	event := fmt.Sprintf("chat:new-message:%d", convID)
 	for _, uid := range h.activeMembers(r, convID, 0) {
@@ -1954,6 +2061,12 @@ func (h *Handler) AddMember(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "internal error", http.StatusInternalServerError)
 			return
 		}
+		if h.e2eeOn() {
+			if err := limitHistory(r.Context(), h.db, convID, body.UserID); err != nil {
+				httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
+				return
+			}
+		}
 	}
 
 	h.db.ExecContext(r.Context(),
@@ -2273,12 +2386,27 @@ func (h *Handler) CreatePoll(w http.ResponseWriter, r *http.Request) {
 		Question      string   `json:"question"`
 		Options       []string `json:"options"`
 		AllowMultiple bool     `json:"allowMultiple"`
+		// Enc trägt Frage und Optionstexte; Question/Options entfallen dann,
+		// OptionCount nennt nur die Anzahl.
+		Enc         string `json:"enc"`
+		OptionCount int    `json:"optionCount"`
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxSendBody)
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		http.Error(w, "bad request", http.StatusBadRequest)
 		return
 	}
 
+	if !h.checkEncMode(w, r, body.Enc) {
+		return
+	}
+	if body.Enc != "" {
+		body.Question = encPlaceholder
+		body.Options = nil
+		for i := range min(max(body.OptionCount, 0), 11) {
+			body.Options = append(body.Options, strconv.Itoa(i+1))
+		}
+	}
 	question := strings.TrimSpace(body.Question)
 	if n := utf8.RuneCountInString(question); n < 1 || n > 200 {
 		http.Error(w, "question must be 1..200 chars", http.StatusBadRequest)
@@ -2310,9 +2438,19 @@ func (h *Handler) CreatePoll(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
+	var encBody sql.NullString
+	var out *outgoing
+	if body.Enc != "" {
+		if out, err = parseOutgoing(r.Context(), tx, convID, claims.UserID, body.Enc); err != nil {
+			tx.Rollback()
+			writeOutgoingError(w, r, err)
+			return
+		}
+		encBody = sql.NullString{String: out.marker(), Valid: true}
+	}
 	res, err := tx.ExecContext(r.Context(),
-		`INSERT INTO messages (conversation_id, sender_id, body) VALUES (?, ?, ?)`,
-		convID, claims.UserID, question)
+		`INSERT INTO messages (conversation_id, sender_id, body, enc_body) VALUES (?, ?, ?, ?)`,
+		convID, claims.UserID, question, encBody)
 	if err != nil {
 		tx.Rollback()
 		http.Error(w, "internal error", http.StatusInternalServerError)
@@ -2337,6 +2475,13 @@ func (h *Handler) CreatePoll(w http.ResponseWriter, r *http.Request) {
 			msgID, i, opt); err != nil {
 			tx.Rollback()
 			http.Error(w, "internal error", http.StatusInternalServerError)
+			return
+		}
+	}
+	if out != nil {
+		if err := enqueue(r.Context(), tx, msgID, claims.UserID, out); err != nil {
+			tx.Rollback()
+			internalError(w, r, err)
 			return
 		}
 	}
@@ -2587,7 +2732,8 @@ func (h *Handler) canSeeMessage(r *http.Request, convID, msgID, userID int) bool
 	h.db.QueryRowContext(r.Context(), `
 		SELECT EXISTS(SELECT 1 FROM conversation_members cm JOIN messages m ON m.conversation_id = cm.conversation_id
 		              WHERE cm.conversation_id = ? AND cm.user_id = ? AND m.id = ?
-		                AND (cm.left_at IS NULL OR m.sent_at <= cm.left_at))`,
+		                AND (cm.left_at IS NULL OR m.sent_at <= cm.left_at)
+		                AND m.id > cm.history_after_id)`,
 		convID, userID, msgID).Scan(&ok)
 	return ok
 }

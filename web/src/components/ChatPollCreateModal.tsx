@@ -1,6 +1,7 @@
 import { useId, useMemo, useRef, useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import { api } from '../lib/api'
+import { encryptionMessage, newPayload, sendEncrypted, shouldEncrypt } from '../lib/chatE2ee/session'
 import { useEscapeKey } from '../lib/useEscapeKey'
 import { useDialogA11y } from '../lib/useDialogA11y'
 import { errorMessage } from '../lib/errors'
@@ -62,14 +63,18 @@ export default function ChatPollCreateModal({ convId, onClose, onCreated }: Prop
     setLoading(true)
     setError('')
     try {
-      await api.post(`/chat/conversations/${convId}/polls`, {
-        question: trimmedQuestion,
-        options: nonEmptyOptions,
-        allowMultiple,
-      })
+      const url = `/chat/conversations/${convId}/polls`
+      if (await shouldEncrypt()) {
+        const payload = newPayload({ t: 'poll', text: trimmedQuestion, r: null, o: nonEmptyOptions })
+        await sendEncrypted(convId, payload, (enc) =>
+          api.post(url, { enc, optionCount: nonEmptyOptions.length, allowMultiple }),
+        )
+      } else {
+        await api.post(url, { question: trimmedQuestion, options: nonEmptyOptions, allowMultiple })
+      }
       onCreated()
     } catch (e) {
-      setError(errorMessage(e, 'Umfrage konnte nicht erstellt werden'))
+      setError(encryptionMessage(e) ?? errorMessage(e, 'Umfrage konnte nicht erstellt werden'))
     } finally {
       setLoading(false)
     }

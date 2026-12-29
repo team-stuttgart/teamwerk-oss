@@ -12,6 +12,8 @@ export interface InstanceInfo {
   // Quellcode dieser Instanz (AGPL-3.0 §13), verlinkt in Seitenleiste und Login.
   source_url: string
   analytics: { url: string; site_id: number } | null
+  // Ende-zu-Ende-Verschlüsselung der Chats: aus, nur Schlüssel anlegen, an.
+  chat_e2ee: '' | 'prepare' | 'on'
 }
 
 export const NEUTRAL_INSTANCE: InstanceInfo = {
@@ -21,6 +23,7 @@ export const NEUTRAL_INSTANCE: InstanceInfo = {
   logo_url: '/logo.svg',
   source_url: 'https://github.com/team-stuttgart/teamwerk-oss',
   analytics: null,
+  chat_e2ee: '',
 }
 
 let cached: Promise<InstanceInfo> | null = null

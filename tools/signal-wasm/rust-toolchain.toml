@@ -1,0 +1,5 @@
+# Dieselbe Version, mit der Signal libsignal v0.110.0 baut.
+[toolchain]
+channel = "1.98.1"
+profile = "minimal"
+targets = ["wasm32-unknown-unknown"]
