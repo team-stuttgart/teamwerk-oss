@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { X } from 'lucide-react'
-import { encryptionMessage, reportMessage, reportRecipients, type ReportRecipient, type ReportSource } from '../lib/chatE2ee/session'
+import { encryptionMessage, reportMessage, reportRecipients, type Peer, type ReportSource } from '../lib/chatE2ee/session'
 import { errorMessage } from '../lib/errors'
 import { BTN_DANGER, BTN_SECONDARY, INPUT, LABEL, MODAL } from '../lib/buttonStyles'
 import { MODAL_TITLE } from '../lib/typography'
@@ -26,7 +26,7 @@ export default function ChatReportModal({ convId, message, before, onClose, onDo
   const [withContext, setWithContext] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [recipients, setRecipients] = useState<ReportRecipient[] | null>(null)
+  const [recipients, setRecipients] = useState<Peer[] | null>(null)
   useEffect(() => {
     let alive = true
     reportRecipients(message.id)

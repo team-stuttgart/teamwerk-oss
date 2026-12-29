@@ -25,7 +25,7 @@ const CODE_MESSAGES: Record<string, string> = {
   admin_role_required: 'Dafür die Admin-Rolle annehmen',
 
   // Chat-Verschlüsselung
-  epoch_stale: 'Der Chat hat sich gerade geändert. Bitte erneut senden.',
+  devices_stale: 'Der Chat hat sich gerade geändert. Bitte erneut senden.',
   encryption_required: 'Dieser Chat ist verschlüsselt. Bitte die App neu laden.',
   encryption_off: 'Die Verschlüsselung ist auf diesem Server nicht eingeschaltet.',
   identity_exists: 'Für dieses Konto gibt es schon einen Schlüssel. Bitte neu laden.',

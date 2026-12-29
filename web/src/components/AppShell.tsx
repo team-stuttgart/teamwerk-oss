@@ -254,8 +254,9 @@ export default function AppShell() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, loadChatUnread])
 
-  // Chat-Verschlüsselung: läuft app-weit, damit dieses Gerät anderen Mitgliedern
-  // ausstehende Chat-Schlüssel auch dann nachreicht, wenn der Chat zu ist.
+  // Chat-Verschlüsselung: läuft app-weit. Das Gerät meldet sich so ohne Zutun an,
+  // holt Nachrichten ab und reicht anderen Ausstehendes nach, auch bei
+  // geschlossenem Chat.
   const e2eeUser = user && (instance.chat_e2ee || seenMode(user.id)) ? user.id : null
   useEffect(() => {
     if (e2eeUser === null) return
@@ -264,9 +265,7 @@ export default function AppShell() {
   }, [e2eeUser])
 
   useChatEvents((event) => {
-    if (e2eeUser !== null && event.startsWith('chat:keys-changed')) {
-      void import('../lib/chatE2ee/session').then(s => s.sharePending())
-    }
+    if (e2eeUser !== null) void import('../lib/chatE2ee/session').then(s => s.onChatEvent(event))
     if (event.startsWith('chat:new-message') || event === 'chat:new-broadcast' || event === 'chat:conversation-read') {
       loadChatUnread()
     }

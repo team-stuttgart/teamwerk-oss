@@ -52,11 +52,11 @@ import { CSS } from "@dnd-kit/utilities";
 import { api } from "../lib/api";
 import {
   type MediaRef,
-  changedNames,
   decryptConversations,
   decryptMessages,
+  deviceNotice,
+  dismissNotice,
   encryptImage,
-  invalidate,
   labelPoll,
   newMemberNames,
   newPayload,
@@ -67,6 +67,8 @@ import {
 import { useChatE2ee } from "../hooks/useChatE2ee";
 import {
   ChatEncryptionBanner,
+  ChatTransferModal,
+  EncryptionGap,
   ChatSecurityButton,
   ChatSecurityModal,
 } from "../components/ChatEncryption";
@@ -193,8 +195,8 @@ interface Message {
   read?: boolean;
   // Gesetzt bei verschlüsselten Nachrichten; "failed" = hier nicht lesbar.
   encState?: "ok" | "failed";
-  // Schlüssel des Absenders oder des Chats ist diesem Gerät nicht bekannt.
-  unconfirmed?: boolean;
+  // Von vor der Anmeldung dieses Geräts: liegt nur auf den bisherigen.
+  encGap?: boolean;
   // Klartext, obwohl der Chat schon verschlüsselt war.
   plain?: boolean;
   enc?: string;
@@ -482,6 +484,7 @@ export default function ChatPage() {
   const [sendResult, setSendResult] = useState<number | null>(null);
   const [showParticipants, setShowParticipants] = useState(false);
   const [showSecurity, setShowSecurity] = useState(false);
+  const [showTransfer, setShowTransfer] = useState(false);
   const [reportMsg, setReportMsg] = useState<Message | null>(null);
   const [showCreatorExit, setShowCreatorExit] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -1059,14 +1062,10 @@ export default function ChatPage() {
   }, [e2ee.status]);
 
   useChatEvents((event) => {
-    if (event.startsWith("chat:epoch:")) {
+    // Jemand hat Nachrichten für dieses Gerät nachgereicht.
+    if (event.startsWith("chat:resent:")) {
       const convId = parseInt(event.split(":")[2]);
-      invalidate(convId);
-      if (
-        activeConv?.id === convId &&
-        messages.some((m) => m.encState === "failed")
-      )
-        loadMessages(convId);
+      if (activeConv?.id === convId) loadMessages(convId);
       loadConversations();
     }
     if (event.startsWith("chat:new-message")) {
@@ -1818,6 +1817,8 @@ export default function ChatPage() {
   // (Nav-Modul, Hamburger, Dashboard-Section).
   const unread = chatUnreadCounts(conversations, broadcasts);
 
+  const newDevice = activeConv ? deviceNotice(activeConv.id) : undefined;
+
   // Erste verschlüsselte Nachricht nach Klartext (-1 = keine Grenze sichtbar).
   const firstEnc = messages.findIndex((m) => m.encState !== undefined);
   const encStartIndex = messages
@@ -2035,10 +2036,6 @@ export default function ChatPage() {
                   )}
                   {e2ee.mode === "on" && e2ee.status === "ready" && (
                     <ChatSecurityButton
-                      key={activeConv.id}
-                      open={showSecurity}
-                      convId={activeConv.id}
-                      isGroup={activeConv.type === "group"}
                       onClick={() => setShowSecurity(true)}
                     />
                   )}
@@ -2062,11 +2059,21 @@ export default function ChatPage() {
                   {newMemberNames(activeConv.id).join(", ")}
                 </p>
               )}
-              {changedNames(activeConv.id).length > 0 && (
-                <p className="px-4 py-2 text-xs text-brand-text-muted border-b border-brand-border-subtle">
-                  Neuer Schlüssel bei {changedNames(activeConv.id).join(", ")}.
-                  Das passiert nach einem Neustart der Verschlüsselung. Im
-                  Zweifel die Sicherheitsnummer vergleichen.
+              {newDevice && (
+                <p className="px-4 py-2 text-xs text-brand-text-muted border-b border-brand-border-subtle flex items-center gap-2">
+                  <span className="flex-1">
+                    {newDevice.name} nutzt ein neues Gerät.
+                    {newDevice.verified &&
+                      " Deine Prüfung gilt dafür noch nicht."}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Hinweis schließen"
+                    className="hover:text-brand-text"
+                    onClick={() => void dismissNotice(activeConv.id)}
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
                 </p>
               )}
 
@@ -2202,20 +2209,36 @@ export default function ChatPage() {
                         </div>
                       );
                     }
+                    if (msg.encGap && !msg.deletedAt) {
+                      // Ein Hinweis für den ganzen Abschnitt statt je Nachricht.
+                      const first = !messages
+                        .slice(0, index)
+                        .filter((m) => !m.isSystem && !m.deletedAt)
+                        .pop()?.encGap;
+                      return (
+                        <div key={msg.id} className="contents">
+                          {first && sep}
+                          {first && (
+                            <EncryptionGap
+                              onTransfer={() => setShowTransfer(true)}
+                            />
+                          )}
+                          {unread}
+                        </div>
+                      );
+                    }
                     const isOwn = msg.senderId === user?.id;
                     return (
                       <div key={msg.id} className="contents">
                         {sep}
                         {encStart}
                         {unread}
-                        {(msg.unconfirmed || msg.plain) && (
+                        {msg.plain && (
                           <p
                             className={`flex items-center gap-1 text-xs text-brand-danger ${isOwn ? "self-end" : "self-start"}`}
                           >
                             <AlertTriangle className="w-4 h-4" />
-                            {msg.unconfirmed
-                              ? "Absender nicht bestätigt"
-                              : "Nicht verschlüsselt"}
+                            Nicht verschlüsselt
                           </p>
                         )}
                         <MessageBubble
@@ -2727,8 +2750,20 @@ export default function ChatPage() {
           convId={activeConv.id}
           onClose={() => {
             setShowSecurity(false);
-            // Eine Bestätigung ändert, was als gesichert gilt.
-            loadMessages(activeConv.id);
+          }}
+          onTransfer={() => {
+            setShowSecurity(false);
+            setShowTransfer(true);
+          }}
+        />
+      )}
+
+      {showTransfer && (
+        <ChatTransferModal
+          onClose={() => setShowTransfer(false)}
+          onDone={() => {
+            if (activeConv) loadMessages(activeConv.id);
+            loadConversations();
           }}
         />
       )}

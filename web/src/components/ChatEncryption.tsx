@@ -1,24 +1,27 @@
-import { lazy, ReactNode, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react'
-import { AlertTriangle, ChevronLeft, ChevronRight, Copy, Lock, ScanLine, ShieldCheck, X } from 'lucide-react'
-import { useChatEvents } from '../hooks/useChatEvents'
+import { lazy, ReactNode, Suspense, useEffect, useEffectEvent, useId, useRef, useState } from 'react'
+import { AlertTriangle, ChevronLeft, ChevronRight, Lock, ScanLine, ShieldCheck, Smartphone, X } from 'lucide-react'
 import { useChatE2ee } from '../hooks/useChatE2ee'
 import {
   acceptDowngrade,
   compareScan,
-  memberSecurity,
+  confirmDevice,
   encryptionMessage,
-  prepareIdentity,
-  prepareNewCode,
+  joinHistory,
+  memberSecurity,
+  offerHistory,
+  ownDevices,
   qrText,
+  rejoin,
+  removeDevice,
   setVerified,
-  unlock,
-  verifiedCount,
   type MemberSecurity,
+  type OwnDevice,
   type ScanResult,
 } from '../lib/chatE2ee/session'
 import { errorMessage } from '../lib/errors'
-import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, BTN_SMALL, INPUT, LABEL, MODAL } from '../lib/buttonStyles'
-import { MODAL_TITLE } from '../lib/typography'
+import { relativeTime } from '../lib/relativeTime'
+import { BTN_PRIMARY, BTN_SECONDARY, BTN_SMALL, BTN_SMALL_DANGER, MODAL } from '../lib/buttonStyles'
+import { MODAL_TITLE, SUBSECTION_TITLE } from '../lib/typography'
 import { useDialogA11y } from '../lib/useDialogA11y'
 import { useEscapeKey } from '../lib/useEscapeKey'
 
@@ -61,111 +64,22 @@ function ErrorBox({ text }: { text: string }) {
   )
 }
 
-const SETUP_TEXT = {
-  setup: { title: 'Verschlüsselung einrichten', action: 'Einrichten' },
-  replace: { title: 'Neuen Schlüssel anlegen', action: 'Schlüssel ersetzen' },
-  renew: { title: 'Neuer Wiederherstellungscode', action: 'Code übernehmen' },
-}
-
-// Zeigt einen Wiederherstellungscode; erst nach Bestätigung wird er wirksam.
-function SetupDialog({ kind, onClose }: { kind: keyof typeof SETUP_TEXT; onClose: () => void }) {
-  const replace = kind === 'replace'
-  const [draft] = useState(() => {
-    if (kind === 'renew') return prepareNewCode()
-    const d = prepareIdentity()
-    return { code: d.code, commit: () => d.commit(replace) }
-  })
-  const [noted, setNoted] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const save = async () => {
-    setBusy(true)
-    setError('')
-    try {
-      await draft.commit()
-      onClose()
-    } catch (e) {
-      setError(encryptionMessage(e) ?? errorMessage(e, 'Das Speichern ist fehlgeschlagen'))
-      setBusy(false)
-    }
-  }
-  return (
-    <Dialog title={SETUP_TEXT[kind].title} onClose={onClose}>
-      {replace && (
-        <ErrorBox text="Deine bisherigen verschlüsselten Nachrichten kannst du danach nicht mehr lesen. Deine Kontakte sehen, dass sich dein Schlüssel geändert hat." />
-      )}
-      {kind === 'renew' && (
-        <p className="p-3 bg-brand-info/10 border border-brand-info/30 rounded-lg text-sm text-brand-text">
-          Der neue Code ersetzt den bisherigen. Deine Nachrichten und angemeldeten Geräte bleiben, wie sie sind.
-        </p>
-      )}
-      <p className="text-sm text-brand-text">
-        Das ist dein Wiederherstellungscode. Du brauchst ihn auf jedem neuen Gerät. Bewahre ihn sicher auf,
-        zum Beispiel in einem Passwortmanager. Weder der Verein noch der Server kennt ihn.
-      </p>
-      <p data-testid="recovery-code" className="p-3 bg-brand-surface-card border border-brand-border-subtle rounded-lg font-mono text-sm text-brand-text break-words select-all">
-        {draft.code}
-      </p>
-      <button type="button" className={`${BTN_SMALL} inline-flex items-center gap-1`} onClick={() => void navigator.clipboard?.writeText(draft.code).catch(() => {})}>
-        <Copy className="w-4 h-4" /> Code kopieren
-      </button>
-      <label className="flex items-start gap-2 text-sm text-brand-text">
-        <input type="checkbox" className="mt-0.5" checked={noted} onChange={(e) => setNoted(e.target.checked)} />
-        Ich habe den Code gespeichert.
-      </label>
-      <ErrorBox text={error} />
-      <div className="flex gap-2 justify-end">
-        <button type="button" className={BTN_SECONDARY} onClick={onClose}>Abbrechen</button>
-        <button type="button" className={replace ? BTN_DANGER : BTN_PRIMARY} disabled={!noted || busy} onClick={() => void save()}>
-          {SETUP_TEXT[kind].action}
-        </button>
-      </div>
-    </Dialog>
-  )
-}
-
-function UnlockDialog({ onClose, onLost }: { onClose: () => void; onLost: () => void }) {
-  const id = useId()
-  const [code, setCode] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const submit = async () => {
-    setBusy(true)
-    setError('')
-    try {
-      await unlock(code)
-      onClose()
-    } catch {
-      setError('Der Code stimmt nicht. Bitte prüfe deine Eingabe.')
-      setBusy(false)
-    }
-  }
-  return (
-    <Dialog title="Nachrichten entsperren" onClose={onClose}>
-      <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void submit() }}>
-        <div>
-          <label htmlFor={id} className={LABEL}>Wiederherstellungscode</label>
-          <input id={id} className={INPUT} value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false} />
-        </div>
-        <ErrorBox text={error} />
-        <div className="flex gap-2 justify-end">
-          <button type="button" className={BTN_SECONDARY} onClick={onLost}>Code verloren</button>
-          <button type="submit" className={BTN_PRIMARY} disabled={!code.trim() || busy}>Entsperren</button>
-        </div>
-      </form>
-    </Dialog>
-  )
-}
-
-/** Hinweis über den Chats, solange dieses Gerät nicht verschlüsselt lesen und schreiben kann. */
+/** Hinweise über den Chats: neues eigenes Gerät, abgemeldetes Gerät, Verschlüsselung aus. */
 export function ChatEncryptionBanner() {
-  const { status, downgraded } = useChatE2ee()
-  const [dialog, setDialog] = useState<'setup' | 'replace' | 'unlock' | null>(null)
-  const close = () => setDialog(null)
+  const { status, mode, downgraded, newDevices } = useChatE2ee()
+  const [removed, setRemoved] = useState(false)
+  const [error, setError] = useState('')
+  const act = (fn: () => Promise<void>) => {
+    setError('')
+    fn().catch((e) => setError(errorMessage(e, 'Das hat nicht geklappt. Bitte noch einmal versuchen.')))
+  }
+  const box = 'mb-4 p-3 rounded-lg text-sm flex flex-wrap items-center gap-3 border'
+  const info = `${box} bg-brand-info/10 border-brand-info/30 text-brand-text`
+  const danger = `${box} bg-brand-danger-light border-brand-danger/30 text-brand-danger`
   return (
     <>
       {downgraded && (
-        <div className="mb-4 p-3 bg-brand-danger-light border border-brand-danger/30 rounded-lg text-sm text-brand-danger flex flex-wrap items-center gap-3">
+        <div className={danger}>
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span className="flex-1 min-w-48">
             Der Server meldet, dass die Verschlüsselung abgeschaltet ist. Neue Nachrichten wären für ihn lesbar.
@@ -173,56 +87,142 @@ export function ChatEncryptionBanner() {
           <button type="button" className={BTN_SMALL} onClick={acceptDowngrade}>Trotzdem schreiben</button>
         </div>
       )}
-      {(status === 'setup' || status === 'locked') && (
-        <div className="mb-4 p-3 bg-brand-info/10 border border-brand-info/30 rounded-lg text-sm text-brand-text flex flex-wrap items-center gap-3">
+      {status === 'removed' && (
+        <div className={info}>
           <Lock className="w-4 h-4 shrink-0" />
-          <span className="flex-1 min-w-48">
-            {status === 'setup'
-              ? 'Richte die Ende-zu-Ende-Verschlüsselung ein, um verschlüsselte Nachrichten zu lesen und zu schreiben.'
-              : 'Auf diesem Gerät fehlt dein Schlüssel. Gib deinen Wiederherstellungscode ein.'}
-          </span>
-          <button type="button" className={BTN_SMALL} onClick={() => setDialog(status === 'setup' ? 'setup' : 'unlock')}>
-            {status === 'setup' ? 'Verschlüsselung einrichten' : 'Code eingeben'}
-          </button>
+          <span className="flex-1 min-w-48">Dieses Gerät ist für verschlüsselte Chats abgemeldet.</span>
+          <button type="button" className={BTN_SMALL} onClick={() => act(rejoin)}>Wieder anmelden</button>
         </div>
       )}
-      {dialog === 'unlock' && <UnlockDialog onClose={close} onLost={() => setDialog('replace')} />}
-      {(dialog === 'setup' || dialog === 'replace') && <SetupDialog kind={dialog} onClose={close} />}
+      {status === 'unavailable' && mode === 'on' && (
+        <div className={info}>
+          <Lock className="w-4 h-4 shrink-0" />
+          <span className="flex-1 min-w-48">
+            Verschlüsselte Nachrichten sind in dieser Ansicht nicht verfügbar. Im privaten Modus oder ohne Speicherplatz kann der Browser sie nicht aufbewahren.
+          </span>
+        </div>
+      )}
+      {newDevices.map((d) => (
+        <div key={d.id} className={info}>
+          <Smartphone className="w-4 h-4 shrink-0" />
+          <span className="flex-1 min-w-48">Neues Gerät in deinem Konto: {d.label}. Warst du das?</span>
+          <button type="button" className={BTN_SMALL} onClick={() => act(() => confirmDevice(d.id))}>Ja, das war ich</button>
+          <button type="button" className={BTN_SMALL_DANGER} onClick={() => act(async () => { await removeDevice(d.id); setRemoved(true) })}>
+            Nein, abmelden
+          </button>
+        </div>
+      ))}
+      {removed && (
+        <div className={danger}>
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          <span className="flex-1 min-w-48">Das Gerät ist abgemeldet. Ändere jetzt dein Passwort: Jemand kennt es vermutlich.</span>
+          <button type="button" className={BTN_SMALL} onClick={() => setRemoved(false)}>Verstanden</button>
+        </div>
+      )}
+      {error && <div className="mb-4"><ErrorBox text={error} /></div>}
     </>
   )
 }
 
-/** Schloss im Chat-Kopf: zeigt, ob die Mitglieder geprüft sind, und öffnet die Prüfung. */
-export function ChatSecurityButton({ convId, isGroup, open, onClick }: { convId: number; isGroup: boolean; open: boolean; onClick: () => void }) {
-  const [count, setCount] = useState<{ verified: number; total: number } | null>(null)
-  const latest = useRef(0)
-  const refresh = useCallback((reload: boolean) => {
-    const run = ++latest.current
-    verifiedCount(convId, reload)
-      .then((n) => { if (run === latest.current) setCount(n) })
-      // Unbekannt ist nicht geprüft: lieber keine Aussage als eine veraltete.
-      .catch(() => { if (run === latest.current) setCount(null) })
-  }, [convId])
-  // `open` als Auslöser: nach dem Schließen der Prüfung neu zählen.
-  useEffect(() => refresh(false), [refresh, open])
-  useChatEvents((event) => {
-    if (event === `chat:epoch:${convId}` || event.startsWith('chat:keys-changed')) refresh(true)
-  })
-  const all = count !== null && count.total > 0 && count.verified === count.total
-  const label = count === null
-    ? ''
-    : all ? 'Geprüft' : isGroup && count.verified > 0 ? `${count.verified} von ${count.total} geprüft` : 'Nicht geprüft'
-  const Icon = all ? ShieldCheck : Lock
+/** Steht für alle Nachrichten, die nur auf den bisherigen Geräten liegen. */
+export function EncryptionGap({ onTransfer }: { onTransfer: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="text-xs text-brand-text-muted hover:text-brand-text shrink-0 inline-flex items-center gap-1"
-      aria-label={`${label ? `${label}. ` : ''}Ende-zu-Ende-verschlüsselt: Sicherheitsnummern anzeigen`}
-    >
-      <Icon className="w-3.5 h-3.5" />
-      {label}
+    <div className="self-center my-1 max-w-sm text-center text-xs text-brand-text-muted space-y-2">
+      <p>Frühere Nachrichten sind auf deinen bisherigen Geräten. Hier siehst du alles ab jetzt.</p>
+      <button type="button" className={BTN_SMALL} onClick={onTransfer}>Nachrichten übertragen</button>
+    </div>
+  )
+}
+
+/** Schloss im Chat-Kopf. Bewusst ohne Aufforderung: Zu tun ist nichts. */
+export function ChatSecurityButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="shrink-0 text-brand-text-muted hover:text-brand-text" aria-label="Ende-zu-Ende-verschlüsselt: Details">
+      <Lock className="w-3.5 h-3.5" />
     </button>
+  )
+}
+
+/** Verlauf zwischen zwei eigenen Geräten abgleichen: eines zeigt den Code, das andere scannt ihn. */
+export function ChatTransferModal({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+  const [code, setCode] = useState('')
+  const [phase, setPhase] = useState<'show' | 'scan' | 'busy' | 'done'>('show')
+  const [count, setCount] = useState(0)
+  const [error, setError] = useState('')
+  const finished = useEffectEvent((n: number) => {
+    setCount(n)
+    setPhase('done')
+    onDone()
+  })
+  const failed = useEffectEvent((e: unknown) => {
+    setError(encryptionMessage(e) ?? errorMessage(e, 'Die Übertragung ist fehlgeschlagen'))
+    setPhase('scan')
+  })
+  useEffect(() => {
+    if (phase !== 'show') return
+    let alive = true
+    const t = offerHistory()
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Code gehört zur laufenden Übertragung
+    setCode(t.code)
+    t.done.then((n) => { if (alive) finished(n) }, (e) => { if (alive) failed(e) })
+    return () => {
+      alive = false
+      t.cancel()
+    }
+  }, [phase])
+  const scanned = async (text: string) => {
+    setPhase('busy')
+    try {
+      const n = await joinHistory(text)
+      setCount(n)
+      setPhase('done')
+      onDone()
+    } catch (e) {
+      setError(encryptionMessage(e) ?? errorMessage(e, 'Die Übertragung ist fehlgeschlagen'))
+      setPhase('scan')
+    }
+  }
+  return (
+    <Dialog title="Nachrichten übertragen" onClose={onClose}>
+      <ErrorBox text={error} />
+      {phase === 'show' && (
+        <>
+          <ol className="text-sm text-brand-text list-decimal pl-5 space-y-1">
+            <li>Öffne diese App auf deinem anderen Gerät.</li>
+            <li>Tippe dort in einem Chat auf das Schloss und dann auf „Nachrichten übertragen".</li>
+            <li>Scanne mit einem der beiden Geräte den Code des anderen.</li>
+          </ol>
+          <Suspense fallback={<div className="mx-auto w-full max-w-56 aspect-square" />}>
+            {code && <ChatQrCode text={code} label="QR-Code zum Übertragen der Nachrichten" />}
+          </Suspense>
+          <p className="text-xs text-brand-text-muted">Zeige den Code niemandem: Er gibt deine Nachrichten frei.</p>
+          <button type="button" className={`${BTN_PRIMARY} w-full inline-flex items-center justify-center gap-2`} onClick={() => { setError(''); setPhase('scan') }}>
+            <ScanLine className="w-4 h-4" />
+            Code scannen
+          </button>
+        </>
+      )}
+      {phase === 'scan' && (
+        <div className="space-y-3">
+          <p className="text-sm text-brand-text">Halte die Kamera auf den Code deines anderen Geräts.</p>
+          <Suspense fallback={<p className="text-sm text-brand-text-muted">Kamera wird geöffnet…</p>}>
+            <ChatQrScanner onResult={(text) => { setError(''); void scanned(text) }} />
+          </Suspense>
+          <button type="button" className={BTN_SECONDARY} onClick={() => { setError(''); setPhase('show') }}>Code zeigen</button>
+        </div>
+      )}
+      {phase === 'busy' && <p role="status" className="text-sm text-brand-text">Nachrichten werden übertragen… Lass beide Geräte geöffnet.</p>}
+      {phase === 'done' && (
+        <>
+          <p role="status" className="p-3 bg-brand-info/10 border border-brand-info/30 rounded-lg text-sm text-brand-text">
+            {count === 0 ? 'Fertig. Auf diesem Gerät war schon alles vorhanden.' : `Fertig. ${count} ${count === 1 ? 'Nachricht' : 'Nachrichten'} übernommen.`}
+          </p>
+          <div className="flex justify-end">
+            <button type="button" className={BTN_PRIMARY} onClick={onClose}>Schließen</button>
+          </div>
+        </>
+      )}
+    </Dialog>
   )
 }
 
@@ -253,7 +253,7 @@ function VerifyPerson({ member: m, onVerified }: { member: MemberSecurity; onVer
     setResult(r)
   }
   if (!m.hasKey) {
-    return <p className="text-sm text-brand-text-muted">{m.name} hat noch keinen Schlüssel. Neue Nachrichten werden nachgereicht.</p>
+    return <p className="text-sm text-brand-text-muted">{m.name} hat die App seit der Umstellung noch nicht geöffnet. Neue Nachrichten werden nachgereicht.</p>
   }
   if (scanning) {
     return (
@@ -275,7 +275,7 @@ function VerifyPerson({ member: m, onVerified }: { member: MemberSecurity; onVer
           {m.name}: {m.verified ? 'Geprüft' : 'Nicht geprüft'}
         </p>
       )}
-      {m.changed && !m.verified && <ErrorBox text="Der Schlüssel dieser Person hat sich geändert. Bitte neu vergleichen." />}
+      {m.changed && !m.verified && <p className="text-sm text-brand-text">{m.name} nutzt ein neues Gerät. Für die Prüfung bitte noch einmal vergleichen.</p>}
       {result === 'match' && m.verified && (
         <p role="status" className="p-3 bg-brand-info/10 border border-brand-info/30 rounded-lg text-sm text-brand-text">
           Die Codes stimmen überein. {m.name} ist auf diesem Gerät geprüft. Lass {m.name} jetzt auch deinen Code scannen.
@@ -307,37 +307,89 @@ function VerifyPerson({ member: m, onVerified }: { member: MemberSecurity; onVer
   )
 }
 
-/** Prüfung der Mitglieder eines Chats; im Einzelchat direkt, in Gruppen über eine Liste. */
-export function ChatSecurityModal({ convId, onClose }: { convId: number; onClose: () => void }) {
+function MyDevices({ onTransfer }: { onTransfer: () => void }) {
+  const { deviceId } = useChatE2ee()
+  const [devices, setDevices] = useState<OwnDevice[] | null>(null)
+  const [asking, setAsking] = useState<number | null>(null)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let alive = true
+    ownDevices()
+      .then((d) => { if (alive) setDevices(d) })
+      .catch((e) => { if (alive) setError(errorMessage(e, 'Deine Geräte konnten nicht geladen werden')) })
+    return () => { alive = false }
+  }, [])
+  const remove = async (id: number) => {
+    try {
+      await removeDevice(id)
+      setDevices((d) => d?.filter((x) => x.id !== id) ?? null)
+      setAsking(null)
+    } catch (e) {
+      setError(errorMessage(e, 'Das Gerät konnte nicht abgemeldet werden'))
+    }
+  }
+  return (
+    <section className="space-y-2">
+      <h3 className={SUBSECTION_TITLE}>Deine Geräte</h3>
+      <ErrorBox text={error} />
+      <ul className="border border-brand-border-subtle rounded-lg divide-y divide-brand-border-subtle">
+        {devices?.map((d) => (
+          <li key={d.id} className="px-3 py-2.5 space-y-2">
+            <div className="flex items-center gap-2 text-sm text-brand-text">
+              <span className="flex-1 min-w-0">
+                {d.label}
+                <span className="block text-xs text-brand-text-muted">
+                  {d.id === deviceId ? 'Dieses Gerät' : `Zuletzt benutzt ${relativeTime(d.lastSeenAt)}`}
+                </span>
+              </span>
+              {asking !== d.id && <button type="button" className={BTN_SMALL} aria-label={`${d.label} abmelden`} onClick={() => setAsking(d.id)}>Abmelden</button>}
+            </div>
+            {asking === d.id && (
+              <div className="space-y-2">
+                <p className="text-sm text-brand-text">Die Nachrichten werden von diesem Gerät gelöscht. Auf deinen anderen Geräten bleiben sie.</p>
+                <div className="flex gap-2">
+                  <button type="button" className={BTN_SMALL_DANGER} onClick={() => void remove(d.id)}>Löschen und abmelden</button>
+                  <button type="button" className={BTN_SMALL} onClick={() => setAsking(null)}>Abbrechen</button>
+                </div>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+      <button type="button" className={BTN_SMALL} onClick={onTransfer}>Nachrichten übertragen</button>
+    </section>
+  )
+}
+
+function VerifyMembers({ convId, onBack }: { convId: number; onBack: () => void }) {
   const [members, setMembers] = useState<MemberSecurity[] | null>(null)
   const [chosen, setChosen] = useState<number | null>(null)
-  const [renew, setRenew] = useState(false)
   const [error, setError] = useState('')
   useEffect(() => {
     let alive = true
     memberSecurity(convId)
       .then((m) => { if (alive) setMembers(m) })
-      .catch((e) => { if (alive) setError(errorMessage(e, 'Schlüssel konnten nicht geladen werden')) })
+      .catch((e) => { if (alive) setError(encryptionMessage(e) ?? errorMessage(e, 'Die Geräte konnten nicht geladen werden')) })
     return () => { alive = false }
   }, [convId])
   const mark = async (m: MemberSecurity, verified: boolean) => {
     await setVerified(m, verified)
     setMembers(await memberSecurity(convId))
   }
-  if (renew) return <SetupDialog kind="renew" onClose={() => setRenew(false)} />
   const single = members?.length === 1
   const person = single ? members[0] : members?.find((m) => m.userId === chosen)
   return (
-    <Dialog title="Verschlüsselung" onClose={onClose}>
-      {!single && person && (
-        <button type="button" className="inline-flex items-center gap-1 text-sm text-brand-text-muted hover:text-brand-text" onClick={() => setChosen(null)}>
-          <ChevronLeft className="w-4 h-4" />
-          Alle Mitglieder
-        </button>
-      )}
+    <>
+      <button
+        type="button"
+        className="inline-flex items-center gap-1 text-sm text-brand-text-muted hover:text-brand-text"
+        onClick={() => { if (person && !single) setChosen(null); else onBack() }}
+      >
+        <ChevronLeft className="w-4 h-4" />
+        {person && !single ? 'Alle Mitglieder' : 'Zurück'}
+      </button>
       <p className="text-sm text-brand-text">
-        Neue Nachrichten in diesem Chat sind Ende-zu-Ende-verschlüsselt.{' '}
-        {person ? `Scanne den Code von ${person.name}: Stimmt er überein, liest niemand dazwischen mit.` : 'Tippe auf eine Person, um sie zu prüfen.'}
+        {person ? `Scanne den Code von ${person.name}. Stimmt er überein, liest niemand dazwischen mit.` : 'Tippe auf eine Person, um sie zu prüfen.'}
       </p>
       <ErrorBox text={error} />
       {person && <VerifyPerson key={person.userId} member={person} onVerified={(v) => mark(person, v)} />}
@@ -351,23 +403,39 @@ export function ChatSecurityModal({ convId, onClose }: { convId: number; onClose
                 className="w-full flex items-center gap-2 px-3 py-2.5 text-left text-sm text-brand-text hover:bg-brand-table-select"
               >
                 <span className="flex-1 min-w-0 truncate">{m.name}</span>
-                <span className={`shrink-0 inline-flex items-center gap-1 text-xs ${m.changed && !m.verified ? 'text-brand-danger' : 'text-brand-text-muted'}`}>
-                  {m.verified && <ShieldCheck className="w-4 h-4" />}
-                  {m.verified ? 'Geprüft' : !m.hasKey ? 'Kein Schlüssel' : m.changed ? 'Neuer Schlüssel' : 'Nicht geprüft'}
-                </span>
+                {m.verified && (
+                  <span className="shrink-0 inline-flex items-center gap-1 text-xs text-brand-text-muted">
+                    <ShieldCheck className="w-4 h-4" /> Geprüft
+                  </span>
+                )}
                 <ChevronRight className="w-4 h-4 shrink-0 text-brand-text-subtle" />
               </button>
             </li>
           ))}
         </ul>
       )}
-      {(single || !person) && (
-        <div className="pt-4 border-t border-brand-border-subtle space-y-2">
+    </>
+  )
+}
+
+/** Was hinter dem Schloss steckt: Erklärung, eigene Geräte und, wer mag, die Prüfung einer Person. */
+export function ChatSecurityModal({ convId, onClose, onTransfer }: { convId: number; onClose: () => void; onTransfer: () => void }) {
+  const [verify, setVerify] = useState(false)
+  return (
+    <Dialog title="Verschlüsselung" onClose={onClose}>
+      {verify ? (
+        <VerifyMembers convId={convId} onBack={() => setVerify(false)} />
+      ) : (
+        <>
           <p className="text-sm text-brand-text">
-            Wiederherstellungscode verlegt? Auf diesem Gerät kannst du einen neuen erstellen, ohne Nachrichten zu verlieren.
+            Nachrichten in diesem Chat sind Ende-zu-Ende-verschlüsselt. Nur die Geräte der Beteiligten können sie lesen, nicht der Verein und nicht der Server. Du musst dafür nichts tun.
           </p>
-          <button type="button" className={BTN_SMALL} onClick={() => setRenew(true)}>Neuen Wiederherstellungscode erstellen</button>
-        </div>
+          <MyDevices onTransfer={onTransfer} />
+          <div className="pt-4 border-t border-brand-border-subtle space-y-2">
+            <p className="text-sm text-brand-text">Für besonders Vertrauliches kannst du zusätzlich prüfen, ob wirklich niemand dazwischen sitzt.</p>
+            <button type="button" className={BTN_SMALL} onClick={() => setVerify(true)}>Person prüfen (optional)</button>
+          </div>
+        </>
       )}
     </Dialog>
   )

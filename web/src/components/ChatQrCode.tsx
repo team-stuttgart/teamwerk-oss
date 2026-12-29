@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import encodeQR from 'qr'
 
 /** QR-Code zum Abscannen durch das Gegenüber. Lazy laden: bringt die QR-Bibliothek mit. */
-export default function ChatQrCode({ text }: { text: string }) {
+export default function ChatQrCode({ text, label = 'QR-Code der Sicherheitsnummer' }: { text: string; label?: string }) {
   const { size, path } = useMemo(() => {
     // border: 4 Module Ruhezone, sonst finden manche Kameras den Code nicht.
     const rows = encodeQR(text, 'raw', { ecc: 'medium', border: 4 })
@@ -15,7 +15,7 @@ export default function ChatQrCode({ text }: { text: string }) {
     <svg
       viewBox={`0 0 ${size} ${size}`}
       role="img"
-      aria-label="QR-Code der Sicherheitsnummer"
+      aria-label={label}
       shapeRendering="crispEdges"
       className="block mx-auto w-full max-w-56 bg-white"
     >

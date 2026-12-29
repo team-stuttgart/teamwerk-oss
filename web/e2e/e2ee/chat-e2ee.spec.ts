@@ -5,9 +5,10 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test, expect, type Browser, type Page } from '@playwright/test'
 
-// Ende-zu-Ende-Verschlüsselung im echten Browser: je Person ein eigener
-// Browser-Kontext (= eigenes Gerät), echte WebCrypto und IndexedDB. Geprüft wird
-// neben der Anzeige auch der Server: kein Klartext in Datenbank und Bild-Ordner.
+// Chat-Verschlüsselung (Signal-Protokoll) im echten Browser: je Kontext ein
+// eigenes Gerät, echtes WebAssembly unter der echten CSP, echte IndexedDB und Web
+// Locks. Geprüft wird neben der Anzeige auch der Server: kein Klartext in
+// Datenbank und Bild-Ordner. Und: Niemand muss etwas einrichten oder bestätigen.
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 const PASSWORD = 'E2ETestPassword!'
 const ADMIN = 'e2e@test.local'
@@ -17,12 +18,11 @@ const UDO = 'user3@test.local'
 
 interface Person {
   page: Page
-  code: string
   token: string
   id: number
 }
-const codes = new Map<string, string>()
 
+// Anmelden ist alles: Danach öffnet die Person einfach den Chat.
 async function device(browser: Browser, email: string): Promise<Person> {
   const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1280, height: 800 } })
   const page = await ctx.newPage()
@@ -30,45 +30,28 @@ async function device(browser: Browser, email: string): Promise<Person> {
   await page.locator('input[autocomplete="username"]').fill(email)
   await page.locator('input[autocomplete="current-password"]').fill(PASSWORD)
   const login = page.waitForResponse((r) => r.url().endsWith('/api/auth/login'))
+  const registered = page.waitForResponse((r) => r.url().endsWith('/api/chat/e2ee/devices') && r.status() === 201)
   await page.getByRole('button', { name: 'Anmelden' }).click()
-  const body = await (await login).json()
-  const token: string = body.access_token
-  await expect(page).toHaveURL(/\/$/, { timeout: 15_000 })
-  const id = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString())
-  return { page, code: codes.get(email) ?? '', token, id: Number(id.uid) }
-}
-
-async function setUp(p: Person, email: string) {
-  await p.page.goto('/chat')
-  await p.page.getByRole('button', { name: 'Verschlüsselung einrichten' }).click()
-  p.code = (await p.page.getByTestId('recovery-code').innerText()).trim()
-  codes.set(email, p.code)
-  await p.page.getByLabel('Ich habe den Code gespeichert.').check()
-  await p.page.getByRole('button', { name: 'Einrichten', exact: true }).click()
-  await expect(p.page.getByRole('dialog')).toHaveCount(0)
-  await expect(p.page.getByRole('button', { name: 'Verschlüsselung einrichten' })).toHaveCount(0)
-}
-
-// Bringt ein Gerät in den Zustand „bereit": beim ersten Mal einrichten, sonst
-// mit dem Wiederherstellungscode entsperren.
-async function ready(browser: Browser, email: string): Promise<Person> {
-  const p = await device(browser, email)
-  if (!codes.has(email)) {
-    await setUp(p, email)
-    return p
-  }
-  await p.page.goto('/chat')
-  await p.page.getByRole('button', { name: 'Code eingeben' }).click()
-  await p.page.getByLabel('Wiederherstellungscode').fill(codes.get(email)!)
-  await p.page.getByRole('button', { name: 'Entsperren' }).click()
-  await expect(p.page.getByRole('dialog')).toHaveCount(0)
-  return p
+  const token: string = (await (await login).json()).access_token
+  await registered
+  const { uid } = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString())
+  // Erst weiter, wenn die Seite ihr Token erneuert hat: sonst läuft der Test mit
+  // derselben Sitzung dagegen an.
+  const listed = page.waitForResponse((r) => r.url().endsWith('/api/chat/conversations') && r.ok())
+  await page.goto('/chat')
+  await listed
+  return { page, token, id: Number(uid) }
 }
 
 async function call(p: Person, method: 'POST' | 'DELETE', url: string, data?: unknown) {
   const res = await p.page.request.fetch(`/api${url}`, { method, data, headers: { Authorization: `Bearer ${p.token}` } })
   expect(res.ok(), `${method} ${url}: ${res.status()}`).toBe(true)
   return res
+}
+
+async function adminRoleToken(p: Person): Promise<string> {
+  const body = await (await call(p, 'POST', '/auth/admin-role', { password: PASSWORD })).json()
+  return body.access_token
 }
 
 const input = (p: Person) => p.page.getByPlaceholder('Nachricht schreiben…')
@@ -81,17 +64,58 @@ async function send(p: Person, text: string) {
 // Nur im Nachrichtenverlauf suchen, nicht in der Vorschau der Chat-Liste.
 const thread = (p: Person) => p.page.locator('[data-windowed-scroll]')
 const sees = (p: Person, text: string) => expect(thread(p).getByText(text)).toBeVisible()
+async function open(p: Person, chat: string) {
+  await p.page.getByText(chat, { exact: true }).first().click()
+  await expect(input(p)).toBeVisible()
+}
+const lock = (p: Person) => p.page.getByRole('button', { name: 'Ende-zu-Ende-verschlüsselt: Details' })
+const close = (p: Person) => p.page.getByRole('button', { name: 'Schließen' }).first().click()
 
 function serverFiles(): Buffer {
   const parts = ['e2e.db-e2ee', 'e2e.db-e2ee-wal'].map((f) => path.join(ROOT, f)).filter(existsSync).map((f) => readFileSync(f))
   return Buffer.concat(parts)
 }
 
+// Ersetzt die Kamera durch ein Video, das den QR-Code des anderen Geräts zeigt.
+// Bildweg und Erkennung sind echt, nur die Quelle nicht.
+async function pointCameraAt(p: Person, svg: string) {
+  await p.page.evaluate(async (markup) => {
+    const img = new Image()
+    img.src = URL.createObjectURL(new Blob([markup], { type: 'image/svg+xml' }))
+    await img.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = 640
+    canvas.height = 480
+    const ctx = canvas.getContext('2d')!
+    const draw = () => {
+      ctx.fillStyle = 'gray'
+      ctx.fillRect(0, 0, 640, 480)
+      ctx.fillStyle = 'white'
+      ctx.fillRect(160, 80, 320, 320)
+      ctx.drawImage(img, 160, 80, 320, 320)
+    }
+    draw()
+    setInterval(draw, 50)
+    const stream = canvas.captureStream(20)
+    Object.assign(window, { testStream: stream })
+    navigator.mediaDevices.getUserMedia = async () => stream
+  }, svg)
+}
+const TRANSFER_CODE = 'QR-Code zum Übertragen der Nachrichten'
+// SVG des angezeigten Codes, eigenständig (Farbe und Größe kommen sonst aus dem CSS).
+const shownCode = (p: Person, name = 'QR-Code der Sicherheitsnummer') =>
+  p.page.getByRole('img', { name }).evaluate((el) => {
+    const copy = el.cloneNode(true) as SVGElement
+    copy.setAttribute('width', '320')
+    copy.setAttribute('height', '320')
+    return new XMLSerializer().serializeToString(copy)
+  })
+
 test.describe.configure({ mode: 'serial' })
 
-test('Einzelchat: beide lesen, der Server nicht', async ({ browser }) => {
-  const uwe = await ready(browser, UWE)
-  const admin = await ready(browser, ADMIN)
+test('Einzelchat: anmelden, schreiben, fertig; der Server liest nicht mit', async ({ browser }) => {
+  const uwe = await device(browser, UWE)
+  const admin = await device(browser, ADMIN)
   admin.token = await adminRoleToken(admin)
   await call(admin, 'POST', '/chat/conversations', { type: 'direct', userId: uwe.id })
   await admin.page.goto(`/chat?openUser=${uwe.id}`)
@@ -100,10 +124,13 @@ test('Einzelchat: beide lesen, der Server nicht', async ({ browser }) => {
   const hello = `Geheim-${randomUUID()}`
   await send(admin, hello)
   await uwe.page.goto('/chat')
-  await uwe.page.getByText('E2E Admin', { exact: true }).first().click()
-  await expect(input(uwe)).toBeVisible()
+  await open(uwe, 'E2E Admin')
   await sees(uwe, hello)
-  await expect(thread(uwe).getByText('Ab hier verschlüsselt')).toHaveCount(0)
+  // Keine Aufforderung, kein Dialog, kein „nicht geprüft".
+  for (const p of [uwe, admin]) {
+    await expect(p.page.getByRole('dialog')).toHaveCount(0)
+    await expect(p.page.getByText(/geprüft|einrichten|Wiederherstellungscode|Neu dabei|neues Gerät/i)).toHaveCount(0)
+  }
 
   // Antwort kommt live an, ohne Neuladen.
   const answer = `Antwort-${randomUUID()}`
@@ -136,14 +163,11 @@ test('Einzelchat: beide lesen, der Server nicht', async ({ browser }) => {
   await expect(img).toHaveCount(1)
   await expect.poll(() => img.evaluate((el: HTMLImageElement) => [el.naturalWidth, el.naturalHeight])).toEqual([40, 30])
 
-  // Sicherheitsnummern stimmen überein.
-  const number = async (p: Person, other: Person) => {
-    await p.page.getByRole('button', { name: /Sicherheitsnummern anzeigen/ }).click()
-    const text = await p.page.getByTestId(`safety-${other.id}`).innerText()
-    await p.page.getByRole('button', { name: 'Schließen' }).click()
-    return text
-  }
-  expect(await number(admin, uwe)).toBe(await number(uwe, admin))
+  // Der Verlauf liegt auf dem Gerät und übersteht das Neuladen.
+  await uwe.page.reload()
+  await open(uwe, 'E2E Admin')
+  await sees(uwe, hello)
+  await expect(img).toHaveCount(1)
 
   // Suche auf dem Gerät.
   await admin.page.getByRole('button', { name: 'Nachrichten durchsuchen' }).click()
@@ -152,7 +176,7 @@ test('Einzelchat: beide lesen, der Server nicht', async ({ browser }) => {
 
   // Gruppe mit altem Klartextverlauf: er bleibt lesbar, die Grenze ist sichtbar.
   await admin.page.goto('/chat')
-  await admin.page.getByText('E2E Chat', { exact: true }).first().click()
+  await open(admin, 'E2E Chat')
   await sees(admin, 'E2E Nachricht 1')
   await expect(thread(admin).getByText('Ab hier verschlüsselt')).toHaveCount(0)
   const mixed = `Gruppe-neu-${randomUUID()}`
@@ -162,40 +186,57 @@ test('Einzelchat: beide lesen, der Server nicht', async ({ browser }) => {
   const raw = serverFiles()
   // Gegenprobe: der alte Klartextverlauf wird in denselben Dateien gefunden.
   expect(raw.includes('E2E Nachricht 1')).toBe(true)
-  for (const secret of [hello, answer, edited, mixed, 'Bild dazu', uwe.code, admin.code]) {
+  for (const secret of [hello, answer, edited, mixed, 'Bild dazu']) {
     expect(raw.includes(secret), `Klartext in der Datenbank: ${secret}`).toBe(false)
   }
   const files = readdirSync(path.join(ROOT, 'e2e.db-e2ee-media')).filter((f) => f.endsWith('.enc'))
   expect(files).toHaveLength(1)
   expect(readFileSync(path.join(ROOT, 'e2e.db-e2ee-media', files[0])).subarray(0, 4).toString()).toBe('TWE1')
-
-  await uwe.page.context().close()
-  await admin.page.context().close()
 })
 
-test('Gruppenchat: Nachzügler, Austritt und Beitritt wechseln den Schlüssel', async ({ browser }) => {
-  const admin = await ready(browser, ADMIN)
-  const uwe = await ready(browser, UWE)
-  const uta = await device(browser, UTA) // noch ohne Schlüssel
-  // Gruppen anlegen und verwalten braucht vereinsweiten Kontakt (Admin-Rolle).
-  admin.token = await adminRoleToken(admin)
-  const res = await call(admin, 'POST', '/chat/conversations', { type: 'group', name: 'E2EE Gruppe', memberIds: [uwe.id, uta.id] })
-  const conv = (await res.json()).id as number
-  const open = async (p: Person) => {
-    await p.page.goto('/chat')
-    await p.page.getByText('E2EE Gruppe', { exact: true }).first().click()
-    await expect(input(p)).toBeVisible()
+test('Zwei Tabs desselben Geräts schreiben gleichzeitig', async ({ browser }) => {
+  const admin = await device(browser, ADMIN)
+  await open(admin, 'Uwe Eins')
+  const second: Person = { ...admin, page: await admin.page.context().newPage() }
+  await second.page.goto('/chat')
+  await open(second, 'Uwe Eins')
+  const texts = Array.from({ length: 6 }, (_, i) => `Tab-${i}-${randomUUID()}`)
+  for (let i = 0; i < 6; i += 2) {
+    await Promise.all([send(admin, texts[i]), send(second, texts[i + 1])])
   }
-  await open(admin)
-  await open(uwe)
+  const uwe = await device(browser, UWE)
+  await open(uwe, 'E2E Admin')
+  for (const t of texts) {
+    await sees(admin, t)
+    await sees(second, t)
+  }
+  // Beide Tabs sind ein einziges Gerät.
+  const last = `Danach-${randomUUID()}`
+  await send(second, last)
+  await sees(uwe, last)
+  await sees(admin, last)
+})
 
+test('Gruppenchat: Nachzügler, Austritt und Beitritt', async ({ browser }) => {
+  const admin = await device(browser, ADMIN)
+  const uwe = await device(browser, UWE)
+  admin.token = await adminRoleToken(admin)
+  const users = await (await admin.page.request.get('/api/chat/users', { headers: { Authorization: `Bearer ${admin.token}` } })).json()
+  const idOf = (name: string): number => users.find((u: { name: string }) => u.name.startsWith(name)).id
+  // Uta und Udo haben die App noch nie geöffnet.
+  const res = await call(admin, 'POST', '/chat/conversations', { type: 'group', name: 'E2EE Gruppe', memberIds: [uwe.id, idOf('Uta')] })
+  const conv = (await res.json()).id as number
+  for (const p of [admin, uwe]) {
+    await p.page.goto('/chat')
+    await open(p, 'E2EE Gruppe')
+  }
   const first = `Gruppe-eins-${randomUUID()}`
   await send(admin, first)
   await sees(uwe, first)
 
-  // Uta richtet erst jetzt ein und bekommt den Chat-Schlüssel nachgereicht.
-  await setUp(uta, UTA)
-  await open(uta)
+  // Uta öffnet die App erst jetzt und bekommt die Nachricht nachgereicht.
+  const uta = await device(browser, UTA)
+  await open(uta, 'E2EE Gruppe')
   await sees(uta, first)
   const fromUta = `Von-Uta-${randomUUID()}`
   await send(uta, fromUta)
@@ -213,19 +254,17 @@ test('Gruppenchat: Nachzügler, Austritt und Beitritt wechseln den Schlüssel', 
   await sees(uwe, question)
   await sees(uwe, 'Mittwoch-Option')
 
-  // Uwe wird entfernt: der nächste Schlüssel geht nur noch an Admin und Uta.
+  // Uwe wird entfernt und bekommt keinen Umschlag mehr.
   await call(admin, 'DELETE', `/chat/conversations/${conv}/members/${uwe.id}`)
   const afterLeave = `Ohne-Uwe-${randomUUID()}`
   await send(admin, afterLeave)
   await sees(uta, afterLeave)
-  const uweKeys = await (await uwe.page.request.get(`/api/chat/conversations/${conv}/keys`, { headers: { Authorization: `Bearer ${uwe.token}` } })).json()
-  expect(uweKeys.epoch).toBe(2)
-  expect(uweKeys.wraps.map((w: { epoch: number }) => w.epoch)).toEqual([1])
+  await expect(uwe.page.getByText(afterLeave)).toHaveCount(0)
 
   // Udo kommt neu dazu und sieht nur, was danach geschrieben wird.
-  const udo = await ready(browser, UDO)
-  await call(admin, 'POST', `/chat/conversations/${conv}/members`, { userId: udo.id })
-  await open(udo)
+  await call(admin, 'POST', `/chat/conversations/${conv}/members`, { userId: idOf('Udo') })
+  const udo = await device(browser, UDO)
+  await open(udo, 'E2EE Gruppe')
   const welcome = `Willkommen-${randomUUID()}`
   await send(admin, welcome)
   await sees(udo, welcome)
@@ -239,66 +278,55 @@ test('Gruppenchat: Nachzügler, Austritt und Beitritt wechseln den Schlüssel', 
   }
 })
 
-async function adminRoleToken(p: Person): Promise<string> {
-  const res = await call(p, 'POST', '/auth/admin-role', { password: PASSWORD })
-  const body = await res.json()
-  return body.access_token
-}
+test('Neues Gerät: sofort nutzbar, Verlauf per QR-Code, fremdes Gerät abmelden', async ({ browser }) => {
+  const alt = await device(browser, UTA)
+  const admin = await device(browser, ADMIN)
+  await open(admin, 'E2EE Gruppe')
+  const before = `Vorher-${randomUUID()}`
+  await send(admin, before)
+  await open(alt, 'E2EE Gruppe')
+  await sees(alt, before)
 
-test('Neues Gerät: falscher Code öffnet nichts, der richtige den ganzen Verlauf', async ({ browser }) => {
-  const uta = await device(browser, UTA)
-  await uta.page.goto('/chat')
-  await uta.page.getByText('E2EE Gruppe', { exact: true }).first().click()
-  await expect(uta.page.getByText('Verschlüsselte Nachricht').first()).toBeVisible()
+  const neu = await device(browser, UTA)
+  await open(neu, 'E2EE Gruppe')
+  // Ein einziger Hinweis statt lauter unlesbarer Nachrichten.
+  await expect(thread(neu).getByText(/Frühere Nachrichten sind auf deinen bisherigen Geräten/)).toHaveCount(1)
+  const now = `Ab-jetzt-${randomUUID()}`
+  await send(admin, now)
+  await sees(neu, now)
 
-  // Ohne Schlüssel wird nichts gesendet, auch nicht im Klartext.
-  await input(uta).fill('darf nicht raus')
-  await input(uta).press('Enter')
-  await expect(uta.page.getByText(/Bitte zuerst die Verschlüsselung/)).toBeVisible()
-  await expect(input(uta)).toHaveValue('darf nicht raus')
+  // Das bisherige Gerät fragt nach; ein Tipp genügt.
+  await expect(alt.page.getByText(/Neues Gerät in deinem Konto: .*Warst du das\?/)).toBeVisible()
+  await alt.page.getByRole('button', { name: 'Ja, das war ich' }).click()
+  await expect(alt.page.getByText(/Neues Gerät in deinem Konto/)).toHaveCount(0)
 
-  await uta.page.getByRole('button', { name: 'Code eingeben' }).click()
-  await uta.page.getByLabel('Wiederherstellungscode').fill('0000-0000-0000-0000-0000-0000-0000-0000')
-  await uta.page.getByRole('button', { name: 'Entsperren' }).click()
-  await expect(uta.page.getByRole('alert')).toContainText('Der Code stimmt nicht')
-  await uta.page.getByLabel('Wiederherstellungscode').fill(codes.get(UTA)!)
-  await uta.page.getByRole('button', { name: 'Entsperren' }).click()
-  await expect(uta.page.getByText(/^Gruppe-eins-/)).toBeVisible()
-  await expect(uta.page.getByText(/^Willkommen-/).last()).toBeVisible()
+  // Übertragen: das bisherige zeigt den Code, das neue scannt ihn.
+  await lock(alt).click()
+  await alt.page.getByRole('dialog').getByRole('button', { name: 'Nachrichten übertragen' }).click()
+  const code = await shownCode(alt, TRANSFER_CODE)
+  await neu.page.getByRole('button', { name: 'Nachrichten übertragen' }).click()
+  await pointCameraAt(neu, code)
+  await neu.page.getByRole('button', { name: 'Code scannen' }).click()
+  await expect(neu.page.getByRole('status')).toContainText(/Fertig\. \d+ Nachricht/)
+  await expect(alt.page.getByRole('status')).toContainText('Fertig')
+  await close(neu)
+  await close(alt)
+  await sees(neu, before)
+  expect(serverFiles().includes(before)).toBe(false)
 
-  // Der Schlüssel übersteht das Neuladen.
-  await uta.page.reload()
-  await uta.page.getByText('E2EE Gruppe', { exact: true }).first().click()
-  await expect(uta.page.getByText(/^Willkommen-/).last()).toBeVisible()
-})
-
-test('Neuer Wiederherstellungscode: Verlauf bleibt, nur der neue Code entsperrt', async ({ browser }) => {
-  const uta = await ready(browser, UTA)
-  // Zweites, noch gesperrtes Gerät, das vor dem Wechsel geladen wurde.
-  const other = await device(browser, UTA)
-  await other.page.goto('/chat')
-  await expect(other.page.getByRole('button', { name: 'Code eingeben' })).toBeVisible()
-
-  await uta.page.getByText('E2EE Gruppe', { exact: true }).first().click()
-  await uta.page.getByRole('button', { name: /Sicherheitsnummern anzeigen/ }).click()
-  await uta.page.getByRole('button', { name: 'Neuen Wiederherstellungscode erstellen' }).click()
-  const old = codes.get(UTA)!
-  const fresh = (await uta.page.getByTestId('recovery-code').innerText()).trim()
-  expect(fresh).not.toBe(old)
-  await uta.page.getByLabel('Ich habe den Code gespeichert.').check()
-  await uta.page.getByRole('button', { name: 'Code übernehmen' }).click()
-  await expect(uta.page.getByRole('button', { name: 'Neuen Wiederherstellungscode erstellen' })).toBeVisible()
-  codes.set(UTA, fresh)
-
-  await other.page.getByRole('button', { name: 'Code eingeben' }).click()
-  await other.page.getByLabel('Wiederherstellungscode').fill(old)
-  await other.page.getByRole('button', { name: 'Entsperren' }).click()
-  await expect(other.page.getByRole('alert')).toContainText('Der Code stimmt nicht')
-  await other.page.getByLabel('Wiederherstellungscode').fill(fresh)
-  await other.page.getByRole('button', { name: 'Entsperren' }).click()
-  await other.page.getByText('E2EE Gruppe', { exact: true }).first().click()
-  await sees(other, 'Willkommen-')
-  expect(serverFiles().includes(fresh)).toBe(false)
+  // Ein drittes Gerät war nicht Uta: abmelden sperrt es aus und löscht dort alles.
+  const fremd = await device(browser, UTA)
+  await open(fremd, 'E2EE Gruppe')
+  await alt.page.getByRole('button', { name: 'Nein, abmelden' }).click()
+  await expect(alt.page.getByText(/Ändere jetzt dein Passwort/)).toBeVisible()
+  await expect(fremd.page.getByText('Dieses Gerät ist für verschlüsselte Chats abgemeldet.')).toBeVisible()
+  await input(fremd).fill('darf nicht raus')
+  await input(fremd).press('Enter')
+  await expect(input(fremd)).toHaveValue('darf nicht raus')
+  const later = `Nach-Abmeldung-${randomUUID()}`
+  await send(admin, later)
+  await sees(neu, later)
+  await expect(fremd.page.getByText(later)).toHaveCount(0)
 })
 
 test('Meldung: nur die zuständige Person liest sie, mit Echtheitsnachweis', async ({ browser }) => {
@@ -308,129 +336,58 @@ test('Meldung: nur die zuständige Person liest sie, mit Echtheitsnachweis', asy
     `INSERT INTO members (first_name, last_name, user_id, join_date) SELECT 'Udo', 'Drei', id, '2020-01-01' FROM users WHERE email='${UDO}';
      INSERT INTO member_club_functions (member_id, function) SELECT m.id, 'vorstand' FROM members m JOIN users u ON u.id = m.user_id WHERE u.email='${UDO}';`,
   ])
-  const uta = await ready(browser, UTA)
-  await uta.page.getByText('E2EE Gruppe', { exact: true }).first().click()
-  await thread(uta).getByText(/^Willkommen-/).click({ button: 'right' })
+  const admin = await device(browser, ADMIN)
+  const uta = await device(browser, UTA)
+  const udo = await device(browser, UDO)
+  for (const p of [admin, uta]) await open(p, 'E2EE Gruppe')
+  const bad = `Gemeldet-${randomUUID()}`
+  await send(admin, bad)
+  await thread(uta).getByText(bad).click({ button: 'right' })
   await uta.page.getByRole('button', { name: 'Melden', exact: true }).click()
   const dialog = uta.page.getByRole('dialog', { name: 'Nachricht melden' })
   await dialog.getByLabel(/Was ist passiert/).fill('Hinweis-geheim')
   await dialog.getByRole('button', { name: 'Melden' }).click()
   await expect(uta.page.getByText('Meldung gesendet')).toBeVisible()
 
-  const udo = await ready(browser, UDO)
   await udo.page.goto('/kinderschutz')
   await expect(udo.page.getByText('Hinweis-geheim')).toBeVisible()
-  const reported = udo.page.locator('.bg-brand-danger-light').filter({ hasText: /Willkommen-/ })
-  // Frisches Gerät: es kennt den Schlüssel der gemeldeten Person noch nicht.
-  await expect(reported).toContainText('Schlüssel nicht abgeglichen')
-  await udo.page.goto('/chat')
-  await udo.page.getByText('E2EE Gruppe', { exact: true }).first().click()
-  await sees(udo, 'Willkommen-')
-  await udo.page.goto('/kinderschutz')
-  await expect(reported).toContainText('Echtheit geprüft')
+  await expect(udo.page.locator('.bg-brand-danger-light').filter({ hasText: bad })).toContainText('Echtheit geprüft')
   expect(serverFiles().includes('Hinweis-geheim')).toBe(false)
   await udo.page.getByRole('button', { name: 'Abschließen' }).click()
   await expect(udo.page.getByText(/abgeschlossen/)).toBeVisible()
 })
 
-// Ersetzt die Kamera durch ein Video, das den QR-Code des anderen Geräts zeigt.
-// Bildweg und Erkennung sind echt, nur die Quelle nicht.
-async function pointCameraAt(p: Person, svg: string) {
-  await p.page.evaluate(async (markup) => {
-    const img = new Image()
-    img.src = URL.createObjectURL(new Blob([markup], { type: 'image/svg+xml' }))
-    await img.decode()
-    const canvas = document.createElement('canvas')
-    canvas.width = 640
-    canvas.height = 480
-    const ctx = canvas.getContext('2d')!
-    const draw = () => {
-      ctx.fillStyle = 'gray'
-      ctx.fillRect(0, 0, 640, 480)
-      ctx.fillStyle = 'white'
-      ctx.fillRect(160, 80, 320, 320)
-      ctx.drawImage(img, 160, 80, 320, 320)
-    }
-    draw()
-    setInterval(draw, 50)
-    const stream = canvas.captureStream(20)
-    Object.assign(window, { testStream: stream })
-    navigator.mediaDevices.getUserMedia = async () => stream
-  }, svg)
-}
-// SVG des angezeigten Codes, eigenständig (Farbe und Größe kommen sonst aus dem CSS).
-const shownCode = (p: Person) =>
-  p.page.getByRole('img', { name: 'QR-Code der Sicherheitsnummer' }).evaluate((el) => {
-    const copy = el.cloneNode(true) as SVGElement
-    copy.setAttribute('width', '320')
-    copy.setAttribute('height', '320')
-    return new XMLSerializer().serializeToString(copy)
-  })
+test('Freiwillige Prüfung: Scannen markiert als geprüft, ein fremder Code nicht', async ({ browser }) => {
+  const admin = await device(browser, ADMIN)
+  const uwe = await device(browser, UWE)
+  const uta = await device(browser, UTA)
+  await open(admin, 'Uwe Eins')
+  await open(uwe, 'E2E Admin')
+  await open(uta, 'E2EE Gruppe')
+  for (const p of [admin, uwe, uta]) {
+    await lock(p).click()
+    await p.page.getByRole('button', { name: 'Person prüfen (optional)' }).click()
+  }
+  const digits = (p: Person, other: Person) => p.page.getByTestId(`safety-${other.id}`).innerText()
+  expect(await digits(admin, uwe)).toBe(await digits(uwe, admin))
 
-test('QR-Prüfung: Scannen markiert als geprüft, ein fremder Code nicht', async ({ browser }) => {
-  const admin = await ready(browser, ADMIN)
-  const uwe = await ready(browser, UWE)
-  await admin.page.getByText('Uwe Eins', { exact: true }).first().click()
-  await uwe.page.getByText('E2E Admin', { exact: true }).first().click()
-  const lock = admin.page.getByRole('button', { name: /Sicherheitsnummern anzeigen/ })
-  await expect(lock).toHaveText('Nicht geprüft')
-  await lock.click()
-  await uwe.page.getByRole('button', { name: /Sicherheitsnummern anzeigen/ }).click()
-  const code = await shownCode(uwe)
-
-  // Ein anderer Code zählt nicht: hier der, den Uta in der Gruppe für Udo sieht.
-  const uta = await ready(browser, UTA)
-  await uta.page.getByText('E2EE Gruppe', { exact: true }).first().click()
-  await uta.page.getByRole('button', { name: /Sicherheitsnummern anzeigen/ }).click()
   await uta.page.getByRole('dialog').getByRole('button', { name: /^Udo/ }).click()
   await pointCameraAt(admin, await shownCode(uta))
   await admin.page.getByRole('button', { name: 'Code scannen' }).click()
   await expect(admin.page.getByRole('alert')).toContainText('anderen Chat-Partner')
-  await expect(admin.page.getByRole('dialog')).toContainText('Uwe Eins: Nicht geprüft')
 
-  await pointCameraAt(admin, code)
+  await pointCameraAt(admin, await shownCode(uwe))
   await admin.page.getByRole('button', { name: 'Code scannen' }).click()
   await expect(admin.page.getByRole('status').filter({ hasText: 'Die Codes stimmen überein' })).toBeVisible()
   // Die Kamera ist danach aus.
   expect(await admin.page.evaluate(() => (window as unknown as { testStream: MediaStream }).testStream.active)).toBe(false)
-  await admin.page.getByRole('button', { name: 'Schließen' }).click()
-  await expect(lock).toHaveText('Geprüft')
-})
+  await close(admin)
 
-test('Schlüsselwechsel: bei geprüften Personen sperrt er das Senden bis zur Bestätigung', async ({ browser }) => {
-  const admin = await ready(browser, ADMIN)
-  const security = () => admin.page.getByRole('button', { name: /Sicherheitsnummern anzeigen/ }).click()
-  await admin.page.getByText('Uwe Eins', { exact: true }).first().click()
-  await security()
-  await admin.page.getByRole('button', { name: 'Als geprüft markieren' }).click()
-  await expect(admin.page.getByRole('button', { name: 'Prüfung aufheben' })).toBeVisible()
-  await admin.page.getByRole('button', { name: 'Schließen' }).click()
-
-  // Uwe hat Gerät und Code verloren und legt einen neuen Schlüssel an.
-  const uwe = await device(browser, UWE)
-  await uwe.page.goto('/chat')
-  await uwe.page.getByRole('button', { name: 'Code eingeben' }).click()
-  await uwe.page.getByRole('button', { name: 'Code verloren' }).click()
-  await uwe.page.getByLabel('Ich habe den Code gespeichert.').check()
-  await uwe.page.getByRole('button', { name: 'Schlüssel ersetzen' }).click()
-  await expect(uwe.page.getByRole('dialog')).toHaveCount(0)
-
-  const text = `Neuer-Schluessel-${randomUUID()}`
-  await input(admin).fill(text)
-  await input(admin).press('Enter')
-  await expect(admin.page.getByText(/Neuer Schlüssel bei Uwe Eins/)).toBeVisible()
-  await expect(input(admin)).toHaveValue(text)
-
-  await security()
-  await expect(admin.page.getByRole('alert')).toContainText('hat sich geändert')
-  await admin.page.getByRole('button', { name: 'Als geprüft markieren' }).click()
-  await admin.page.getByRole('button', { name: 'Schließen' }).click()
-  await input(admin).press('Enter')
-  await sees(admin, text)
-
-  // Uwe liest Neues, der alte Verlauf bleibt verschlossen.
-  await uwe.page.getByText('E2E Admin', { exact: true }).first().click()
-  await sees(uwe, text)
-  await expect(thread(uwe).getByText(/Auf diesem Gerät fehlt der Schlüssel/).first()).toBeVisible()
-  await expect(thread(uwe).getByText(/^Geheim-/)).toHaveCount(0)
+  // Ein neues Gerät hält nichts auf: ein leiser Hinweis, die Nachricht geht raus.
+  const uwe2 = await device(browser, UWE)
+  await open(uwe2, 'E2E Admin')
+  const text = `Neues-Handy-${randomUUID()}`
+  await send(admin, text)
+  await sees(uwe2, text)
+  await expect(admin.page.getByText(/Uwe Eins nutzt ein neues Gerät/)).toBeVisible()
 })

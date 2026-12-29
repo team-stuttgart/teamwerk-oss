@@ -63,13 +63,13 @@ function ReportList({ ready }: { ready: boolean }) {
               <span className="font-medium">{r.reporterName}</span> meldet <span className="font-medium">{r.reportedName}</span>
               <span className="text-brand-text-muted"> · {relativeTime(r.createdAt)}{r.closedAt ? ' · abgeschlossen' : ''}</span>
             </p>
-            {!r.opened && <p className="text-sm text-brand-text-muted">Mit deinem aktuellen Schlüssel nicht lesbar.</p>}
+            {!r.opened && <p className="text-sm text-brand-text-muted">Auf diesem Gerät nicht lesbar. Öffne die Meldung auf einem Gerät, das schon angemeldet war, als sie einging.</p>}
             {r.opened?.note && <p className="text-sm text-brand-text italic">{r.opened.note}</p>}
             {r.opened?.items.map((it) => (
               <div key={it.id} className={`p-3 rounded-lg text-sm text-brand-text ${it.id === r.messageId ? 'bg-brand-danger-light' : 'bg-brand-surface-card'}`}>
                 <p className="text-xs text-brand-text-muted flex items-center gap-1">
                   {it.name}
-                  {it.proven && <><ShieldCheck className="w-4 h-4" /> {it.pinned ? 'Echtheit geprüft' : 'Unterschrift gültig, Schlüssel nicht abgeglichen'}</>}
+                  {it.proven && <><ShieldCheck className="w-4 h-4" /> Echtheit geprüft</>}
                 </p>
                 <p className="break-words">{it.text}</p>
                 {it.images > 0 && <p className="text-xs text-brand-text-muted">{it.images} Bild(er), nicht in der Meldung enthalten</p>}

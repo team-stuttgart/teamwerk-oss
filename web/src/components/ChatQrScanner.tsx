@@ -6,9 +6,9 @@ const MAX_SIDE = 640 // genügt für den Code und hält ältere Handys flüssig
 
 function cameraError(e: unknown): string {
   const name = e instanceof Error ? e.name : ''
-  if (name === 'NotAllowedError') return 'Die Kamera ist nicht freigegeben. Erlaube sie in den Einstellungen des Browsers oder vergleiche die Ziffern.'
-  if (name === 'NotFoundError') return 'Dieses Gerät hat keine Kamera. Vergleiche stattdessen die Ziffern.'
-  return 'Die Kamera lässt sich nicht öffnen. Vergleiche stattdessen die Ziffern.'
+  if (name === 'NotAllowedError') return 'Die Kamera ist nicht freigegeben. Erlaube sie in den Einstellungen des Browsers.'
+  if (name === 'NotFoundError') return 'Dieses Gerät hat keine Kamera.'
+  return 'Die Kamera lässt sich nicht öffnen.'
 }
 
 /**

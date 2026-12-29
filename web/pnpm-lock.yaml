@@ -35,15 +35,9 @@ importers:
       '@dnd-kit/utilities':
         specifier: ^3.2.2
         version: 3.2.2(react@19.3.1)
-      '@noble/curves':
-        specifier: ^2.5.2
-        version: 2.5.2
       '@noble/hashes':
         specifier: ^2.5.1
         version: 2.5.1
-      '@noble/post-quantum':
-        specifier: ^0.8.1
-        version: 0.8.1
       axios:
         specifier: ^1.22.0
         version: 1.22.0(debug@4.4.3)
@@ -887,16 +881,8 @@ packages:
     resolution: {integrity: sha512-vt5tog1cr+QKadIddGe+3LrcX0EmjEd0izF717Uwf92mBmgYfq2XRmL2r4bZU40spB69exxhrBn9I91HYEr/7w==}
     engines: {node: '>= 10'}
 
-  '@noble/curves@2.5.2':
-    resolution: {integrity: sha512-3bU/EFdhd0MOqZOtnbY3LleUMT4ZFoGJxSWo8vZkmDnsxcQ3iUPHJ0F9PV6nQHo3RAaAG9VGy/OJYQUCk93meQ==}
-    engines: {node: '>= 20.19.0'}
-
   '@noble/hashes@2.5.1':
     resolution: {integrity: sha512-mhnBGOEFngMqupzVZ3fN0kiDrb5SMM9mXnG3FE4FlUSR+wRlaUr1P5GGvTc7aaiZfW5ZtDwPMILuy7IyNpIE4g==}
-    engines: {node: '>= 20.19.0'}
-
-  '@noble/post-quantum@0.8.1':
-    resolution: {integrity: sha512-Z0xcFaLfURnLVOv5cr2a++ISaHxYd8a61lJAYjwMYfEWZvhC6tdaacSK5mIuLTnDEjVNq63CHJv9Y4Xm4rDdvg==}
     engines: {node: '>= 20.19.0'}
 
   '@oxc-project/types@0.163.0':
@@ -4306,16 +4292,7 @@ snapshots:
       '@napi-rs/canvas-win32-x64-msvc': 1.0.11
     optional: true
 
-  '@noble/curves@2.5.2':
-    dependencies:
-      '@noble/hashes': 2.5.1
-
   '@noble/hashes@2.5.1': {}
-
-  '@noble/post-quantum@0.8.1':
-    dependencies:
-      '@noble/curves': 2.5.2
-      '@noble/hashes': 2.5.1
 
   '@oxc-project/types@0.163.0': {}
 
