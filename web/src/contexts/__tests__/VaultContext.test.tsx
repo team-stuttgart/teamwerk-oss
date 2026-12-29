@@ -12,12 +12,13 @@ vi.mock('../../lib/api', () => ({ api: { get: (...args: unknown[]) => mockGet(..
 
 const PASSPHRASE = 'eine starke passphrase'
 const DEADLINE_KEY = 'vk_until'
-// Entsperren leitet den Schlüssel über PBKDF2 mit 600.000 Iterationen ab — allein
-// ~0,5 s, unter Last der vollen Suite deutlich über dem 1-s-Default von waitFor.
+// Schlüsselableitung über PBKDF2 mit 600.000 Iterationen: allein ~0,5 s, unter Last
+// der vollen Suite deutlich über dem 1-s-Default von waitFor.
 const KDF_WAIT = { timeout: 30_000 }
 
 let setup: VaultSetup
 let captured: CryptoKey | null = null
+let unlocking: Promise<boolean> | null = null
 
 function Probe() {
   const { isUnlocked, privateKey, unlock } = useVault()
@@ -25,7 +26,7 @@ function Probe() {
   return (
     <div>
       <span data-testid="state">{isUnlocked ? 'unlocked' : 'locked'}</span>
-      <button onClick={() => void unlock(PASSPHRASE)}>entsperren</button>
+      <button onClick={() => { unlocking = unlock(PASSPHRASE) }}>entsperren</button>
     </div>
   )
 }
@@ -38,11 +39,15 @@ function mount() {
   )
 }
 
+// Wartet innerhalb von act auf das Ende des Entsperrens: Danach sind auch die Effekte
+// gelaufen, die die Listener anmelden. Ein waitFor auf das DOM sähe „unlocked" unter
+// Last schon davor, und ein sofort ausgelöstes Ereignis ginge ins Leere.
 async function unlockVault() {
   await act(async () => {
     screen.getByText('entsperren').click()
+    await unlocking
   })
-  await waitFor(() => expect(screen.getByTestId('state').textContent).toBe('unlocked'), KDF_WAIT)
+  expect(screen.getByTestId('state').textContent).toBe('unlocked')
 }
 
 // Alle Werte, die die App in Web-Storage ablegt — dort darf kein Schlüsselmaterial liegen.
@@ -76,15 +81,14 @@ describe('VaultContext: Schlüssel-Caching ohne exportierbares Material', () => 
       },
     })
     captured = null
+    unlocking = null
   })
 
   test('entsperrter Schlüssel ist nicht exportierbar und liegt in keinem Web-Storage', async () => {
     mount()
     await unlockVault()
 
-    // `captured` setzt ein Passiv-Effekt nach dem Commit; unter Last der vollen Suite
-    // sieht waitFor das DOM schon „unlocked", bevor der Effekt gelaufen ist.
-    await waitFor(() => expect(captured).not.toBeNull())
+    expect(captured).not.toBeNull()
     expect(captured!.extractable).toBe(false)
     await expect(crypto.subtle.exportKey('pkcs8', captured!)).rejects.toBeDefined()
 
@@ -109,7 +113,7 @@ describe('VaultContext: Schlüssel-Caching ohne exportierbares Material', () => 
     await waitFor(() => expect(screen.getByTestId('state').textContent).toBe('unlocked'))
     // Ohne erneutes Entsperren: der zweite Mount hat die Konfiguration gar nicht geladen.
     expect(mockGet).toHaveBeenCalledTimes(1)
-    // `captured` setzt ein Passiv-Effekt nach dem Commit (siehe oben), daher abwarten.
+    // `captured` setzt ein Passiv-Effekt nach dem Commit; ohne act daher abwarten.
     await waitFor(() => expect(captured).not.toBeNull())
     expect(captured!.extractable).toBe(false)
   }, 60_000)
@@ -149,7 +153,7 @@ describe('VaultContext: Schlüssel-Caching ohne exportierbares Material', () => 
       return (
         <div>
           <span data-testid="state">{isUnlocked ? 'unlocked' : 'locked'}</span>
-          <button onClick={() => void unlock(PASSPHRASE)}>entsperren</button>
+          <button onClick={() => { unlocking = unlock(PASSPHRASE) }}>entsperren</button>
           <button onClick={lock}>sperren</button>
         </div>
       )
