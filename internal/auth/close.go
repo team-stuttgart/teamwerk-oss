@@ -226,6 +226,17 @@ func redactChat(ctx context.Context, tx *sql.Tx, userID int, red *reduction) err
 		 WHERE user_id = ?`, userID); err != nil {
 		return fmt.Errorf("revoke chat identity: %w", err)
 	}
+	// Geräte der Chat-Verschlüsselung samt Vorschlüsseln und Warteschlange, und
+	// alles noch nicht Zugestellte dieses Kontos.
+	for _, q := range []string{
+		`DELETE FROM chat_devices WHERE user_id = ?`,
+		`DELETE FROM chat_queue WHERE sender_user_id = ?`,
+		`DELETE FROM chat_resends WHERE user_id = ?`,
+	} {
+		if _, err := tx.ExecContext(ctx, q, userID); err != nil {
+			return fmt.Errorf("%s: %w", q, err)
+		}
+	}
 	for _, id := range mediaIDs {
 		if _, err := tx.ExecContext(ctx, `DELETE FROM media WHERE id = ?`, id); err != nil {
 			return fmt.Errorf("delete media %d: %w", id, err)

@@ -4,7 +4,9 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 
 	"github.com/go-chi/chi/v5"
@@ -46,33 +48,21 @@ func (h *Handler) reportTarget(w http.ResponseWriter, r *http.Request) (msgID, s
 	return msgID, senderID, true
 }
 
-// reportRecipients: zuständige Personen mit Konto-Schlüssel, ohne die gemeldete
-// und die meldende Person.
-func reportRecipients(ctx context.Context, db *sql.DB, reporterID, reportedID int) (map[int]identityKey, error) {
-	ids, err := rights.UsersWith(ctx, db, rights.Kinderschutz, rights.Read, rights.ClubScope)
+// reportRecipients: zuständige Personen mit mindestens einem Gerät, ohne die
+// gemeldete und die meldende Person.
+func (h *Handler) reportRecipients(r *http.Request, reporterID, reportedID int) ([]devicePeer, error) {
+	ids, err := rights.UsersWith(r.Context(), h.db, rights.Kinderschutz, rights.Read, rights.ClubScope)
 	if err != nil {
 		return nil, err
 	}
-	out := map[int]identityKey{}
-	for _, id := range ids {
-		if id == reporterID || id == reportedID {
-			continue
-		}
-		var k identityKey
-		err := db.QueryRowContext(ctx, `
-			SELECT k.id, k.user_id, k.kem_pub, k.sign_pub, k.self_sig FROM chat_identity_keys k
-			JOIN users u ON u.id = k.user_id
-			WHERE k.user_id = ? AND k.revoked_at IS NULL AND u.closed_at IS NULL`, id).
-			Scan(&k.ID, &k.UserID, &k.KemPub, &k.SignPub, &k.SelfSig)
-		if err == sql.ErrNoRows {
-			continue
-		}
-		if err != nil {
-			return nil, err
-		}
-		out[id] = k
+	ids = slices.DeleteFunc(ids, func(id int) bool {
+		return id == reporterID || id == reportedID || h.userClosed(r, id)
+	})
+	peers, err := h.loadPeers(r, ids)
+	if err != nil {
+		return nil, err
 	}
-	return out, nil
+	return slices.DeleteFunc(peers, func(p devicePeer) bool { return len(p.Devices) == 0 }), nil
 }
 
 // GET /api/chat/messages/{id}/report-recipients
@@ -81,28 +71,56 @@ func (h *Handler) ReportRecipients(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	rec, err := reportRecipients(r.Context(), h.db, auth.ClaimsFromCtx(r.Context()).UserID, senderID)
+	rec, err := h.reportRecipients(r, auth.ClaimsFromCtx(r.Context()).UserID, senderID)
 	if err != nil {
-		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
+		internalError(w, r, err)
 		return
 	}
 	if len(rec) == 0 {
 		httpx.WriteError(w, r, http.StatusConflict, codeNoRecipient, nil)
 		return
 	}
-	type recipient struct {
-		identityKey
-		Name string `json:"name"`
-	}
-	out := make([]recipient, 0, len(rec))
-	for uid, k := range rec {
-		out = append(out, recipient{k, h.senderName(r, uid, "")})
-	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(out)
+	writeJSON(w, http.StatusOK, rec)
 }
 
-// POST /api/chat/messages/{id}/report {sealed, recipients: [{userId, keyId, wrapped, sig}]}
+// reportFrank ist der Prüfwert einer Nachricht, wie ihn der Server beim Senden
+// festgehalten hat. Er wird mit der Meldung gesichert, damit ein späteres
+// Löschen des Chats den Beleg nicht vernichtet.
+type reportFrank struct {
+	MessageID int    `json:"messageId"`
+	UserID    int    `json:"userId"`
+	Frank     string `json:"frank"`
+}
+
+// reportContext ist, wie viele Nachrichten vor der gemeldeten belegt werden.
+const reportContext = 20
+
+func franksFor(ctx context.Context, q queryer, msgID int) (string, error) {
+	rows, err := q.QueryContext(ctx, `
+		SELECT f.message_id, m.sender_id, f.frank FROM chat_franks f JOIN messages m ON m.id = f.message_id
+		WHERE f.message_id IN (
+		  SELECT id FROM messages WHERE id <= ?1 AND conversation_id = (SELECT conversation_id FROM messages WHERE id = ?1)
+		  ORDER BY id DESC LIMIT ?2)`, msgID, reportContext+1)
+	if err != nil {
+		return "", err
+	}
+	defer rows.Close()
+	out := []reportFrank{}
+	for rows.Next() {
+		var f reportFrank
+		if err := rows.Scan(&f.MessageID, &f.UserID, &f.Frank); err != nil {
+			return "", err
+		}
+		out = append(out, f)
+	}
+	b, err := json.Marshal(out)
+	return string(b), errors.Join(err, rows.Err())
+}
+
+// POST /api/chat/messages/{id}/report {device, sealed, env}
+//
+// sealed ist der Inhalt unter einem Einmal-Schlüssel, env trägt diesen Schlüssel
+// zu jedem Gerät der zuständigen Personen.
 func (h *Handler) ReportMessage(w http.ResponseWriter, r *http.Request) {
 	claims := auth.ClaimsFromCtx(r.Context())
 	msgID, senderID, ok := h.reportTarget(w, r)
@@ -110,47 +128,51 @@ func (h *Handler) ReportMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		Sealed     string      `json:"sealed"`
-		Recipients []wrapInput `json:"recipients"`
+		Device int      `json:"device"`
+		Sealed string   `json:"sealed"`
+		Env    []cipher `json:"env"`
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, 2*maxReportLen)
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		httpx.WriteError(w, r, http.StatusBadRequest, httpx.CodeInvalidBody, err)
+	if !h.e2eeWrite(w, r, 2*maxReportLen, &body) {
 		return
 	}
-	rec, err := reportRecipients(r.Context(), h.db, claims.UserID, senderID)
+	rec, err := h.reportRecipients(r, claims.UserID, senderID)
 	if err != nil {
-		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
+		internalError(w, r, err)
 		return
 	}
-	own, err := ownKeyID(r.Context(), h.db, claims.UserID)
+	owner := map[int]int{}
+	for _, p := range rec {
+		for _, d := range p.Devices {
+			owner[d.ID] = p.UserID
+		}
+	}
+	own, err := ownsDevice(r.Context(), h.db, claims.UserID, body.Device)
 	if err != nil {
-		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
+		internalError(w, r, err)
 		return
 	}
-	valid := own != 0 && validB64(body.Sealed, maxReportLen) && len(body.Recipients) > 0
-	seen := map[int]bool{}
-	for _, in := range body.Recipients {
-		k, known := rec[in.UserID]
-		valid = valid && known && !seen[in.UserID] && in.valid() && *in.KeyID == k.ID
-		seen[in.UserID] = true
-	}
-	if !valid {
+	if !own || !validB64(body.Sealed, maxReportLen) || len(body.Env) == 0 || !validCiphers(body.Env) ||
+		slices.ContainsFunc(body.Env, func(c cipher) bool { return owner[c.Device] == 0 }) {
 		httpx.WriteError(w, r, http.StatusBadRequest, httpx.CodeValidation, nil)
 		return
 	}
 
 	tx, err := h.db.BeginTx(r.Context(), nil)
 	if err != nil {
-		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
+		internalError(w, r, err)
 		return
 	}
 	defer tx.Rollback()
-	res, err := tx.ExecContext(r.Context(), `
-		INSERT INTO chat_reports (message_id, reported_user_id, reporter_id, sealed) VALUES (?, ?, ?, ?)
-		ON CONFLICT(message_id, reporter_id) DO NOTHING`, msgID, senderID, claims.UserID, body.Sealed)
+	franks, err := franksFor(r.Context(), tx, msgID)
 	if err != nil {
-		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
+		internalError(w, r, err)
+		return
+	}
+	res, err := tx.ExecContext(r.Context(), `
+		INSERT INTO chat_reports (message_id, reported_user_id, reporter_id, sealed, franks) VALUES (?, ?, ?, ?, ?)
+		ON CONFLICT(message_id, reporter_id) DO NOTHING`, msgID, senderID, claims.UserID, body.Sealed, franks)
+	if err != nil {
+		internalError(w, r, err)
 		return
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
@@ -158,18 +180,25 @@ func (h *Handler) ReportMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	reportID, _ := res.LastInsertId()
-	recipients := make([]int, 0, len(body.Recipients))
-	for _, in := range body.Recipients {
+	recipients := []int{}
+	for _, c := range body.Env {
+		uid := owner[c.Device]
+		if !slices.Contains(recipients, uid) {
+			recipients = append(recipients, uid)
+			if _, err := tx.ExecContext(r.Context(), `INSERT INTO chat_report_recipients (report_id, user_id) VALUES (?, ?)`, reportID, uid); err != nil {
+				internalError(w, r, err)
+				return
+			}
+		}
 		if _, err := tx.ExecContext(r.Context(), `
-			INSERT INTO chat_report_keys (report_id, user_id, key_id, wrapped, signer_key_id, sig) VALUES (?, ?, ?, ?, ?, ?)`,
-			reportID, in.UserID, *in.KeyID, in.Wrapped, own, in.Sig); err != nil {
-			httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
+			INSERT INTO chat_queue (device_id, report_id, sender_user_id, sender_device_id, kind, body) VALUES (?, ?, ?, ?, ?, ?)`,
+			c.Device, reportID, claims.UserID, body.Device, c.Kind, c.Body); err != nil {
+			internalError(w, r, err)
 			return
 		}
-		recipients = append(recipients, in.UserID)
 	}
 	if err := tx.Commit(); err != nil {
-		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
+		internalError(w, r, err)
 		return
 	}
 	for _, uid := range recipients {
@@ -181,7 +210,8 @@ func (h *Handler) ReportMessage(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusCreated)
 }
 
-// GET /api/chat/reports — Meldungen, die für den Aufrufer verschlüsselt sind.
+// GET /api/chat/reports — Meldungen, die an den Aufrufer gingen. Lesbar sind sie
+// nur auf Geräten, die beim Melden schon angemeldet waren.
 func (h *Handler) ListReports(w http.ResponseWriter, r *http.Request) {
 	claims := auth.ClaimsFromCtx(r.Context())
 	// Ein gemeldeter Admin sähe die Meldung sonst in der Ansicht einer
@@ -191,76 +221,48 @@ func (h *Handler) ListReports(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	type report struct {
-		ID          int         `json:"id"`
-		MessageID   int         `json:"messageId"`
-		ConvID      int         `json:"conversationId"`
-		ReporterID  int         `json:"reporterId"`
-		Reporter    string      `json:"reporterName"`
-		ReportedID  int         `json:"reportedUserId"`
-		Reported    string      `json:"reportedName"`
-		Sealed      string      `json:"sealed"`
-		KeyID       int         `json:"keyId"`
-		Wrapped     string      `json:"wrapped"`
-		SignerKeyID int         `json:"signerKeyId"`
-		Sig         string      `json:"sig"`
-		CreatedAt   string      `json:"createdAt"`
-		ClosedAt    *string     `json:"closedAt"`
-		Signer      identityKey `json:"signer"`
-		// ReportedKeys: alle Schlüssel der gemeldeten Person, um die Echtheit
-		// ihrer Nachrichten zu prüfen.
-		ReportedKeys []identityKey `json:"reportedKeys"`
+		ID         int             `json:"id"`
+		MessageID  int             `json:"messageId"`
+		ReporterID int             `json:"reporterId"`
+		Reporter   string          `json:"reporterName"`
+		ReportedID int             `json:"reportedUserId"`
+		Reported   string          `json:"reportedName"`
+		Sealed     string          `json:"sealed"`
+		Franks     json.RawMessage `json:"franks"`
+		CreatedAt  string          `json:"createdAt"`
+		ClosedAt   *string         `json:"closedAt"`
 	}
 	rows, err := h.db.QueryContext(r.Context(), `
-		SELECT c.id, c.message_id, COALESCE((SELECT conversation_id FROM messages WHERE id = c.message_id), 0), c.reporter_id, a.first_name || ' ' || a.last_name,
-		       c.reported_user_id, b.first_name || ' ' || b.last_name,
-		       c.sealed, k.key_id, k.wrapped, k.signer_key_id, k.sig, c.created_at, c.closed_at,
-		       s.id, s.user_id, s.kem_pub, s.sign_pub, s.self_sig
+		SELECT c.id, c.message_id, c.reporter_id, a.first_name || ' ' || a.last_name,
+		       c.reported_user_id, b.first_name || ' ' || b.last_name, c.sealed, c.franks, c.created_at, c.closed_at
 		FROM chat_reports c
-		JOIN chat_report_keys k ON k.report_id = c.id AND k.user_id = ?
-		JOIN chat_identity_keys s ON s.id = k.signer_key_id
+		JOIN chat_report_recipients k ON k.report_id = c.id AND k.user_id = ?
 		JOIN users a ON a.id = c.reporter_id
 		JOIN users b ON b.id = c.reported_user_id
 		WHERE c.reported_user_id != ?
 		ORDER BY c.closed_at IS NOT NULL, c.id DESC LIMIT 100`, claims.UserID, claims.UserID)
 	if err != nil {
-		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
+		internalError(w, r, err)
 		return
 	}
+	defer rows.Close()
 	out := []report{}
 	for rows.Next() {
 		var x report
+		var franks string
 		var closed sql.NullString
-		if err := rows.Scan(&x.ID, &x.MessageID, &x.ConvID, &x.ReporterID, &x.Reporter, &x.ReportedID, &x.Reported,
-			&x.Sealed, &x.KeyID, &x.Wrapped, &x.SignerKeyID, &x.Sig, &x.CreatedAt, &closed,
-			&x.Signer.ID, &x.Signer.UserID, &x.Signer.KemPub, &x.Signer.SignPub, &x.Signer.SelfSig); err != nil {
-			rows.Close()
-			httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
+		if err := rows.Scan(&x.ID, &x.MessageID, &x.ReporterID, &x.Reporter, &x.ReportedID, &x.Reported,
+			&x.Sealed, &franks, &x.CreatedAt, &closed); err != nil {
+			internalError(w, r, err)
 			return
 		}
+		x.Franks = json.RawMessage(franks)
 		if closed.Valid {
 			x.ClosedAt = &closed.String
 		}
-		x.ReportedKeys = []identityKey{}
 		out = append(out, x)
 	}
-	rows.Close()
-	for i := range out {
-		keys, err := h.db.QueryContext(r.Context(),
-			`SELECT id, user_id, kem_pub, sign_pub, self_sig FROM chat_identity_keys WHERE user_id = ?`, out[i].ReportedID)
-		if err != nil {
-			httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
-			return
-		}
-		for keys.Next() {
-			var k identityKey
-			if keys.Scan(&k.ID, &k.UserID, &k.KemPub, &k.SignPub, &k.SelfSig) == nil {
-				out[i].ReportedKeys = append(out[i].ReportedKeys, k)
-			}
-		}
-		keys.Close()
-	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(out)
+	writeJSON(w, http.StatusOK, out)
 }
 
 // POST /api/chat/reports/{id}/close — Bearbeitung abgeschlossen; 12 Monate
@@ -279,7 +281,7 @@ func (h *Handler) CloseReport(w http.ResponseWriter, r *http.Request) {
 	res, err := h.db.ExecContext(r.Context(), `
 		UPDATE chat_reports SET closed_at = CURRENT_TIMESTAMP
 		WHERE id = ? AND closed_at IS NULL AND reported_user_id != ?
-		  AND EXISTS (SELECT 1 FROM chat_report_keys k WHERE k.report_id = chat_reports.id AND k.user_id = ?)`,
+		  AND EXISTS (SELECT 1 FROM chat_report_recipients k WHERE k.report_id = chat_reports.id AND k.user_id = ?)`,
 		id, claims.UserID, claims.UserID)
 	if err != nil {
 		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)

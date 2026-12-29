@@ -1,14 +1,13 @@
 package chat_test
 
 import (
-	"crypto/ed25519"
 	"database/sql"
 	"encoding/base64"
 	"encoding/json"
-	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -27,15 +26,24 @@ func e2eeServer(t *testing.T, db *sql.DB, mode string) *httptest.Server {
 	h := chat.NewHandler(db, hub.NewHub(), cfg)
 	return testutil.NewServer(t, func(r chi.Router) {
 		r.Get("/api/chat/e2ee/me", h.E2EEMe)
-		r.Get("/api/chat/e2ee/pending", h.PendingShares)
-		r.Post("/api/chat/e2ee/identity", h.CreateIdentity)
-		r.Put("/api/chat/e2ee/backup", h.UpdateBackup)
+		r.Post("/api/chat/e2ee/devices", h.RegisterDevice)
+		r.Put("/api/chat/e2ee/devices/{id}/keys", h.UpdateDeviceKeys)
+		r.Delete("/api/chat/e2ee/devices/{id}", h.RemoveDevice)
+		r.Post("/api/chat/e2ee/bundles", h.DeviceBundles)
+		r.Get("/api/chat/e2ee/queue", h.DeviceQueue)
+		r.Post("/api/chat/e2ee/queue/ack", h.AckQueue)
+		r.Get("/api/chat/e2ee/resends", h.PendingResends)
+		r.Put("/api/chat/e2ee/transfers/{transfer}", h.PutTransfer)
+		r.Get("/api/chat/e2ee/transfers/{transfer}", h.GetTransfer)
+		r.Get("/api/chat/conversations/{id}/devices", h.ConversationDevices)
+		r.Post("/api/chat/messages/{id}/resend-request", h.RequestResend)
+		r.Post("/api/chat/messages/{id}/envelopes", h.ResendMessage)
+		r.Get("/api/chat/messages/{id}/report-recipients", h.ReportRecipients)
+		r.Post("/api/chat/messages/{id}/report", h.ReportMessage)
+		r.Get("/api/chat/reports", h.ListReports)
+		r.Post("/api/chat/reports/{id}/close", h.CloseReport)
 		r.Get("/api/chat/search", h.Search)
-		r.Get("/api/chat/search/encrypted", h.SearchEncrypted)
 		r.Get("/api/chat/conversations", h.ListConversations)
-		r.Get("/api/chat/conversations/{id}/keys", h.ConversationKeys)
-		r.Post("/api/chat/conversations/{id}/epochs", h.CreateEpoch)
-		r.Post("/api/chat/conversations/{id}/epochs/{epoch}/shares", h.ShareEpoch)
 		r.Get("/api/chat/conversations/{id}/messages", h.ListMessages)
 		r.Post("/api/chat/conversations/{id}/messages", h.SendMessage)
 		r.Post("/api/chat/conversations/{id}/members", h.AddMember)
@@ -61,34 +69,73 @@ func wantStatus(t *testing.T, res *http.Response, want int, code string) {
 	}
 }
 
-func identityBody(replace bool) map[string]any {
-	return map[string]any{"kemPub": b64(1216), "signPub": b64(32), "selfSig": b64(64), "backup": "geheim", "replace": replace}
+func deviceBody(preKeys int) map[string]any {
+	keys := []any{}
+	for i := range preKeys {
+		keys = append(keys, map[string]any{"id": i + 1, "key": b64(33)})
+	}
+	return map[string]any{
+		"label": "Firefox auf Linux", "registration": 7, "identity": b64(33), "preKeys": keys,
+		"signed": map[string]any{"id": 1, "key": b64(33), "sig": b64(64)},
+		"kyber":  map[string]any{"id": 1, "key": b64(1569), "sig": b64(64)},
+	}
 }
 
-func newIdentity(t *testing.T, srv *httptest.Server, tok string, replace bool) int {
+func decodeInto(t *testing.T, res *http.Response, v any) {
 	t.Helper()
-	res := testutil.Post(t, srv, "/api/chat/e2ee/identity", tok, identityBody(replace))
 	defer res.Body.Close()
-	var out struct {
-		KeyID int `json:"keyId"`
+	if res.StatusCode >= 300 {
+		t.Fatalf("Status %d", res.StatusCode)
 	}
-	json.NewDecoder(res.Body).Decode(&out)
-	if res.StatusCode != http.StatusCreated || out.KeyID == 0 {
-		t.Fatalf("Schlüssel anlegen: %d", res.StatusCode)
+	if err := json.NewDecoder(res.Body).Decode(v); err != nil {
+		t.Fatal(err)
 	}
-	return out.KeyID
 }
 
-func envelopeFor(epoch, keyID int) string {
-	b, _ := json.Marshal(map[string]any{"v": 1, "e": epoch, "k": keyID, "iv": b64(12), "ct": b64(80), "s": b64(64)})
+func newDevice(t *testing.T, srv *httptest.Server, tok string) int {
+	t.Helper()
+	var out struct {
+		ID int `json:"id"`
+	}
+	decodeInto(t, testutil.Post(t, srv, "/api/chat/e2ee/devices", tok, deviceBody(2)), &out)
+	return out.ID
+}
+
+// sendTo baut das Feld enc mit je einem Umschlag pro Gerät.
+func sendTo(cid string, from int, devices, missing []int) string {
+	env := []any{}
+	for _, d := range devices {
+		env = append(env, map[string]any{"d": d, "k": 3, "b": b64(80)})
+	}
+	b, _ := json.Marshal(map[string]any{"v": 2, "c": cid, "d": from, "f": b64(32), "devices": devices, "missing": missing, "env": env})
 	return string(b)
 }
 
-func wrapFor(uid int, keyID any) map[string]any {
-	if keyID == nil {
-		return map[string]any{"userId": uid, "keyId": nil}
-	}
-	return map[string]any{"userId": uid, "keyId": keyID, "wrapped": b64(1180), "sig": b64(64)}
+// sendGroup baut eine Gruppennachricht: ein Inhalt für alle, Schlüssel nur an keyTo.
+func sendGroup(cid string, from int, devices, missing, keyTo []int) string {
+	var m map[string]any
+	json.Unmarshal([]byte(sendTo(cid, from, keyTo, missing)), &m)
+	m["devices"], m["g"] = devices, b64(100)
+	b, _ := json.Marshal(m)
+	return string(b)
+}
+
+type queued struct {
+	ID        int    `json:"id"`
+	MessageID int    `json:"messageId"`
+	ConvID    int    `json:"conversationId"`
+	ReportID  int    `json:"reportId"`
+	UserID    int    `json:"userId"`
+	DeviceID  int    `json:"deviceId"`
+	Kind      int    `json:"kind"`
+	Enc       string `json:"enc"`
+}
+
+func queueOf(t *testing.T, srv *httptest.Server, tok string, device int) []queued {
+	t.Helper()
+	var out []queued
+	decodeInto(t, testutil.Get(t, srv, "/api/chat/e2ee/queue?device="+itoa(device), tok), &out)
+	return out
 }
 
 func TestE2EE_KlartextWirdAbgelehnt(t *testing.T) {
@@ -109,84 +156,8 @@ func TestE2EE_KlartextWirdAbgelehnt(t *testing.T) {
 
 	// Vorbereitung: Klartext wie bisher, Umschläge noch nicht.
 	prep := e2eeServer(t, db, "prepare")
-	wantStatus(t, testutil.Post(t, prep, path+"/messages", tok, map[string]any{"enc": envelopeFor(1, 1)}), 409, "encryption_off")
+	wantStatus(t, testutil.Post(t, prep, path+"/messages", tok, map[string]any{"enc": sendTo("m1", 1, nil, nil)}), 409, "encryption_off")
 	wantStatus(t, testutil.Post(t, prep, path+"/messages", tok, map[string]any{"body": "Klartext"}), 201, "")
-}
-
-func TestE2EE_IdentitaetNurEinmalUndNurFuerSichSelbst(t *testing.T) {
-	db := testutil.NewDB(t)
-	a, b := testutil.CreateUser(t, db, "standard"), testutil.CreateUser(t, db, "standard")
-	tokA, tokB := testutil.Token(t, a, "standard", nil), testutil.Token(t, b, "standard", nil)
-
-	wantStatus(t, testutil.Post(t, e2eeServer(t, db, ""), "/api/chat/e2ee/identity", tokA, identityBody(false)), 409, "encryption_off")
-
-	srv := e2eeServer(t, db, "on")
-	first := newIdentity(t, srv, tokA, false)
-	wantStatus(t, testutil.Post(t, srv, "/api/chat/e2ee/identity", tokA, identityBody(false)), 409, "identity_exists")
-	if second := newIdentity(t, srv, tokA, true); second == first {
-		t.Error("Ersetzen muss einen neuen Schlüssel ergeben")
-	}
-	var backup string
-	db.QueryRow(`SELECT backup FROM chat_identity_keys WHERE id = ?`, first).Scan(&backup)
-	if backup != "" {
-		t.Error("Sicherung des widerrufenen Schlüssels bleibt liegen")
-	}
-	wantStatus(t, testutil.Post(t, srv, "/api/chat/e2ee/identity", tokB, map[string]any{"kemPub": "kurz"}), 400, "validation")
-}
-
-func TestE2EE_GruppeWechseltSchluesselBeiMitgliederwechsel(t *testing.T) {
-	db := testutil.NewDB(t)
-	a, b, c := testutil.CreateUser(t, db, "standard"), testutil.CreateUser(t, db, "standard"), testutil.CreateUser(t, db, "standard")
-	conv := createGroupConv(t, db, "Team", a, b, c)
-	srv := e2eeServer(t, db, "on")
-	tokA, tokB, tokC := testutil.Token(t, a, "standard", nil), testutil.Token(t, b, "standard", nil), testutil.Token(t, c, "standard", nil)
-	kA, kB := newIdentity(t, srv, tokA, false), newIdentity(t, srv, tokB, false)
-	path := "/api/chat/conversations/" + itoa(conv)
-
-	// Ohne Chat-Schlüssel keine Nachricht.
-	wantStatus(t, testutil.Post(t, srv, path+"/messages", tokA, map[string]any{"enc": envelopeFor(1, kA)}), 409, "epoch_stale")
-	// Ein vergessenes Mitglied (C hat noch keinen Schlüssel) wird abgelehnt.
-	wantStatus(t, testutil.Post(t, srv, path+"/epochs", tokA, map[string]any{"epoch": 1, "members": []any{wrapFor(a, kA), wrapFor(b, kB)}}), 409, "epoch_stale")
-	members := []any{wrapFor(a, kA), wrapFor(b, kB), wrapFor(c, nil)}
-	wantStatus(t, testutil.Post(t, srv, path+"/epochs", tokA, map[string]any{"epoch": 1, "members": members}), 201, "")
-	wantStatus(t, testutil.Post(t, srv, path+"/messages", tokA, map[string]any{"enc": envelopeFor(1, kA)}), 201, "")
-	// Fremder Absenderschlüssel.
-	wantStatus(t, testutil.Post(t, srv, path+"/messages", tokA, map[string]any{"enc": envelopeFor(1, kB)}), 409, "epoch_stale")
-
-	var body, enc string
-	db.QueryRow(`SELECT body, enc_body FROM messages WHERE enc_body IS NOT NULL`).Scan(&body, &enc)
-	if body != "Verschlüsselte Nachricht" || !strings.Contains(enc, `"ct"`) {
-		t.Errorf("gespeichert: body=%q", body)
-	}
-
-	// C bekommt den Schlüssel nachgereicht, sobald ein eigener existiert.
-	kC := newIdentity(t, srv, tokC, false)
-	res := testutil.Get(t, srv, "/api/chat/e2ee/pending", tokB)
-	var pending []struct {
-		ConversationID int `json:"conversationId"`
-		Key            struct {
-			KeyID int `json:"keyId"`
-		} `json:"key"`
-	}
-	json.NewDecoder(res.Body).Decode(&pending)
-	res.Body.Close()
-	if len(pending) != 1 || pending[0].ConversationID != conv || pending[0].Key.KeyID != kC {
-		t.Fatalf("ausstehend: %+v", pending)
-	}
-	wantStatus(t, testutil.Post(t, srv, path+"/epochs/1/shares", tokC, wrapFor(c, kC)), 409, "conflict")
-	wantStatus(t, testutil.Post(t, srv, path+"/epochs/1/shares", tokB, wrapFor(c, kC)), 204, "")
-	wantStatus(t, testutil.Post(t, srv, path+"/epochs/1/shares", tokB, wrapFor(c, kC)), 409, "conflict")
-
-	// Nach dem Entfernen von C gilt der alte Schlüssel nicht mehr.
-	wantStatus(t, testutil.Delete(t, srv, path+"/members/"+itoa(c), tokA), 204, "")
-	wantStatus(t, testutil.Post(t, srv, path+"/messages", tokA, map[string]any{"enc": envelopeFor(1, kA)}), 409, "epoch_stale")
-	wantStatus(t, testutil.Post(t, srv, path+"/epochs", tokA, map[string]any{"epoch": 2, "members": []any{wrapFor(a, kA), wrapFor(b, kB), wrapFor(c, kC)}}), 409, "epoch_stale")
-	wantStatus(t, testutil.Post(t, srv, path+"/epochs", tokC, map[string]any{"epoch": 2}), 403, "forbidden")
-	wantStatus(t, testutil.Post(t, srv, path+"/epochs", tokA, map[string]any{"epoch": 2, "members": []any{wrapFor(a, kA), wrapFor(b, kB)}}), 201, "")
-
-	// Auch ein ersetzter Konto-Schlüssel erzwingt eine neue Generation.
-	newIdentity(t, srv, tokB, true)
-	wantStatus(t, testutil.Post(t, srv, path+"/messages", tokA, map[string]any{"enc": envelopeFor(2, kA)}), 409, "epoch_stale")
 }
 
 func TestE2EE_NeuesMitgliedSiehtKeinenAltenVerlauf(t *testing.T) {
@@ -221,53 +192,6 @@ func TestE2EE_NeuesMitgliedSiehtKeinenAltenVerlauf(t *testing.T) {
 	}
 }
 
-func TestE2EE_BearbeitenLoeschenUmfrage(t *testing.T) {
-	db := testutil.NewDB(t)
-	a, b := testutil.CreateUser(t, db, "standard"), testutil.CreateUser(t, db, "standard")
-	conv := createGroupConv(t, db, "Team", a, b)
-	srv := e2eeServer(t, db, "on")
-	tokA, tokB := testutil.Token(t, a, "standard", nil), testutil.Token(t, b, "standard", nil)
-	kA, kB := newIdentity(t, srv, tokA, false), newIdentity(t, srv, tokB, false)
-	path := "/api/chat/conversations/" + itoa(conv)
-	wantStatus(t, testutil.Post(t, srv, path+"/epochs", tokA, map[string]any{"epoch": 1, "members": []any{wrapFor(a, kA), wrapFor(b, kB)}}), 201, "")
-	wantStatus(t, testutil.Post(t, srv, path+"/messages", tokA, map[string]any{"enc": envelopeFor(1, kA)}), 201, "")
-	var id int
-	db.QueryRow(`SELECT id FROM messages WHERE enc_body IS NOT NULL`).Scan(&id)
-	msg := "/api/chat/messages/" + itoa(id)
-
-	wantStatus(t, testutil.Put(t, srv, msg, tokA, map[string]any{"body": "Klartext"}), 400, "encryption_required")
-	// Auch nach dem Abschalten wird eine verschlüsselte Nachricht nie Klartext.
-	wantStatus(t, testutil.Put(t, e2eeServer(t, db, ""), msg, tokA, map[string]any{"body": "Klartext"}), 400, "encryption_required")
-	wantStatus(t, testutil.Put(t, srv, msg, tokA, map[string]any{"enc": envelopeFor(1, kA)}), 204, "")
-
-	wantStatus(t, testutil.Post(t, srv, path+"/polls", tokA, map[string]any{"enc": envelopeFor(1, kA), "optionCount": 1}), 400, "")
-	wantStatus(t, testutil.Post(t, srv, path+"/polls", tokA, map[string]any{"enc": envelopeFor(1, kA), "optionCount": 3}), 201, "")
-	var labels string
-	db.QueryRow(`SELECT group_concat(label) FROM chat_poll_options`).Scan(&labels)
-	if labels != "1,2,3" {
-		t.Errorf("Optionen: %q", labels)
-	}
-
-	wantStatus(t, testutil.Delete(t, srv, msg, tokA), 204, "")
-	var enc sql.NullString
-	db.QueryRow(`SELECT enc_body FROM messages WHERE id = ?`, id).Scan(&enc)
-	if enc.Valid {
-		t.Error("Umschlag einer gelöschten Nachricht bleibt gespeichert")
-	}
-
-	// Die Schlüssel eines Chats sehen nur Mitglieder.
-	c := testutil.CreateUser(t, db, "standard")
-	tokC := testutil.Token(t, c, "standard", nil)
-	wantStatus(t, testutil.Get(t, srv, path+"/keys", tokC), 403, "forbidden")
-	res := testutil.Get(t, srv, "/api/chat/search/encrypted", tokC)
-	var hits []any
-	json.NewDecoder(res.Body).Decode(&hits)
-	res.Body.Close()
-	if len(hits) != 0 {
-		t.Error("fremde Umschläge in der Suche")
-	}
-}
-
 func TestE2EE_MeldungNurAnZustaendigeNieAnGemeldete(t *testing.T) {
 	db := testutil.NewDB(t)
 	reporter, reported, officer := testutil.CreateUser(t, db, "standard"), testutil.CreateUser(t, db, "standard"), testutil.CreateUser(t, db, "standard")
@@ -279,19 +203,12 @@ func TestE2EE_MeldungNurAnZustaendigeNieAnGemeldete(t *testing.T) {
 	id, _ := res.LastInsertId()
 	msg := "/api/chat/messages/" + itoa(int(id))
 
-	cfg := testutil.TestConfig()
-	cfg.ChatE2EE = "on"
-	h := chat.NewHandler(db, hub.NewHub(), cfg)
-	srv := testutil.NewServer(t, func(r chi.Router) {
-		r.Post("/api/chat/e2ee/identity", h.CreateIdentity)
-		r.Get("/api/chat/messages/{id}/report-recipients", h.ReportRecipients)
-		r.Post("/api/chat/messages/{id}/report", h.ReportMessage)
-		r.Get("/api/chat/reports", h.ListReports)
-		r.Post("/api/chat/reports/{id}/close", h.CloseReport)
-	})
+	srv := e2eeServer(t, db, "on")
 	tokR, tokD, tokO := testutil.Token(t, reporter, "standard", nil), testutil.Token(t, reported, "standard", nil), testutil.Token(t, officer, "standard", nil)
-	newIdentity(t, srv, tokR, false)
-	kD, kO := newIdentity(t, srv, tokD, false), newIdentity(t, srv, tokO, false)
+	dR, dD, dO := newDevice(t, srv, tokR), newDevice(t, srv, tokD), newDevice(t, srv, tokO)
+	if _, err := db.Exec(`INSERT INTO chat_franks (message_id, frank) VALUES (?, 'pruefwert')`, id); err != nil {
+		t.Fatal(err)
+	}
 
 	// Gemeldete Person ist selbst im Vorstand: sie zählt nicht als Empfänger.
 	makeOfficer := func(uid int) {
@@ -311,12 +228,27 @@ func TestE2EE_MeldungNurAnZustaendigeNieAnGemeldete(t *testing.T) {
 	wantStatus(t, testutil.Get(t, srv, msg+"/report-recipients", tokO), 404, "not_found") // kein Mitglied
 	wantStatus(t, testutil.Get(t, srv, msg+"/report-recipients", tokD), 403, "forbidden") // eigene Nachricht
 
-	body := func(uid, key int) map[string]any {
-		return map[string]any{"sealed": b64(100), "recipients": []any{wrapFor(uid, key)}}
+	body := func(from, to int) map[string]any {
+		return map[string]any{"device": from, "sealed": b64(100), "env": []any{map[string]any{"d": to, "k": 3, "b": b64(80)}}}
 	}
-	wantStatus(t, testutil.Post(t, srv, msg+"/report", tokR, body(reported, kD)), 400, "validation")
-	wantStatus(t, testutil.Post(t, srv, msg+"/report", tokR, body(officer, kO)), 201, "")
-	wantStatus(t, testutil.Post(t, srv, msg+"/report", tokR, body(officer, kO)), 409, "already_reported")
+	wantStatus(t, testutil.Post(t, srv, msg+"/report", tokR, body(dR, dD)), 400, "validation")
+	wantStatus(t, testutil.Post(t, srv, msg+"/report", tokR, body(dO, dO)), 400, "validation") // fremdes Gerät als Absender
+	wantStatus(t, testutil.Post(t, srv, msg+"/report", tokR, body(dR, dO)), 201, "")
+	wantStatus(t, testutil.Post(t, srv, msg+"/report", tokR, body(dR, dO)), 409, "already_reported")
+	if q := queueOf(t, srv, tokO, dO); len(q) != 1 || q[0].ReportID == 0 || q[0].UserID != reporter {
+		t.Errorf("Schlüssel der Meldung nicht zugestellt: %+v", q)
+	}
+	var list []struct {
+		Franks []struct {
+			MessageID int    `json:"messageId"`
+			UserID    int    `json:"userId"`
+			Frank     string `json:"frank"`
+		} `json:"franks"`
+	}
+	decodeInto(t, testutil.Get(t, srv, "/api/chat/reports", tokO), &list)
+	if len(list) != 1 || len(list[0].Franks) != 1 || list[0].Franks[0].UserID != reported || list[0].Franks[0].Frank != "pruefwert" {
+		t.Errorf("Prüfwerte der Meldung: %+v", list)
+	}
 
 	count := func(tok string) int {
 		res := testutil.Get(t, srv, "/api/chat/reports", tok)
@@ -359,7 +291,7 @@ func TestE2EE_ListeUndSchluesselVerratenNichtsVonAusserhalb(t *testing.T) {
 	h := chat.NewHandler(db, hub.NewHub(), cfg)
 	srv := testutil.NewServer(t, func(r chi.Router) {
 		r.Get("/api/chat/conversations", h.ListConversations)
-		r.Get("/api/chat/conversations/{id}/keys", h.ConversationKeys)
+		r.Get("/api/chat/conversations/{id}/devices", h.ConversationDevices)
 	})
 	read := func(uid int, path string) string {
 		res := testutil.Get(t, srv, path, testutil.Token(t, uid, "standard", nil))
@@ -373,7 +305,7 @@ func TestE2EE_ListeUndSchluesselVerratenNichtsVonAusserhalb(t *testing.T) {
 	if strings.Contains(read(c, "/api/chat/conversations"), "alter Klartext") {
 		t.Error("neues Mitglied sieht den Verlauf in der Vorschau")
 	}
-	keys := "/api/chat/conversations/" + itoa(conv) + "/keys"
+	keys := "/api/chat/conversations/" + itoa(conv) + "/devices"
 	if n := strings.Count(read(a, keys), `"name"`); n != 2 {
 		t.Errorf("aktives Mitglied sieht %d Mitglieder, erwartet 2", n)
 	}
@@ -382,48 +314,242 @@ func TestE2EE_ListeUndSchluesselVerratenNichtsVonAusserhalb(t *testing.T) {
 	}
 }
 
-// Ein neuer Wiederherstellungscode braucht den Konto-Schlüssel, nicht nur die
-// Sitzung, und lässt den Schlüssel selbst unverändert.
-func TestE2EE_NeuerWiederherstellungscode(t *testing.T) {
+func TestE2EE_GeraetMeldetSichAnUndAb(t *testing.T) {
 	db := testutil.NewDB(t)
-	a := testutil.CreateUser(t, db, "standard")
-	tok := testutil.Token(t, a, "standard", nil)
+	a, b := testutil.CreateUser(t, db, "standard"), testutil.CreateUser(t, db, "standard")
+	tokA, tokB := testutil.Token(t, a, "standard", nil), testutil.Token(t, b, "standard", nil)
+	const path = "/api/chat/e2ee/devices"
+	wantStatus(t, testutil.Post(t, e2eeServer(t, db, ""), path, tokA, deviceBody(1)), 409, "encryption_off")
 	srv := e2eeServer(t, db, "on")
-	const path = "/api/chat/e2ee/backup"
-	pub, priv, _ := ed25519.GenerateKey(nil)
-	sign := func(keyID int, backup string) map[string]any {
-		msg := fmt.Sprintf("teamwerk-chat/v1/backup-update|%d|%d|%s", a, keyID, backup)
-		return map[string]any{"backup": backup, "sig": base64.StdEncoding.EncodeToString(ed25519.Sign(priv, []byte(msg)))}
-	}
-	wantStatus(t, testutil.Put(t, srv, path, tok, sign(1, b64(60))), 404, "not_found")
-
-	id := identityBody(false)
-	id["signPub"] = base64.StdEncoding.EncodeToString(pub)
-	wantStatus(t, testutil.Post(t, srv, "/api/chat/e2ee/identity", tok, id), 201, "")
-	var keyID int
-	var before string
-	db.QueryRow(`SELECT id, backup FROM chat_identity_keys WHERE user_id = ?`, a).Scan(&keyID, &before)
-
-	forged := sign(keyID, b64(60))
-	forged["sig"] = b64(64)
-	wantStatus(t, testutil.Put(t, srv, path, tok, forged), 403, "forbidden")
-	wantStatus(t, testutil.Put(t, srv, path, tok, sign(keyID+1, b64(60))), 403, "forbidden")
-	wantStatus(t, testutil.Put(t, srv, path, tok, map[string]any{"backup": ""}), 400, "validation")
-	raw, err := auth.IssueImpersonationToken(testutil.TestJWTSecret, a, "a@test.local", "standard", rights.Grant{}, false, 99)
+	wantStatus(t, testutil.Post(t, srv, path, tokA, map[string]any{"label": "x"}), 400, "validation")
+	raw, err := auth.IssueImpersonationToken(testutil.TestJWTSecret, a, "a@test.local", "standard", rights.Grant{}, false, b)
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantStatus(t, testutil.Put(t, srv, path, "Bearer "+raw, sign(keyID, b64(60))), 403, "impersonated")
-	var backup string
-	db.QueryRow(`SELECT backup FROM chat_identity_keys WHERE id = ?`, keyID).Scan(&backup)
-	if backup != before {
-		t.Fatal("abgelehnte Anfrage hat die Sicherung geändert")
+	wantStatus(t, testutil.Post(t, srv, path, "Bearer "+raw, deviceBody(1)), 403, "impersonated")
+
+	first := newDevice(t, srv, tokA)
+	state := func(id int) (state string, devices, preKeys int) {
+		var out struct {
+			State   string `json:"state"`
+			Devices []any  `json:"devices"`
+			PreKeys int    `json:"preKeys"`
+		}
+		decodeInto(t, testutil.Get(t, srv, "/api/chat/e2ee/me?device="+itoa(id), tokA), &out)
+		return out.State, len(out.Devices), out.PreKeys
+	}
+	if s, n, k := state(first); s != "active" || n != 1 || k != 2 {
+		t.Errorf("Zustand %q, %d Geräte, %d Vorschlüssel", s, n, k)
+	}
+	wantStatus(t, testutil.Get(t, srv, "/api/chat/e2ee/queue?device="+itoa(first), "Bearer "+raw), 403, "impersonated")
+	wantStatus(t, testutil.Put(t, srv, path+"/"+itoa(first)+"/keys", tokA, map[string]any{"preKeys": []any{map[string]any{"id": 9, "key": b64(33)}}}), 204, "")
+	wantStatus(t, testutil.Put(t, srv, path+"/"+itoa(first)+"/keys", tokA, map[string]any{"signed": map[string]any{"id": 2}}), 400, "validation")
+	wantStatus(t, testutil.Put(t, srv, path+"/"+itoa(first)+"/keys", tokB, map[string]any{}), 404, "not_found")
+	wantStatus(t, testutil.Delete(t, srv, path+"/"+itoa(first), tokB), 404, "not_found")
+	if _, _, k := state(first); k != 3 {
+		t.Errorf("%d Vorschlüssel nach dem Nachfüllen", k)
+	}
+	wantStatus(t, testutil.Delete(t, srv, path+"/"+itoa(first), tokA), 204, "")
+	if s, n, _ := state(first); s != "removed" || n != 0 {
+		t.Errorf("nach dem Abmelden: %q, %d Geräte", s, n)
 	}
 
-	wantStatus(t, testutil.Put(t, srv, path, tok, sign(keyID, b64(60))), 204, "")
-	var n int
-	db.QueryRow(`SELECT COUNT(*) FROM chat_identity_keys WHERE user_id = ? AND id = ? AND backup = ? AND revoked_at IS NULL`, a, keyID, b64(60)).Scan(&n)
-	if n != 1 {
-		t.Error("Sicherung nicht ersetzt oder Schlüssel verändert")
+	// Höchstens zehn Geräte: das am längsten unbenutzte weicht.
+	oldest := newDevice(t, srv, tokA)
+	for range 10 {
+		newDevice(t, srv, tokA)
 	}
+	if s, n, _ := state(oldest); s != "expired" || n != 10 {
+		t.Errorf("ältestes Gerät %q bei %d Geräten", s, n)
+	}
+}
+
+func TestE2EE_VorschluesselNurEinmalUndNurImGemeinsamenChat(t *testing.T) {
+	db := testutil.NewDB(t)
+	a, b, c := testutil.CreateUser(t, db, "standard"), testutil.CreateUser(t, db, "standard"), testutil.CreateUser(t, db, "standard")
+	createGroupConv(t, db, "Team", a, b)
+	srv := e2eeServer(t, db, "on")
+	tokA, tokB := testutil.Token(t, a, "standard", nil), testutil.Token(t, b, "standard", nil)
+	dB := newDevice(t, srv, tokB)
+	fetch := func() int {
+		var out []struct {
+			PreKey *struct {
+				ID int `json:"id"`
+			} `json:"preKey"`
+		}
+		decodeInto(t, testutil.Post(t, srv, "/api/chat/e2ee/bundles", tokA, map[string]any{"devices": []int{dB}}), &out)
+		if len(out) != 1 {
+			t.Fatalf("%d Pakete", len(out))
+		}
+		if out[0].PreKey == nil {
+			return 0
+		}
+		return out[0].PreKey.ID
+	}
+	if x, y, z := fetch(), fetch(), fetch(); x != 1 || y != 2 || z != 0 {
+		t.Errorf("ausgegebene Vorschlüssel: %d %d %d", x, y, z)
+	}
+	wantStatus(t, testutil.Post(t, srv, "/api/chat/e2ee/bundles", testutil.Token(t, c, "standard", nil), map[string]any{"devices": []int{dB}}), 403, "forbidden")
+	wantStatus(t, testutil.Post(t, srv, "/api/chat/e2ee/bundles", tokA, map[string]any{"devices": []int{}}), 400, "validation")
+}
+
+func TestE2EE_NachrichtErreichtGenauDieAktuellenGeraete(t *testing.T) {
+	db := testutil.NewDB(t)
+	a, b, c := testutil.CreateUser(t, db, "standard"), testutil.CreateUser(t, db, "standard"), testutil.CreateUser(t, db, "standard")
+	conv := createGroupConv(t, db, "Team", a, b, c)
+	srv := e2eeServer(t, db, "on")
+	tokA, tokB, tokC := testutil.Token(t, a, "standard", nil), testutil.Token(t, b, "standard", nil), testutil.Token(t, c, "standard", nil)
+	a1, a2, b1 := newDevice(t, srv, tokA), newDevice(t, srv, tokA), newDevice(t, srv, tokB)
+	path := "/api/chat/conversations/" + itoa(conv) + "/messages"
+	post := func(enc string, status int, code string) {
+		t.Helper()
+		wantStatus(t, testutil.Post(t, srv, path, tokA, map[string]any{"enc": enc}), status, code)
+	}
+	all := []int{a2, b1}
+	post(sendGroup("m1", a1, []int{b1}, []int{c}, nil), 409, "devices_stale") // eigenes Zweitgerät vergessen
+	post(sendGroup("m1", a1, all, nil, nil), 409, "devices_stale")            // C ohne Gerät verschwiegen
+	post(sendGroup("m1", b1, all, []int{c}, nil), 409, "devices_stale")       // fremdes Absendergerät
+	post(sendGroup("m1", a1, all, []int{c}, []int{a1}), 400, "validation")    // Umschlag an unerwartetes Gerät
+	partial := strings.Replace(sendGroup("m1", a1, all, []int{c}, []int{b1}), `"g":`, `"x":`, 1)
+	post(partial, 400, "validation") // ohne Gruppeninhalt fehlt der Umschlag für a2
+	post(sendGroup("m1", a1, all, []int{c}, all), 201, "")
+
+	q := queueOf(t, srv, tokB, b1)
+	if len(q) != 2 || q[0].Kind != 3 || q[1].Kind != 7 || q[1].DeviceID != a1 || !strings.Contains(q[1].Enc, `"g"`) || strings.Contains(q[1].Enc, `"env"`) {
+		t.Fatalf("Warteschlange B: %+v", q)
+	}
+	wantStatus(t, testutil.Get(t, srv, "/api/chat/e2ee/queue?device="+itoa(b1), tokA), 404, "not_found")
+	wantStatus(t, testutil.Post(t, srv, "/api/chat/e2ee/queue/ack", tokA, map[string]any{"device": b1, "upTo": 999}), 404, "not_found")
+	wantStatus(t, testutil.Post(t, srv, "/api/chat/e2ee/queue/ack", tokB, map[string]any{"device": b1, "upTo": q[0].ID}), 204, "")
+	if q := queueOf(t, srv, tokB, b1); len(q) != 1 {
+		t.Errorf("nach der Quittung noch %d Umschläge", len(q))
+	}
+
+	// C öffnet die App erst jetzt: A soll nachreichen, nur einmal und nur an C.
+	var resends []struct {
+		MessageID int `json:"messageId"`
+		UserID    int `json:"userId"`
+	}
+	pending := func() int {
+		resends = nil
+		decodeInto(t, testutil.Get(t, srv, "/api/chat/e2ee/resends?device="+itoa(a1), tokA), &resends)
+		return len(resends)
+	}
+	if pending() != 0 {
+		t.Error("Nachreichen verlangt, obwohl C noch kein Gerät hat")
+	}
+	c1 := newDevice(t, srv, tokC)
+	if pending() != 1 || resends[0].UserID != c {
+		t.Fatalf("Nachreichen: %+v", resends)
+	}
+	msg := "/api/chat/messages/" + itoa(resends[0].MessageID)
+	again := func(user, dev int) map[string]any {
+		return map[string]any{"device": a1, "userId": user, "deviceId": 0, "env": []any{map[string]any{"d": dev, "k": 3, "b": b64(80)}}}
+	}
+	wantStatus(t, testutil.Post(t, srv, msg+"/envelopes", tokB, again(c, c1)), 404, "not_found")
+	wantStatus(t, testutil.Post(t, srv, msg+"/envelopes", tokA, again(c, b1)), 409, "devices_stale")
+	wantStatus(t, testutil.Post(t, srv, msg+"/envelopes", tokA, again(c, c1)), 204, "")
+	wantStatus(t, testutil.Post(t, srv, msg+"/envelopes", tokA, again(c, c1)), 409, "conflict")
+	if q := queueOf(t, srv, tokC, c1); len(q) != 1 || q[0].Kind != 3 {
+		t.Errorf("Warteschlange C: %+v", q)
+	}
+	// B kann nicht lesen und bittet um Wiederholung.
+	wantStatus(t, testutil.Post(t, srv, msg+"/resend-request", tokB, map[string]any{"device": c1}), 404, "not_found")
+	wantStatus(t, testutil.Post(t, srv, msg+"/resend-request", tokB, map[string]any{"device": b1}), 202, "")
+	if pending() != 1 || resends[0].UserID != b {
+		t.Errorf("Wiederholung: %+v", resends)
+	}
+
+	// Abgemeldet heißt: ab sofort kein Empfänger mehr.
+	wantStatus(t, testutil.Delete(t, srv, "/api/chat/e2ee/devices/"+itoa(b1), tokB), 204, "")
+	post(sendGroup("m2", a1, []int{a2, b1, c1}, nil, nil), 409, "devices_stale")
+	post(sendGroup("m2", a1, []int{a2, c1}, []int{b}, nil), 201, "")
+}
+
+// Wer später in die Gruppe kommt, bekommt auch über das Nachreichen nichts von
+// vorher; wer entfernt wurde, nichts mehr.
+func TestE2EE_NachreichenAchtetAufDenVerlauf(t *testing.T) {
+	db := testutil.NewDB(t)
+	a, b := testutil.CreateUser(t, db, "standard"), testutil.CreateUser(t, db, "standard")
+	conv := createGroupConv(t, db, "Team", a, b)
+	srv := e2eeServer(t, db, "on")
+	tokA, tokB := testutil.Token(t, a, "standard", nil), testutil.Token(t, b, "standard", nil)
+	a1 := newDevice(t, srv, tokA)
+	wantStatus(t, testutil.Post(t, srv, "/api/chat/conversations/"+itoa(conv)+"/messages", tokA, map[string]any{"enc": sendTo("m", a1, nil, []int{b})}), 201, "")
+	b1 := newDevice(t, srv, tokB)
+	var id int
+	db.QueryRow(`SELECT id FROM messages WHERE enc_body IS NOT NULL`).Scan(&id)
+	body := map[string]any{"device": a1, "userId": b, "deviceId": 0, "env": []any{map[string]any{"d": b1, "k": 3, "b": b64(80)}}}
+	path := "/api/chat/messages/" + itoa(id) + "/envelopes"
+	db.Exec(`UPDATE conversation_members SET history_after_id = ? WHERE user_id = ?`, id, b)
+	wantStatus(t, testutil.Post(t, srv, path, tokA, body), 409, "devices_stale")
+	db.Exec(`UPDATE conversation_members SET history_after_id = 0, left_at = CURRENT_TIMESTAMP WHERE user_id = ?`, b)
+	wantStatus(t, testutil.Post(t, srv, path, tokA, body), 409, "devices_stale")
+}
+
+func TestE2EE_BearbeitenLoeschenUmfrage(t *testing.T) {
+	db := testutil.NewDB(t)
+	a, b := testutil.CreateUser(t, db, "standard"), testutil.CreateUser(t, db, "standard")
+	conv := createGroupConv(t, db, "Team", a, b)
+	srv := e2eeServer(t, db, "on")
+	tokA, tokB := testutil.Token(t, a, "standard", nil), testutil.Token(t, b, "standard", nil)
+	a1, b1 := newDevice(t, srv, tokA), newDevice(t, srv, tokB)
+	path := "/api/chat/conversations/" + itoa(conv)
+	enc := func(cid string) string { return sendTo(cid, a1, []int{b1}, nil) }
+	wantStatus(t, testutil.Post(t, srv, path+"/messages", tokA, map[string]any{"enc": enc("m")}), 201, "")
+	var id int
+	db.QueryRow(`SELECT id FROM messages WHERE enc_body IS NOT NULL`).Scan(&id)
+	msg := "/api/chat/messages/" + itoa(id)
+
+	wantStatus(t, testutil.Put(t, srv, msg, tokA, map[string]any{"body": "Klartext"}), 400, "encryption_required")
+	// Auch nach dem Abschalten wird eine verschlüsselte Nachricht nie Klartext.
+	wantStatus(t, testutil.Put(t, e2eeServer(t, db, ""), msg, tokA, map[string]any{"body": "Klartext"}), 400, "encryption_required")
+	wantStatus(t, testutil.Put(t, srv, msg, tokA, map[string]any{"enc": sendTo("m", a1, nil, nil)}), 409, "devices_stale")
+	wantStatus(t, testutil.Put(t, srv, msg, tokA, map[string]any{"enc": enc("m")}), 204, "")
+
+	wantStatus(t, testutil.Post(t, srv, path+"/polls", tokA, map[string]any{"enc": enc("p"), "optionCount": 1}), 400, "")
+	wantStatus(t, testutil.Post(t, srv, path+"/polls", tokA, map[string]any{"enc": enc("p"), "optionCount": 3}), 201, "")
+	var labels string
+	db.QueryRow(`SELECT group_concat(label) FROM chat_poll_options`).Scan(&labels)
+	if labels != "1,2,3" {
+		t.Errorf("Optionen: %q", labels)
+	}
+	if q := queueOf(t, srv, tokB, b1); len(q) != 3 {
+		t.Errorf("%d Umschläge für Senden, Bearbeiten und Umfrage", len(q))
+	}
+
+	wantStatus(t, testutil.Delete(t, srv, msg, tokA), 204, "")
+	q := queueOf(t, srv, tokB, b1)
+	if last := q[len(q)-1]; last.Kind != 0 || last.MessageID != id {
+		t.Errorf("Löschung nicht zugestellt: %+v", last)
+	}
+	if i := slices.IndexFunc(q, func(x queued) bool { return x.MessageID == id }); i < 0 || q[i].Enc != "" {
+		t.Error("gelöschte Nachricht ist in der Warteschlange noch lesbar")
+	}
+	// Die Geräte eines Chats sehen nur Mitglieder.
+	c := testutil.CreateUser(t, db, "standard")
+	wantStatus(t, testutil.Get(t, srv, path+"/devices", testutil.Token(t, c, "standard", nil)), 403, "forbidden")
+}
+
+func TestE2EE_VerlaufNurZwischenEigenenGeraeten(t *testing.T) {
+	db := testutil.NewDB(t)
+	a, b := testutil.CreateUser(t, db, "standard"), testutil.CreateUser(t, db, "standard")
+	srv := e2eeServer(t, db, "on")
+	tokA, tokB := testutil.Token(t, a, "standard", nil), testutil.Token(t, b, "standard", nil)
+	a1, a2, b1 := newDevice(t, srv, tokA), newDevice(t, srv, tokA), newDevice(t, srv, tokB)
+	at := func(dev int) string {
+		return "/api/chat/e2ee/transfers/" + strings.Repeat("ab", 32) + "?device=" + itoa(dev)
+	}
+	wantStatus(t, testutil.Put(t, srv, "/api/chat/e2ee/transfers/kurz?device="+itoa(a1), tokA, "x"), 400, "invalid_id")
+	wantStatus(t, testutil.Put(t, srv, at(a1), tokB, "x"), 404, "not_found")
+	wantStatus(t, testutil.Put(t, srv, at(a1), tokA, "geheim"), 204, "")
+	wantStatus(t, testutil.Get(t, srv, at(b1), tokB), 404, "not_found")
+	wantStatus(t, testutil.Get(t, srv, at(a1), tokA), 404, "not_found") // eigener Upload
+	res := testutil.Get(t, srv, at(a2), tokA)
+	raw, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	if !strings.Contains(string(raw), "geheim") {
+		t.Errorf("abgeholt: %d %q", res.StatusCode, raw)
+	}
+	wantStatus(t, testutil.Get(t, srv, at(a2), tokA), 404, "not_found") // Abholen löscht
 }

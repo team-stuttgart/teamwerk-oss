@@ -1076,6 +1076,7 @@ func (h *Handler) SendMessage(w http.ResponseWriter, r *http.Request) {
 		Enc       string `json:"enc"`
 		albumFields
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxSendBody)
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		http.Error(w, "bad request", http.StatusBadRequest)
 		return
@@ -1127,16 +1128,17 @@ func (h *Handler) SendMessage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var encBody sql.NullString
+	var out *outgoing
 	if body.Enc != "" {
-		if err := checkEnvelope(r.Context(), tx, convID, claims.UserID, body.Enc); err != nil {
-			writeEnvelopeError(w, r, err)
+		if out, err = parseOutgoing(r.Context(), tx, convID, claims.UserID, body.Enc); err != nil {
+			writeOutgoingError(w, r, err)
 			return
 		}
 		if err := requireEncryptedMedia(r.Context(), tx, mediaIDs); err != nil {
 			httpx.WriteError(w, r, http.StatusBadRequest, codeInvalidMedia, err)
 			return
 		}
-		encBody = sql.NullString{String: body.Enc, Valid: true}
+		encBody = sql.NullString{String: out.marker(), Valid: true}
 	}
 	res, err := tx.ExecContext(r.Context(),
 		`INSERT INTO messages (conversation_id, sender_id, body, reply_to_id, media_id, enc_body) VALUES (?, ?, ?, ?, ?, ?)`,
@@ -1149,6 +1151,12 @@ func (h *Handler) SendMessage(w http.ResponseWriter, r *http.Request) {
 	if err := insertAlbum(r.Context(), tx, "message_media", "message_id", msgID, mediaIDs); err != nil {
 		writeAlbumInsertError(w, r, err)
 		return
+	}
+	if out != nil {
+		if err := enqueue(r.Context(), tx, msgID, claims.UserID, out); err != nil {
+			internalError(w, r, err)
+			return
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		httpx.WriteError(w, r, http.StatusInternalServerError, httpx.CodeInternal, err)
@@ -1238,6 +1246,7 @@ func (h *Handler) EditMessage(w http.ResponseWriter, r *http.Request) {
 		Body string `json:"body"`
 		Enc  string `json:"enc"`
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxSendBody)
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || (strings.TrimSpace(body.Body) == "" && body.Enc == "") {
 		http.Error(w, "body required", http.StatusBadRequest)
 		return
@@ -1266,12 +1275,7 @@ func (h *Handler) EditMessage(w http.ResponseWriter, r *http.Request) {
 			httpx.WriteError(w, r, http.StatusForbidden, httpx.CodeForbidden, nil)
 			return
 		}
-		if err := checkEnvelope(r.Context(), h.db, convID, claims.UserID, body.Enc); err != nil {
-			writeEnvelopeError(w, r, err)
-			return
-		}
 		body.Body = encPlaceholder
-		encBody = sql.NullString{String: body.Enc, Valid: true}
 	}
 
 	// Umfrage-Nachrichten sind nicht bearbeitbar (design.md §7): Frage und
@@ -1284,7 +1288,21 @@ func (h *Handler) EditMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	res, err := h.db.ExecContext(r.Context(),
+	tx, err := h.db.BeginTx(r.Context(), nil)
+	if err != nil {
+		internalError(w, r, err)
+		return
+	}
+	defer tx.Rollback()
+	var out *outgoing
+	if body.Enc != "" {
+		if out, err = parseOutgoing(r.Context(), tx, convID, claims.UserID, body.Enc); err != nil {
+			writeOutgoingError(w, r, err)
+			return
+		}
+		encBody = sql.NullString{String: out.marker(), Valid: true}
+	}
+	res, err := tx.ExecContext(r.Context(),
 		`UPDATE messages SET body = ?, enc_body = ?, edited_at = CURRENT_TIMESTAMP
 		 WHERE id = ? AND sender_id = ? AND deleted_at IS NULL`,
 		body.Body, encBody, msgID, claims.UserID)
@@ -1295,6 +1313,16 @@ func (h *Handler) EditMessage(w http.ResponseWriter, r *http.Request) {
 	n, _ := res.RowsAffected()
 	if n == 0 {
 		http.Error(w, "not found", http.StatusNotFound)
+		return
+	}
+	if out != nil {
+		if err := enqueue(r.Context(), tx, int64(msgID), claims.UserID, out); err != nil {
+			internalError(w, r, err)
+			return
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		internalError(w, r, err)
 		return
 	}
 
@@ -1329,8 +1357,18 @@ func (h *Handler) DeleteMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.db.ExecContext(r.Context(),
+	res, err := h.db.ExecContext(r.Context(),
 		`UPDATE messages SET deleted_at = CURRENT_TIMESTAMP, enc_body = NULL WHERE id = ? AND deleted_at IS NULL`, msgID)
+	if err != nil {
+		internalError(w, r, err)
+		return
+	}
+	if n, _ := res.RowsAffected(); n > 0 && h.e2eeMode() != "" {
+		if err := enqueueGone(r.Context(), h.db, convID, msgID, claims.UserID); err != nil {
+			internalError(w, r, err)
+			return
+		}
+	}
 
 	event := fmt.Sprintf("chat:new-message:%d", convID)
 	for _, uid := range h.activeMembers(r, convID, 0) {
@@ -2353,6 +2391,7 @@ func (h *Handler) CreatePoll(w http.ResponseWriter, r *http.Request) {
 		Enc         string `json:"enc"`
 		OptionCount int    `json:"optionCount"`
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxSendBody)
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		http.Error(w, "bad request", http.StatusBadRequest)
 		return
@@ -2400,13 +2439,14 @@ func (h *Handler) CreatePoll(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var encBody sql.NullString
+	var out *outgoing
 	if body.Enc != "" {
-		if err := checkEnvelope(r.Context(), tx, convID, claims.UserID, body.Enc); err != nil {
+		if out, err = parseOutgoing(r.Context(), tx, convID, claims.UserID, body.Enc); err != nil {
 			tx.Rollback()
-			writeEnvelopeError(w, r, err)
+			writeOutgoingError(w, r, err)
 			return
 		}
-		encBody = sql.NullString{String: body.Enc, Valid: true}
+		encBody = sql.NullString{String: out.marker(), Valid: true}
 	}
 	res, err := tx.ExecContext(r.Context(),
 		`INSERT INTO messages (conversation_id, sender_id, body, enc_body) VALUES (?, ?, ?, ?)`,
@@ -2435,6 +2475,13 @@ func (h *Handler) CreatePoll(w http.ResponseWriter, r *http.Request) {
 			msgID, i, opt); err != nil {
 			tx.Rollback()
 			http.Error(w, "internal error", http.StatusInternalServerError)
+			return
+		}
+	}
+	if out != nil {
+		if err := enqueue(r.Context(), tx, msgID, claims.UserID, out); err != nil {
+			tx.Rollback()
+			internalError(w, r, err)
 			return
 		}
 	}
